@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 implementation submitted for verification; no visual acceptance yet.
+Status: V03.01 in verification; initial foreground occlusion accepted by user; remaining criteria pending.
 
 ## Scope
 
@@ -20,7 +20,7 @@ The pure Java TileMap contains grid dimensions, tile size and bounds. Experiment
 
 Controls: arrows move one tile; TAB switches maps and centers player as before; C toggles camera follow; WASD moves free camera; G or 5 toggles UI; H toggles overlay/reserved layout; 1 ground, 2 decoration, 3 entities, 4 foreground; V toggles diagnostic grid, labels, mouse highlight and crosshair separately. The layer switches affect visibility only. G/5 also retains the existing viewport layout behavior.
 
-### Acceptance (all pending)
+### Acceptance checklist (partial evidence; see update below)
 
 | ID | Criterion | Evidence |
 |---|---|---|
@@ -33,4 +33,10 @@ Controls: arrows move one tile; TAB switches maps and centers player as before; 
 | A07 | Overlay/reserved/hidden HUD preserved | H and G/5; observe square tiles, layout, world coordinate stability. |
 | A08 | Build, tests, normal exit | Record HEAD, run clean test build with --no-build-cache, launch and exit normally. |
 
-Automated tests cover TileMap dimensions and half-open bounds, invalid grid sizes, immutable in-bounds presentation fixtures, and intended overlap geometry. They do not verify OpenGL drawing or user-visible occlusion; that requires manual acceptance. V02 WorldGeometryTest remains unchanged. No automated or manual result claimed before execution.
+Automated tests cover TileMap dimensions and half-open bounds, invalid grid sizes, immutable in-bounds presentation fixtures, and intended overlap geometry. They do not verify OpenGL drawing or user-visible occlusion; that requires manual acceptance. V02 WorldGeometryTest remains unchanged.
+
+### EXP-01 manual acceptance update — 2026-12-14
+
+User explicitly accepted all four initial observations: program starts normally; foreground partially covers player; hiding foreground reveals complete player; restoring foreground restores occlusion. A01 foreground subcriterion PASS (user-reported); other A01 layer relationships and A02–A07 remain pending. A08 startup portion PASS; local HEAD, build output and normal exit not yet supplied. No measured coordinates or screenshots were supplied with this acceptance.
+
+GitHub Actions push run 49238208042 for commit bc2a78dc5e9e6a4d6ca4a45c1a121f29f57f55e9: completed, success (https://github.com/valuetodays/rpg-next/actions/runs/49238208042). CI build/test workflow succeeded; local uncached build and exit evidence still pending. V03.01 overall acceptance remains open.
