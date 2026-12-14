@@ -222,6 +222,73 @@ class RuntimeCoordinatorTest {
         assertEquals(t(2, 1), r.movement().position("player"));
     }
 
+    @Test void npcCanEnterPlayerTransferRegionWithoutTransferring() {
+        var transfer = event("portal", "npcGate", LockScope.PARTICIPANTS, Repeat.REPEATABLE,
+            Eligibility.PLAYER, new TransferMap("b", t(0, 1)));
+        var npcEvent = event("npc_notice", "npcGate", LockScope.NONE, Repeat.REPEATABLE,
+            Eligibility.NPC, new ShowMessage("npc arrived"));
+        var r = new RuntimeCoordinator(new EventCatalog(Map.of("a", map("a", transfer, npcEvent),
+            "b", map("b"))), "a");
+        long load = r.mapLoadId();
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(null, null, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", RIGHT))));
+        assertEquals("a", r.map().id());
+        assertEquals(load, r.mapLoadId());
+        assertEquals(t(1, 4), r.movement().position("npc"));
+        assertEquals(SUCCESS, r.lastCompletion("npc").result());
+        assertEquals(List.of("npc_notice"), completed(r));
+        assertFalse(r.history().stream().anyMatch(x -> x.eventId().equals("portal")));
+        assertFalse(r.locked("npc"));
+    }
+
+    @Test void waitAndArrivalTieResolvesActiveActionBeforeNewFactExecutes() {
+        var first = event("gate", "gate", LockScope.NONE, Repeat.REPEATABLE,
+            Eligibility.PLAYER, new Wait(.2), new SetFlag("ready", true));
+        var next = new EventDefinition("npc", List.of(new PositionTrigger(Transition.ENTER, "npcGate")),
+            List.of(new FlagCondition("ready", true)), List.of(new ShowMessage("npc after wait")),
+            Eligibility.NPC, Repeat.REPEATABLE, 100, LockScope.NONE);
+        var r = runtime(first, next);
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        assertEquals(Phase.TIMED_WAIT, r.activeEvent().phase());
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(null, null, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", RIGHT))));
+        assertEquals(t(1, 4), r.movement().position("npc"));
+        assertEquals(List.of("gate", "npc"), completed(r));
+        assertEquals(List.of("npc after wait"), messages(r));
+    }
+
+    @Test void lockingWaitTimeAndInputGateAcrossFourteenSchedules() {
+        for (var config : List.of(MovementConfig.NORMAL, MovementConfig.SLOW)) {
+            for (int fps : new int[]{15, 30, 60, 144, 240, 0, -1}) {
+                double d = config.secondsPerTile();
+                var r = runtime(event("gate", "gate", LockScope.PARTICIPANTS, Repeat.REPEATABLE,
+                    Eligibility.PLAYER, new Wait(d * 1.5), new SetFlag("done", true)));
+                r.setConfig(config);
+                double total = d * 3;
+                double elapsed = 0;
+                int index = 0;
+                while (elapsed < total) {
+                    double chunk = fps > 0 ? 1.0 / fps
+                        : fps == 0 ? new double[]{.13, .007, .41, .021}[index++ % 4] : total;
+                    double dt = Math.min(chunk, total - elapsed);
+                    r.advanceFrame(dt, held(RIGHT));
+                    elapsed += dt;
+                }
+                String label = config + "/" + fps;
+                assertEquals(t(1, 1), r.movement().position("player"), label);
+                assertEquals(MovementState.IDLE, r.movement().state("player"), label);
+                assertTrue(r.movement().reservations().isEmpty(), label);
+                assertTrue(r.progress().flag("done"), label);
+                assertFalse(r.locked("player"), label);
+                assertTrue(r.suppressingArrows(), label);
+                assertEquals(List.of("gate"), completed(r), label);
+                r.advanceFrame(0, NONE);
+                r.advanceFrame(d, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+                assertEquals(t(2, 1), r.movement().position("player"), label);
+            }
+        }
+    }
+
     @Test void timingMatrixUsesEquivalentElapsedTimeAcrossFourteenSchedules() {
         for (var config : List.of(MovementConfig.NORMAL, MovementConfig.SLOW)) {
             for (int fps : new int[]{15, 30, 60, 144, 240, 0, -1}) {

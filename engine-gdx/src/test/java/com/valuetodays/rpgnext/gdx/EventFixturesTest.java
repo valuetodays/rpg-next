@@ -53,6 +53,29 @@ class EventFixturesTest {
         assertTrue(r.history().stream().anyMatch(t -> "Timer finished".equals(t.detail())));
     }
 
+    @Test void smallMapReservationConflictPreservedThroughActualCoordinator() {
+        var f = new EventFixtures();
+        for (boolean npcFirst : List.of(true, false)) {
+            var r = new RuntimeCoordinator(f.catalog(), EventFixtures.SMALL);
+            r.advanceFrame(.2, new RuntimeCoordinator.Input(UP, null, false, false, List.of()));
+            r.setConfig(com.valuetodays.rpgnext.core.MovementConfig.SLOW);
+            var npc = new RuntimeCoordinator.Input(null, null, false, false,
+                List.of(new RuntimeCoordinator.MoveInput("npc-0", UP)));
+            var player = new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of());
+            r.advanceFrame(.1, npcFirst ? npc : player);
+            r.advanceFrame(.1, npcFirst ? player : npc);
+            String loser = npcFirst ? "player" : "npc-0";
+            String winner = npcFirst ? "npc-0" : "player";
+            assertEquals(com.valuetodays.rpgnext.core.MovementResult.RESERVED_BLOCKED,
+                r.lastRequest(loser).result());
+            assertEquals(winner, r.lastRequest(loser).blockingEntity());
+            r.advanceFrame(2, RuntimeCoordinator.Input.NONE);
+            assertEquals(winner, r.movement().occupantAt(new TilePosition(7, 5)));
+            assertTrue(r.movement().reservations().isEmpty());
+            assertEquals(EventFixtures.SMALL, r.map().id());
+        }
+    }
+
     @Test void actualFixturePortalRoundTripAndDiagnosticReset() {
         var f = new EventFixtures();
         var r = new RuntimeCoordinator(f.catalog(), EventFixtures.LARGE);
