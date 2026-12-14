@@ -187,7 +187,7 @@ All EXP-01–06 and final local build/run checks PASS. CI run 49248721288 for im
 
 ## V03.03 — Grid collision
 
-Status: implementation submitted; CI, local build/run and manual acceptance pending.
+Status: EXP-01 accepted; CI successful; EXP-02–07 and final local build/run evidence pending.
 
 ### Confirmed decisions (D01–D10, 2026-12-14)
 
@@ -219,3 +219,16 @@ Existing unbraced Java if statements in modified core and presentation code expa
 | Final | Record HEAD, uncached clean test build, desktop startup/normal exit, existing native warnings separately. |
 
 JUnit covers all boundaries, six static cells, both actors blocking each other, released and acquired occupancy, failed moves preserving state, invalid initial positions, immutable static data, all fixture coordinates, variant-independent logical state, NPC runtime anchor, and reset behavior. Actual graphics and interactions require manual observation. No acceptance result claimed yet.
+
+### V03.03 EXP-01 acceptance — 2026-12-14
+
+Initial large-map screenshot shows the expected ten local static cells (tree root, six house cells and three wall cells), player at (10,10), NPC at (11,10), and independent collision outlines and HUD. Four subsequent small-map screenshots verify boundary rejection:
+
+| Direction | Player tile | Ground anchor | Attempted tile | Result |
+|---|---|---|---|---|
+| LEFT | (0,4) | (16,144) | (-1,4) | OUT_OF_BOUNDS |
+| DOWN | (0,0) | (16,16) | (0,-1) | OUT_OF_BOUNDS |
+| RIGHT | (11,0) | (368,16) | (12,0) | OUT_OF_BOUNDS |
+| UP | (11,7) | (368,240) | (11,8) | OUT_OF_BOUNDS |
+
+Player occupancy outline remains on the legal edge cell in each screenshot; camera remains at (192,128). At the top edge, the player visual rectangle extends outside the map while its anchor and occupied cell remain inside, consistent with V03.02 and the independent collision contract. EXP-01 PASS. GitHub Actions run 49262981685 for implementation commit 6d01cd58489f9257a53122400de9acd5d9dfc20a completed successfully (https://github.com/valuetodays/rpg-next/actions/runs/49262981685). Final local build/exit logs not yet supplied. Next: EXP-02 static tree and wall collision. On the current small map, use tree (4,3) approached from (4,4), and wall cells (6,1), (7,1), (8,1) approached from y=2; each downward attempt must return STATIC_BLOCKED without moving. No code change.
