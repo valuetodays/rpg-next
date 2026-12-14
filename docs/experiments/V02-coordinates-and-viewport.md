@@ -19,4 +19,4 @@ Acceptance:
 No collision, real assets, smooth movement, or production UI. Native compatibility warnings remain separate. No runtime verification yet.
 
 ## HUD layout follow-up
-User screenshot: 847x493, small map 12x8, camera (192,128), player (208,144), FPS 60. Camera center matches map center; opaque HUD obscures top of world. F1 toggles HUD; F2 toggles overlay (translucent, full window) and reserved (opaque, world viewport excludes top 130 units). Hiding HUD restores full world viewport. Mouse highlight suppressed over HUD. Verify both modes, resize and mouse mapping; implementation not yet runtime verified.
+User screenshot: 847x493, small map 12x8, camera (192,128), player (208,144), FPS 60. Camera center matches map center; opaque HUD obscures top of world. G toggles HUD; H toggles overlay (translucent, full window) and reserved (opaque, world viewport excludes top 130 units). Hiding HUD restores full world viewport. Mouse highlight suppressed over HUD. Verify both modes, resize and mouse mapping; implementation not yet runtime verified.

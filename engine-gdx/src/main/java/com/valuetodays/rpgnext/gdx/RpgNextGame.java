@@ -52,10 +52,10 @@ public final class RpgNextGame extends ApplicationAdapter {
         batch.setColor(r,g,b,1); batch.draw(pixel,x,y,w,h);
     }
     @Override public void render() {
-        if(Gdx.input.isKeyJustPressed(Input.Keys.F1)) {
+        if(Gdx.input.isKeyJustPressed(Input.Keys.G)) {
             hud=!hud; resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         }
-        if(Gdx.input.isKeyJustPressed(Input.Keys.F2)) {
+        if(Gdx.input.isKeyJustPressed(Input.Keys.H)) {
             reserved=!reserved; resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         }
         if(Gdx.input.isKeyJustPressed(Input.Keys.TAB)) {
@@ -102,7 +102,7 @@ public final class RpgNextGame extends ApplicationAdapter {
         font.draw(batch,"Camera: "+camera.position.x+","+camera.position.y+" | Follow: "+follow,12,top-56);
         font.draw(batch,"Mouse tile: "+mx+","+my+" | World: "+(int)mouse.x+","+(int)mouse.y,12,top-78);
         font.draw(batch,"Window: "+Gdx.graphics.getWidth()+"x"+Gdx.graphics.getHeight()+" | Backbuffer: "+Gdx.graphics.getBackBufferWidth()+"x"+Gdx.graphics.getBackBufferHeight()+" | FPS: "+Gdx.graphics.getFramesPerSecond(),12,top-100);
-        font.draw(batch,"F1: HUD | F2: layout | "+(reserved?"Reserved":"Overlay"),12,top-122);
+        font.draw(batch,"G: HUD | H: layout | "+(reserved?"Reserved":"Overlay"),12,top-122);
         batch.end();
     }
     @Override public void dispose() { pixel.dispose(); font.dispose(); batch.dispose(); }
