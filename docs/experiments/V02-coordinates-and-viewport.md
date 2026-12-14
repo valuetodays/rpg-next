@@ -32,3 +32,6 @@ User confirmed the remaining left, upper and lower boundary experiments passed. 
 
 ## V02.05 viewport acceptance
 User confirmed manual acceptance of horizontal and vertical resizing, shrinking, maximizing and restoring, with unchanged player tile/world coordinates, square tiles and HUD placement. V02.05 passes; the V01 stale projection resize defect is closed by manual regression acceptance. Exact window sizes and measurements were not supplied. Mouse mapping, high DPI and final build evidence remain pending.
+
+## V02.07 screen-to-world acceptance
+User confirmed manual acceptance after clarification of mouse mapping during camera follow and independent camera movement. Record V02.07 as user-reported pass, without fabricated numeric measurements. High DPI and final build/exit evidence remain pending.
