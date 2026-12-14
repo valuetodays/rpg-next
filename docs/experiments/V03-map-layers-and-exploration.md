@@ -187,7 +187,7 @@ All EXP-01–06 and final local build/run checks PASS. CI run 49248721288 for im
 
 ## V03.03 — Grid collision
 
-Status: EXP-01–02 accepted; CI successful; EXP-03–07 and final local build/run evidence pending.
+Status: EXP-01–03 accepted; CI successful; EXP-04–07 and final local build/run evidence pending.
 
 ### Confirmed decisions (D01–D10, 2026-12-14)
 
@@ -245,3 +245,7 @@ Four user-supplied screenshots on the small map verify static collision with a t
 | Wall | (8,2) | (272,80) | (8,1) |
 
 Player occupancy remains on the source tile, and movement along the unblocked row y=2 succeeds. Tree visuals overlap player at (4,4) while the root rejects entry. Walls are ground decoration plus independent collision cells, not Y-sorted entities. EXP-02 PASS. No code change. Next: EXP-03 test all six house cells on the small map: x=8..10, y=3 from y=2 using UP; y=4 from y=5 using DOWN. Approach upper row via x=11 to avoid the house and NPC.
+
+### V03.03 EXP-03 acceptance — 2026-12-14
+
+User explicitly accepted all six building collision checks on the small map: targets (8,3), (9,3), (10,3) approached from y=2 using UP, and (10,4), (9,4), (8,4) approached from y=5 using DOWN. All six expected STATIC_BLOCKED results and unchanged source positions are accepted based on user-reported manual verification; no additional screenshots or numeric logs supplied. EXP-03 PASS. No code change. Next: EXP-04 verify legal visual overlap at (4,4) and (4,2), and unchanged tree-root collision at (4,3) before/after B changes tree visual height from 128 to 96.
