@@ -70,7 +70,7 @@ A08 PASS. All A01–A08 accepted using CI, local command output and user-reporte
 
 ## V03.02 — Ground anchor and dynamic entity occlusion
 
-Status: EXP-01–03 ground anchors, tree and NPC occlusion accepted; CI successful; EXP-04–06 and final local build/exit pending.
+Status: EXP-01–04 accepted (ground anchors, tree/NPC/building occlusion, visual size independence); CI successful; EXP-05–06 and final local build/exit pending.
 
 ### Confirmed decisions (D01–D12)
 
@@ -147,3 +147,14 @@ User screenshots establish relative order reversal for player and npc-0 (anchor 
 | (11,9) | (368,304) | 6 | 4 | Player obscures overlapping NPC pixels; foreground OFF |
 
 EXP-03 PASS: the same anchor-based ordering works for NPCs and trees. No code change. Next: EXP-04, building front/back occlusion and visual-height independence, with foreground disabled. Final local build and exit remain pending.
+
+### V03.02 EXP-04 acceptance — 2026-12-14
+
+EXP-04.1: User screenshots establish front/back occlusion for house-0 at tile (13,9), ground anchor (432,304), with foreground OFF and dynamic sorting active:
+
+| Player tile | Player anchor | Player draw index | house-0 draw index | Visible result |
+|---|---|---|---|---|
+| (13,10) | (432,336) | 5 | 6 | Building completely obscures green player rectangle; debug outline and anchor remain visible |
+| (13,8) | (432,272) | 7 | 5 | Player covers overlapping building pixels |
+
+EXP-04.2: Consecutive screenshots at player tile (13,8), anchor (432,272), camera (432,272), show B toggling tree height 128 to 96. Tree-0 visual top moves down by one tile (64 screen pixels at the observed 2x scale), while its bottom/root marker stays at the same screen position and world Y=304. Both screenshots show the identical complete draw order: npc-1:976, house-1:944, tree-1:944, npc-0:336, house-0:304, tree-0:304, player:272. Tree ID and ground anchor are unchanged. EXP-04 PASS for both building occlusion and independence of sorting from visual height. No code change. Next: EXP-05 equal-Y stable ordering at (11,10), then move away/back and observe unchanged tie order and no flicker.
