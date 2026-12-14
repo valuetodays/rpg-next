@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D08 confirmed).
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D09 confirmed).
 
 ## Scope
 
@@ -498,4 +498,6 @@ Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V
 
 - **D08 — Deterministic event ordering (AI-selected under prior user-delegated technical design, 2026-12-14).** Each event definition has an integer priority defaulting to zero. Within one trigger fact, deduplicate matching event candidates under D04 and sort by descending priority, then ascending stable event ID. Execute serially; re-evaluate eligibility, repeat state and conditions immediately before each event begins, so earlier actions can change later eligibility. Serial execution does not block the render thread. Cross-fact ordering, simultaneous actor completions, map-transfer invalidation and movement control remain separate decisions.
 
-D09 and further decisions pending. No implementation or test execution in this design update.
+- **D09 — Scoped movement control (confirmed by user, 2026-12-14).** Support NONE (no free-movement restriction), PARTICIPANTS (restrict free movement of event participants), and ALL (restrict free movement of all actors on the current map). Ordinary dialogue defaults to PARTICIPANTS; unrelated NPCs may continue normal activity. Movement locks are independent of IDLE/MOVING and prevent new free-movement requests, not completion of an accepted step. Acquire the relevant restriction before allowing further free-movement requests; let already accepted steps complete normally. If an action requires stationary participants, wait for the required actors to reach IDLE before starting that action; no render-thread blocking. Release the corresponding lock when the event ends. Unrelated actors' completion facts still reach the coordinator; they must not interrupt the active event. Queueing, revalidation of interaction targets after movement, buffer/held input and failure/transfer cleanup details are deferred. Future script-controlled movement is conceptually separate from free movement and is not implemented in this stage; no full patrol AI, dialogue or script engine is in scope.
+
+D10 and further decisions pending. No implementation or test execution in this design update.
