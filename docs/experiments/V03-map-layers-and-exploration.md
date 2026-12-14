@@ -187,7 +187,7 @@ All EXP-01–06 and final local build/run checks PASS. CI run 49248721288 for im
 
 ## V03.03 — Grid collision
 
-Status: EXP-01–06 accepted; CI successful; EXP-07 regression and final local build/run evidence pending.
+Status: EXP-01–07 accepted; CI successful; final local build/test and normal exit evidence pending.
 
 ### Confirmed decisions (D01–D10, 2026-12-14)
 
@@ -272,3 +272,25 @@ NPC rendering, ground anchor and occupancy outline follow successful logical mov
 ### V03.03 EXP-06 acceptance — 2026-12-14
 
 User explicitly accepted both rendering/collision independence procedures on the small map. With entity layer and collision outlines hidden (3, X), RIGHT from player (6,4) into npc-0 (7,4) is ENTITY_BLOCKED; N moves the NPC to (7,5), after which RIGHT succeeds into released (7,4). Restoring display shows the expected entity positions. For static collision, player moves to (4,4), hides decoration, entities, foreground, ordinary diagnostics and collision outlines (2, 3, 4, V, X); DOWN into tree root (4,3) remains STATIC_BLOCKED, RIGHT to (5,4) succeeds, and all displays are restored. EXP-06 PASS based on user-reported manual verification; no new screenshots or numeric logs supplied. No code change. Next: EXP-07 regression of camera, viewport, HUD, map switching, layers and Y-sorting using legal movement paths, followed by final local build/run.
+
+### V03.03 EXP-07 regression acceptance — 2026-12-14
+
+User explicitly confirmed all fifteen regression checks passed:
+
+1. Normal movement on walkable tiles.
+2. Rejected obstacle movement preserves player position.
+3. Large-map camera follows player.
+4. C and WASD enable independent camera movement without changing player position.
+5. C restores camera follow.
+6. TAB resets player to map center and initializes NPC and collision data correctly.
+7. Window resize, maximize and restore preserve square tiles and aligned collision outlines.
+8. Mouse highlight matches actual tile.
+9. All five render layers toggle independently.
+10. H toggles both HUD layouts correctly.
+11. V and X independently control ordinary and collision diagnostics.
+12. Y switches dynamic and fixed entity sorting.
+13. B changes tree height without changing collision footprint.
+14. Tree front/back occlusion remains correct on legal movement paths.
+15. N synchronizes NPC ground anchor, occupied tile and draw order.
+
+EXP-07 PASS based on user-reported manual verification; no new screenshots or numeric logs supplied. All seven manual experiment groups now accepted. CI run 49262981685 succeeded at implementation commit 6d01cd5. Final local HEAD, uncached clean test/build and desktop startup/normal exit logs remain pending. Full repository coding-style scan was previously incomplete due to tool-call limits and is not claimed as passed. V02.09 high DPI and physical 4K remain deferred; Java 25 native compatibility warnings remain open. No code change.
