@@ -37,6 +37,22 @@ class EventFixturesTest {
         }
     }
 
+    @Test void timerFixtureRunsWithoutMovementLock() {
+        var f = new EventFixtures();
+        var r = new RuntimeCoordinator(f.catalog(), EventFixtures.LARGE);
+        for (int i = 0; i < 3; i++) {
+            r.advanceFrame(.2, new RuntimeCoordinator.Input(UP, null, false, false, List.of()));
+        }
+        assertEquals("timer", r.activeEvent().eventId());
+        assertFalse(r.locked("player"));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(UP, null, false, false, List.of()));
+        assertEquals(new TilePosition(10, 14), r.movement().position("player"));
+        assertEquals("timer", r.activeEvent().eventId());
+        r.advanceFrame(1.3, RuntimeCoordinator.Input.NONE);
+        assertNull(r.activeEvent());
+        assertTrue(r.history().stream().anyMatch(t -> "Timer finished".equals(t.detail())));
+    }
+
     @Test void actualFixturePortalRoundTripAndDiagnosticReset() {
         var f = new EventFixtures();
         var r = new RuntimeCoordinator(f.catalog(), EventFixtures.LARGE);

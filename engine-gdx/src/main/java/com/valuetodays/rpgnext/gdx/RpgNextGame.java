@@ -255,7 +255,8 @@ public final class RpgNextGame extends ApplicationAdapter {
         lines.add("Queue (" + queue.size() + "): " + queue.stream().map(EventScheduler.ExecutionView::eventId).toList());
         lines.add("Flag enabled: " + runtime.progress().flag("enabled") + " | Once: "
             + runtime.progress().completedOnce().size() + " | Per-load: " + runtime.completedPerLoad().size());
-        lines.add("L: arm next transfer failure | Armed: " + failNextTransfer);
+        lines.add("L: fail next transfer | Armed: " + failNextTransfer
+            + " | Attempted: " + runtime.progress().flag("transfer_attempted"));
         lines.add("Latest message: " + current.reversed().stream().filter(t ->
             "SHOW_MESSAGE".equals(t.actionType()) && t.outcome() == EventScheduler.Outcome.SUCCESS)
             .map(EventScheduler.Trace::detail).findFirst().orElse("-"));

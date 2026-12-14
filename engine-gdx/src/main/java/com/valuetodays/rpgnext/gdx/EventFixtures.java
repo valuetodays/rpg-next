@@ -54,6 +54,7 @@ final class EventFixtures {
         regions.put("hold", GridRegion.tile("hold", t(x + 2, y + 2)));
         regions.put("wall", GridRegion.tile("wall", t(x + 2, y)));
         regions.put("portal", GridRegion.tile("portal", portal(map)));
+        regions.put("timer", GridRegion.tile("timer", t(x, y + 3)));
 
         events.add(new EventDefinition("walk_enter", List.of(
             new PositionTrigger(Transition.ENTER, "walk"), new PositionTrigger(Transition.ENTER, "overlap")),
@@ -75,8 +76,11 @@ final class EventFixtures {
             List.of(), new ShowMessage("PARTICIPANTS: confirm"), new WaitForConfirm()));
         events.add(new EventDefinition("wall", List.of(new RegionInteraction("wall")), List.of(),
             List.of(new ShowMessage("blocked tile interaction"))));
+        events.add(enter("timer", "timer", 0, Repeat.REPEATABLE, LockScope.NONE, List.of(),
+            new ShowMessage("Timer started"), new Wait(1.5), new ShowMessage("Timer finished")));
         events.add(enter("transfer", "portal", 0, Repeat.REPEATABLE, LockScope.PARTICIPANTS,
-            List.of(new ActorInRegion("portal")), new TransferMap(otherId, portal(other))));
+            List.of(new ActorInRegion("portal")), new SetFlag("transfer_attempted", true),
+            new TransferMap(otherId, portal(other))));
 
         for (var npc : map.npcSpawns().entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()) {
             String npcId = npc.getKey();
