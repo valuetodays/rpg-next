@@ -308,7 +308,7 @@ All seven manual experiment groups and final local build/run PASS. CI run 492629
 
 ## V03.04 — Smooth grid movement
 
-Status: implementation CI and EXP-01–06 PASS; EXP-07–08 and final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
+Status: implementation CI and EXP-01–07 PASS; EXP-08 and final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
 
 ### Confirmed decisions D01–D18 (2026-12-14)
 
@@ -431,3 +431,22 @@ All NORMAL rows printed elapsed=1.100000000 and all SLOW rows elapsed=11.0000000
 Manual procedure (pending). Maximize desktop window; enable HUD, V diagnostics, entities layer and dynamic Y DESC / ID ASC sorting. Turn off foreground layer if it obscures the view. Use SLOW (M). Camera: switch to large map via TAB (reset to center (40,30), follow=true); tap LEFT on the free adjacent tile. Compare realtime Player Render anchor and Camera coordinates during movement (away from clamp limits), while logical tile stays at source; verify final anchor/camera (1264,976) at (39,30). Toggle C off; move LEFT again and confirm camera remains stationary while the player moves. Use WASD to independently move camera, verify unchanged player logical/render anchor after stopping; toggle C on and confirm follow resumes.
 
 Sorting: switch to small map (spawn Player (6,4), npc-0 (7,4)). With dynamic sorting and equal stationary ground Y=144, npc-0 precedes player (ID ASC). Tap UP and wait for Player (6,5), Y=176, then Player precedes npc-0. Tap DOWN and immediately press N (release direction key); Player moves to (6,4), npc-0 moves to (7,5), both on distinct columns. Watch realtime anchor Y and Draw order change relative ordering while one or both actors are in motion: higher Y rendered first. After arrivals, npc-0 precedes player. Exact equality at an intermediate frame need not occur; stationary equal-Y case covers tie-breaking. HUD Draw order displays integer-truncated Y, while comparator uses actual float anchor Y, so use actor Render anchor and relative order rather than requiring integer display ties to imply equality. Existing MovementDriverTest.npcAnchorChangesBeforeLogicalTileAndSortUsesIt covers interpolated NPC anchor, comparator reversal before logical arrival and exact-Y ID tie. Press Y to FIXED, confirm fixture order remains unchanged across a further legal move; press Y again to restore dynamic sorting. No modification to movement rules or new production features. Manual acceptance pending.
+
+
+### V03.04 EXP-07 acceptance — 2026-12-14
+
+Status: PASS (user manual acceptance, 9/9). User explicitly confirmed all nine checks: Camera follows realtime render anchor during movement; Camera does not wait for logical coordinate updates; disabling follow isolates camera from player motion; WASD independently moves camera; re-enabling follow restores tracking; Player/NPC sorting uses realtime ground Y; order changes during motion; exact equal Y uses ascending ID; FIXED/dynamic switching is correct. These are user-reported manual results, not new screenshots or quantitative measurements. Prior successful MovementDriverTest supports interpolated NPC ordering and exact tie behavior. No production changes.
+
+### V03.04 EXP-08 — state cleanup and regression
+
+Manual procedure (pending). Keep HUD, V diagnostics and X collision visible; use SLOW mode except as noted. Reset small map via TAB twice if currently small, once if large. Player starts (6,4), npc-0 (7,4).
+
+A. Map switch while moving: tap LEFT, tap UP while MOVING (buffer UP), press N to start NPC, then TAB before the player arrives. On large map verify Player (40,30), Follow=true, both actors IDLE, targets absent, Buffered null, no blue reservations and request/completion cleared. Wait >2s without input; no old step resumes. Switch back to small and verify original spawns; press LEFT and verify new movement. Repeat map switch with an arrow held through TAB; verify new map remains stationary until all arrows released, then a fresh press works. Verify SLOW mode retained.
+
+B. Presentation changes during movement: use large map center and SLOW. Tap LEFT, toggle C while moving and confirm step completes at (39,30) even with follow disabled. Reset via TAB twice; repeat LEFT while restoring/maximizing window, verify correct completion and square tiles. Reset again; tap LEFT and press 3 to hide entities during movement; after arrival re-enable and verify correct final render position. Repeat LEFT from a free tile while toggling H between overlay and reserved HUD; confirm movement completes and mouse mapping remains correct afterward. G/5 hide/show and V/Y/X diagnostics must not alter movement state; verify on legal steps as desired. Use separate steps when necessary, rather than trying all toggles in one two-second window.
+
+C. Repeated NPC request: reset small map, press N twice in quick succession while MOVING. Second request ALREADY_MOVING, original target (7,5) unchanged, final SUCCESS and IDLE, no duplicate occupancy/reservations. N again after completion returns NPC to (7,4).
+
+D. Regression: NORMAL mode, reset small. RIGHT into stationary NPC ENTITY_BLOCKED. Move LEFT twice to (4,4), then DOWN into tree STATIC_BLOCKED. Confirm rejected steps leave state IDLE, anchor unchanged, no blue reservation. Tap UP into a free tile and confirm SUCCESS. Check V03.03 layer toggles and collision markers remain functional, small map centered, mouse highlight aligned after resize and HUD layout changes. Prior EXP-04 covers broader static/dynamic collision matrix; EXP-08 is a targeted regression, not a new exhaustive collision campaign.
+
+After manual EXP-08 acceptance, pull main and run full local `./gradlew clean test build --no-build-cache` and `./gradlew :launcher-desktop:run`, close normally, provide exact HEAD and terminal logs for final stage acceptance. Existing native warnings and deferred DPI coverage remain separate. EXP-08 and stage closure pending.
