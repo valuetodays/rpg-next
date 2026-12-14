@@ -1,0 +1,355 @@
+package com.valuetodays.rpgnext.core.event;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
+
+/** One active execution per map load. All methods run on the owning update thread. */
+public final class EventScheduler {
+    public enum State { PENDING, RUNNING, COMPLETED, FAILED, CANCELLED }
+    public enum Phase { SETTLING, READY, TIMED_WAIT, CONFIRM_WAIT }
+    public enum Outcome { RUNNING, SUCCESS, FAILED }
+
+    public record ExecutionView(long id, String eventId, TriggerFact fact, State state,
+                                int actionIndex, Phase phase, Set<String> locks) {
+        public ExecutionView {
+            locks = Set.copyOf(locks);
+        }
+    }
+
+    public record Trace(long executionId, String eventId, TriggerFact fact, State state,
+                        int actionIndex, String actionType, Outcome outcome, String detail) {}
+
+    private static final int TRACE_LIMIT = 64;
+    private static final class Execution {
+        final long id;
+        final EventDefinition definition;
+        final TriggerFact fact;
+        State state = State.PENDING;
+        Phase phase = Phase.READY;
+        int index;
+        double remaining;
+        boolean confirmed;
+        Set<String> locks = Set.of();
+
+        Execution(long id, EventDefinition definition, TriggerFact fact) {
+            this.id = id;
+            this.definition = definition;
+            this.fact = fact;
+        }
+
+        ExecutionView view() {
+            return new ExecutionView(id, definition.id(), fact, state, index, phase, locks);
+        }
+    }
+
+    private final EventMap map;
+    private final long mapLoadId;
+    private final GameProgress progress;
+    private final EventContext context;
+    private final ArrayDeque<Execution> queue = new ArrayDeque<>();
+    private final Set<String> occupiedIds = new HashSet<>();
+    private final Set<String> completedPerLoad = new HashSet<>();
+    private final ArrayDeque<Trace> trace = new ArrayDeque<>();
+    private long nextId = 1;
+    private Execution active;
+    private boolean closed;
+
+    public EventScheduler(EventMap map, long mapLoadId, GameProgress progress, EventContext context) {
+        this.map = Objects.requireNonNull(map);
+        this.mapLoadId = mapLoadId;
+        this.progress = Objects.requireNonNull(progress);
+        this.context = Objects.requireNonNull(context);
+    }
+
+    public ExecutionView active() {
+        return active == null ? null : active.view();
+    }
+
+    public List<ExecutionView> pending() {
+        return queue.stream().map(Execution::view).toList();
+    }
+
+    public List<Trace> history() {
+        return List.copyOf(trace);
+    }
+
+    public Set<String> completedPerLoad() {
+        return Set.copyOf(completedPerLoad);
+    }
+
+    public boolean closed() {
+        return closed;
+    }
+
+    public boolean locked(String actorId) {
+        return active != null && active.locks.contains(actorId);
+    }
+
+    /** Admit one immutable fact; caller drains only after the complete arrival batch is admitted. */
+    public void admit(TriggerFact fact) {
+        Objects.requireNonNull(fact);
+        if (closed || fact.mapLoadId() != mapLoadId) {
+            return;
+        }
+        for (var event : EventMatcher.candidates(map, fact)) {
+            if (!eligibleRepeat(event) || !occupiedIds.add(event.id())) {
+                continue;
+            }
+            var execution = new Execution(nextId++, event, scopedFact(event, fact));
+            queue.addLast(execution);
+            log(execution, null, "queued");
+        }
+    }
+
+    private TriggerFact scopedFact(EventDefinition event, TriggerFact fact) {
+        if (fact instanceof TriggerFact.Interaction i && i.targetActorId() != null) {
+            boolean actorTarget = event.triggers().stream().anyMatch(t ->
+                t instanceof ActorInteraction a && a.actorId().equals(i.targetActorId()));
+            if (!actorTarget) {
+                return new TriggerFact.Interaction(i.mapLoadId(), i.actorId(), i.origin(), i.target(), null);
+            }
+        }
+        return fact;
+    }
+
+    private boolean eligibleRepeat(EventDefinition event) {
+        return switch (event.repeat()) {
+            case REPEATABLE -> true;
+            case ONCE_PER_MAP_LOAD -> !completedPerLoad.contains(event.id());
+            case ONCE -> !progress.completed(new GameProgress.EventKey(map.id(), event.id()));
+        };
+    }
+
+    private boolean actorEligible(Execution e) {
+        return context.positions().containsKey(e.fact.actorId())
+            && e.definition.eligibility().allows(EventMap.PLAYER_ID.equals(e.fact.actorId()))
+            && eligibleRepeat(e.definition);
+    }
+
+    private Set<String> locksFor(Execution e) {
+        return switch (e.definition.lockScope()) {
+            case NONE -> Set.of();
+            case ALL -> Set.copyOf(context.positions().keySet());
+            case PARTICIPANTS -> {
+                var ids = new HashSet<String>();
+                ids.add(e.fact.actorId());
+                if (e.fact instanceof TriggerFact.Interaction i && i.targetActorId() != null
+                    && context.positions().containsKey(i.targetActorId())) {
+                    ids.add(i.targetActorId());
+                }
+                yield Set.copyOf(ids);
+            }
+        };
+    }
+
+    /** Drain only zero-time work. Positive waits and confirmation return control to the caller. */
+    public void drain() {
+        while (!closed) {
+            if (active == null) {
+                active = queue.pollFirst();
+                if (active == null) {
+                    return;
+                }
+                if (!actorEligible(active)) {
+                    finish(State.CANCELLED, "actor or repeat eligibility changed");
+                    continue;
+                }
+                active.state = State.RUNNING;
+                active.phase = Phase.SETTLING;
+                active.locks = locksFor(active);
+                if (!active.locks.isEmpty()) {
+                    context.acquireLocks(active.locks);
+                }
+                log(active, null, "started");
+            }
+            var e = active;
+            if (e.phase == Phase.SETTLING) {
+                if (!e.locks.stream().allMatch(context::idle)) {
+                    return;
+                }
+                if (!actorEligible(e)
+                    || (e.fact instanceof TriggerFact.Interaction i && !context.interactionValid(i))
+                    || !EventMatcher.conditionsHold(map, e.definition, e.fact.actorId(),
+                        context.positions(), progress.flags())) {
+                    finish(State.CANCELLED, "execution eligibility, interaction or condition no longer valid");
+                    continue;
+                }
+                e.phase = Phase.READY;
+            }
+            if (e.phase == Phase.TIMED_WAIT) {
+                if (e.remaining > 0) {
+                    return;
+                }
+                actionSucceeded(e, "elapsed");
+                continue;
+            }
+            if (e.phase == Phase.CONFIRM_WAIT) {
+                if (!e.confirmed) {
+                    return;
+                }
+                actionSucceeded(e, "confirmed");
+                continue;
+            }
+            if (e.index == e.definition.actions().size()) {
+                finish(State.COMPLETED, "all actions succeeded");
+                continue;
+            }
+            Action action = e.definition.actions().get(e.index);
+            if (action instanceof TransferMap transfer) {
+                transfer(e, transfer);
+                continue;
+            }
+            try {
+                switch (action) {
+                    case ShowMessage message -> actionSucceeded(e, message.message());
+                    case SetFlag flag -> {
+                        progress.setFlag(flag.flagId(), flag.value());
+                        actionSucceeded(e, flag.flagId() + "=" + flag.value());
+                    }
+                    case Wait wait -> {
+                        if (wait.seconds() == 0) {
+                            actionSucceeded(e, "zero duration");
+                        } else {
+                            e.remaining = wait.seconds();
+                            e.phase = Phase.TIMED_WAIT;
+                            log(e, Outcome.RUNNING, "waiting");
+                        }
+                    }
+                    case WaitForConfirm ignored -> {
+                        e.phase = Phase.CONFIRM_WAIT;
+                        log(e, Outcome.RUNNING, "awaiting confirmation");
+                    }
+                    case TransferMap ignored -> throw new IllegalStateException("Transfer handled separately");
+                }
+            } catch (RuntimeException failure) {
+                fail(failure);
+            }
+        }
+    }
+
+    private void transfer(Execution e, TransferMap action) {
+        EventContext.PreparedTransfer prepared;
+        try {
+            if (!EventMap.PLAYER_ID.equals(e.fact.actorId()) || !context.idle(EventMap.PLAYER_ID)) {
+                throw new IllegalStateException("Only idle player may transfer");
+            }
+            prepared = Objects.requireNonNull(context.prepareTransfer(action));
+        } catch (RuntimeException failure) {
+            fail(failure);
+            return;
+        }
+        // Commit contract: all fallible preparation is complete. Record old-map outcome first.
+        actionSucceeded(e, "prepared transfer to " + action.mapId());
+        finish(State.COMPLETED, "transfer completed");
+        close("map replaced");
+        prepared.commit();
+    }
+
+    private void fail(RuntimeException failure) {
+        log(active, Outcome.FAILED, failure.getClass().getSimpleName() + ": " + failure.getMessage());
+        finish(State.FAILED, "action failed: " + failure.getMessage());
+    }
+
+    private void actionSucceeded(Execution e, String detail) {
+        log(e, Outcome.SUCCESS, detail);
+        e.index++;
+        e.phase = Phase.READY;
+        e.remaining = 0;
+        e.confirmed = false;
+    }
+
+    /** Infinite if no active timed action; the coordinator caps its offered slice at this value. */
+    public double remainingWait() {
+        return active != null && active.phase == Phase.TIMED_WAIT
+            ? active.remaining : Double.POSITIVE_INFINITY;
+    }
+
+    /** Charge only the already active timed action; never starts or completes another action. */
+    public void advanceWait(double elapsed) {
+        if (!Double.isFinite(elapsed) || elapsed < 0) {
+            throw new IllegalArgumentException("Invalid elapsed time");
+        }
+        if (active != null && active.phase == Phase.TIMED_WAIT) {
+            double tolerance = Math.ulp(((Wait) active.definition.actions().get(active.index)).seconds()) * 8;
+            if (elapsed - active.remaining > tolerance) {
+                throw new IllegalArgumentException("Elapsed time crosses WAIT boundary");
+            }
+            double remaining = active.remaining - elapsed;
+            active.remaining = remaining <= tolerance ? 0 : remaining;
+        }
+    }
+
+    /** One sampled edge can satisfy only an already active confirmation action. */
+    public boolean confirm() {
+        if (active == null || active.phase != Phase.CONFIRM_WAIT || active.confirmed) {
+            return false;
+        }
+        active.confirmed = true;
+        return true;
+    }
+
+    private void finish(State state, String detail) {
+        var e = active;
+        e.state = state;
+        if (state == State.COMPLETED) {
+            switch (e.definition.repeat()) {
+                case REPEATABLE -> {}
+                case ONCE_PER_MAP_LOAD -> completedPerLoad.add(e.definition.id());
+                case ONCE -> progress.markCompleted(new GameProgress.EventKey(map.id(), e.definition.id()));
+            }
+        }
+        log(e, null, detail);
+        if (!e.locks.isEmpty()) {
+            context.releaseLocks(e.locks);
+        }
+        e.locks = Set.of();
+        e.remaining = 0;
+        e.confirmed = false;
+        occupiedIds.remove(e.definition.id());
+        active = null;
+    }
+
+    /** Cancel active and pending work; never consume one-shot eligibility. */
+    public void close(String reason) {
+        if (closed) {
+            return;
+        }
+        closed = true;
+        if (active != null) {
+            finish(State.CANCELLED, reason);
+        }
+        while (!queue.isEmpty()) {
+            var e = queue.removeFirst();
+            e.state = State.CANCELLED;
+            log(e, null, reason);
+            occupiedIds.remove(e.definition.id());
+        }
+        completedPerLoad.clear();
+    }
+
+    private void log(Execution e, Outcome outcome, String detail) {
+        String type = e.index < e.definition.actions().size()
+            ? actionType(e.definition.actions().get(e.index)) : null;
+        if (trace.size() == TRACE_LIMIT) {
+            trace.removeFirst();
+        }
+        trace.addLast(new Trace(e.id, e.definition.id(), e.fact, e.state,
+            e.index, type, outcome, detail));
+    }
+
+    private static String actionType(Action action) {
+        return switch (action) {
+            case ShowMessage ignored -> "SHOW_MESSAGE";
+            case SetFlag ignored -> "SET_FLAG";
+            case Wait ignored -> "WAIT";
+            case WaitForConfirm ignored -> "WAIT_FOR_CONFIRM";
+            case TransferMap ignored -> "TRANSFER_MAP";
+        };
+    }
+}

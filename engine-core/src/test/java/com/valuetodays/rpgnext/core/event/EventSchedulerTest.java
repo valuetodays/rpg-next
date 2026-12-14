@@ -1,0 +1,261 @@
+package com.valuetodays.rpgnext.core.event;
+
+import com.valuetodays.rpgnext.core.CollisionMap;
+import com.valuetodays.rpgnext.core.TileMap;
+import com.valuetodays.rpgnext.core.TilePosition;
+import org.junit.jupiter.api.Test;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
+import static com.valuetodays.rpgnext.core.event.EventScheduler.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class EventSchedulerTest {
+    private static TilePosition t(int x, int y) { return new TilePosition(x, y); }
+
+    private static final class Context implements EventContext {
+        final Map<String, TilePosition> positions = new HashMap<>(Map.of("player", t(1, 0), "npc", t(2, 0)));
+        final Set<String> moving = new HashSet<>();
+        final Set<String> locks = new HashSet<>();
+        boolean valid = true;
+        boolean failTransfer;
+        int commits;
+        int acquisitions;
+        int releases;
+        Runnable beforeCommit = () -> {};
+
+        public Map<String, TilePosition> positions() { return Map.copyOf(positions); }
+        public boolean idle(String id) { return !moving.contains(id); }
+        public boolean interactionValid(TriggerFact.Interaction fact) { return valid; }
+        public void acquireLocks(Set<String> ids) {
+            assertTrue(locks.isEmpty());
+            locks.addAll(ids);
+            acquisitions++;
+        }
+        public void releaseLocks(Set<String> ids) {
+            assertEquals(locks, ids);
+            locks.clear();
+            releases++;
+        }
+        public PreparedTransfer prepareTransfer(TransferMap action) {
+            if (failTransfer) {
+                throw new IllegalArgumentException("injected preparation failure");
+            }
+            return () -> {
+                beforeCommit.run();
+                commits++;
+            };
+        }
+    }
+
+    private static EventDefinition event(String id, String region, int priority, Repeat repeat,
+                                         LockScope scope, List<Condition> conditions, Action... actions) {
+        return new EventDefinition(id, List.of(new PositionTrigger(Transition.ENTER, region)),
+            conditions, List.of(actions), Eligibility.PLAYER, repeat, priority, scope);
+    }
+
+    private static EventMap map(String id, EventDefinition... events) {
+        return new EventMap(id, new CollisionMap(new TileMap(6, 6, 32), Set.of()),
+            t(0, 0), Map.of("npc", t(2, 0)),
+            Map.of("a", GridRegion.tile("a", t(1, 0)), "b", GridRegion.tile("b", t(3, 0))),
+            List.of(events));
+    }
+
+    private static TriggerFact.Step enter(long load, String region) {
+        return region.equals("a") ? new TriggerFact.Step(load, "player", t(0, 0), t(1, 0))
+            : new TriggerFact.Step(load, "player", t(2, 0), t(3, 0));
+    }
+
+    private static List<String> completed(EventScheduler s) {
+        return s.history().stream().filter(x -> x.state() == State.COMPLETED)
+            .map(Trace::eventId).toList();
+    }
+
+    @Test void fifoPriorityAndCoalescingWithExecutionTimeCondition() {
+        var first = event("first", "a", 100, Repeat.REPEATABLE, LockScope.NONE,
+            List.of(), new Wait(1), new SetFlag("ready", true));
+        var second = event("second", "a", 0, Repeat.REPEATABLE, LockScope.NONE,
+            List.of(new FlagCondition("ready", true)), new ShowMessage("second"));
+        var third = event("third", "b", 500, Repeat.REPEATABLE, LockScope.NONE,
+            List.of(), new ShowMessage("third"));
+        var s = new EventScheduler(map("map", third, second, first), 1, new GameProgress(), new Context());
+        s.admit(enter(1, "a"));
+        s.drain();
+        s.admit(enter(1, "a"));
+        s.admit(enter(1, "b"));
+        assertEquals("first", s.active().eventId());
+        assertEquals(List.of("second", "third"), s.pending().stream().map(ExecutionView::eventId).toList());
+        s.advanceWait(.5);
+        s.drain();
+        assertEquals(.5, s.remainingWait(), 1e-12);
+        s.advanceWait(.5);
+        s.drain();
+        assertEquals(List.of("first", "second", "third"), completed(s));
+        assertNull(s.active());
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertEquals("first", s.active().eventId());
+    }
+
+    @Test void waitDoesNotChargeNextActionAndConfirmationCannotBeBanked() {
+        var e = event("wait", "a", 0, Repeat.REPEATABLE, LockScope.PARTICIPANTS, List.of(),
+            new Wait(1), new Wait(2), new WaitForConfirm(), new WaitForConfirm());
+        var context = new Context();
+        var s = new EventScheduler(map("map", e), 1, new GameProgress(), context);
+        assertFalse(s.confirm());
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertTrue(s.locked("player"));
+        assertFalse(s.locked("npc"));
+        assertThrows(IllegalArgumentException.class, () -> s.advanceWait(1.1));
+        s.advanceWait(1);
+        s.drain();
+        assertEquals(2, s.remainingWait(), 0);
+        s.advanceWait(2);
+        s.drain();
+        assertTrue(s.confirm());
+        assertFalse(s.confirm());
+        s.drain();
+        assertEquals(3, s.active().actionIndex());
+        assertTrue(s.confirm());
+        s.drain();
+        assertEquals(List.of("wait"), completed(s));
+        assertTrue(context.locks.isEmpty());
+        assertEquals(1, context.releases);
+    }
+
+    @Test void repeatStateScopeAndFalseCondition() {
+        var once = event("once", "a", 0, Repeat.ONCE, LockScope.NONE,
+            List.of(), new ShowMessage("once"));
+        var perLoad = event("load", "a", 0, Repeat.ONCE_PER_MAP_LOAD, LockScope.NONE,
+            List.of(), new ShowMessage("load"));
+        var repeat = event("repeat", "a", 0, Repeat.REPEATABLE, LockScope.NONE,
+            List.of(), new ShowMessage("repeat"));
+        var blocked = event("blocked", "a", 0, Repeat.ONCE, LockScope.NONE,
+            List.of(new FlagCondition("missing", true)), new ShowMessage("never"));
+        var progress = new GameProgress();
+        var m = map("a", once, perLoad, repeat, blocked);
+        var s = new EventScheduler(m, 1, progress, new Context());
+        for (int i = 0; i < 2; i++) {
+            s.admit(enter(1, "a"));
+            s.drain();
+        }
+        assertEquals(List.of("load", "once", "repeat", "repeat"), completed(s));
+        assertEquals(Set.of(new GameProgress.EventKey("a", "once")), progress.completedOnce());
+        assertEquals(Set.of("load"), s.completedPerLoad());
+        s.close("reload");
+        var next = new EventScheduler(m, 2, progress, new Context());
+        next.admit(enter(1, "a"));
+        next.drain();
+        assertTrue(next.history().isEmpty());
+        next.admit(enter(2, "a"));
+        next.drain();
+        assertEquals(List.of("load", "repeat"), completed(next));
+        var other = new EventScheduler(map("b", once), 3, progress, new Context());
+        other.admit(enter(3, "a"));
+        other.drain();
+        assertEquals(List.of("once"), completed(other));
+    }
+
+    @Test void settlingRevalidatesInteractionAndReleasesLocksOnCancellation() {
+        var e = new EventDefinition("talk", List.of(new ActorInteraction("npc")), List.of(),
+            List.of(new WaitForConfirm()), Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.PARTICIPANTS);
+        var context = new Context();
+        context.moving.add("npc");
+        var progress = new GameProgress();
+        var s = new EventScheduler(map("a", e), 1, progress, context);
+        var fact = new TriggerFact.Interaction(1, "player", t(1, 0), t(2, 0), "npc");
+        s.admit(fact);
+        s.drain();
+        assertEquals(Phase.SETTLING, s.active().phase());
+        assertEquals(Set.of("player", "npc"), context.locks);
+        context.valid = false;
+        context.moving.clear();
+        s.drain();
+        assertNull(s.active());
+        assertTrue(context.locks.isEmpty());
+        assertTrue(progress.completedOnce().isEmpty());
+        assertTrue(s.history().stream().anyMatch(x -> x.state() == State.CANCELLED));
+        context.valid = true;
+        s.admit(fact);
+        s.drain();
+        assertTrue(s.confirm());
+        s.drain();
+        assertEquals(List.of("talk"), completed(s));
+    }
+
+    @Test void failedTransferPreservesEffectsAndContinuesQueueWithoutRetry() {
+        var transfer = event("transfer", "a", 10, Repeat.ONCE, LockScope.PARTICIPANTS,
+            List.of(), new SetFlag("partial", true), new TransferMap("b", t(0, 0)));
+        var next = event("next", "a", 0, Repeat.REPEATABLE, LockScope.NONE,
+            List.of(new FlagCondition("partial", true)), new ShowMessage("next"));
+        var context = new Context();
+        context.failTransfer = true;
+        var progress = new GameProgress();
+        var s = new EventScheduler(map("a", transfer, next), 1, progress, context);
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertTrue(progress.flag("partial"));
+        assertTrue(progress.completedOnce().isEmpty());
+        assertEquals(0, context.commits);
+        assertEquals(List.of("next"), completed(s));
+        assertTrue(context.locks.isEmpty());
+        assertFalse(s.closed());
+        assertTrue(s.history().stream().anyMatch(x -> x.outcome() == Outcome.FAILED
+            && "TRANSFER_MAP".equals(x.actionType()) && x.actionIndex() == 1));
+        context.failTransfer = false;
+        context.beforeCommit = () -> {
+            assertTrue(s.closed());
+            assertTrue(progress.completedOnce().contains(new GameProgress.EventKey("a", "transfer")));
+            assertTrue(s.pending().isEmpty());
+            assertTrue(context.locks.isEmpty());
+        };
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertEquals(1, context.commits);
+        assertEquals(List.of("next", "transfer"), completed(s));
+        assertTrue(s.history().stream().anyMatch(x -> x.eventId().equals("next") && x.state() == State.CANCELLED));
+    }
+
+    @Test void closeCancelsActiveAndPendingWithoutConsumption() {
+        var e = event("hold", "a", 1, Repeat.ONCE, LockScope.ALL, List.of(), new WaitForConfirm());
+        var other = event("other", "a", 0, Repeat.ONCE, LockScope.NONE, List.of(), new ShowMessage("x"));
+        var progress = new GameProgress();
+        var c = new Context();
+        var s = new EventScheduler(map("a", e, other), 1, progress, c);
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertEquals(Set.of("player", "npc"), c.locks);
+        s.close("diagnostic reset");
+        s.close("again");
+        assertTrue(s.closed());
+        assertNull(s.active());
+        assertTrue(s.pending().isEmpty());
+        assertTrue(c.locks.isEmpty());
+        assertEquals(1, c.releases);
+        assertTrue(progress.completedOnce().isEmpty());
+        assertEquals(2, s.history().stream().filter(x -> x.state() == State.CANCELLED).count());
+        assertFalse(s.confirm());
+    }
+
+    @Test void sameEventCoalescesAcrossActorsAndHistoryIsBounded() {
+        var e = new EventDefinition("shared", List.of(new PositionTrigger(Transition.ENTER, "a")),
+            List.of(), List.of(new ShowMessage("x")), Eligibility.ALL, Repeat.REPEATABLE, 0, LockScope.NONE);
+        var s = new EventScheduler(map("a", e), 1, new GameProgress(), new Context());
+        s.admit(enter(1, "a"));
+        s.admit(new TriggerFact.Step(1, "npc", t(2, 0), t(1, 0)));
+        assertEquals(1, s.pending().size());
+        s.drain();
+        assertEquals(List.of("shared"), completed(s));
+        for (int i = 0; i < 100; i++) {
+            s.admit(enter(1, "a"));
+            s.drain();
+        }
+        assertEquals(64, s.history().size());
+        assertEquals(State.COMPLETED, s.history().getLast().state());
+    }
+}
