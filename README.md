@@ -22,4 +22,4 @@ The desktop prototype currently exercises V02 coordinates/camera and V03.01 map 
 
 See [design baseline](docs/design/README.md), [research index](docs/research/README.md), and [progress](docs/PROGRESS.md).
 
-Debug HUD uses Windows DPI-aware logical layout; PgUp/PgDn pages diagnostics when the window is too small. Maximum-width layout uses two columns. V02.09 correction awaits visual acceptance.
+Debug HUD uses Windows DPI-aware logical layout; PgUp/PgDn pages diagnostics when the window is too small. Maximum-width layout uses two columns. V02.09 HUD correction passed seven manual regression checks at Windows 200% scaling; other deferred DPI/4K coverage remains open.

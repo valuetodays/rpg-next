@@ -1,6 +1,6 @@
 # V02 — Coordinates and viewport
 
-Status: stage accepted; V02.09 deferred. Historical entries below preserve earlier observations.
+Status: stage accepted; V02.09 200% manual regression PASS, 125%/150% manual coverage and physical 4K pending. Historical entries below preserve earlier observations.
 Experimental parameters: tile 32, large map 80x60, small map 12x8, world ExtendViewport minimum 640x360, UI ScreenViewport. Bottom-left world origin. These are not final art specifications.
 
 Controls: arrows move one tile per press; Tab switches map; C toggles follow; WASD moves free camera. Green rectangle is player; yellow tile is mouse target. HUD overlays top 130 screen units.
@@ -56,3 +56,19 @@ Automated layout tests cover 100/125/150/175/200%, same DPI at different resolut
 ### V02.09 corrected maximized screenshot — 2026-12-14
 
 CI run 49288902861 for correction commit 93b7113ef8c16d572fec0cd74e1d857b1aa84e68 completed successfully (https://github.com/valuetodays/rpg-next/actions/runs/49288902861). User supplied a corrected maximized screenshot at the previously documented 2880x1800 / Windows 200% environment: HUD reports DPI 200%, window/backbuffer 2880x1659, FPS 60, player tile (10,10), world and camera (336,336), player screen (1440,830). Two columns are visible, text is visibly enlarged and legible in the supplied screenshot without obvious overlap, and world tiles retain square geometry. This is screenshot evidence of the correction in maximized overlay mode, not explicit user confirmation of physical readability. Restore/windowed paging, reserved layout, mouse highlight/exclusion, small-map centering and normal exit remain pending. 125%/150% manual tests and physical 4K remain unverified. V03.04 EXP-01 remains paused.
+
+### V02.09 200% DPI regression acceptance — 2026-12-14
+
+User explicitly confirmed all seven manual regression checks passed on the Intel Iris Xe system at active display resolution 2880x1800 and Windows scaling 200%:
+
+| ID | Manual check | Result |
+|---|---|---|
+| 01 | HUD text size and clarity on the physical display | PASS |
+| 02 | Mouse cursor and highlighted tile alignment | PASS |
+| 03 | H switches to reserved layout, HUD does not cover world, mouse mapping remains correct | PASS |
+| 04 | Restore from maximized window: single-column HUD and PgUp/PgDn paging | PASS |
+| 05 | Maximize again: two-column HUD and no stale projection | PASS |
+| 06 | TAB switches to centered small map | PASS |
+| 07 | 5 hides/restores HUD with correct map display | PASS |
+
+These seven results are user-reported; no new screenshots, measurements, local HEAD or uncached build/normal exit logs accompanied this confirmation. The corrected maximized screenshot and CI run 49288902861 are the separately recorded supporting evidence. The HUD readability defect is closed for the observed 200% configuration. 100/125/150/175/200% layout calculations were covered by automated tests; the historical 100% manual baseline predates the correction. Manual 125% and 150% tests remain deferred, physical 4K remains unverified, and final local uncached build and normal exit on the corrected version remain pending. V02.09 is partially accepted, not fully closed across all DPI settings. Resume V03.04 EXP-01; no V03.04 movement acceptance inferred from DPI checks. No source-code change in this acceptance record.

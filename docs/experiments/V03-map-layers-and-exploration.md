@@ -363,3 +363,7 @@ JUnit sources include interpolation and exact arrival, one-shot completion, occu
 - CI run 49271531770 completed successfully (https://github.com/valuetodays/rpg-next/actions/runs/49271531770). The observed Build and test step runs gradlew.bat clean test build; individual JUnit counts not retrieved. Local agent environment only has JDK 21 and cannot clone GitHub directly; no independent local Java 25 run claimed.
 - Full repository lexical coding-style scan: 27 Java files read in two batches, comments/string/character literals ignored, no unbraced or same-line-body if/else violations found. This is a source scan, not an AST-based lint tool.
 - EXP-01–08 and final Windows uncached build/normal desktop exit remain pending; next is EXP-01 manual verification. V03.05 not started. Existing DPI/4K/native compatibility items remain open.
+
+### V03.04 resumption after V02.09 HUD correction — 2026-12-14
+
+V03.04 manual EXP-01 was paused for the high-DPI HUD readability defect. Correction commit 93b7113ef8c16d572fec0cd74e1d857b1aa84e68 passed CI 49288902861; user explicitly accepted seven 200% DPI regression checks. See [V02 report](V02-coordinates-and-viewport.md) for evidence and remaining coverage. Resume EXP-01 on corrected HUD; no movement experiment is marked PASS by the DPI acceptance. Local uncached build and normal exit evidence remain pending. No movement rule changes in this documentation update.
