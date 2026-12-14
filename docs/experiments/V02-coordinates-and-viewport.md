@@ -23,3 +23,6 @@ User screenshot: 847x493, small map 12x8, camera (192,128), player (208,144), FP
 
 ## Camera observability follow-up
 User screenshots verify small map centering in hidden, overlay and reserved modes, with unchanged player and camera world coordinates in the two visible HUD modes. Add visible tile coordinate labels, five-tile grid lines, fixed orange/blue landmarks (no collision), viewport center crosshair, and player screen coordinates (top-left origin). HUD height now 152 units. On large map, compare arrow movement with follow enabled/disabled and WASD camera movement. Landmarks are diagnostic only. Build and visual acceptance pending.
+
+## Manual acceptance update
+User confirmed the three camera observability experiments (follow, non-follow, independent WASD movement) and the right map boundary experiment. These are user-reported manual passes; exact numeric observations and local HEAD were not supplied. Left, top and bottom boundaries, resize/mouse mapping and high DPI remain pending.
