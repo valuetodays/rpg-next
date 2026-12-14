@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D03 confirmed).
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D04 confirmed).
 
 ## Scope
 
@@ -488,4 +488,6 @@ Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V
 
 - **D03 — Unified grid-region model (decision delegated to AI by user, 2026-12-14; option B selected).** Treat a single tile as a one-tile region. Regions are defined by logical tile membership, independent of render pixels, layers and collision. For each successful step, compare source and destination membership in each relevant region: outside→inside is ENTER, inside→outside is LEAVE, outside→outside and inside→inside produce neither for that region. Regions may overlap and a tile may belong to multiple regions; region membership is not exclusive occupancy. Re-entering yields a new ENTER candidate, not necessarily a new event execution; repeat policy, conditions, ordering and map lifecycle remain separate decisions. Concrete representation, serialization and first-version support for irregular region configuration remain open.
 
-D04 and further decisions pending. No implementation or test execution in this design update.
+- **D04 — Event-to-trigger relationship (decision delegated to AI by user, 2026-12-14; option B selected).** Each map event definition owns one or more triggers, with OR semantics: any matching trigger makes that event a candidate for condition evaluation. Conditions and actions belong to the event, rather than being duplicated per trigger. Deduplicate by event ID within the same trigger fact in the active map's event scope, so multiple matching triggers do not produce multiple candidates for that event. Distinct facts remain distinct; the policy governing execution across facts, execution in progress, condition changes and repeated execution is deferred. Do not introduce compound AND trigger expressions; requirements on current game state belong to conditions. Concrete data types and serialization remain open.
+
+D05 and further decisions pending. No implementation or test execution in this design update.
