@@ -308,7 +308,7 @@ All seven manual experiment groups and final local build/run PASS. CI run 492629
 
 ## V03.04 — Smooth grid movement
 
-Status: implementation CI and EXP-01–08 PASS; final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
+Status: ACCEPTED — implementation CI, EXP-01–08 and final local uncached build and desktop run/exit PASS. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
 
 ### Confirmed decisions D01–D18 (2026-12-14)
 
@@ -459,3 +459,16 @@ Status: PASS (user manual acceptance, 14/14). User explicitly confirmed every ch
 ### V03.04 final stage verification — pending
 
 All eight experiment groups have passed; this is not yet final stage acceptance. EXP-06 quantitative matrix 14/14 and both core/gdx test tasks already passed locally without cache at 4b4fa00, with CI 49302188378 successful. For final verification, close the existing desktop instance, fast-forward main, record exact HEAD and working-tree status, then execute `./gradlew clean test build --no-build-cache` from the repository root. Confirm BUILD SUCCESSFUL and executed test tasks. Execute `./gradlew :launcher-desktop:run`, confirm desktop window opens, verify one legal player move in NORMAL mode and one map switch, close via the normal window close control, and confirm BUILD SUCCESSFUL. Record any native warnings verbatim and note whether startup/exit succeeds. User should supply terminal output including HEAD, working-tree status, full build result and run/exit result. Final ACCEPTED status requires these results; V03.05 remains not started. Deferred 125%/150% DPI manual tests, physical 4K coverage and Java 25/LWJGL native warnings remain separately tracked and are not implicitly resolved by successful stage verification.
+
+
+### V03.04 final acceptance — 2026-12-14
+
+Status: ACCEPTED. User-provided Windows Git Bash log at HEAD `7c09ee199681077fcae425a08e2cda3aed213acf`; `git status --short` returned no output (clean at check time).
+
+- `./gradlew clean test build --no-build-cache`: BUILD SUCCESSFUL in 3s; 17 actionable tasks: 16 executed, 1 up-to-date.
+- `./gradlew :launcher-desktop:run`: BUILD SUCCESSFUL in 16s; 6 actionable tasks: 1 executed, 5 up-to-date.
+- EXP-01–08: 8/8 PASS. EXP-06: 14/14 quantitative scenarios; CI 49302188378 successful.
+
+The run task completed successfully without a crash reported in the submitted log. Final smoke-test movement and map switching are not separately evidenced by the terminal output; those functional behaviors were already manually accepted in EXP-01–08. No additional test counts inferred.
+
+Observed warnings remain open: restricted java.lang.System::load via SharedLibraryLoader (gdx-jnigen-loader 2.5.2); recommendation --enable-native-access=ALL-UNNAMED; terminally deprecated sun.misc.Unsafe::objectFieldOffset via org.lwjgl.system.MemoryUtil (LWJGL 3.3.3); [LWJGL] [ThreadLocalUtil] Unsupported JNI version detected, this may result in a crash. Please inform LWJGL developers. Successful execution does not establish future-JDK compatibility. Deferred DPI coverage and physical 4K remain separate. No production code change. Verified baseline is the user's HEAD, not the closure documentation commit. V03.05 map events/triggers pending design.
