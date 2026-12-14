@@ -31,6 +31,12 @@ The canonical baseline is docs/design/README.md; research details are in docs/re
 - Manual and automatic saves intended; scripts may prohibit saves in special scenes.
 
 ## Engineering
+- Java control flow: every `if`, `else if`, and `else` body must use braces and a multiline block, even when it contains only one statement. Never write `if (condition) return true;` or a one-line braced block. Use:
+  ```java
+  if (condition) {
+      return true;
+  }
+  ```
 - Avoid F1–F12 function keys for experiment shortcuts; prefer non-conflicting letter or number keys.
 - Work in small, verifiable increments. Every feature needs tests or a manual acceptance procedure.
 - Domain rules need JUnit tests; inject deterministic random sources for random rules.
