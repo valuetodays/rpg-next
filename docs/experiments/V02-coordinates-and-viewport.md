@@ -26,3 +26,6 @@ User screenshots verify small map centering in hidden, overlay and reserved mode
 
 ## Manual acceptance update
 User confirmed the three camera observability experiments (follow, non-follow, independent WASD movement) and the right map boundary experiment. These are user-reported manual passes; exact numeric observations and local HEAD were not supplied. Left, top and bottom boundaries, resize/mouse mapping and high DPI remain pending.
+
+## V02.04 boundary acceptance
+User confirmed the remaining left, upper and lower boundary experiments passed. Together with the previously accepted right boundary, V02.04 passes manual acceptance. Exact measured coordinates were not supplied; theoretical expected values are not recorded as measurements. Resize, mouse mapping and high DPI acceptance remain open.
