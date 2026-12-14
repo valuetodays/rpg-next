@@ -12,11 +12,11 @@ AI-driven 2D RPG engine and game development experiment.
 
 ## Requirements
 - JDK 25
-- Gradle 9.9.4 (Gradle Wrapper will be added after initial bootstrap)
+- Gradle Wrapper (downloads Gradle 9.9.4 automatically)
 
-Build and test: `gradle clean test build`
+Build and test: `./gradlew clean test build`
 
-Run desktop prototype: `gradle :launcher-desktop:run`
+Run desktop prototype: `./gradlew :launcher-desktop:run`
 
 The V01 prototype opens a resizable window, draws a generated checker texture, and displays FPS/frame delta. It is a technical smoke test, not game content.
 
