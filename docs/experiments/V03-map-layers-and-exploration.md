@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 design discussion next.
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 implementation submitted for verification.
 
 ## Scope
 
@@ -10,7 +10,7 @@ Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final
 - V03.04 smooth grid movement
 - V03.05 enter/interact/transfer triggers
 
-V03.01 and V03.02 are implemented and accepted. Later experiments require separate discussion and acceptance. Java 25 compatibility and V02.09 DPI remain open.
+V03.01 and V03.02 are implemented and accepted. V03.03 is implemented; acceptance pending. Later experiments require separate discussion and acceptance. Java 25 compatibility and V02.09 DPI remain open.
 
 ## V03.01 — Map layers
 
@@ -184,3 +184,38 @@ User-supplied Windows UCRT64 terminal output:
 - Existing warnings persist: restricted System.load native access in gdx-jnigen-loader 2.5.2, terminally deprecated Unsafe.objectFieldOffset in LWJGL 3.3.3, and LWJGL ThreadLocalUtil Unsupported JNI version. Warnings have not been resolved or suppressed.
 
 All EXP-01–06 and final local build/run checks PASS. CI run 49248721288 for implementation commit d7298507c83988628a774d1d754392d4ea6b3e4e previously succeeded. V03.02 formally closed. Visual alignment of character rectangles remains intentionally offset from tile boundaries (ground anchor at tile center); final asset offsets are not frozen. V02.09 high DPI/physical 4K and Java 25 compatibility remain open. No collision detection, smooth movement, or triggers implemented. Next: discuss V03.03 independent grid collision data and acceptance criteria before implementation.
+
+## V03.03 — Grid collision
+
+Status: implementation submitted; CI, local build/run and manual acceptance pending.
+
+### Confirmed decisions (D01–D10, 2026-12-14)
+
+D01 tile-based collision; D02 visual and collision data independent; D03 immutable static collision and mutable dynamic occupancy managed separately; D04 single- and multi-tile static footprints (player/NPC occupy one tile each); D05 validate target before moving; D06 blocked movement preserves position; D07 rules in engine-core; D08 independent of camera, sprite size and layer visibility; D09 independent collision diagnostics; D10 four cardinal directions only, one tile per request.
+
+### Implementation
+
+TilePosition represents logical coordinates, CollisionMap holds an immutable set of blocked cells, EntityOccupancy maintains a bidirectional entity/cell index and GridMovement owns both. Attempt carries actor, direction, source, target, result and optional blocking entity ID. Validation priority is OUT_OF_BOUNDS, STATIC_BLOCKED, ENTITY_BLOCKED, SUCCESS. A successful move releases the source cell and occupies the destination. Initial occupants must be distinct, in bounds and on walkable cells. Player and NPC use identical rules. No libGDX dependency in core.
+
+For each existing fixture centered on (x,y), tree at (x-2,y-1) blocks one cell; house blocks x+2..x+4 and y-1..y (six cells); three gray wall cells at x..x+2,y-3 are drawn as decoration, not Y-sorted entities. NPC starts at (x+1,y), and toggles to (x+1,y+1) on N if the move succeeds. Roads and foreground do not block. Each fixture has ten static cells. Both normal/short tree variants share the same collision map. Large map has two fixtures, small map one.
+
+On initial large map: player (10,10), tree (8,9), NPC (11,10) or (11,11), house X=12..14 Y=9..10, wall X=10..12 Y=7. On small map the fixture center is (6,4); on large map after TAB it is (40,30). TAB resets all runtime positions, restores follow and selects the NPC next to that map's center (npc-1 on large, npc-0 on small); initial launch selects npc-0. This preserves earlier center-reset behavior, not persistent map state. If simultaneous arrow presses occur, priority is LEFT, RIGHT, UP, DOWN, and player movement is processed before N. These are experiment implementation choices.
+
+Renderer derives moving NPC anchors and player position from GridMovement, with immutable presentation parts and stable entity IDs. Y sort and fixed ordering remain as before. X independently toggles collision outlines (red static, amber NPC, green player); default ON. V retains earlier diagnostics. HUD height 264 to show X/N controls, active NPC coordinates, and separate last player/NPC movement attempts. Hidden layer or diagnostic toggles do not affect rules. No interpolation, diagonal movement, NPC AI, pathfinding, physics, interactions or transfers.
+
+Existing unbraced Java if statements in modified core and presentation code expanded to multiline blocks, per updated AGENTS.md. Existing V03.02 overlap test is geometric, not a claim that all overlapping tiles are walkable after collision is enabled.
+
+### Acceptance procedure (pending)
+
+| ID | Manual check |
+|---|---|
+| EXP-01 | On small map, reach each edge and attempt to move beyond it; OUT_OF_BOUNDS, unchanged tile and anchor. |
+| EXP-02 | From (8,10) attempt DOWN into tree (8,9); from y=8 attempt DOWN into each wall cell at y=7; STATIC_BLOCKED. |
+| EXP-03 | Approach each house cell from the free outside rows y=8 or y=11; verify all six target cells STATIC_BLOCKED. |
+| EXP-04 | At (8,10) and (8,8), observe legal overlap with tree, and test tree root blocked before and after B; no change to static collision. |
+| EXP-05 | Initially player (10,10), RIGHT blocked by npc-0. N moves NPC to (11,11); RIGHT succeeds into released (11,10); N blocked by player. UP blocked by NPC. Move LEFT and N returns NPC to (11,10). Verify rendered NPC anchor follows successful moves. |
+| EXP-06 | Toggle 2, 3, 4, V, X independently; repeat blocked and successful moves; restore visuals and inspect unchanged rules. |
+| EXP-07 | Regress camera follow/free and clamping, TAB center reset, window resize/restore, mouse mapping, HUD modes, layers and Y-sort at legal overlap positions. Old exact NPC/house overlap paths are no longer valid; test house front y=8 and legal rear/side approach y=11 or x=11/15, and equal-Y ordering at distinct tiles. |
+| Final | Record HEAD, uncached clean test build, desktop startup/normal exit, existing native warnings separately. |
+
+JUnit covers all boundaries, six static cells, both actors blocking each other, released and acquired occupancy, failed moves preserving state, invalid initial positions, immutable static data, all fixture coordinates, variant-independent logical state, NPC runtime anchor, and reset behavior. Actual graphics and interactions require manual observation. No acceptance result claimed yet.

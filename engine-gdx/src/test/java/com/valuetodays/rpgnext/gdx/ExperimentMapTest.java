@@ -43,7 +43,7 @@ class ExperimentMapTest {
         }
     }
 
-    @Test void treeNpcAndHouseHaveReachableFrontAndBackOverlap() {
+    @Test void treeNpcAndHouseHaveGeometricFrontAndBackOverlap() {
         for (var map : new ExperimentMap[]{ExperimentMap.large(),ExperimentMap.small()}) {
             for (boolean shorter : new boolean[]{false,true}) {
                 for (var entity:map.entities(shorter)) {

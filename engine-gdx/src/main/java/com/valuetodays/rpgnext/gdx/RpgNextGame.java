@@ -16,9 +16,12 @@ import com.valuetodays.rpgnext.core.WorldGeometry;
 import java.util.EnumSet;
 import java.util.ArrayList;
 import com.valuetodays.rpgnext.core.GroundAnchor;
+import com.valuetodays.rpgnext.core.GridMovement;
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.gdx.ExperimentMap.Layer;
 
-/** V03.02 ground-anchor sorting experiment, not production gameplay. */
+/** V03.03 grid collision experiment, not production gameplay. */
 public final class RpgNextGame extends ApplicationAdapter {
     private final OrthographicCamera camera = new OrthographicCamera();
     private final ExtendViewport world = new ExtendViewport(640,360,camera);
@@ -29,7 +32,10 @@ public final class RpgNextGame extends ApplicationAdapter {
     private final Vector2 playerScreen = new Vector2();
     private Texture pixel;
     private ExperimentMap map = ExperimentMap.large();
-    private int x = map.spawnX(), y = map.spawnY();
+    private GridMovement movement = map.movementAt(map.spawnX(),map.spawnY());
+    private String activeNpc = "npc-0";
+    private GridMovement.Attempt lastPlayerMove, lastNpcMove;
+    private boolean collisionDebug = true;
     private final EnumSet<Layer> visibleLayers = EnumSet.allOf(Layer.class);
     private boolean debug = true;
     private boolean ySorting = true, shortTrees = false;
@@ -39,7 +45,7 @@ public final class RpgNextGame extends ApplicationAdapter {
     );
     private boolean follow = true;
     private boolean hud = true, reserved = false;
-    private static final int HUD_HEIGHT = 208;
+    private static final int HUD_HEIGHT = 264;
     @Override public void create() {
         batch = new SpriteBatch();
         font = new BitmapFont();
@@ -51,7 +57,9 @@ public final class RpgNextGame extends ApplicationAdapter {
         resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
     }
     @Override public void resize(int width,int height) {
-        if(width<=0 || height<=0) return;
+        if(width<=0 || height<=0) {
+            return;
+        }
         int reserve = hud && reserved ? Math.min(HUD_HEIGHT, height-1) : 0;
         world.update(width,height-reserve,false);
         ui.update(width,height,true);
@@ -66,19 +74,29 @@ public final class RpgNextGame extends ApplicationAdapter {
         batch.setColor(r,g,b,1); batch.draw(pixel,x,y,w,h);
     }
     private void toggleLayer(Layer layer) {
-        if (!visibleLayers.remove(layer)) visibleLayers.add(layer);
+        if (!visibleLayers.remove(layer)) {
+            visibleLayers.add(layer);
+        }
     }
     private void drawLayer(Layer layer) {
         for (ExperimentMap.VisualRect r : map.rectangles()) {
-            if (r.layer() == layer) rect(r.x(), r.y(), r.width(), r.height(), r.red(), r.green(), r.blue());
+            if (r.layer() == layer) {
+                rect(r.x(), r.y(), r.width(), r.height(), r.red(), r.green(), r.blue());
+            }
         }
     }
     private void prepareEntities(float px, float py) {
         renderOrder.clear();
-        if (!visibleLayers.contains(Layer.ENTITIES)) return;
-        renderOrder.addAll(map.entities(shortTrees));
+        if (!visibleLayers.contains(Layer.ENTITIES)) {
+            return;
+        }
+        for (var entity : map.entities(shortTrees)) {
+            renderOrder.add(map.runtimeEntity(entity,movement));
+        }
         renderOrder.add(new RenderEntity("player", new GroundAnchor(px,py), PLAYER_PARTS));
-        if (ySorting) renderOrder.sort(RenderEntity.DRAW_ORDER);
+        if (ySorting) {
+            renderOrder.sort(RenderEntity.DRAW_ORDER);
+        }
     }
     private void drawEntity(RenderEntity e) {
         for (RenderEntity.Part p : e.parts())
@@ -99,7 +117,9 @@ public final class RpgNextGame extends ApplicationAdapter {
         StringBuilder line = new StringBuilder();
         for (int i=from; i<Math.min(to,renderOrder.size()); i++) {
             var e=renderOrder.get(i);
-            if (i>from) line.append(" | ");
+            if (i>from) {
+                line.append(" | ");
+            }
             line.append(i+1).append(". ").append(e.id()).append(":").append((int)e.anchor().y());
         }
         return line.toString();
@@ -107,14 +127,79 @@ public final class RpgNextGame extends ApplicationAdapter {
     private String layerStatus(Layer layer) {
         return visibleLayers.contains(layer) ? "ON" : "OFF";
     }
+    private void drawCollisionTile(TilePosition pos, int tile, float r, float g, float b) {
+        float x=pos.x()*tile, y=pos.y()*tile;
+        rect(x,y,tile,2,r,g,b);
+        rect(x,y+tile-2,tile,2,r,g,b);
+        rect(x,y,2,tile,r,g,b);
+        rect(x+tile-2,y,2,tile,r,g,b);
+    }
+
+    private void drawCollisionDebug(int tile) {
+        for (var pos : map.collision().blocked()) {
+            drawCollisionTile(pos,tile,1,.25f,.25f);
+        }
+        for (var id : map.npcSpawns().keySet()) {
+            drawCollisionTile(movement.position(id),tile,1,.68f,.1f);
+        }
+        drawCollisionTile(movement.position("player"),tile,.15f,1,.65f);
+    }
+
+    private void movePlayer() {
+        Direction direction = null;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.LEFT)) {
+            direction = Direction.LEFT;
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) {
+            direction = Direction.RIGHT;
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
+            direction = Direction.UP;
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
+            direction = Direction.DOWN;
+        }
+        if (direction != null) {
+            lastPlayerMove = movement.move("player",direction);
+        }
+    }
+
+    private void moveNpc() {
+        var current = movement.position(activeNpc);
+        var start = map.npcSpawns().get(activeNpc);
+        lastNpcMove = movement.move(activeNpc,current.equals(start)?Direction.UP:Direction.DOWN);
+    }
+
+    private String attemptText(GridMovement.Attempt attempt) {
+        if (attempt == null) {
+            return "none";
+        }
+        return attempt.direction()+" -> ("+attempt.target().x()+","+attempt.target().y()+") "
+            +attempt.result()+(attempt.blockingEntity()==null?"":" | Blocker: "+attempt.blockingEntity());
+    }
+
     @Override public void render() {
-        if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) toggleLayer(Layer.GROUND);
-        if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) toggleLayer(Layer.DECORATION);
-        if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) toggleLayer(Layer.ENTITIES);
-        if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) toggleLayer(Layer.FOREGROUND);
-        if(Gdx.input.isKeyJustPressed(Input.Keys.V)) debug=!debug;
-        if(Gdx.input.isKeyJustPressed(Input.Keys.Y)) ySorting=!ySorting;
-        if(Gdx.input.isKeyJustPressed(Input.Keys.B)) shortTrees=!shortTrees;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) {
+            toggleLayer(Layer.GROUND);
+        }
+        if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) {
+            toggleLayer(Layer.DECORATION);
+        }
+        if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) {
+            toggleLayer(Layer.ENTITIES);
+        }
+        if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) {
+            toggleLayer(Layer.FOREGROUND);
+        }
+        if(Gdx.input.isKeyJustPressed(Input.Keys.V)) {
+            debug=!debug;
+        }
+        if(Gdx.input.isKeyJustPressed(Input.Keys.Y)) {
+            ySorting=!ySorting;
+        }
+        if(Gdx.input.isKeyJustPressed(Input.Keys.B)) {
+            shortTrees=!shortTrees;
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.X)) {
+            collisionDebug = !collisionDebug;
+        }
         if(Gdx.input.isKeyJustPressed(Input.Keys.G) || Gdx.input.isKeyJustPressed(Input.Keys.NUM_5)) {
             hud=!hud; resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         }
@@ -124,23 +209,40 @@ public final class RpgNextGame extends ApplicationAdapter {
         if(Gdx.input.isKeyJustPressed(Input.Keys.TAB)) {
             map = map.grid().columns()==80 ? ExperimentMap.small() : ExperimentMap.large();
             // Preserve V02 map-switch behavior: spawn at the center on either map.
-            x=map.grid().columns()/2; y=map.grid().rows()/2; follow=true;
+            movement = map.movementAt(map.grid().columns()/2,map.grid().rows()/2);
+            activeNpc = map.npcSpawns().containsKey("npc-1") ? "npc-1" : "npc-0";
+            lastPlayerMove = null;
+            lastNpcMove = null;
+            follow=true;
         }
         int cols=map.grid().columns(), rows=map.grid().rows(), tile=map.grid().tileSize();
-        if(Gdx.input.isKeyJustPressed(Input.Keys.C)) follow=!follow;
-        if(Gdx.input.isKeyJustPressed(Input.Keys.LEFT)) x--;
-        if(Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) x++;
-        if(Gdx.input.isKeyJustPressed(Input.Keys.UP)) y++;
-        if(Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) y--;
-        x=Math.clamp(x,0,cols-1); y=Math.clamp(y,0,rows-1);
+        if(Gdx.input.isKeyJustPressed(Input.Keys.C)) {
+            follow=!follow;
+        }
+        movePlayer();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.N)) {
+            moveNpc();
+        }
+        var player = movement.position("player");
+        int x=player.x(), y=player.y();
         float px=WorldGeometry.center(x,tile), py=WorldGeometry.center(y,tile);
-        if(follow) camera.position.set(px,py,0);
+        if(follow) {
+            camera.position.set(px,py,0);
+        }
         else {
             float d=240*Math.min(Gdx.graphics.getDeltaTime(),0.1f);
-            if(Gdx.input.isKeyPressed(Input.Keys.A)) camera.position.x-=d;
-            if(Gdx.input.isKeyPressed(Input.Keys.D)) camera.position.x+=d;
-            if(Gdx.input.isKeyPressed(Input.Keys.W)) camera.position.y+=d;
-            if(Gdx.input.isKeyPressed(Input.Keys.S)) camera.position.y-=d;
+            if(Gdx.input.isKeyPressed(Input.Keys.A)) {
+                camera.position.x-=d;
+            }
+            if(Gdx.input.isKeyPressed(Input.Keys.D)) {
+                camera.position.x+=d;
+            }
+            if(Gdx.input.isKeyPressed(Input.Keys.W)) {
+                camera.position.y+=d;
+            }
+            if(Gdx.input.isKeyPressed(Input.Keys.S)) {
+                camera.position.y-=d;
+            }
         }
         clampCamera();
         Gdx.gl.glClearColor(.055f,.075f,.095f,1);
@@ -160,11 +262,14 @@ public final class RpgNextGame extends ApplicationAdapter {
                 rect(i*tile,j*tile,tile-1,tile-1,shade,shade+.08f,shade+.12f);
             }
         }
-        if(visibleLayers.contains(Layer.DECORATION)) drawLayer(Layer.DECORATION);
+        if(visibleLayers.contains(Layer.DECORATION)) {
+            drawLayer(Layer.DECORATION);
+        }
         // V02 diagnostic overlays are independent of the content layers.
         if(debug) {
-            if((!hud || Gdx.input.getY()>=HUD_HEIGHT) && map.grid().contains(mx,my))
+            if((!hud || Gdx.input.getY()>=HUD_HEIGHT) && map.grid().contains(mx,my)) {
                 rect(mx*tile,my*tile,tile-1,tile-1,.7f,.6f,.2f);
+            }
             for(int i=0;i<=cols;i+=5) rect(i*tile,0,1,rows*tile,.65f,.72f,.76f);
             for(int j=0;j<=rows;j+=5) rect(0,j*tile,cols*tile,1,.65f,.72f,.76f);
             batch.setColor(1,1,1,1);
@@ -173,7 +278,12 @@ public final class RpgNextGame extends ApplicationAdapter {
         }
         prepareEntities(px,py);
         for (RenderEntity entity : renderOrder) drawEntity(entity);
-        if(visibleLayers.contains(Layer.FOREGROUND)) drawLayer(Layer.FOREGROUND);
+        if(visibleLayers.contains(Layer.FOREGROUND)) {
+            drawLayer(Layer.FOREGROUND);
+        }
+        if (collisionDebug) {
+            drawCollisionDebug(tile);
+        }
         world.project(playerScreen.set(px,py));
         if(debug) {
             // Diagnostic bounds and anchors are drawn after foreground, independently of its visibility.
@@ -183,13 +293,15 @@ public final class RpgNextGame extends ApplicationAdapter {
             rect(cx-.5f,cy-8,1,16,1,1,1);
         }
         batch.setColor(1,1,1,1); batch.end();
-        if(!hud) return;
+        if(!hud) {
+            return;
+        }
         ui.apply(); batch.setProjectionMatrix(ui.getCamera().combined); batch.begin();
         float top=ui.getWorldHeight();
         batch.setColor(.07f,.09f,.12f,reserved?1f:.65f);
         batch.draw(pixel,0,top-HUD_HEIGHT,ui.getWorldWidth(),HUD_HEIGHT);
         batch.setColor(1,1,1,1);
-        font.draw(batch,"V03.02 | Arrows: move | TAB: map | C: follow | WASD: free camera",12,top-12);
+        font.draw(batch,"V03.03 | Arrows: move | TAB: map | C: follow | WASD: free camera",12,top-12);
         font.draw(batch,"Map: "+cols+" x "+rows+" | Player tile: "+x+","+y+" | World: "+px+","+py,12,top-30);
         font.draw(batch,"Camera: "+camera.position.x+","+camera.position.y+" | Follow: "+follow,12,top-48);
         font.draw(batch,"Mouse tile: "+mx+","+my+" | World: "+(int)mouse.x+","+(int)mouse.y,12,top-66);
@@ -203,6 +315,10 @@ public final class RpgNextGame extends ApplicationAdapter {
             font.draw(batch,"Draw order (first -> last): "+(renderOrder.isEmpty()?"entities hidden":orderLine(0,4)),12,top-174);
             font.draw(batch,orderLine(4,8),12,top-192);
         }
+        font.draw(batch,"X: collision "+(collisionDebug?"ON":"OFF")+" | N: move "+activeNpc
+            +" | NPC tile: "+movement.position(activeNpc).x()+","+movement.position(activeNpc).y(),12,top-210);
+        font.draw(batch,"Player move: "+attemptText(lastPlayerMove),12,top-228);
+        font.draw(batch,"NPC move: "+attemptText(lastNpcMove),12,top-246);
         batch.end();
     }
     @Override public void dispose() { pixel.dispose(); tileFont.dispose(); font.dispose(); batch.dispose(); }

@@ -14,17 +14,22 @@ record RenderEntity(String id, GroundAnchor anchor, List<Part> parts) {
     record Part(float x,float y,float width,float height,float red,float green,float blue) {
         Part {
             if (!Float.isFinite(x) || !Float.isFinite(y) ||
-                !Float.isFinite(width) || !Float.isFinite(height) || width <= 0 || height <= 0)
+                !Float.isFinite(width) || !Float.isFinite(height) || width <= 0 || height <= 0) {
                 throw new IllegalArgumentException("Invalid visual part");
+            }
         }
     }
     record Bounds(float x,float y,float width,float height) {}
 
     RenderEntity {
         Objects.requireNonNull(anchor);
-        if (id == null || id.isBlank()) throw new IllegalArgumentException("Missing entity ID");
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Missing entity ID");
+        }
         parts = List.copyOf(parts);
-        if (parts.isEmpty()) throw new IllegalArgumentException("Entity must have visual parts");
+        if (parts.isEmpty()) {
+            throw new IllegalArgumentException("Entity must have visual parts");
+        }
     }
 
     Bounds bounds() {

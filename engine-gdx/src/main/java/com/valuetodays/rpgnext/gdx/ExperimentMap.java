@@ -2,36 +2,67 @@ package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.TileMap;
 import com.valuetodays.rpgnext.core.GroundAnchor;
+import com.valuetodays.rpgnext.core.CollisionMap;
+import com.valuetodays.rpgnext.core.GridMovement;
+import com.valuetodays.rpgnext.core.TilePosition;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
-/** V03.02 presentation fixtures; no collision or event semantics. */
+/** Immutable experiment fixtures: presentation and independent logical collision data. */
 record ExperimentMap(TileMap grid, int spawnX, int spawnY, List<VisualRect> rectangles,
-                     List<RenderEntity> normalEntities, List<RenderEntity> shortEntities) {
+                     List<RenderEntity> normalEntities, List<RenderEntity> shortEntities,
+                     CollisionMap collision, Map<String, TilePosition> npcSpawns) {
     enum Layer { GROUND, DECORATION, ENTITIES, FOREGROUND }
     record VisualRect(Layer layer, float x, float y, float width, float height,
                       float red, float green, float blue) {}
 
     ExperimentMap {
-        if (!grid.contains(spawnX, spawnY)) throw new IllegalArgumentException("Invalid spawn");
+        if (!grid.contains(spawnX, spawnY) || !grid.equals(collision.grid())) {
+            throw new IllegalArgumentException("Invalid spawn or collision geometry");
+        }
+        npcSpawns = Map.copyOf(npcSpawns);
         rectangles = List.copyOf(rectangles);
         normalEntities = List.copyOf(normalEntities);
         shortEntities = List.copyOf(shortEntities);
-        if (normalEntities.size()!=shortEntities.size()) throw new IllegalArgumentException("Variant mismatch");
+        if (normalEntities.size()!=shortEntities.size()) {
+            throw new IllegalArgumentException("Variant mismatch");
+        }
         var ids = new HashSet<String>();
         ids.add("player");
         for (int i=0;i<normalEntities.size();i++) {
             var normal=normalEntities.get(i);
             var shorter=shortEntities.get(i);
-            if (!ids.add(normal.id()) || !normal.id().equals(shorter.id()) || !normal.anchor().equals(shorter.anchor()))
+            if (!ids.add(normal.id()) || !normal.id().equals(shorter.id()) || !normal.anchor().equals(shorter.anchor())) {
                 throw new IllegalArgumentException("Duplicate ID or inconsistent variant anchor");
+            }
         }
-        if (rectangles.stream().anyMatch(r -> r.layer()==Layer.ENTITIES))
+        if (rectangles.stream().anyMatch(r -> r.layer()==Layer.ENTITIES)) {
             throw new IllegalArgumentException("Entities must be grouped by ground anchor");
+        }
+        if (!ids.containsAll(npcSpawns.keySet()) || npcSpawns.containsKey("player")) {
+            throw new IllegalArgumentException("Invalid NPC IDs");
+        }
     }
 
     List<RenderEntity> entities(boolean shorter) { return shorter?shortEntities:normalEntities; }
+    GridMovement movementAt(int x, int y) {
+        var initial = new HashMap<>(npcSpawns);
+        initial.put("player", new TilePosition(x, y));
+        return new GridMovement(collision, initial);
+    }
+
+    RenderEntity runtimeEntity(RenderEntity entity, GridMovement movement) {
+        if (!npcSpawns.containsKey(entity.id())) {
+            return entity;
+        }
+        var tile = movement.position(entity.id());
+        return new RenderEntity(entity.id(), GroundAnchor.atTile(grid,tile.x(),tile.y()),entity.parts());
+    }
+
     static ExperimentMap large() { return create(80,60,10,10); }
     static ExperimentMap small() { return create(12,8,6,4); }
 
@@ -45,10 +76,16 @@ record ExperimentMap(TileMap grid, int spawnX, int spawnY, List<VisualRect> rect
         for (int j=8; j<rows; j+=10) for (int i=8; i<cols; i+=10)
             add(rects,grid,Layer.DECORATION,i+.125f,j+.125f,.75f,.75f,.28f,.48f,.9f);
 
+        var blocked = new HashSet<TilePosition>();
+        var npcs = new HashMap<String, TilePosition>();
         fixture(rects,normal,shorter,grid,spawnX,spawnY,"0");
-        if (cols/2!=spawnX || rows/2!=spawnY)
+        collisionFixture(rects, grid, blocked, npcs, spawnX, spawnY, "0");
+        if (cols/2!=spawnX || rows/2!=spawnY) {
             fixture(rects,normal,shorter,grid,cols/2,rows/2,"1");
-        return new ExperimentMap(grid,spawnX,spawnY,rects,normal,shorter);
+            collisionFixture(rects, grid, blocked, npcs, cols/2, rows/2, "1");
+        }
+        return new ExperimentMap(grid,spawnX,spawnY,rects,normal,shorter,
+            new CollisionMap(grid, blocked), npcs);
     }
 
     private static void fixture(List<VisualRect> r,List<RenderEntity> normal,List<RenderEntity> shorter,
@@ -68,6 +105,21 @@ record ExperimentMap(TileMap grid, int spawnX, int spawnY, List<VisualRect> rect
 
         // Remains a separate, intentionally overlapping foreground test strip.
         add(r,g,Layer.FOREGROUND,x+.35f,y+1.3f,3.65f,.45f,.52f,.32f,.74f);
+    }
+
+    private static void collisionFixture(List<VisualRect> r, TileMap g, Set<TilePosition> blocked,
+                                         Map<String, TilePosition> npcs, int x, int y, String suffix) {
+        blocked.add(new TilePosition(x-2,y-1));
+        for (int bx=x+2; bx<=x+4; bx++) {
+            for (int by=y-1; by<=y; by++) {
+                blocked.add(new TilePosition(bx,by));
+            }
+        }
+        for (int bx=x; bx<=x+2; bx++) {
+            blocked.add(new TilePosition(bx,y-3));
+            add(r,g,Layer.DECORATION,bx,y-3,1,1,.48f,.49f,.52f);
+        }
+        npcs.put("npc-"+suffix,new TilePosition(x+1,y));
     }
 
     private static RenderEntity tree(String id, GroundAnchor root, int height) {
