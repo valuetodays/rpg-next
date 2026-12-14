@@ -120,8 +120,9 @@ class RuntimeCoordinatorTest {
         var r = runtime(talk);
         r.advanceFrame(.2, held(UP));
         // Player at (0,2), walk around wall to (1,4), face NPC at (0,4).
-        r.advanceFrame(.2, held(RIGHT));
-        r.advanceFrame(.4, held(UP));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        r.advanceFrame(.2, held(UP));
+        r.advanceFrame(.2, NONE);
         r.advanceFrame(0, held(LEFT));
         assertEquals(ENTITY_BLOCKED, r.lastRequest("player").result());
         r.advanceFrame(.1, new RuntimeCoordinator.Input(null, null, false, false,
@@ -152,6 +153,26 @@ class RuntimeCoordinatorTest {
             List.of(new RuntimeCoordinator.MoveInput("npc", RIGHT))));
         assertEquals(t(1, 4), r.movement().position("npc"));
         assertEquals(List.of("npc", "player"), completed(r));
+    }
+
+    @Test void allLockSettlesAnAlreadyAcceptedNpcStepBeforeFirstAction() {
+        var r = runtime(event("gate", "gate", LockScope.ALL, Repeat.REPEATABLE,
+            Eligibility.PLAYER, new Wait(.1), new SetFlag("done", true)));
+        r.advanceFrame(.1, held(RIGHT));
+        r.advanceFrame(.1, new RuntimeCoordinator.Input(null, RIGHT, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", RIGHT))));
+        assertEquals(Phase.SETTLING, r.activeEvent().phase());
+        assertTrue(r.locked("npc"));
+        assertEquals(t(0, 4), r.movement().position("npc"));
+        assertEquals(MovementState.MOVING, r.movement().state("npc"));
+        r.advanceFrame(.1, NONE);
+        assertEquals(t(1, 4), r.movement().position("npc"));
+        assertEquals(Phase.TIMED_WAIT, r.activeEvent().phase());
+        assertFalse(r.progress().flag("done"));
+        r.advanceFrame(.1, NONE);
+        assertTrue(r.progress().flag("done"));
+        assertFalse(r.locked("npc"));
+        assertNull(r.activeEvent());
     }
 
     @Test void transferCompletesThenDiscardsOldRemainderAndResetPreservesProgress() {
