@@ -70,7 +70,7 @@ A08 PASS. All A01–A08 accepted using CI, local command output and user-reporte
 
 ## V03.02 — Ground anchor and dynamic entity occlusion
 
-Status: EXP-01–05 accepted (including deterministic equal-Y sorting); CI successful; EXP-06 regression and final local build/exit pending.
+Status: EXP-01–06 accepted; CI successful; final local build/test and normal exit evidence pending.
 
 ### Confirmed decisions (D01–D12)
 
@@ -170,3 +170,7 @@ With dynamic sorting active and foreground OFF, user screenshots show the follow
 | Return to equal Y | (11,10) | (368,336) | 5 | 4 |
 
 The equal-Y order returns to npc-0 before player (ascending stable entity ID), consistent with the comparator and prior successful CI containing the reversed-input ordering test. At equal Y, the player covers the NPC; house-0 drawn later covers part of the player. User explicitly accepted stationary occlusion stability without flicker; this temporal observation is user-reported, not inferred from still screenshots. EXP-05 PASS. No code change. Next: EXP-06 regression of V02 and V03.01, followed by final local uncached build/test and normal exit. High DPI/physical 4K remain deferred and Java 25 native warnings remain open.
+
+### V03.02 EXP-06 regression acceptance — 2026-12-14
+
+User explicitly confirmed all eleven regression checks passed: (1) player movement with camera follow; (2) independent WASD camera motion without changing player coordinates or sorting; (3) restoring camera follow; (4) player anchor and camera boundary constraints; (5) TAB map switching with correct display and dynamic occlusion; (6) resize/maximize/restore with square tiles and unchanged occlusion; (7) mouse tile highlight alignment; (8) independent visibility of all five render layers; (9) movement while entity layer is hidden and correct position after restoring it; (10) overlay/reserved HUD modes; (11) toggling diagnostics without changing actual occlusion. These are user-reported manual results; no new screenshots or numerical readings were supplied for this group. EXP-06 PASS. TAB retains the previously accepted center reset behavior. All six manual experiment groups accepted; final local HEAD, uncached build/test output and normal startup/exit remain pending. V02.09 high DPI/physical 4K and Java 25 native compatibility remain separate open items. No code change.
