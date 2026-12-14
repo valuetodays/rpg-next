@@ -356,3 +356,10 @@ Not in scope: walk animations, running, A*, diagonal/free movement, physics, pat
 | Final | Record CI run and exact HEAD, Windows clean test build --no-build-cache and normal desktop startup/exit. Existing native warnings remain separately tracked. |
 
 JUnit sources include interpolation and exact arrival, one-shot completion, occupancy/reservation conflicts, concurrent actor timing, config snapshots, invalid delta, held/buffered input, multiple frame rates, collision fixture regression, interpolated NPC ordering and new-map isolation. Tests are not considered passed until execution evidence is obtained. No manual acceptance claimed.
+
+### V03.04 implementation verification — 2026-12-14
+
+- Implementation commit: 76265f6c9204e9276bd4a86a46398ecfad682d45.
+- CI run 49271531770 completed successfully (https://github.com/valuetodays/rpg-next/actions/runs/49271531770). The observed Build and test step runs gradlew.bat clean test build; individual JUnit counts not retrieved. Local agent environment only has JDK 21 and cannot clone GitHub directly; no independent local Java 25 run claimed.
+- Full repository lexical coding-style scan: 27 Java files read in two batches, comments/string/character literals ignored, no unbraced or same-line-body if/else violations found. This is a source scan, not an AST-based lint tool.
+- EXP-01–08 and final Windows uncached build/normal desktop exit remain pending; next is EXP-01 manual verification. V03.05 not started. Existing DPI/4K/native compatibility items remain open.
