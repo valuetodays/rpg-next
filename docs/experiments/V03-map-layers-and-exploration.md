@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D06 confirmed).
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D07 confirmed).
 
 ## Scope
 
@@ -494,4 +494,6 @@ Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V
 
 - **D06 — Actor eligibility and map transfer restriction (2026-12-14).** User explicitly specified that NPCs do not enter new maps. For V03.05, NPC movement cannot trigger a map transfer, either for the NPC or indirectly for the player; map transfer is a player-only capability, and the transfer action must enforce this restriction independently of trigger matching. Technical policy selected by AI under delegated design: movement completion facts continue to be produced identically for Player and NPC; event definitions default to Player eligibility, and may explicitly opt in NPCs for non-transfer events. Actor eligibility is checked before event execution; it must not affect collision, occupancy or movement SUCCESS. An NPC may enter a walkable transfer tile without transferring maps; all existing collision and reservation rules still apply. NPC-triggered events that contain map-transfer actions are ineligible. No autonomous inter-map NPC movement, cross-map NPC persistence, or scripted NPC relocation is introduced in this stage. Exact representation and event ordering remain open.
 
-D07 and further decisions pending. No implementation or test execution in this design update.
+- **D07 — Event repeat policies (confirmed by user, 2026-12-14).** Support REPEATABLE (each eligible trigger fact may execute), ONCE_PER_MAP_LOAD (one successful execution per active map load; a new load resets eligibility), and ONCE (one successful execution per game progression, retained across map changes). Mark an event completed only after successful execution; unmatched conditions and failed execution do not consume its opportunity. This is separate from D04 per-fact deduplication. For V03.05 retain runtime state only; future save/load integration for ONCE is intended but not implemented here. Execution-in-progress protection, failure side effects, event state key representation, ordering and map lifecycle details remain to be designed.
+
+D08 and further decisions pending. No implementation or test execution in this design update.
