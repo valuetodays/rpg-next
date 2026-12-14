@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 implementation submitted for verification.
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 design discussion next.
 
 ## Scope
 
@@ -10,7 +10,7 @@ Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final
 - V03.04 smooth grid movement
 - V03.05 enter/interact/transfer triggers
 
-V03.01 and V03.02 are implemented and accepted. V03.03 is implemented; acceptance pending. Later experiments require separate discussion and acceptance. Java 25 compatibility and V02.09 DPI remain open.
+V03.01, V03.02 and V03.03 are implemented and accepted. Later experiments require separate discussion and acceptance. Java 25 compatibility and V02.09 DPI remain open.
 
 ## V03.01 — Map layers
 
@@ -187,7 +187,7 @@ All EXP-01–06 and final local build/run checks PASS. CI run 49248721288 for im
 
 ## V03.03 — Grid collision
 
-Status: EXP-01–07 accepted; CI successful; final local build/test and normal exit evidence pending.
+Status: ACCEPTED; EXP-01–07, CI and final local build/run PASS.
 
 ### Confirmed decisions (D01–D10, 2026-12-14)
 
@@ -294,3 +294,13 @@ User explicitly confirmed all fifteen regression checks passed:
 15. N synchronizes NPC ground anchor, occupied tile and draw order.
 
 EXP-07 PASS based on user-reported manual verification; no new screenshots or numeric logs supplied. All seven manual experiment groups now accepted. CI run 49262981685 succeeded at implementation commit 6d01cd5. Final local HEAD, uncached clean test/build and desktop startup/normal exit logs remain pending. Full repository coding-style scan was previously incomplete due to tool-call limits and is not claimed as passed. V02.09 high DPI and physical 4K remain deferred; Java 25 native compatibility warnings remain open. No code change.
+
+### V03.03 final acceptance — 2026-12-14
+
+User-supplied Windows UCRT64 terminal output:
+- Local HEAD from git head: e11fe3a34396976d3cd02d749b001c47a7e43e1a, matching remote main before documentation closure.
+- ./gradlew clean test build --no-build-cache: BUILD SUCCESSFUL in 7s; 17 actionable tasks, 16 executed, 1 up-to-date. Build cache explicitly disabled; individual test counts not supplied.
+- ./gradlew :launcher-desktop:run: BUILD SUCCESSFUL in 4s; 6 actionable tasks, 1 executed, 5 up-to-date; command returned successfully to the shell. Prior manual acceptance and screenshots establish graphical execution; no crash reported.
+- Existing warnings persist: restricted System.load native access in gdx-jnigen-loader 2.5.2, terminally deprecated Unsafe.objectFieldOffset in LWJGL 3.3.3, and LWJGL ThreadLocalUtil Unsupported JNI version. They are neither resolved nor suppressed.
+
+All seven manual experiment groups and final local build/run PASS. CI run 49262981685 at implementation commit 6d01cd58489f9257a53122400de9acd5d9dfc20a previously succeeded. V03.03 formally closed. V02.09 high DPI and physical 4K remain deferred; Java 25 native compatibility remains open. Full repository Java coding-style scan remains unverified because the earlier scan exceeded tool-call limits; the multiline braced if/else rule is in AGENTS.md. These are separate outstanding items, not claims of completed verification. No code change in closure. V03.04 smooth grid movement and V03.05 triggers are not implemented. Next: discuss logical occupancy, movement interpolation, input handling, camera follow and Y-sorting before implementing V03.04.
