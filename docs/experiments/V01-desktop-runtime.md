@@ -31,3 +31,6 @@ No crash observed in this run. Java 25 remains the target; investigate compatibl
 
 ## Conclusion
 Baseline startup/build/exit verified; V01 not fully accepted due to resize rendering failure. Carry the defect into V02 and retest before closing V01.
+
+## Closure update
+V02.05 user-reported resize regression passed. V01 functional baseline accepted; native compatibility warnings remain open.

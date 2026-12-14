@@ -1,6 +1,6 @@
 # V02 — Coordinates and viewport
 
-Status: implementation submitted; acceptance pending.
+Status: stage accepted; V02.09 deferred. Historical entries below preserve earlier observations.
 Experimental parameters: tile 32, large map 80x60, small map 12x8, world ExtendViewport minimum 640x360, UI ScreenViewport. Bottom-left world origin. These are not final art specifications.
 
 Controls: arrows move one tile per press; Tab switches map; C toggles follow; WASD moves free camera. Green rectangle is player; yellow tile is mouse target. HUD overlays top 130 screen units.
@@ -38,3 +38,6 @@ User confirmed manual acceptance after clarification of mouse mapping during cam
 
 ## V02.09 deferred acceptance
 Baseline reported: NVIDIA RTX 3070, 1920x1080, Windows display scaling 100%. User elects to defer 125%, 150%, 200% scaling tests until before a future computer restart to avoid disrupting work. Physical 4K remains unverified. Status DEFERRED, not PASS or FAIL; nonblocking for subsequent experiments. Final build and normal exit evidence remain required for V02 closure.
+
+## Final acceptance — 2026-12-14
+Local HEAD 7346a43c1f499d26c2740e6d4b82fcab321e8bea. `./gradlew clean test build`: BUILD SUCCESSFUL in 1s, 15 tasks (9 executed, 5 from cache, 1 up-to-date); not proof of uncached test execution. `./gradlew :launcher-desktop:run`: BUILD SUCCESSFUL in 7s, 6 tasks (1 executed, 5 up-to-date). All eight visual criteria V02.01–08 accepted by user; V02.09 deferred. Native access, Unsafe and unsupported JNI warnings persist, no crash observed. Stage accepted with explicit deferred coverage; V03 may proceed.

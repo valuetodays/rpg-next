@@ -2,6 +2,8 @@
 
 Updated: 2026-12-14
 
-V01 baseline build/startup/exit verified; resize defect open. See [V01 report](experiments/V01-desktop-runtime.md).
+V01 functional baseline accepted; resize defect closed by V02.05. [Report](experiments/V01-desktop-runtime.md).
 
-V02 implementation submitted; build and visual acceptance pending. See [V02 procedure](experiments/V02-coordinates-and-viewport.md). Pure geometry tests added. World/UI projections separated. Java 25 / LWJGL compatibility warnings remain open. No production gameplay yet.
+V02 stage accepted: eight manual visual criteria passed, local build and normal exit successful at 7346a43c1f499d26c2740e6d4b82fcab321e8bea. V02.09 high DPI (125/150/200%) deferred until before a future restart; physical 4K unverified. [Report](experiments/V02-coordinates-and-viewport.md).
+
+Java 25 / LWJGL native compatibility warnings remain open. Next: V03 map layers, occlusion, collision, grid movement and triggers. V03 implementation not started. No production gameplay yet.
