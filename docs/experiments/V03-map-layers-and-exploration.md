@@ -308,7 +308,7 @@ All seven manual experiment groups and final local build/run PASS. CI run 492629
 
 ## V03.04 — Smooth grid movement
 
-Status: implementation CI and EXP-01–07 PASS; EXP-08 and final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
+Status: implementation CI and EXP-01–08 PASS; final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
 
 ### Confirmed decisions D01–D18 (2026-12-14)
 
@@ -450,3 +450,12 @@ C. Repeated NPC request: reset small map, press N twice in quick succession whil
 D. Regression: NORMAL mode, reset small. RIGHT into stationary NPC ENTITY_BLOCKED. Move LEFT twice to (4,4), then DOWN into tree STATIC_BLOCKED. Confirm rejected steps leave state IDLE, anchor unchanged, no blue reservation. Tap UP into a free tile and confirm SUCCESS. Check V03.03 layer toggles and collision markers remain functional, small map centered, mouse highlight aligned after resize and HUD layout changes. Prior EXP-04 covers broader static/dynamic collision matrix; EXP-08 is a targeted regression, not a new exhaustive collision campaign.
 
 After manual EXP-08 acceptance, pull main and run full local `./gradlew clean test build --no-build-cache` and `./gradlew :launcher-desktop:run`, close normally, provide exact HEAD and terminal logs for final stage acceptance. Existing native warnings and deferred DPI coverage remain separate. EXP-08 and stage closure pending.
+
+
+### V03.04 EXP-08 acceptance — 2026-12-14
+
+Status: PASS (user manual acceptance, 14/14). User explicitly confirmed every checklist item: map switching clears Player/NPC movement, target reservations, input buffer and old request/completion records; new map restores initial coordinates and Camera follow; held direction from old map is suppressed until release; toggling Camera follow, resizing, hiding/showing entities, changing HUD layout/visibility, and V/Y/X diagnostics do not affect movement; repeated NPC request returns ALREADY_MOVING and NPC accepts a new request after arrival; static/dynamic collision regression passes; map layers, mouse mapping and small-map centering remain correct. These results are user-reported manual evidence; no additional screenshots or logs were supplied. No production code changes.
+
+### V03.04 final stage verification — pending
+
+All eight experiment groups have passed; this is not yet final stage acceptance. EXP-06 quantitative matrix 14/14 and both core/gdx test tasks already passed locally without cache at 4b4fa00, with CI 49302188378 successful. For final verification, close the existing desktop instance, fast-forward main, record exact HEAD and working-tree status, then execute `./gradlew clean test build --no-build-cache` from the repository root. Confirm BUILD SUCCESSFUL and executed test tasks. Execute `./gradlew :launcher-desktop:run`, confirm desktop window opens, verify one legal player move in NORMAL mode and one map switch, close via the normal window close control, and confirm BUILD SUCCESSFUL. Record any native warnings verbatim and note whether startup/exit succeeds. User should supply terminal output including HEAD, working-tree status, full build result and run/exit result. Final ACCEPTED status requires these results; V03.05 remains not started. Deferred 125%/150% DPI manual tests, physical 4K coverage and Java 25/LWJGL native warnings remain separately tracked and are not implicitly resolved by successful stage verification.
