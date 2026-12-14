@@ -26,6 +26,8 @@ public final class RpgNextGame extends ApplicationAdapter {
     private Texture pixel;
     private int cols = 80, rows = 60, x = 10, y = 10;
     private boolean follow = true;
+    private boolean hud = true, reserved = false;
+    private static final int HUD_HEIGHT = 130;
     @Override public void create() {
         batch = new SpriteBatch();
         font = new BitmapFont();
@@ -36,7 +38,8 @@ public final class RpgNextGame extends ApplicationAdapter {
     }
     @Override public void resize(int width,int height) {
         if(width<=0 || height<=0) return;
-        world.update(width,height,false);
+        int reserve = hud && reserved ? Math.min(HUD_HEIGHT, height-1) : 0;
+        world.update(width,height-reserve,false);
         ui.update(width,height,true);
         clampCamera();
     }
@@ -49,6 +52,12 @@ public final class RpgNextGame extends ApplicationAdapter {
         batch.setColor(r,g,b,1); batch.draw(pixel,x,y,w,h);
     }
     @Override public void render() {
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F1)) {
+            hud=!hud; resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+        }
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F2)) {
+            reserved=!reserved; resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+        }
         if(Gdx.input.isKeyJustPressed(Input.Keys.TAB)) {
             cols = cols==80?12:80; rows=cols==80?60:8;
             x=cols/2; y=rows/2; follow=true;
@@ -79,18 +88,21 @@ public final class RpgNextGame extends ApplicationAdapter {
             float shade=(i+j)%2==0?.24f:.32f;
             rect(i*TILE,j*TILE,TILE-1,TILE-1,shade,shade+.08f,shade+.12f);
         }
-        if(mx>=0&&mx<cols&&my>=0&&my<rows) rect(mx*TILE,my*TILE,TILE-1,TILE-1,.7f,.6f,.2f);
+        if((!hud || Gdx.input.getY()>=HUD_HEIGHT) && mx>=0&&mx<cols&&my>=0&&my<rows) rect(mx*TILE,my*TILE,TILE-1,TILE-1,.7f,.6f,.2f);
         rect(px-10,py-10,20,20,.2f,.9f,.5f);
         batch.setColor(1,1,1,1); batch.end();
+        if(!hud) return;
         ui.apply(); batch.setProjectionMatrix(ui.getCamera().combined); batch.begin();
         float top=ui.getWorldHeight();
-        rect(0,top-130,ui.getWorldWidth(),130,.07f,.09f,.12f);
+        batch.setColor(.07f,.09f,.12f,reserved?1f:.65f);
+        batch.draw(pixel,0,top-HUD_HEIGHT,ui.getWorldWidth(),HUD_HEIGHT);
         batch.setColor(1,1,1,1);
         font.draw(batch,"V02 | Arrows: move one tile | TAB: map | C: follow | WASD: free camera",12,top-12);
         font.draw(batch,"Map: "+cols+" x "+rows+" | Player tile: "+x+","+y+" | World: "+px+","+py,12,top-34);
         font.draw(batch,"Camera: "+camera.position.x+","+camera.position.y+" | Follow: "+follow,12,top-56);
         font.draw(batch,"Mouse tile: "+mx+","+my+" | World: "+(int)mouse.x+","+(int)mouse.y,12,top-78);
         font.draw(batch,"Window: "+Gdx.graphics.getWidth()+"x"+Gdx.graphics.getHeight()+" | Backbuffer: "+Gdx.graphics.getBackBufferWidth()+"x"+Gdx.graphics.getBackBufferHeight()+" | FPS: "+Gdx.graphics.getFramesPerSecond(),12,top-100);
+        font.draw(batch,"F1: HUD | F2: layout | "+(reserved?"Reserved":"Overlay"),12,top-122);
         batch.end();
     }
     @Override public void dispose() { pixel.dispose(); font.dispose(); batch.dispose(); }
