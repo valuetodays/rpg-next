@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 in verification; all manual functional criteria A01–A07 accepted by user; final local build/exit evidence (A08) pending.
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 design discussion next.
 
 ## Scope
 
@@ -20,7 +20,7 @@ The pure Java TileMap contains grid dimensions, tile size and bounds. Experiment
 
 Controls: arrows move one tile; TAB switches maps and centers player as before; C toggles camera follow; WASD moves free camera; G or 5 toggles UI; H toggles overlay/reserved layout; 1 ground, 2 decoration, 3 entities, 4 foreground; V toggles diagnostic grid, labels, mouse highlight and crosshair separately. The layer switches affect visibility only. G/5 also retains the existing viewport layout behavior.
 
-### Acceptance checklist (partial evidence; see update below)
+### Acceptance checklist (A01–A08 PASS; evidence below)
 
 | ID | Criterion | Evidence |
 |---|---|---|
@@ -56,3 +56,14 @@ User confirmed all five procedure steps passed: tan road covers ground; player c
 ### EXP-05 manual regression acceptance — 2026-12-14
 
 User confirmed all nine steps passed: camera follows player; free camera moves independently without changing player coordinates; follow mode restores; player and camera respect map boundaries; TAB switches between centered small map and normally displayed large map; resize/maximize/restore preserves square tiles and draw order; mouse tile highlight agrees with position; overlay/reserved HUD layouts work; hiding/restoring HUD preserves world display and coordinates. A04–A07 PASS (user-reported). The user noticed that returning to the large map after leaving its edge places the player near the center rather than restoring the previous edge position. This is intentional V02-compatible TAB behavior: each switch resets player tile to the target map's integer center and enables follow. No code change; actual destination spawn and map-transfer semantics belong to V03.05. No numerical measurements supplied. A01–A07 all accepted; A08 local HEAD, uncached build/test output and normal exit remain pending. V02.09 high DPI/physical 4K and Java 25 native warnings remain open separately.
+
+### V03.01 final acceptance — 2026-12-14
+
+User-supplied Windows UCRT64 terminal output:
+- git pull: Already up to date.
+- Local HEAD: 131bcf30bfcdf570ac7fa9dded401478c5472695 (matches remote main before documentation closure).
+- ./gradlew clean test build --no-build-cache: BUILD SUCCESSFUL in 7s; 17 actionable tasks, 16 executed, 1 up-to-date. Build cache explicitly disabled; one task was up-to-date. Individual test counts were not supplied.
+- ./gradlew :launcher-desktop:run: BUILD SUCCESSFUL in 5s; 6 actionable tasks, 1 executed, 5 up-to-date. User explicitly confirms normal startup and window close.
+- Existing warnings remain: gdx-jnigen-loader 2.5.2 restricted System.load native access, LWJGL 3.3.3 terminally deprecated Unsafe.objectFieldOffset, and Unsupported JNI version from LWJGL ThreadLocalUtil. No crash reported; these warnings are not resolved or suppressed.
+
+A08 PASS. All A01–A08 accepted using CI, local command output and user-reported manual observations. V03.01 formally closed. V02.09 high DPI and physical 4K remain deferred/unverified; Java 25 native compatibility remains open. TAB retains experimental center reset behavior; transfer semantics deferred to V03.05. No production gameplay, Y-sorting, collision, smooth movement or triggers implemented. Next: discuss V03.02 ground-anchor sorting design and acceptance before implementation.
