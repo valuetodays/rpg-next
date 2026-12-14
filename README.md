@@ -18,6 +18,6 @@ Build and test: `./gradlew clean test build`
 
 Run desktop prototype: `./gradlew :launcher-desktop:run`
 
-The V01 prototype opens a resizable window, draws a generated checker texture, and displays FPS/frame delta. It is a technical smoke test, not game content.
+The desktop prototype currently exercises V02 coordinates/camera and V03.01 map layers (acceptance pending). Arrows move one tile, TAB switches maps, C toggles camera follow, WASD moves free camera, 1–4 toggle world layers, G/5 toggles HUD, H changes HUD layout, and F1 toggles diagnostics. It is a technical experiment, not game content.
 
 See [design baseline](docs/design/README.md), [research index](docs/research/README.md), and [progress](docs/PROGRESS.md).

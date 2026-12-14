@@ -6,4 +6,4 @@ V01 functional baseline accepted; resize defect closed by V02.05. [Report](exper
 
 V02 stage accepted: eight manual visual criteria passed, local build and normal exit successful at 7346a43c1f499d26c2740e6d4b82fcab321e8bea. V02.09 high DPI (125/150/200%) deferred until before a future restart; physical 4K unverified. [Report](experiments/V02-coordinates-and-viewport.md).
 
-Java 25 / LWJGL native compatibility warnings remain open. Next: V03 map layers, occlusion, collision, grid movement and triggers. V03 implementation not started. No production gameplay yet.
+Java 25 / LWJGL native compatibility warnings remain open. Next: V03 map layers, occlusion, collision, grid movement and triggers. V03.01 map layer implementation submitted for verification; tests and manual acceptance pending. [V03 report](experiments/V03-map-layers-and-exploration.md). V03.02–05 not started. No production gameplay yet.
