@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 in verification; initial foreground occlusion and independent layer visibility accepted by user; remaining criteria pending.
+Status: V03.01 in verification; initial foreground occlusion, independent layer visibility and visibility-independent movement accepted by user; remaining criteria pending.
 
 ## Scope
 
@@ -44,3 +44,7 @@ GitHub Actions push run 49238208042 for commit bc2a78dc5e9e6a4d6ca4a45c1a121f29f
 ### EXP-02 manual acceptance update — 2026-12-14
 
 User confirmed all eight procedure steps passed: ground, decoration, entity and HUD layers independently hide and restore. Foreground hide/restore was already accepted in EXP-01. A02 PASS (user-reported). The eight steps do not independently establish the logical-coordinate comparison or movement while hidden, so A03 remains pending. No numerical coordinate readings, screenshots, or further build evidence were supplied. Next: verify unchanged logical coordinates when toggling visibility and movement while the entity layer is hidden; then verify remaining A01 ordering and V02 regressions.
+
+### EXP-03 manual acceptance update — 2026-12-14
+
+User confirmed all five procedure steps passed: observe initial player tile; hide entities with 3 without changing position; move right twice while hidden (tile X increases by two); restore entities and observe player at the new position; toggle ground, decoration and foreground without changing coordinates. A03 PASS (user-reported for the tested sequence); HUD hide/restore was accepted in EXP-02. No exact coordinate measurements were supplied. This validates visibility-independent movement in the experiment, not a general proof of complete domain/presentation decoupling. Next: remaining A01 drawing order, followed by V02 regression and final local build/exit evidence.
