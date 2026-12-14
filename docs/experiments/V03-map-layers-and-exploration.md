@@ -70,7 +70,7 @@ A08 PASS. All A01–A08 accepted using CI, local command output and user-reporte
 
 ## V03.02 — Ground anchor and dynamic entity occlusion
 
-Status: EXP-01–04 accepted (ground anchors, tree/NPC/building occlusion, visual size independence); CI successful; EXP-05–06 and final local build/exit pending.
+Status: EXP-01–05 accepted (including deterministic equal-Y sorting); CI successful; EXP-06 regression and final local build/exit pending.
 
 ### Confirmed decisions (D01–D12)
 
@@ -158,3 +158,15 @@ EXP-04.1: User screenshots establish front/back occlusion for house-0 at tile (1
 | (13,8) | (432,272) | 7 | 5 | Player covers overlapping building pixels |
 
 EXP-04.2: Consecutive screenshots at player tile (13,8), anchor (432,272), camera (432,272), show B toggling tree height 128 to 96. Tree-0 visual top moves down by one tile (64 screen pixels at the observed 2x scale), while its bottom/root marker stays at the same screen position and world Y=304. Both screenshots show the identical complete draw order: npc-1:976, house-1:944, tree-1:944, npc-0:336, house-0:304, tree-0:304, player:272. Tree ID and ground anchor are unchanged. EXP-04 PASS for both building occlusion and independence of sorting from visual height. No code change. Next: EXP-05 equal-Y stable ordering at (11,10), then move away/back and observe unchanged tie order and no flicker.
+
+### V03.02 EXP-05 acceptance — 2026-12-14
+
+With dynamic sorting active and foreground OFF, user screenshots show the following sequence relative to npc-0 (anchor (368,336)):
+
+| Observation | Player tile | Player anchor | Player draw index | npc-0 draw index |
+|---|---|---|---|---|
+| Initial equal Y | (11,10) | (368,336) | 5 | 4 |
+| Move up | (11,11) | (368,368) | 4 | 5 |
+| Return to equal Y | (11,10) | (368,336) | 5 | 4 |
+
+The equal-Y order returns to npc-0 before player (ascending stable entity ID), consistent with the comparator and prior successful CI containing the reversed-input ordering test. At equal Y, the player covers the NPC; house-0 drawn later covers part of the player. User explicitly accepted stationary occlusion stability without flicker; this temporal observation is user-reported, not inferred from still screenshots. EXP-05 PASS. No code change. Next: EXP-06 regression of V02 and V03.01, followed by final local uncached build/test and normal exit. High DPI/physical 4K remain deferred and Java 25 native warnings remain open.
