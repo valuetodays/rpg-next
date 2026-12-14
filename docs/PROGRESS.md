@@ -3,33 +3,23 @@
 Updated: 2026-12-14
 
 ## Current phase
-Initial engineering scaffold committed. Build and runtime verification have not yet been executed.
+V01 baseline verified on user Windows machine; resize rendering failed. V02 preparation.
 
 ## Completed
-- Private GitHub repository created.
-- Notes design baseline and RES-01–14 research documents copied into this repository.
-- AI engineering instructions added.
-- Gradle multi-module scaffold: engine-core, engine-gdx, launcher-desktop.
-- Java 25 / Gradle 9.9.4 / libGDX 1.14.2 dependency baseline configured.
-- V01 prototype added: resizable LWJGL3 window, generated checker texture, FPS and frame-delta display.
-- Windows CI workflow added.
+- Private repository, design and RES-01–14 research copied, AGENTS.md added.
+- Gradle multi-module scaffold, Java 25, libGDX 1.14.2, Windows CI.
+- JUnit Platform launcher fix verified by CI.
+- Gradle Wrapper 9.9.4, Aliyun mirror and distribution checksum configured.
+- User local clean/test/build and desktop startup/normal exit successful.
 
-## V01 acceptance
-1. Gradle clean/test/build succeeds with JDK 25.
-2. Desktop launcher starts a 1280×720 resizable window.
-3. Window can be moved and resized normally.
-4. Generated tile texture renders correctly.
-5. FPS and frame delta are visible and update.
-6. Closing the window exits cleanly.
-7. Core tests run without opening a graphics window.
+## V01
+See [experiment report](experiments/V01-desktop-runtime.md).
+Status: partially accepted; resize rendering failure remains open. Runtime warnings from LWJGL 3.3.3 on Java 25 require investigation.
 
-## Not yet verified
-- Dependency resolution and compilation.
-- JUnit execution.
-- LWJGL native startup on the user's Windows machine.
-- FPS, resize, and visual behavior.
-- Resource disposal and shutdown.
-- GitHub Actions CI result.
-
-## Next
-Run the first Windows build and collect exact console output. Fix dependency or runtime issues before adding game systems.
+## Next: V02
+- Separate tile/world/screen coordinates and world/UI projections.
+- Implement orthographic camera and viewport resize handling.
+- Verify small/large maps, camera bounds, input mapping and resize/maximize; high DPI validation as available.
+- Retest V01 resize acceptance.
+- Investigate LWJGL compatibility separately; keep Java 25.
+No gameplay implementation yet.
