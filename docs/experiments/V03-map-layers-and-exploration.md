@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D05 confirmed).
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D06 confirmed).
 
 ## Scope
 
@@ -492,4 +492,6 @@ Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V
 
 - **D05 — Active interaction targets the adjacent facing tile (AI-selected under user-delegated technical design, 2026-12-14).** Distinguish passive position-change triggers (ENTER/LEAVE under D01–D03) from an explicit INTERACT request. For the initial grid-based interaction model, an idle actor's committed logical tile plus its cardinal facing direction determines exactly one adjacent target tile; do not use render-anchor distance, diagonal search, or automatic interaction with objects behind the actor. An in-bounds target may be non-walkable or occupied: interaction is not a movement request and does not require entering that tile. Out-of-bounds targets match nothing. Accept discrete interaction presses, not per-frame repetition while held; ignore interaction requests during that actor's MOVING state in this initial model, without queuing them. Facing state must exist independently of movement state, with initial facing and update rules to be specified during implementation design; no production code is changed here. Actor permissions, candidate ordering, event execution/locking and repeat policies are separate decisions.
 
-D06 and further decisions pending. No implementation or test execution in this design update.
+- **D06 — Actor eligibility and map transfer restriction (2026-12-14).** User explicitly specified that NPCs do not enter new maps. For V03.05, NPC movement cannot trigger a map transfer, either for the NPC or indirectly for the player; map transfer is a player-only capability, and the transfer action must enforce this restriction independently of trigger matching. Technical policy selected by AI under delegated design: movement completion facts continue to be produced identically for Player and NPC; event definitions default to Player eligibility, and may explicitly opt in NPCs for non-transfer events. Actor eligibility is checked before event execution; it must not affect collision, occupancy or movement SUCCESS. An NPC may enter a walkable transfer tile without transferring maps; all existing collision and reservation rules still apply. NPC-triggered events that contain map-transfer actions are ineligible. No autonomous inter-map NPC movement, cross-map NPC persistence, or scripted NPC relocation is introduced in this stage. Exact representation and event ordering remain open.
+
+D07 and further decisions pending. No implementation or test execution in this design update.
