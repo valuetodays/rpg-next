@@ -1,0 +1,231 @@
+package com.valuetodays.rpgnext.core.event;
+
+import com.valuetodays.rpgnext.core.CollisionMap;
+import com.valuetodays.rpgnext.core.MovementConfig;
+import com.valuetodays.rpgnext.core.MovementState;
+import com.valuetodays.rpgnext.core.TileMap;
+import com.valuetodays.rpgnext.core.TilePosition;
+import org.junit.jupiter.api.Test;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static com.valuetodays.rpgnext.core.GridMovement.Direction.*;
+import static com.valuetodays.rpgnext.core.MovementResult.*;
+import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
+import static com.valuetodays.rpgnext.core.event.EventScheduler.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class RuntimeCoordinatorTest {
+    private static TilePosition t(int x, int y) { return new TilePosition(x, y); }
+    private static final RuntimeCoordinator.Input NONE = RuntimeCoordinator.Input.NONE;
+    private static RuntimeCoordinator.Input held(com.valuetodays.rpgnext.core.GridMovement.Direction d) {
+        return new RuntimeCoordinator.Input(null, d, false, false, List.of());
+    }
+    private static EventDefinition event(String id, String region, LockScope lock, Repeat repeat,
+                                         Eligibility eligibility, Action... actions) {
+        return new EventDefinition(id, List.of(new PositionTrigger(Transition.ENTER, region)),
+            List.of(), List.of(actions), eligibility, repeat, 0, lock);
+    }
+    private static EventMap map(String id, EventDefinition... events) {
+        return new EventMap(id, new CollisionMap(new TileMap(12, 8, 32), Set.of(t(0, 3))),
+            t(0, 1), Map.of("npc", t(0, 4)), Map.of(
+                "gate", GridRegion.tile("gate", t(1, 1)),
+                "npcGate", GridRegion.tile("npcGate", t(1, 4)),
+                "wall", GridRegion.tile("wall", t(0, 3))),
+            List.of(events));
+    }
+    private static RuntimeCoordinator runtime(EventDefinition... events) {
+        return new RuntimeCoordinator(new EventCatalog(Map.of("a", map("a", events))), "a");
+    }
+    private static List<String> completed(RuntimeCoordinator r) {
+        return r.history().stream().filter(x -> x.state() == State.COMPLETED).map(Trace::eventId).toList();
+    }
+    private static List<String> messages(RuntimeCoordinator r) {
+        return r.history().stream().filter(x -> "SHOW_MESSAGE".equals(x.actionType())
+            && x.outcome() == Outcome.SUCCESS).map(Trace::detail).toList();
+    }
+
+    @Test void arrivalNotAcceptanceOrIntermediateAnchorTriggersEvent() {
+        var r = runtime(event("gate", "gate", LockScope.NONE, Repeat.REPEATABLE,
+            Eligibility.PLAYER, new ShowMessage("arrived")));
+        r.advanceFrame(.1, held(RIGHT));
+        assertEquals(ACCEPTED, r.lastRequest("player").result());
+        assertEquals(t(0, 1), r.movement().position("player"));
+        assertTrue(r.history().isEmpty());
+        r.advanceFrame(.1, NONE);
+        assertEquals(t(1, 1), r.movement().position("player"));
+        assertEquals(SUCCESS, r.lastCompletion("player").result());
+        assertEquals(List.of("gate"), completed(r));
+        r.advanceFrame(10, NONE);
+        assertEquals(List.of("gate"), completed(r));
+    }
+
+    @Test void lockingWaitPreventsNextStepAndRequiresReleaseWhileNpcContinues() {
+        var r = runtime(event("gate", "gate", LockScope.PARTICIPANTS, Repeat.REPEATABLE,
+            Eligibility.PLAYER, new Wait(.3), new SetFlag("done", true)));
+        r.advanceFrame(.1, new RuntimeCoordinator.Input(null, RIGHT, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", RIGHT))));
+        r.advanceFrame(.1, new RuntimeCoordinator.Input(UP, RIGHT, false, false, List.of()));
+        assertEquals(t(1, 1), r.movement().position("player"));
+        assertEquals(MovementState.IDLE, r.movement().state("player"));
+        assertNull(r.buffered());
+        assertTrue(r.locked("player"));
+        assertFalse(r.locked("npc"));
+        r.advanceFrame(.3, new RuntimeCoordinator.Input(null, RIGHT, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", RIGHT))));
+        assertTrue(r.progress().flag("done"));
+        assertFalse(r.locked("player"));
+        assertEquals(t(2, 4), r.movement().position("npc"));
+        r.advanceFrame(.8, held(RIGHT));
+        assertEquals(t(1, 1), r.movement().position("player"));
+        r.advanceFrame(0, NONE);
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(t(2, 1), r.movement().position("player"));
+    }
+
+    @Test void noneEventDoesNotClearBufferOrStopContinuousMovement() {
+        var r = runtime(event("gate", "gate", LockScope.NONE, Repeat.REPEATABLE,
+            Eligibility.PLAYER, new Wait(.3)));
+        r.advanceFrame(.1, held(RIGHT));
+        r.advanceFrame(.1, new RuntimeCoordinator.Input(UP, RIGHT, false, false, List.of()));
+        assertEquals(UP, r.movement().process("player").direction());
+        assertFalse(r.suppressingArrows());
+        r.advanceFrame(.4, held(RIGHT));
+        assertEquals(t(2, 2), r.movement().position("player"));
+        assertEquals(List.of("gate"), completed(r));
+    }
+
+    @Test void interactionFacingBlockedTileAndConfirmNotReused() {
+        var wall = new EventDefinition("wall", List.of(new RegionInteraction("wall")), List.of(),
+            List.of(new WaitForConfirm(), new WaitForConfirm()), Eligibility.PLAYER,
+            Repeat.REPEATABLE, 0, LockScope.PARTICIPANTS);
+        var r = runtime(wall);
+        r.advanceFrame(.2, held(UP));
+        r.advanceFrame(0, held(UP));
+        assertEquals(STATIC_BLOCKED, r.lastRequest("player").result());
+        assertEquals(UP, r.facing("player"));
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, true, true, List.of()));
+        assertEquals(0, r.activeEvent().actionIndex());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertEquals(1, r.activeEvent().actionIndex());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertNull(r.activeEvent());
+        assertEquals(List.of("wall"), completed(r));
+    }
+
+    @Test void movingInteractionTargetSettlesThenStaleRequestCancels() {
+        var talk = new EventDefinition("talk", List.of(new ActorInteraction("npc")), List.of(),
+            List.of(new WaitForConfirm()), Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.PARTICIPANTS);
+        var r = runtime(talk);
+        r.advanceFrame(.2, held(UP));
+        // Player at (0,2), walk around wall to (1,4), face NPC at (0,4).
+        r.advanceFrame(.2, held(RIGHT));
+        r.advanceFrame(.4, held(UP));
+        r.advanceFrame(0, held(LEFT));
+        assertEquals(ENTITY_BLOCKED, r.lastRequest("player").result());
+        r.advanceFrame(.1, new RuntimeCoordinator.Input(null, null, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", UP))));
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
+        assertEquals(Phase.SETTLING, r.activeEvent().phase());
+        assertTrue(r.locked("npc"));
+        r.advanceFrame(.1, NONE);
+        assertNull(r.activeEvent());
+        assertFalse(r.locked("npc"));
+        assertEquals(t(0, 5), r.movement().position("npc"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertTrue(r.history().stream().anyMatch(x -> x.state() == State.CANCELLED));
+    }
+
+    @Test void simultaneousArrivalsAndAllLockFinishExistingNpcStep() {
+        var player = event("player", "gate", LockScope.ALL, Repeat.REPEATABLE,
+            Eligibility.PLAYER, new Wait(.2), new ShowMessage("player"));
+        var npc = event("npc", "npcGate", LockScope.NONE, Repeat.REPEATABLE,
+            Eligibility.NPC, new ShowMessage("npc"));
+        var r = runtime(player, npc);
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(null, RIGHT, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", RIGHT))));
+        assertEquals(t(1, 4), r.movement().position("npc"));
+        assertEquals(List.of("npc"), completed(r));
+        assertTrue(r.locked("npc"));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(null, RIGHT, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", RIGHT))));
+        assertEquals(t(1, 4), r.movement().position("npc"));
+        assertEquals(List.of("npc", "player"), completed(r));
+    }
+
+    @Test void transferCompletesThenDiscardsOldRemainderAndResetPreservesProgress() {
+        var toB = event("toB", "gate", LockScope.PARTICIPANTS, Repeat.ONCE,
+            Eligibility.PLAYER, new SetFlag("visited", true), new TransferMap("b", t(1, 1)));
+        var toA = event("toA", "gate", LockScope.PARTICIPANTS, Repeat.REPEATABLE,
+            Eligibility.PLAYER, new TransferMap("a", t(0, 1)));
+        var r = new RuntimeCoordinator(new EventCatalog(Map.of("a", map("a", toB),
+            "b", map("b", toA))), "a");
+        long old = r.mapLoadId();
+        r.advanceFrame(2, held(RIGHT));
+        assertEquals("b", r.map().id());
+        assertNotEquals(old, r.mapLoadId());
+        assertEquals(t(1, 1), r.movement().position("player"));
+        assertTrue(r.history().isEmpty());
+        assertTrue(r.previousHistory().stream().anyMatch(x -> x.state() == State.COMPLETED));
+        assertTrue(r.progress().flag("visited"));
+        assertTrue(r.progress().completedOnce().contains(new GameProgress.EventKey("a", "toB")));
+        r.advanceFrame(1, held(RIGHT));
+        assertEquals(t(1, 1), r.movement().position("player"));
+        r.resetMap("a", t(0, 1));
+        r.advanceFrame(0, NONE);
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals("a", r.map().id());
+        assertEquals(t(1, 1), r.movement().position("player"));
+    }
+
+    @Test void preparationFailureKeepsMapAndDoesNotConsumeOnce() {
+        var e = event("transfer", "gate", LockScope.PARTICIPANTS, Repeat.ONCE,
+            Eligibility.PLAYER, new SetFlag("partial", true), new TransferMap("b", t(0, 1)));
+        var r = new RuntimeCoordinator(new EventCatalog(Map.of("a", map("a", e), "b", map("b"))),
+            "a", (destination, spawn) -> {
+                if (destination.id().equals("b")) {
+                    throw new IllegalStateException("injected");
+                }
+            });
+        long load = r.mapLoadId();
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(load, r.mapLoadId());
+        assertEquals(t(1, 1), r.movement().position("player"));
+        assertTrue(r.progress().flag("partial"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertFalse(r.locked("player"));
+        assertTrue(r.history().stream().anyMatch(x -> x.state() == State.FAILED));
+        r.advanceFrame(0, NONE);
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(t(2, 1), r.movement().position("player"));
+    }
+
+    @Test void timingMatrixUsesEquivalentElapsedTimeAcrossFourteenSchedules() {
+        for (var config : List.of(MovementConfig.NORMAL, MovementConfig.SLOW)) {
+            for (int fps : new int[]{15, 30, 60, 144, 240, 0, -1}) {
+                double d = config.secondsPerTile();
+                var r = runtime(event("gate", "gate", LockScope.NONE, Repeat.REPEATABLE,
+                    Eligibility.PLAYER, new Wait(d * .5), new ShowMessage("done")));
+                r.setConfig(config);
+                double total = d * 2.5;
+                double elapsed = 0;
+                int index = 0;
+                while (elapsed < total) {
+                    double chunk = fps > 0 ? 1.0 / fps
+                        : fps == 0 ? new double[]{.13, .007, .41, .021}[index++ % 4] : total;
+                    double dt = Math.min(chunk, total - elapsed);
+                    r.advanceFrame(dt, held(RIGHT));
+                    elapsed += dt;
+                }
+                String label = config + "/" + fps;
+                assertEquals(t(2, 1), r.movement().position("player"), label);
+                assertEquals(t(3, 1), r.movement().process("player").target(), label);
+                assertEquals(.5, r.movement().process("player").progress(), 1e-9, label);
+                assertEquals(Map.of(t(3, 1), "player"), r.movement().reservations(), label);
+                assertEquals(List.of("gate"), completed(r), label);
+                assertEquals(List.of("done"), messages(r), label);
+            }
+        }
+    }
+}
