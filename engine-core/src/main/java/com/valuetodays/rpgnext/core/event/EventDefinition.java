@@ -1,0 +1,112 @@
+package com.valuetodays.rpgnext.core.event;
+
+import com.valuetodays.rpgnext.core.TilePosition;
+import java.util.List;
+import java.util.Objects;
+
+/** Static map-local event configuration; no execution state or rendering dependency. */
+public record EventDefinition(String id, List<Trigger> triggers, List<Condition> conditions,
+                              List<Action> actions, Eligibility eligibility, Repeat repeat,
+                              int priority, LockScope lockScope) {
+    public enum Eligibility {
+        PLAYER, NPC, ALL;
+
+        public boolean allows(boolean player) {
+            return this == ALL || (player ? this == PLAYER : this == NPC);
+        }
+    }
+
+    public enum Repeat { REPEATABLE, ONCE_PER_MAP_LOAD, ONCE }
+    public enum LockScope { NONE, PARTICIPANTS, ALL }
+    public enum Transition { ENTER, LEAVE }
+
+    public sealed interface Trigger permits PositionTrigger, RegionInteraction, ActorInteraction {}
+    public record PositionTrigger(Transition transition, String regionId) implements Trigger {
+        public PositionTrigger {
+            Objects.requireNonNull(transition);
+            requireId(regionId);
+        }
+    }
+    public record RegionInteraction(String regionId) implements Trigger {
+        public RegionInteraction {
+            requireId(regionId);
+        }
+    }
+    public record ActorInteraction(String actorId) implements Trigger {
+        public ActorInteraction {
+            requireId(actorId);
+        }
+    }
+
+    public sealed interface Condition permits FlagCondition, ActorInRegion {}
+    public record FlagCondition(String flagId, boolean expected) implements Condition {
+        public FlagCondition {
+            requireId(flagId);
+        }
+    }
+    /** Checks the triggering actor's committed position when execution begins. */
+    public record ActorInRegion(String regionId) implements Condition {
+        public ActorInRegion {
+            requireId(regionId);
+        }
+    }
+
+    public sealed interface Action permits ShowMessage, SetFlag, Wait, WaitForConfirm, TransferMap {}
+    public record ShowMessage(String message) implements Action {
+        public ShowMessage {
+            Objects.requireNonNull(message);
+        }
+    }
+    public record SetFlag(String flagId, boolean value) implements Action {
+        public SetFlag {
+            requireId(flagId);
+        }
+    }
+    public record Wait(double seconds) implements Action {
+        public Wait {
+            if (!Double.isFinite(seconds) || seconds < 0) {
+                throw new IllegalArgumentException("Invalid WAIT duration");
+            }
+        }
+    }
+    public record WaitForConfirm() implements Action {}
+    public record TransferMap(String mapId, TilePosition spawn) implements Action {
+        public TransferMap {
+            requireId(mapId);
+            Objects.requireNonNull(spawn);
+        }
+    }
+
+    public EventDefinition {
+        requireId(id);
+        triggers = List.copyOf(triggers);
+        conditions = List.copyOf(conditions);
+        actions = List.copyOf(actions);
+        Objects.requireNonNull(eligibility);
+        Objects.requireNonNull(repeat);
+        Objects.requireNonNull(lockScope);
+        if (triggers.isEmpty() || actions.isEmpty()) {
+            throw new IllegalArgumentException("Event requires triggers and actions: " + id);
+        }
+        for (int i = 0; i < actions.size(); i++) {
+            if (actions.get(i) instanceof TransferMap) {
+                if (i != actions.size() - 1 || eligibility != Eligibility.PLAYER
+                    || lockScope == LockScope.NONE) {
+                    throw new IllegalArgumentException("Transfer must be final, player-only and locking: " + id);
+                }
+            }
+        }
+    }
+
+    public EventDefinition(String id, List<Trigger> triggers, List<Condition> conditions,
+                           List<Action> actions) {
+        this(id, triggers, conditions, actions, Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.NONE);
+    }
+
+    static String requireId(String id) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Blank identifier");
+        }
+        return id;
+    }
+}

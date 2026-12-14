@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D16 confirmed; implementation plan awaiting approval).
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 IMPLEMENTING (D01–D16 and plan confirmed; I01 submitted).
 
 ## Scope
 
@@ -476,7 +476,7 @@ Observed warnings remain open: restricted java.lang.System::load via SharedLibra
 
 ## V03.05 — Map events and triggers
 
-Status: DESIGN — implementation and acceptance not started.
+Status: IMPLEMENTING — I01 submitted; I02–I05 and acceptance pending.
 
 Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V03.04; accepted code at `7c09ee199681077fcae425a08e2cda3aed213acf`).
 
@@ -514,4 +514,4 @@ Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V
 
 - **D16 — Failure and terminal cleanup (confirmed by user, 2026-12-14).** Events are sequential workflows, not transactions. On any failed action stop the event immediately, mark FAILED, preserve effects of already successful actions, and do not run subsequent actions. Do not provide event-wide rollback or compensation infrastructure. State-mutating actions must preserve their own core invariants; in particular prepare and validate destination runtime before committing TRANSFER_MAP, leaving the current map intact on preparation failure. Only COMPLETED consumes a one-shot opportunity under D07. Do not automatically retry or resume from the failed action; a later eligible trigger may start again from the first action, subject to ordinary checks. Partial effects may influence later conditions or retries; future non-idempotent reward actions require dedicated safeguards and are out of scope. Every terminal path (COMPLETED, FAILED, CANCELLED) releases execution ownership, event-owned movement locks and pending wait/confirmation state, respecting D11/D12 map and input cleanup. Record event ID, execution context, failing action index/type and reason; an ordinary event failure must not halt the scheduler, and remaining valid queued work continues. No claim of general recovery from fatal JVM errors. No Java changes or tests in this decision update.
 
-D01–D16 confirmed. Static consistency review completed; see [V03.05 implementation and acceptance plan](V03.05-implementation-plan.md) for proposed implementation conventions, shared time coordination and EXP-01–09 (all PENDING). Awaiting user approval of plan before implementation. No implementation or test execution in this design update.
+D01–D16 confirmed. Static consistency review completed; see [V03.05 implementation and acceptance plan](V03.05-implementation-plan.md) for proposed implementation conventions, shared time coordination and EXP-01–09 (all PENDING). User approved the plan on 2026-12-14. I01 submitted: immutable event/region/map/catalog definitions, typed triggers/conditions/actions, immutable trigger facts, pure matcher, reference validation and JUnit sources. No test execution claimed; I02–I05 and all EXP acceptance remain pending.
