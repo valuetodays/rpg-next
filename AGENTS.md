@@ -1,0 +1,52 @@
+# RPG Next — AI Engineering Instructions
+
+## Mission
+Build a small, complete 2D Chinese wuxia RPG and reusable core RPG engine as an AI-led engineering experiment. Finish a playable game before expanding scope.
+
+## Confirmed platform and stack
+- Windows x64 desktop only in this phase.
+- Java 25, Gradle 9.9.4, libGDX 1.14.2, LWJGL3; Gradle Kotlin DSL.
+- Web, Android, iOS, Linux, and macOS are out of scope. Do not constrain Java features for hypothetical portability.
+
+## Architecture
+- engine-core must not depend on libGDX, graphics, or desktop APIs.
+- engine-gdx owns rendering, input integration, audio, maps, animation, particles, and presentation.
+- launcher-desktop owns LWJGL3 startup and packaging.
+- Keep game content separate from reusable engine rules.
+- Separate static definitions from runtime state.
+- Prefer composition/interfaces for variable behavior; inheritance for stable type relationships.
+- Do not add ECS, Spring, databases, scripting VMs, or large frameworks without a concrete need.
+
+## Confirmed gameplay rules
+The canonical baseline is docs/design/README.md; research details are in docs/research/. Distinguish confirmed decisions, proposals, and open questions.
+- Grid movement; character art provisionally two tiles tall.
+- Turn-based combat collects round commands and executes in descending speed order; at most one action per combatant per round.
+- Each growth-capable character has an independent fixed progression chain.
+- Permanent attribute gains contribute to base attributes and survive save/load and level-ups.
+- Base attribute = level-derived attribute + permanent attribute bonuses.
+- Effective attribute = base attribute × (1 + sum of percentage modifiers) + sum of flat modifiers.
+- Shared inventory/currency; weapon, armor, shoes, accessory equipment slots.
+- Item catalogue cap 99 definitions; each stack cap 99.
+- Poison persists between battles; sleep/confusion clear after battle. Battle statuses do not tick during map movement.
+- Manual and automatic saves intended; scripts may prohibit saves in special scenes.
+
+## Engineering
+- Work in small, verifiable increments. Every feature needs tests or a manual acceptance procedure.
+- Domain rules need JUnit tests; inject deterministic random sources for random rules.
+- Rendering FPS must not affect game rules or combat outcomes.
+- Never block the render loop waiting for dialogue, animation, scripts, asset loading, or input.
+- Dispose GPU/audio resources deterministically; avoid large per-frame allocations.
+- Keep asset IDs stable and validate content references where practical.
+- Do not add unlicensed assets. Record author, source, license, attribution, modifications, and redistribution terms in ASSET-LICENSES.md.
+- Never claim tests, builds, performance, or visual behavior passed without executing and observing them.
+
+## Workflow
+1. Inspect repository and relevant docs.
+2. State the smallest objective and acceptance criteria.
+3. Implement code, tests, and docs together.
+4. Run checks and report exact results/limitations.
+5. Ask user for visual/manual verification when required.
+6. Update progress only when evidence supports it.
+
+## Scope discipline
+Do not implement the full RPG, asset pipeline, map editor, or advanced combat in V01. First establish a reliable desktop runtime and repeatable build/test workflow.
