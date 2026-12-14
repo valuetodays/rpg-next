@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 in verification; drawing order, independent layer visibility and visibility-independent movement accepted by user; V02 regression and final local build/exit pending.
+Status: V03.01 in verification; all manual functional criteria A01–A07 accepted by user; final local build/exit evidence (A08) pending.
 
 ## Scope
 
@@ -52,3 +52,7 @@ User confirmed all five procedure steps passed: observe initial player tile; hid
 ### EXP-04 manual acceptance update — 2026-12-14
 
 User confirmed all five procedure steps passed: tan road covers ground; player covers road; with foreground hidden, green player covers overlapping orange NPC; restored foreground covers overlapping entities; overlay HUD appears above the world. Together with EXP-01, A01 PASS (user-reported). Entity overlap is intentional at this stage; collision and dynamic Y-sorting are not implemented. A01–A03 accepted; A04–A07 V02 regressions and A08 local build/test/exit evidence remain pending. No screenshots or numerical readings supplied for this update.
+
+### EXP-05 manual regression acceptance — 2026-12-14
+
+User confirmed all nine steps passed: camera follows player; free camera moves independently without changing player coordinates; follow mode restores; player and camera respect map boundaries; TAB switches between centered small map and normally displayed large map; resize/maximize/restore preserves square tiles and draw order; mouse tile highlight agrees with position; overlay/reserved HUD layouts work; hiding/restoring HUD preserves world display and coordinates. A04–A07 PASS (user-reported). The user noticed that returning to the large map after leaving its edge places the player near the center rather than restoring the previous edge position. This is intentional V02-compatible TAB behavior: each switch resets player tile to the target map's integer center and enables follow. No code change; actual destination spawn and map-transfer semantics belong to V03.05. No numerical measurements supplied. A01–A07 all accepted; A08 local HEAD, uncached build/test output and normal exit remain pending. V02.09 high DPI/physical 4K and Java 25 native warnings remain open separately.
