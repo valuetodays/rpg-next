@@ -2,59 +2,96 @@ package com.valuetodays.rpgnext.gdx;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.viewport.ExtendViewport;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import com.valuetodays.rpgnext.core.WorldGeometry;
 
-/** V01 smoke test: desktop lifecycle, generated tile texture, and frame telemetry. */
+/** V02 coordinate and viewport experiment, not production gameplay. */
 public final class RpgNextGame extends ApplicationAdapter {
+    private static final int TILE = 32;
+    private final OrthographicCamera camera = new OrthographicCamera();
+    private final ExtendViewport world = new ExtendViewport(640,360,camera);
+    private final ScreenViewport ui = new ScreenViewport();
+    private final Vector2 mouse = new Vector2();
     private SpriteBatch batch;
     private BitmapFont font;
-    private Texture tileTexture;
-
-    @Override
-    public void create() {
+    private Texture pixel;
+    private int cols = 80, rows = 60, x = 10, y = 10;
+    private boolean follow = true;
+    @Override public void create() {
         batch = new SpriteBatch();
         font = new BitmapFont();
-        Pixmap pixmap = new Pixmap(64, 64, Pixmap.Format.RGBA8888);
-        pixmap.setColor(0.16f, 0.22f, 0.28f, 1f);
-        pixmap.fill();
-        pixmap.setColor(0.24f, 0.34f, 0.40f, 1f);
-        pixmap.fillRectangle(0, 0, 32, 32);
-        pixmap.fillRectangle(32, 32, 32, 32);
-        tileTexture = new Texture(pixmap);
-        tileTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-        pixmap.dispose();
+        Pixmap p = new Pixmap(1,1,Pixmap.Format.RGBA8888);
+        p.setColor(1,1,1,1); p.fill();
+        pixel = new Texture(p); p.dispose();
+        resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
     }
-
-    @Override
-    public void render() {
-        Gdx.gl.glClearColor(0.055f, 0.075f, 0.095f, 1f);
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-        int tileSize = 64;
-        int columns = Gdx.graphics.getWidth() / tileSize + 1;
-        int rows = Gdx.graphics.getHeight() / tileSize + 1;
-        batch.begin();
-        for (int y = 0; y < rows; y++) {
-            for (int x = 0; x < columns; x++) {
-                batch.draw(tileTexture, x * tileSize, y * tileSize, tileSize, tileSize);
-            }
+    @Override public void resize(int width,int height) {
+        if(width<=0 || height<=0) return;
+        world.update(width,height,false);
+        ui.update(width,height,true);
+        clampCamera();
+    }
+    private void clampCamera() {
+        camera.position.x = WorldGeometry.camera(camera.position.x,cols*TILE,world.getWorldWidth());
+        camera.position.y = WorldGeometry.camera(camera.position.y,rows*TILE,world.getWorldHeight());
+        camera.update();
+    }
+    private void rect(float x,float y,float w,float h,float r,float g,float b) {
+        batch.setColor(r,g,b,1); batch.draw(pixel,x,y,w,h);
+    }
+    @Override public void render() {
+        if(Gdx.input.isKeyJustPressed(Input.Keys.TAB)) {
+            cols = cols==80?12:80; rows=cols==80?60:8;
+            x=cols/2; y=rows/2; follow=true;
         }
-        font.draw(batch, "RPG Next - V01 Desktop Runtime", 24, Gdx.graphics.getHeight() - 28);
-        font.draw(batch, "FPS: " + Gdx.graphics.getFramesPerSecond(), 24, Gdx.graphics.getHeight() - 54);
-        font.draw(batch, String.format("Frame delta: %.3f ms", Gdx.graphics.getDeltaTime() * 1000f),
-            24, Gdx.graphics.getHeight() - 78);
-        font.draw(batch, "Move or resize this window. Runtime smoke test only.", 24,
-            Gdx.graphics.getHeight() - 102);
+        if(Gdx.input.isKeyJustPressed(Input.Keys.C)) follow=!follow;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.LEFT)) x--;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) x++;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.UP)) y++;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) y--;
+        x=Math.clamp(x,0,cols-1); y=Math.clamp(y,0,rows-1);
+        float px=WorldGeometry.center(x,TILE), py=WorldGeometry.center(y,TILE);
+        if(follow) camera.position.set(px,py,0);
+        else {
+            float d=240*Math.min(Gdx.graphics.getDeltaTime(),0.1f);
+            if(Gdx.input.isKeyPressed(Input.Keys.A)) camera.position.x-=d;
+            if(Gdx.input.isKeyPressed(Input.Keys.D)) camera.position.x+=d;
+            if(Gdx.input.isKeyPressed(Input.Keys.W)) camera.position.y+=d;
+            if(Gdx.input.isKeyPressed(Input.Keys.S)) camera.position.y-=d;
+        }
+        clampCamera();
+        Gdx.gl.glClearColor(.055f,.075f,.095f,1);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+        world.apply();
+        world.unproject(mouse.set(Gdx.input.getX(),Gdx.input.getY()));
+        int mx=WorldGeometry.tile(mouse.x,TILE), my=WorldGeometry.tile(mouse.y,TILE);
+        batch.setProjectionMatrix(camera.combined); batch.begin();
+        for(int j=0;j<rows;j++) for(int i=0;i<cols;i++) {
+            float shade=(i+j)%2==0?.24f:.32f;
+            rect(i*TILE,j*TILE,TILE-1,TILE-1,shade,shade+.08f,shade+.12f);
+        }
+        if(mx>=0&&mx<cols&&my>=0&&my<rows) rect(mx*TILE,my*TILE,TILE-1,TILE-1,.7f,.6f,.2f);
+        rect(px-10,py-10,20,20,.2f,.9f,.5f);
+        batch.setColor(1,1,1,1); batch.end();
+        ui.apply(); batch.setProjectionMatrix(ui.getCamera().combined); batch.begin();
+        float top=ui.getWorldHeight();
+        rect(0,top-130,ui.getWorldWidth(),130,.07f,.09f,.12f);
+        batch.setColor(1,1,1,1);
+        font.draw(batch,"V02 | Arrows: move one tile | TAB: map | C: follow | WASD: free camera",12,top-12);
+        font.draw(batch,"Map: "+cols+" x "+rows+" | Player tile: "+x+","+y+" | World: "+px+","+py,12,top-34);
+        font.draw(batch,"Camera: "+camera.position.x+","+camera.position.y+" | Follow: "+follow,12,top-56);
+        font.draw(batch,"Mouse tile: "+mx+","+my+" | World: "+(int)mouse.x+","+(int)mouse.y,12,top-78);
+        font.draw(batch,"Window: "+Gdx.graphics.getWidth()+"x"+Gdx.graphics.getHeight()+" | Backbuffer: "+Gdx.graphics.getBackBufferWidth()+"x"+Gdx.graphics.getBackBufferHeight()+" | FPS: "+Gdx.graphics.getFramesPerSecond(),12,top-100);
         batch.end();
     }
-
-    @Override
-    public void dispose() {
-        if (tileTexture != null) tileTexture.dispose();
-        if (font != null) font.dispose();
-        if (batch != null) batch.dispose();
-    }
+    @Override public void dispose() { pixel.dispose(); font.dispose(); batch.dispose(); }
 }

@@ -14,7 +14,7 @@ public final class Lwjgl3Launcher {
         config.setWindowedMode(1280, 720);
         config.setResizable(true);
         config.useVsync(false);
-        config.setForegroundFPS(0);
+        config.setForegroundFPS(60);
         new Lwjgl3Application(new RpgNextGame(), config);
     }
 }

@@ -1,0 +1,19 @@
+# V02 — Coordinates and viewport
+
+Status: implementation submitted; acceptance pending.
+Experimental parameters: tile 32, large map 80x60, small map 12x8, world ExtendViewport minimum 640x360, UI ScreenViewport. Bottom-left world origin. These are not final art specifications.
+
+Controls: arrows move one tile per press; Tab switches map; C toggles follow; WASD moves free camera. Green rectangle is player; yellow tile is mouse target. HUD overlays top 130 screen units.
+
+Acceptance:
+1. Build and WorldGeometryTest pass.
+2. Player tile (10,10) corresponds to world center (336,336).
+3. Arrows change exactly one tile; resizing alone does not change player coordinates.
+4. Camera follows and clamps at large map boundaries; small map is centered with empty margins.
+5. C and WASD move camera independently of player.
+6. Mouse tile highlight agrees with visible tile (outside HUD); negative/outside coordinates do not highlight.
+7. Resize, maximize and restore: HUD remains at top left, tiles remain square, no stale projection.
+8. Record window and backbuffer sizes at available DPI settings; do not claim 4K validation without evidence.
+9. Close normally. Retest V01 resize defect.
+
+No collision, real assets, smooth movement, or production UI. Native compatibility warnings remain separate. No runtime verification yet.
