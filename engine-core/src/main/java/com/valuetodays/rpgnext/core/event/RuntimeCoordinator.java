@@ -39,7 +39,7 @@ public final class RuntimeCoordinator {
 
     /** Optional deterministic preparation failure seam for integration tests. */
     @FunctionalInterface
-    interface PreparationCheck {
+    public interface PreparationCheck {
         void check(EventMap destination, TilePosition spawn);
     }
 
@@ -122,7 +122,7 @@ public final class RuntimeCoordinator {
         this(catalog, initialMapId, (destination, spawn) -> {});
     }
 
-    RuntimeCoordinator(EventCatalog catalog, String initialMapId, PreparationCheck preparationCheck) {
+    public RuntimeCoordinator(EventCatalog catalog, String initialMapId, PreparationCheck preparationCheck) {
         this.catalog = Objects.requireNonNull(catalog);
         this.preparationCheck = Objects.requireNonNull(preparationCheck);
         current = prepare(initialMapId, catalog.map(initialMapId).defaultSpawn());

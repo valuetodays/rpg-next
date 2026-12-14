@@ -20,13 +20,15 @@ import com.valuetodays.rpgnext.core.GridMovement;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.MovementConfig;
+import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import com.valuetodays.rpgnext.core.event.EventScheduler;
 import java.util.Locale;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 import com.badlogic.gdx.utils.Align;
 import com.valuetodays.rpgnext.gdx.ExperimentMap.Layer;
 
-/** V03.04 smooth grid movement experiment, not production gameplay. */
+/** V03.05 movement and map-event experiment, not production gameplay. */
 public final class RpgNextGame extends ApplicationAdapter {
     private final OrthographicCamera camera = new OrthographicCamera();
     private final ExtendViewport world = new ExtendViewport(640,360,camera);
@@ -36,12 +38,20 @@ public final class RpgNextGame extends ApplicationAdapter {
     private BitmapFont font, tileFont;
     private final Vector2 playerScreen = new Vector2();
     private Texture pixel;
-    private ExperimentMap map = ExperimentMap.large();
-    private GridMovement movement = map.movementAt(map.spawnX(),map.spawnY());
+    private final EventFixtures fixtures = new EventFixtures();
+    private boolean failNextTransfer;
+    private final RuntimeCoordinator runtime = new RuntimeCoordinator(fixtures.catalog(), EventFixtures.LARGE,
+        (destination, spawn) -> {
+            if (failNextTransfer) {
+                failNextTransfer = false;
+                throw new IllegalStateException("Diagnostic transfer preparation failure");
+            }
+        });
+    private ExperimentMap map = fixtures.visual(runtime.map().id());
+    private GridMovement movement = runtime.movement();
     private String activeNpc = "npc-0";
-    private MovementDriver driver = new MovementDriver(movement);
     private boolean slowMovement;
-    private boolean suppressArrowsUntilReleased;
+    private boolean eventHud;
     private boolean collisionDebug = true;
     private final EnumSet<Layer> visibleLayers = EnumSet.allOf(Layer.class);
     private boolean debug = true;
@@ -188,10 +198,81 @@ public final class RpgNextGame extends ApplicationAdapter {
         return justPressed ? Gdx.input.isKeyJustPressed(key) : Gdx.input.isKeyPressed(key);
     }
 
-    private void moveNpc() {
+    private RuntimeCoordinator.MoveInput npcInput() {
         var current = movement.position(activeNpc);
         var start = map.npcSpawns().get(activeNpc);
-        driver.request(activeNpc, current.equals(start) ? Direction.UP : Direction.DOWN);
+        return new RuntimeCoordinator.MoveInput(activeNpc, current.equals(start) ? Direction.UP : Direction.DOWN);
+    }
+
+    private void selectNextNpc() {
+        var ids = map.npcSpawns().keySet().stream().sorted().toList();
+        activeNpc = ids.get((ids.indexOf(activeNpc) + 1) % ids.size());
+    }
+
+    private void syncRuntimeMap() {
+        map = fixtures.visual(runtime.map().id());
+        movement = runtime.movement();
+        var player = movement.position("player");
+        activeNpc = map.npcSpawns().entrySet().stream().min(
+            java.util.Comparator.<java.util.Map.Entry<String, TilePosition>>comparingInt(entry ->
+                Math.abs(entry.getValue().x() - player.x()) + Math.abs(entry.getValue().y() - player.y()))
+                .thenComparing(java.util.Map.Entry::getKey)).orElseThrow().getKey();
+        follow = true;
+    }
+
+    private void drawEventRegions(int tile) {
+        for (var region : runtime.map().regions().values()) {
+            for (var pos : region.tiles()) {
+                float x = pos.x() * tile;
+                float y = pos.y() * tile;
+                rect(x + 4, y + 4, tile - 8, 2, .15f, .85f, .95f);
+                rect(x + 4, y + tile - 6, tile - 8, 2, .15f, .85f, .95f);
+                batch.setColor(1, 1, 1, 1);
+                if (!region.id().equals("overlap")) {
+                    tileFont.draw(batch, region.id(), x + 3, y + 12);
+                }
+            }
+        }
+    }
+
+    private List<String> eventLines() {
+        var active = runtime.activeEvent();
+        var queue = runtime.pendingEvents();
+        var current = runtime.history();
+        var previous = runtime.previousHistory();
+        var lines = new ArrayList<String>();
+        lines.add("V03.05 | E: interact | SPACE: confirm | J: movement HUD");
+        lines.add("Map: " + runtime.map().id() + " | Load: " + runtime.mapLoadId()
+            + " | Player: " + movement.position("player"));
+        lines.add("Facing: " + runtime.facing("player") + " | Locked: " + runtime.locked("player")
+            + " | Release required: " + runtime.suppressingArrows());
+        lines.add("O: select NPC | N: move " + activeNpc + " | Locked: " + runtime.locked(activeNpc));
+        lines.add(actorText(activeNpc));
+        lines.add("Active: " + (active == null ? "none" : active.eventId() + " / " + active.phase()));
+        lines.add("Actor: " + (active == null ? "-" : active.fact().actorId())
+            + " | Action index (0-based): " + (active == null ? "-" : active.actionIndex()));
+        lines.add("Locks: " + (active == null ? "-" : active.locks().stream().sorted().toList()));
+        lines.add("Queue (" + queue.size() + "): " + queue.stream().map(EventScheduler.ExecutionView::eventId).toList());
+        lines.add("Flag enabled: " + runtime.progress().flag("enabled") + " | Once: "
+            + runtime.progress().completedOnce().size() + " | Per-load: " + runtime.completedPerLoad().size());
+        lines.add("L: arm next transfer failure | Armed: " + failNextTransfer);
+        lines.add("Latest message: " + current.reversed().stream().filter(t ->
+            "SHOW_MESSAGE".equals(t.actionType()) && t.outcome() == EventScheduler.Outcome.SUCCESS)
+            .map(EventScheduler.Trace::detail).findFirst().orElse("-"));
+        lines.add("Recent current-map events (newest first)");
+        for (int i = 0; i < 5; i++) {
+            lines.add(i < current.size() ? traceText(current.get(current.size() - 1 - i)) : "-");
+        }
+        lines.add("Previous map (last 2 records):");
+        for (int i = 0; i < 2; i++) {
+            lines.add(i < previous.size() ? traceText(previous.get(previous.size() - 1 - i)) : "-");
+        }
+        return lines;
+    }
+
+    private String traceText(EventScheduler.Trace t) {
+        return t.eventId() + " " + t.state() + " "
+            + (t.outcome() == null ? "" : t.actionType() + " " + t.outcome() + " ") + t.detail();
     }
 
     private String actorText(String id) {
@@ -263,39 +344,41 @@ public final class RpgNextGame extends ApplicationAdapter {
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.M)) {
             slowMovement = !slowMovement;
-            movement.setConfig(slowMovement ? MovementConfig.SLOW : MovementConfig.NORMAL);
+            runtime.setConfig(slowMovement ? MovementConfig.SLOW : MovementConfig.NORMAL);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.J)) {
+            eventHud = !eventHud;
+            hudOffset = 0;
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.O)) {
+            selectNextNpc();
+        }
+        if (eventHud && Gdx.input.isKeyJustPressed(Input.Keys.L)) {
+            failNextTransfer = !failNextTransfer;
         }
         boolean switchedMap = Gdx.input.isKeyJustPressed(Input.Keys.TAB);
         if (switchedMap) {
-            map = map.grid().columns()==80 ? ExperimentMap.small() : ExperimentMap.large();
-            // Preserve V02 map-switch behavior: spawn at the center on either map.
-            movement = map.movementAt(map.grid().columns()/2,map.grid().rows()/2);
-            activeNpc = map.npcSpawns().containsKey("npc-1") ? "npc-1" : "npc-0";
-            movement.setConfig(slowMovement ? MovementConfig.SLOW : MovementConfig.NORMAL);
-            driver = new MovementDriver(movement);
-            suppressArrowsUntilReleased = true;
-            follow=true;
+            failNextTransfer = false;
+            String nextId = runtime.map().id().equals(EventFixtures.LARGE) ? EventFixtures.SMALL : EventFixtures.LARGE;
+            var next = fixtures.visual(nextId);
+            runtime.resetMap(nextId, new TilePosition(next.grid().columns() / 2, next.grid().rows() / 2));
+            syncRuntimeMap();
         }
-        int cols=map.grid().columns(), rows=map.grid().rows(), tile=map.grid().tileSize();
-        if(Gdx.input.isKeyJustPressed(Input.Keys.C)) {
-            follow=!follow;
-        }
-        Direction pressed = arrow(true);
-        Direction held = arrow(false);
-        if (suppressArrowsUntilReleased) {
-            if (held == null) {
-                suppressArrowsUntilReleased = false;
-            }
-            pressed = null;
-            held = null;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
+            follow = !follow;
         }
         if (!switchedMap) {
-            driver.playerInput(pressed, held);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.N)) {
-                moveNpc();
+            long before = runtime.mapLoadId();
+            var npcMoves = Gdx.input.isKeyJustPressed(Input.Keys.N) ? List.of(npcInput())
+                : List.<RuntimeCoordinator.MoveInput>of();
+            runtime.advanceFrame(Gdx.graphics.getDeltaTime(), new RuntimeCoordinator.Input(
+                arrow(true), arrow(false), Gdx.input.isKeyJustPressed(Input.Keys.E),
+                Gdx.input.isKeyJustPressed(Input.Keys.SPACE), npcMoves));
+            if (runtime.mapLoadId() != before) {
+                syncRuntimeMap();
             }
-            driver.advanceFrame(Gdx.graphics.getDeltaTime(), held);
         }
+        int cols = map.grid().columns(), rows = map.grid().rows(), tile = map.grid().tileSize();
         var player = movement.position("player");
         int x=player.x(), y=player.y();
         var anchor = movement.renderAnchor("player");
@@ -358,6 +441,9 @@ public final class RpgNextGame extends ApplicationAdapter {
         if (collisionDebug) {
             drawCollisionDebug(tile);
         }
+        if (debug && eventHud) {
+            drawEventRegions(tile);
+        }
         world.project(playerScreen.set(px,py));
         if(debug) {
             // Diagnostic bounds and anchors are drawn after foreground, independently of its visibility.
@@ -371,7 +457,7 @@ public final class RpgNextGame extends ApplicationAdapter {
             return;
         }
         var lines = List.of(
-            "V03.04 | Arrows: move | TAB: map | C: follow | WASD: free camera",
+            "V03.05 | Arrows: move | TAB: map | C: follow | J: events",
             "Map: "+cols+" x "+rows+" | Player tile: "+x+","+y+" | World: "+px+","+py,
             "Camera: "+camera.position.x+","+camera.position.y+" | Follow: "+follow,
             "Mouse tile: "+mx+","+my+" | World: "+(int)mouse.x+","+(int)mouse.y,
@@ -387,17 +473,17 @@ public final class RpgNextGame extends ApplicationAdapter {
             debug ? "Draw order: "+(renderOrder.isEmpty()?"entities hidden":orderLine(0,4)) : "",
             debug ? orderLine(4,8) : "",
             "X: collision "+(collisionDebug?"ON":"OFF")+" | N: move "+activeNpc,
-            "M: "+(slowMovement?"SLOW 2000":"NORMAL 200")+" ms/tile | Buffered: "+driver.buffered(),
+            "M: "+(slowMovement?"SLOW 2000":"NORMAL 200")+" ms/tile | Buffered: "+runtime.buffered(),
             actorText("player"),
             timeText("player"),
-            "Player request: "+attemptText(driver.lastRequest("player")),
-            "Player complete: "+attemptText(driver.lastCompletion("player")),
+            "Player request: "+attemptText(runtime.lastRequest("player")),
+            "Player complete: "+attemptText(runtime.lastCompletion("player")),
             actorText(activeNpc),
             timeText(activeNpc),
-            "NPC request: "+attemptText(driver.lastRequest(activeNpc)),
-            "NPC complete: "+attemptText(driver.lastCompletion(activeNpc))
+            "NPC request: "+attemptText(runtime.lastRequest(activeNpc)),
+            "NPC complete: "+attemptText(runtime.lastCompletion(activeNpc))
         );
-        drawHud(lines);
+        drawHud(eventHud ? eventLines() : lines);
     }
 
     private void drawHud(List<String> lines) {

@@ -1,0 +1,62 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import org.junit.jupiter.api.Test;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.List;
+import static com.valuetodays.rpgnext.core.GridMovement.Direction.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class EventFixturesTest {
+    @Test void fixturesValidateAndRegionTilesAreReachableExceptIntentionalWall() {
+        var fixtures = new EventFixtures();
+        for (var map : fixtures.catalog().maps().values()) {
+            var seen = new HashSet<TilePosition>();
+            var queue = new ArrayDeque<TilePosition>();
+            queue.add(map.defaultSpawn());
+            seen.add(map.defaultSpawn());
+            while (!queue.isEmpty()) {
+                var p = queue.removeFirst();
+                for (var n : List.of(new TilePosition(p.x() - 1, p.y()), new TilePosition(p.x() + 1, p.y()),
+                    new TilePosition(p.x(), p.y() - 1), new TilePosition(p.x(), p.y() + 1))) {
+                    if (map.collision().isWalkable(n) && !map.npcSpawns().containsValue(n) && seen.add(n)) {
+                        queue.addLast(n);
+                    }
+                }
+            }
+            for (var region : map.regions().values()) {
+                if (region.id().equals("wall")) {
+                    assertTrue(region.tiles().stream().noneMatch(map.collision()::isWalkable));
+                } else {
+                    assertTrue(seen.containsAll(region.tiles()), map.id() + "/" + region.id());
+                }
+            }
+            assertEquals(fixtures.visual(map.id()).npcSpawns(), map.npcSpawns());
+        }
+    }
+
+    @Test void actualFixturePortalRoundTripAndDiagnosticReset() {
+        var f = new EventFixtures();
+        var r = new RuntimeCoordinator(f.catalog(), EventFixtures.LARGE);
+        // Reach (7,13) without entering any blocking event region.
+        for (int i = 0; i < 3; i++) {
+            r.advanceFrame(.2, new RuntimeCoordinator.Input(LEFT, null, false, false, List.of()));
+        }
+        for (int i = 0; i < 3; i++) {
+            r.advanceFrame(.2, new RuntimeCoordinator.Input(UP, null, false, false, List.of()));
+        }
+        assertEquals(EventFixtures.SMALL, r.map().id());
+        assertEquals(new TilePosition(3, 7), r.movement().position("player"));
+        assertTrue(r.history().isEmpty());
+        r.advanceFrame(0, RuntimeCoordinator.Input.NONE);
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(LEFT, null, false, false, List.of()));
+        assertEquals(EventFixtures.LARGE, r.map().id());
+        assertEquals(new TilePosition(7, 13), r.movement().position("player"));
+        r.resetMap(EventFixtures.SMALL, new TilePosition(6, 4));
+        assertEquals(new TilePosition(6, 4), r.movement().position("player"));
+        assertTrue(r.history().isEmpty());
+    }
+}
