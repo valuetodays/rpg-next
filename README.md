@@ -18,6 +18,6 @@ Build and test: `./gradlew clean test build`
 
 Run desktop prototype: `./gradlew :launcher-desktop:run`
 
-The desktop prototype currently exercises V02 coordinates/camera and V03.01 map layers (accepted), and V03.02 ground-anchor Y-sorting (verification pending). Arrows move one tile, TAB switches maps, C toggles camera follow, WASD moves free camera, 1–4 toggle world layers, G/5 toggles HUD, H changes HUD layout, V toggles diagnostics, Y switches dynamic/fixed entity sorting, and B switches tree visual height. It is a technical experiment, not game content.
+The desktop prototype currently exercises V02 coordinates/camera and V03.01 map layers (accepted), and V03.02 ground-anchor Y-sorting (accepted). Arrows move one tile, TAB switches maps, C toggles camera follow, WASD moves free camera, 1–4 toggle world layers, G/5 toggles HUD, H changes HUD layout, V toggles diagnostics, Y switches dynamic/fixed entity sorting, and B switches tree visual height. It is a technical experiment, not game content.
 
 See [design baseline](docs/design/README.md), [research index](docs/research/README.md), and [progress](docs/PROGRESS.md).

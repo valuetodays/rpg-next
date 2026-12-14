@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 implementation submitted for verification.
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 design discussion next.
 
 ## Scope
 
@@ -10,7 +10,7 @@ Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 implementation submitted for ve
 - V03.04 smooth grid movement
 - V03.05 enter/interact/transfer triggers
 
-V03.01 and V03.02 are implemented; V03.02 acceptance pending. Later experiments require separate discussion and acceptance. Java 25 compatibility and V02.09 DPI remain open.
+V03.01 and V03.02 are implemented and accepted. Later experiments require separate discussion and acceptance. Java 25 compatibility and V02.09 DPI remain open.
 
 ## V03.01 — Map layers
 
@@ -70,7 +70,7 @@ A08 PASS. All A01–A08 accepted using CI, local command output and user-reporte
 
 ## V03.02 — Ground anchor and dynamic entity occlusion
 
-Status: EXP-01–06 accepted; CI successful; final local build/test and normal exit evidence pending.
+Status: ACCEPTED; EXP-01–06, CI and final local build/run PASS.
 
 ### Confirmed decisions (D01–D12)
 
@@ -174,3 +174,13 @@ The equal-Y order returns to npc-0 before player (ascending stable entity ID), c
 ### V03.02 EXP-06 regression acceptance — 2026-12-14
 
 User explicitly confirmed all eleven regression checks passed: (1) player movement with camera follow; (2) independent WASD camera motion without changing player coordinates or sorting; (3) restoring camera follow; (4) player anchor and camera boundary constraints; (5) TAB map switching with correct display and dynamic occlusion; (6) resize/maximize/restore with square tiles and unchanged occlusion; (7) mouse tile highlight alignment; (8) independent visibility of all five render layers; (9) movement while entity layer is hidden and correct position after restoring it; (10) overlay/reserved HUD modes; (11) toggling diagnostics without changing actual occlusion. These are user-reported manual results; no new screenshots or numerical readings were supplied for this group. EXP-06 PASS. TAB retains the previously accepted center reset behavior. All six manual experiment groups accepted; final local HEAD, uncached build/test output and normal startup/exit remain pending. V02.09 high DPI/physical 4K and Java 25 native compatibility remain separate open items. No code change.
+
+### V03.02 final acceptance — 2026-12-14
+
+User-supplied Windows UCRT64 terminal output:
+- Local HEAD: acda2daf75aac6248c0efbac4bcbaeeeebc34ef6, matching remote main before documentation closure.
+- ./gradlew clean test build --no-build-cache: BUILD SUCCESSFUL in 4s; 17 actionable tasks, 16 executed, 1 up-to-date. Build cache explicitly disabled; individual test counts not supplied.
+- ./gradlew :launcher-desktop:run: BUILD SUCCESSFUL in 5s; 6 actionable tasks, 1 executed, 5 up-to-date; process returned to the shell successfully. Prior screenshots establish actual graphical execution; no crash reported.
+- Existing warnings persist: restricted System.load native access in gdx-jnigen-loader 2.5.2, terminally deprecated Unsafe.objectFieldOffset in LWJGL 3.3.3, and LWJGL ThreadLocalUtil Unsupported JNI version. Warnings have not been resolved or suppressed.
+
+All EXP-01–06 and final local build/run checks PASS. CI run 49248721288 for implementation commit d7298507c83988628a774d1d754392d4ea6b3e4e previously succeeded. V03.02 formally closed. Visual alignment of character rectangles remains intentionally offset from tile boundaries (ground anchor at tile center); final asset offsets are not frozen. V02.09 high DPI/physical 4K and Java 25 compatibility remain open. No collision detection, smooth movement, or triggers implemented. Next: discuss V03.03 independent grid collision data and acceptance criteria before implementation.
