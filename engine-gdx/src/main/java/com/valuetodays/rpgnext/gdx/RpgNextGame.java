@@ -14,9 +14,11 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.valuetodays.rpgnext.core.WorldGeometry;
 import java.util.EnumSet;
+import java.util.ArrayList;
+import com.valuetodays.rpgnext.core.GroundAnchor;
 import com.valuetodays.rpgnext.gdx.ExperimentMap.Layer;
 
-/** V03.01 layered map experiment, not production gameplay. */
+/** V03.02 ground-anchor sorting experiment, not production gameplay. */
 public final class RpgNextGame extends ApplicationAdapter {
     private final OrthographicCamera camera = new OrthographicCamera();
     private final ExtendViewport world = new ExtendViewport(640,360,camera);
@@ -30,9 +32,14 @@ public final class RpgNextGame extends ApplicationAdapter {
     private int x = map.spawnX(), y = map.spawnY();
     private final EnumSet<Layer> visibleLayers = EnumSet.allOf(Layer.class);
     private boolean debug = true;
+    private boolean ySorting = true, shortTrees = false;
+    private final ArrayList<RenderEntity> renderOrder = new ArrayList<>();
+    private static final java.util.List<RenderEntity.Part> PLAYER_PARTS = java.util.List.of(
+        new RenderEntity.Part(-16,0,32,64,.2f,.9f,.5f)
+    );
     private boolean follow = true;
     private boolean hud = true, reserved = false;
-    private static final int HUD_HEIGHT = 152;
+    private static final int HUD_HEIGHT = 208;
     @Override public void create() {
         batch = new SpriteBatch();
         font = new BitmapFont();
@@ -66,6 +73,37 @@ public final class RpgNextGame extends ApplicationAdapter {
             if (r.layer() == layer) rect(r.x(), r.y(), r.width(), r.height(), r.red(), r.green(), r.blue());
         }
     }
+    private void prepareEntities(float px, float py) {
+        renderOrder.clear();
+        if (!visibleLayers.contains(Layer.ENTITIES)) return;
+        renderOrder.addAll(map.entities(shortTrees));
+        renderOrder.add(new RenderEntity("player", new GroundAnchor(px,py), PLAYER_PARTS));
+        if (ySorting) renderOrder.sort(RenderEntity.DRAW_ORDER);
+    }
+    private void drawEntity(RenderEntity e) {
+        for (RenderEntity.Part p : e.parts())
+            rect(e.anchor().x()+p.x(),e.anchor().y()+p.y(),p.width(),p.height(),p.red(),p.green(),p.blue());
+    }
+    private void drawEntityDebug(RenderEntity e) {
+        var b = e.bounds();
+        rect(b.x(),b.y(),b.width(),1,.9f,.92f,.96f);
+        rect(b.x(),b.y()+b.height()-1,b.width(),1,.9f,.92f,.96f);
+        rect(b.x(),b.y(),1,b.height(),.9f,.92f,.96f);
+        rect(b.x()+b.width()-1,b.y(),1,b.height(),.9f,.92f,.96f);
+        float ax=e.anchor().x(), ay=e.anchor().y();
+        rect(ax-3,ay-3,6,6,1,.78f,.12f);
+        batch.setColor(1,1,1,1);
+        tileFont.draw(batch,e.id()+" Y="+(int)ay,ax+5,ay-3);
+    }
+    private String orderLine(int from, int to) {
+        StringBuilder line = new StringBuilder();
+        for (int i=from; i<Math.min(to,renderOrder.size()); i++) {
+            var e=renderOrder.get(i);
+            if (i>from) line.append(" | ");
+            line.append(i+1).append(". ").append(e.id()).append(":").append((int)e.anchor().y());
+        }
+        return line.toString();
+    }
     private String layerStatus(Layer layer) {
         return visibleLayers.contains(layer) ? "ON" : "OFF";
     }
@@ -75,6 +113,8 @@ public final class RpgNextGame extends ApplicationAdapter {
         if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) toggleLayer(Layer.ENTITIES);
         if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) toggleLayer(Layer.FOREGROUND);
         if(Gdx.input.isKeyJustPressed(Input.Keys.V)) debug=!debug;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.Y)) ySorting=!ySorting;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.B)) shortTrees=!shortTrees;
         if(Gdx.input.isKeyJustPressed(Input.Keys.G) || Gdx.input.isKeyJustPressed(Input.Keys.NUM_5)) {
             hud=!hud; resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         }
@@ -131,14 +171,13 @@ public final class RpgNextGame extends ApplicationAdapter {
             for(int j=bottom;j<=topTile;j++) for(int i=left;i<=right;i++)
                 tileFont.draw(batch,i+","+j,i*tile+2,j*tile+tile-2);
         }
-        if(visibleLayers.contains(Layer.ENTITIES)) {
-            drawLayer(Layer.ENTITIES);
-            // Deliberately fixed order for V03.01; player is drawn last in this layer.
-            rect(px-10,py-10,20,20,.2f,.9f,.5f);
-        }
+        prepareEntities(px,py);
+        for (RenderEntity entity : renderOrder) drawEntity(entity);
         if(visibleLayers.contains(Layer.FOREGROUND)) drawLayer(Layer.FOREGROUND);
         world.project(playerScreen.set(px,py));
         if(debug) {
+            // Diagnostic bounds and anchors are drawn after foreground, independently of its visibility.
+            for (RenderEntity entity : renderOrder) drawEntityDebug(entity);
             float cx=camera.position.x, cy=camera.position.y;
             rect(cx-8,cy-.5f,16,1,1,1,1);
             rect(cx-.5f,cy-8,1,16,1,1,1);
@@ -150,7 +189,7 @@ public final class RpgNextGame extends ApplicationAdapter {
         batch.setColor(.07f,.09f,.12f,reserved?1f:.65f);
         batch.draw(pixel,0,top-HUD_HEIGHT,ui.getWorldWidth(),HUD_HEIGHT);
         batch.setColor(1,1,1,1);
-        font.draw(batch,"V03.01 | Arrows: move | TAB: map | C: follow | WASD: free camera",12,top-12);
+        font.draw(batch,"V03.02 | Arrows: move | TAB: map | C: follow | WASD: free camera",12,top-12);
         font.draw(batch,"Map: "+cols+" x "+rows+" | Player tile: "+x+","+y+" | World: "+px+","+py,12,top-30);
         font.draw(batch,"Camera: "+camera.position.x+","+camera.position.y+" | Follow: "+follow,12,top-48);
         font.draw(batch,"Mouse tile: "+mx+","+my+" | World: "+(int)mouse.x+","+(int)mouse.y,12,top-66);
@@ -159,6 +198,11 @@ public final class RpgNextGame extends ApplicationAdapter {
         font.draw(batch,"Player screen (top-left): "+Math.round(playerScreen.x)+","+Math.round(Gdx.graphics.getHeight()-playerScreen.y),12,top-120);
         font.draw(batch,"1 Ground "+layerStatus(Layer.GROUND)+" | 2 Decor "+layerStatus(Layer.DECORATION)
             +" | 3 Entities "+layerStatus(Layer.ENTITIES)+" | 4 Foreground "+layerStatus(Layer.FOREGROUND),12,top-138);
+        font.draw(batch,"Y: sort "+(ySorting?"Y DESC / ID ASC":"FIXED")+" | B: tree height "+(shortTrees?96:128)+" | Anchor = feet / root",12,top-156);
+        if (debug) {
+            font.draw(batch,"Draw order (first -> last): "+(renderOrder.isEmpty()?"entities hidden":orderLine(0,4)),12,top-174);
+            font.draw(batch,orderLine(4,8),12,top-192);
+        }
         batch.end();
     }
     @Override public void dispose() { pixel.dispose(); tileFont.dispose(); font.dispose(); batch.dispose(); }

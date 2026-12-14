@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 design discussion next.
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 implementation submitted for verification.
 
 ## Scope
 
@@ -10,7 +10,7 @@ Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 design discussion next.
 - V03.04 smooth grid movement
 - V03.05 enter/interact/transfer triggers
 
-Only V03.01 is implemented in this increment. Later experiments require separate discussion and acceptance. Java 25 compatibility and V02.09 DPI remain open.
+V03.01 and V03.02 are implemented; V03.02 acceptance pending. Later experiments require separate discussion and acceptance. Java 25 compatibility and V02.09 DPI remain open.
 
 ## V03.01 — Map layers
 
@@ -67,3 +67,44 @@ User-supplied Windows UCRT64 terminal output:
 - Existing warnings remain: gdx-jnigen-loader 2.5.2 restricted System.load native access, LWJGL 3.3.3 terminally deprecated Unsafe.objectFieldOffset, and Unsupported JNI version from LWJGL ThreadLocalUtil. No crash reported; these warnings are not resolved or suppressed.
 
 A08 PASS. All A01–A08 accepted using CI, local command output and user-reported manual observations. V03.01 formally closed. V02.09 high DPI and physical 4K remain deferred/unverified; Java 25 native compatibility remains open. TAB retains experimental center reset behavior; transfer semantics deferred to V03.05. No production gameplay, Y-sorting, collision, smooth movement or triggers implemented. Next: discuss V03.02 ground-anchor sorting design and acceptance before implementation.
+
+## V03.02 — Ground anchor and dynamic entity occlusion
+
+Status: implemented; all acceptance pending until evidence is received.
+
+### Confirmed decisions (D01–D12)
+
+- D01: Each entity has an independent ground anchor.
+- D02: Stationary character anchor is the center of its logical tile.
+- D03: Draw positions are calculated using anchor plus relative visual offsets.
+- D04: Visual dimensions are independent of ground anchor.
+- D05: Anchor is in world coordinates, independent of camera.
+- D06: Ground location is a basis for later movement/collision/interaction; those rules remain independent.
+- D07: Painter's algorithm within entity layer.
+- D08: Descending ground Y (bottom-left world origin).
+- D09: Ascending unique stable string ID for equal Y.
+- D10: Sort every frame while entity layer is visible; fixed mode deliberately retains fixture order then player.
+- D11: Sorting ignores image dimensions, camera and window size.
+- D12: Other render layers are not Y-sorted.
+
+### Implementation
+
+GroundAnchor is pure Java; RenderEntity and its relative visual parts, union bounds and comparator are presentation code. A tree's trunk and canopy are drawn together as one entity. Player/NPC are 32x64; tree 96x128 or 96x96; house 128x96. All anchors are tile centers, including tree root and building ground reference. Entity IDs are unique per map including player; map variants preserve ID and anchor. No collision, smooth movement, pathfinding, scripting or asset loading. Dynamic player visuals may extend beyond map edge while the anchor is clamped, intentionally. Existing five passes and TAB reset behavior retained.
+
+V toggles all diagnostics (grid, tile labels, mouse highlight, crosshair, entity bounds and anchor markers, HUD render order); Y switches dynamic sorting (default) and fixed ordering; B switches tree height 128/96. White thin rectangles mark visual bounds, yellow squares mark anchors. Debug markings draw after foreground; they are not part of the occlusion result. HUD retains existing controls and lists actual entity draw order, including offscreen objects (seven at most); HUD height increased from 152 to 208 to fit the extra lines. Press 4 to hide foreground when isolating entity occlusion. No F-key shortcuts.
+
+Initial large map player (10,10) anchor (336,336), tree-0 (8,9) anchor (272,304), npc-0 (11,10) anchor (368,336), house-0 (13,9) anchor (432,304). TAB centers player and uses analogous fixture around that center. Tree front/back test: (8,8)/(8,10); NPC: (11,9)/(11,11); house: (13,8)/(13,10). Exact overlap is intentional until collision is implemented. Foreground stripe remains independently controlled and overlaps player at spawn.
+
+### Acceptance
+
+| ID | Criterion | Procedure / evidence |
+|---|---|---|
+| EXP-01 | Ground anchors | Initial feet at (336,336), tree root at (272,304); one tile moves anchor 32; free camera does not change world anchors. |
+| EXP-02 | Tree occlusion | Hide foreground (4), compare player at (8,10) behind tree and (8,8) in front; HUD order flips; Y fixed mode always draws player after tree. V off for clean overlap. |
+| EXP-03 | NPC occlusion | Compare (11,11) behind NPC and (11,9) in front; visible overlap and order flip. |
+| EXP-04 | Visual size independence and building | Observe house in front/behind at (13,8)/(13,10); B changes tree height while anchor, ID and sort order stay fixed with stationary player. |
+| EXP-05 | Stable equal Y | At (11,10), player and npc-0 both Y=336, npc-0 before player; repeat movement away/back, verify no flicker and same order. JUnit verifies mixed Y and reversed initial input. |
+| EXP-06 | V02 and V03.01 regression | Verify follow/free camera, boundaries, TAB, resize/maximize, mouse mapping, five layers, hidden movement and HUD modes. |
+| Final | Local build/test and normal exit | Record HEAD; clean test build --no-build-cache; launch and close normally. |
+
+Unit tests cover tile center and finite anchors, descending Y/ascending ID, input-order invariance, movement across anchors, visual dimensions and variant identity, union bounds, immutable fixture data, unique IDs, in-bounds fixtures and actual reachable front/back overlap. They do not prove GPU output or visual acceptance.

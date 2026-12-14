@@ -1,11 +1,14 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.TileMap;
+import com.valuetodays.rpgnext.core.GroundAnchor;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
-/** V03.01 presentation fixtures. No collision or event semantics. */
-record ExperimentMap(TileMap grid, int spawnX, int spawnY, List<VisualRect> rectangles) {
+/** V03.02 presentation fixtures; no collision or event semantics. */
+record ExperimentMap(TileMap grid, int spawnX, int spawnY, List<VisualRect> rectangles,
+                     List<RenderEntity> normalEntities, List<RenderEntity> shortEntities) {
     enum Layer { GROUND, DECORATION, ENTITIES, FOREGROUND }
     record VisualRect(Layer layer, float x, float y, float width, float height,
                       float red, float green, float blue) {}
@@ -13,41 +16,68 @@ record ExperimentMap(TileMap grid, int spawnX, int spawnY, List<VisualRect> rect
     ExperimentMap {
         if (!grid.contains(spawnX, spawnY)) throw new IllegalArgumentException("Invalid spawn");
         rectangles = List.copyOf(rectangles);
+        normalEntities = List.copyOf(normalEntities);
+        shortEntities = List.copyOf(shortEntities);
+        if (normalEntities.size()!=shortEntities.size()) throw new IllegalArgumentException("Variant mismatch");
+        var ids = new HashSet<String>();
+        ids.add("player");
+        for (int i=0;i<normalEntities.size();i++) {
+            var normal=normalEntities.get(i);
+            var shorter=shortEntities.get(i);
+            if (!ids.add(normal.id()) || !normal.id().equals(shorter.id()) || !normal.anchor().equals(shorter.anchor()))
+                throw new IllegalArgumentException("Duplicate ID or inconsistent variant anchor");
+        }
+        if (rectangles.stream().anyMatch(r -> r.layer()==Layer.ENTITIES))
+            throw new IllegalArgumentException("Entities must be grouped by ground anchor");
     }
 
-    static ExperimentMap large() { return create(80, 60, 10, 10); }
-    static ExperimentMap small() { return create(12, 8, 6, 4); }
+    List<RenderEntity> entities(boolean shorter) { return shorter?shortEntities:normalEntities; }
+    static ExperimentMap large() { return create(80,60,10,10); }
+    static ExperimentMap small() { return create(12,8,6,4); }
 
     private static ExperimentMap create(int cols, int rows, int spawnX, int spawnY) {
         var grid = new TileMap(cols, rows, 32);
         var rects = new ArrayList<VisualRect>();
-        // V02 landmarks: decorative, deliberately non-colliding.
+        var normal = new ArrayList<RenderEntity>();
+        var shorter = new ArrayList<RenderEntity>();
         for (int j=5; j<rows; j+=10) for (int i=5; i<cols; i+=10)
-            add(rects, grid, Layer.DECORATION, i+.125f,j+.125f,.75f,.75f,.8f,.38f,.16f);
+            add(rects,grid,Layer.DECORATION,i+.125f,j+.125f,.75f,.75f,.8f,.38f,.16f);
         for (int j=8; j<rows; j+=10) for (int i=8; i<cols; i+=10)
-            add(rects, grid, Layer.DECORATION, i+.125f,j+.125f,.75f,.75f,.28f,.48f,.9f);
+            add(rects,grid,Layer.DECORATION,i+.125f,j+.125f,.75f,.75f,.28f,.48f,.9f);
 
-        // An overlap fixture is visible both at initial spawn and after TAB centers the map.
-        fixture(rects, grid, spawnX, spawnY);
-        if (cols/2 != spawnX || rows/2 != spawnY) fixture(rects, grid, cols/2, rows/2);
-        return new ExperimentMap(grid, spawnX, spawnY, rects);
+        fixture(rects,normal,shorter,grid,spawnX,spawnY,"0");
+        if (cols/2!=spawnX || rows/2!=spawnY)
+            fixture(rects,normal,shorter,grid,cols/2,rows/2,"1");
+        return new ExperimentMap(grid,spawnX,spawnY,rects,normal,shorter);
     }
 
-    private static void fixture(List<VisualRect> r, TileMap g, int x, int y) {
-        // Tan road lies beneath the player and all entities.
+    private static void fixture(List<VisualRect> r,List<RenderEntity> normal,List<RenderEntity> shorter,
+                                TileMap g,int x,int y,String suffix) {
         add(r,g,Layer.DECORATION,x-3,y,7,1,.69f,.57f,.36f);
         add(r,g,Layer.DECORATION,x-1,y-2,1,4,.69f,.57f,.36f);
-        // A single tree is represented by two rectangles in the same entity layer.
-        add(r,g,Layer.ENTITIES,x-2.65f,y+.25f,.5f,1.35f,.48f,.29f,.14f);
-        add(r,g,Layer.ENTITIES,x-3,y+1,1.6f,1.2f,.22f,.53f,.27f);
-        // NPC deliberately overlaps the initial player when standing on its tile.
-        add(r,g,Layer.ENTITIES,x+1.15f,y+.2f,.7f,1.6f,.85f,.43f,.18f);
-        // Building body, followed by an independently controlled front overhang.
-        add(r,g,Layer.ENTITIES,x+2,y+1,2,2,.64f,.46f,.30f);
-        add(r,g,Layer.FOREGROUND,x+.35f,y+.55f,3.65f,.45f,.52f,.32f,.74f);
+
+        var root=GroundAnchor.atTile(g,x-2,y-1);
+        normal.add(tree("tree-"+suffix,root,128));
+        shorter.add(tree("tree-"+suffix,root,96));
+        var npc=new RenderEntity("npc-"+suffix,GroundAnchor.atTile(g,x+1,y),
+            List.of(new RenderEntity.Part(-16,0,32,64,.85f,.43f,.18f)));
+        var house=new RenderEntity("house-"+suffix,GroundAnchor.atTile(g,x+3,y-1),
+            List.of(new RenderEntity.Part(-64,0,128,96,.64f,.46f,.30f)));
+        normal.add(npc); normal.add(house);
+        shorter.add(npc); shorter.add(house);
+
+        // Remains a separate, intentionally overlapping foreground test strip.
+        add(r,g,Layer.FOREGROUND,x+.35f,y+1.3f,3.65f,.45f,.52f,.32f,.74f);
     }
 
-    private static void add(List<VisualRect> r, TileMap g, Layer layer,
+    private static RenderEntity tree(String id, GroundAnchor root, int height) {
+        return new RenderEntity(id,root,List.of(
+            new RenderEntity.Part(-8,0,16,height*.75f,.48f,.29f,.14f),
+            new RenderEntity.Part(-48,height*.5f,96,height*.5f,.22f,.53f,.27f)
+        ));
+    }
+
+    private static void add(List<VisualRect> r,TileMap g,Layer layer,
                             float x,float y,float width,float height,float red,float green,float blue) {
         int t=g.tileSize();
         r.add(new VisualRect(layer,x*t,y*t,width*t,height*t,red,green,blue));
