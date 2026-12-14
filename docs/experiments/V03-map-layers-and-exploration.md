@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D07 confirmed).
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D08 confirmed).
 
 ## Scope
 
@@ -496,4 +496,6 @@ Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V
 
 - **D07 — Event repeat policies (confirmed by user, 2026-12-14).** Support REPEATABLE (each eligible trigger fact may execute), ONCE_PER_MAP_LOAD (one successful execution per active map load; a new load resets eligibility), and ONCE (one successful execution per game progression, retained across map changes). Mark an event completed only after successful execution; unmatched conditions and failed execution do not consume its opportunity. This is separate from D04 per-fact deduplication. For V03.05 retain runtime state only; future save/load integration for ONCE is intended but not implemented here. Execution-in-progress protection, failure side effects, event state key representation, ordering and map lifecycle details remain to be designed.
 
-D08 and further decisions pending. No implementation or test execution in this design update.
+- **D08 — Deterministic event ordering (AI-selected under prior user-delegated technical design, 2026-12-14).** Each event definition has an integer priority defaulting to zero. Within one trigger fact, deduplicate matching event candidates under D04 and sort by descending priority, then ascending stable event ID. Execute serially; re-evaluate eligibility, repeat state and conditions immediately before each event begins, so earlier actions can change later eligibility. Serial execution does not block the render thread. Cross-fact ordering, simultaneous actor completions, map-transfer invalidation and movement control remain separate decisions.
+
+D09 and further decisions pending. No implementation or test execution in this design update.
