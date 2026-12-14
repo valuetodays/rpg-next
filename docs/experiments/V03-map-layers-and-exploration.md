@@ -308,7 +308,7 @@ All seven manual experiment groups and final local build/run PASS. CI run 492629
 
 ## V03.04 — Smooth grid movement
 
-Status: implementation CI and EXP-01–03 PASS; EXP-04–08 and final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
+Status: implementation CI and EXP-01–04 PASS; EXP-05–08 and final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
 
 ### Confirmed decisions D01–D18 (2026-12-14)
 
@@ -381,3 +381,21 @@ User explicitly confirmed all seven manual lifecycle checks passed: (1) source r
 User explicitly confirmed all seven manual checks passed on the small-map shared-target procedure. In case A (NPC first), the player request was RESERVED_BLOCKED with blocker npc-0; NPC reached (7,5) and player remained at (6,5). In case B (player first), NPC request was RESERVED_BLOCKED with blocker player; player reached (7,5) and NPC remained at (7,4). User also accepted the absence of duplicate occupancy or unintended co-location in both cases. These are user-reported outcomes for the specified procedure; no new in-game screenshots, measured timings or execution logs were supplied. Together with the earlier successful automated tests, EXP-03 PASS. No code changes.
 
 Next EXP-04: static and dynamic collision regression on the small map, with HUD and X diagnostics enabled. Reset via TAB twice from small (once from large), with player (6,4) and npc-0 (7,4). In SLOW: RIGHT must return ENTITY_BLOCKED; press N and attempt RIGHT while NPC is moving, with source still occupied; wait until NPC reaches (7,5), then RIGHT must be accepted and complete at (7,4). N (NPC DOWN) and player UP must each return ENTITY_BLOCKED with the correct blocker. Reset, switch to NORMAL, and test tree from (4,4) DOWN into (4,3), boundary from (0,4) LEFT into (-1,4), wall from (6,2) DOWN into (6,1), house from (7,3) RIGHT into (8,3). Reach the wall from the reset spawn via two separate DOWN steps, then reach the house via RIGHT and UP. Static attempts must return STATIC_BLOCKED; boundary OUT_OF_BOUNDS. Every rejected attempt preserves logical tile and anchor, remains IDLE and creates no reservation; successful attempts still produce ACCEPTED followed by SUCCESS. For cross-mode regression, repeat the tree test in SLOW and the initial dynamic block/release sequence in NORMAL. HUD Complete retains the last completion and is not cleared by a rejected request. Final local uncached build and normal exit remain pending.
+
+
+#### EXP-04 acceptance — 2026-12-14
+
+Status: PASS (user manual acceptance, 11/11). The user explicitly confirmed all eleven checks in the experiment checklist: stationary NPC blocks Player; moving NPC retains source occupancy; released source becomes enterable; Player occupancy blocks NPC; NPC occupancy blocks Player; tree, wall, house, and map-boundary collision; rejected requests preserve position and create no reservation; NORMAL and SLOW use identical collision rules. No new screenshot, log, or measured timing was supplied. This is user-confirmed manual evidence, not a new CI execution. No implementation change was required. EXP-05 is next; final uncached local build and desktop startup/exit remain pending.
+
+#### EXP-05 manual procedure — input buffering, continuous movement and turns
+
+Use the small map, HUD and X collision diagnostics enabled. Reset to Player (6,4), NPC (7,4) via Tab twice from the small map (once from the large map). Use SLOW unless otherwise specified. Wait for IDLE before each new case.
+
+- Single tap: tap LEFT and release, arrive at (5,4), remain IDLE without additional movement.
+- Continuous movement and release: from (5,4), hold UP through (5,5) until the active target is (5,6), then release. Complete that step and stop at (5,6), with no further step or reservation.
+- Latest-input buffer: reset; tap LEFT; while the first step is still MOVING, tap UP then DOWN separately, releasing each key. Observe Buffered change from UP to DOWN. Complete the first step at (5,4), then move DOWN to (5,3), with no UP step. Buffer clears when consumed.
+- Reverse: reset; tap LEFT, then tap RIGHT during the active step. Finish LEFT at (5,4) before starting RIGHT back to (6,4). No mid-step interruption.
+- Direction priority: reset; attempt simultaneous LEFT and RIGHT input, inspect first accepted target (5,4). If input reaches separate frames, repeat; manual keyboard timing alone cannot establish same-frame input with certainty. Confirm LEFT/RIGHT/UP/DOWN ordering against the implementation, not merely sequential key presses.
+- Collision under held input: reset; NORMAL mode; hold DOWN until stopped at (6,2) by wall (6,1). Request STATIC_BLOCKED, no reservation into wall, no bypass. Release and confirm IDLE.
+
+Acceptance remains pending until user reports the manual results.
