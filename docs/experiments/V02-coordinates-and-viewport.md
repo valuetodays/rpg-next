@@ -41,3 +41,14 @@ Baseline reported: NVIDIA RTX 3070, 1920x1080, Windows display scaling 100%. Use
 
 ## Final acceptance — 2026-12-14
 Local HEAD 7346a43c1f499d26c2740e6d4b82fcab321e8bea. `./gradlew clean test build`: BUILD SUCCESSFUL in 1s, 15 tasks (9 executed, 5 from cache, 1 up-to-date); not proof of uncached test execution. `./gradlew :launcher-desktop:run`: BUILD SUCCESSFUL in 7s, 6 tasks (1 executed, 5 up-to-date). All eight visual criteria V02.01–08 accepted by user; V02.09 deferred. Native access, Unsafe and unsupported JNI warnings persist, no crash observed. Stage accepted with explicit deferred coverage; V03 may proceed.
+
+
+## V02.09 reopened — 2026-12-14
+
+User reports Intel Iris Xe, active display 2880x1800, Windows scaling 200% (recommended), supported by display-settings screenshot and PowerShell output. V03.04 startup screenshot: window/backbuffer 1280x720, FPS 61. Maximized screenshot: window/backbuffer 2880x1659, FPS 61, square world tiles and centered player, but user reports HUD text too small to read comfortably. This is a confirmed HUD DPI defect, not a 4K test. Other DPI cases and mouse/resize regressions are not yet accepted in this environment.
+
+### DPI-aware HUD correction (implementation pending visual verification)
+
+Desktop explicitly uses HdpiMode.Pixels; the launcher supplies GLFW window content scale, not the framebuffer/window ratio (which is 1 on this Windows screenshot). HUD ScreenViewport uses inverse content scale; layout, line height, padding, overlay height, reserved world area, and raw mouse exclusion share HudLayout. The world ExtendViewport, collision, movement and camera logic are unchanged. Scale changes regenerate a 15-logical-pixel font using FreeType and locally installed Windows Segoe UI/Arial (not redistributed); default bitmap fallback is logged and not claimed sharp. Two columns at logical width >=1240; otherwise single column. HUD occupies at most 60% of window height, PgUp/PgDn pages the remaining rows; very narrow columns truncate long text with ellipsis. No F-key shortcuts. Current scale is visible in HUD. Source references: libGDX HdpiMode/ScreenViewport and GLFW window content scale documentation.
+
+Automated layout tests cover 100/125/150/175/200%, same DPI at different resolutions, observed maximized size, windowed paging, reserved bounds and mouse exclusion. CI and actual 200% readability, overlay/reserved, mouse mapping, maximize/restore, small-map centering and normal exit pending. V03.04 EXP-01 manual acceptance paused; resume after this defect is corrected. Physical 4K remains unverified.

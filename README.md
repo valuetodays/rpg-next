@@ -21,3 +21,5 @@ Run desktop prototype: `./gradlew :launcher-desktop:run`
 The desktop prototype currently exercises V02 coordinates/camera and V03.01 map layers (accepted), and V03.02 ground-anchor Y-sorting (accepted), plus V03.03 grid collision (accepted). V03.04 smooth grid movement is implemented but not yet accepted. Arrows tap to move one tile or hold for continuous movement, TAB switches maps, C toggles camera follow, WASD moves free camera, 1–4 toggle world layers, G/5 toggles HUD, H changes HUD layout, V toggles diagnostics, Y switches dynamic/fixed entity sorting, and B switches tree visual height, X toggles collision diagnostics, N attempts a one-tile move of the active test NPC, and M switches NORMAL (200ms) / SLOW (2000ms) per tile. It is a technical experiment, not game content.
 
 See [design baseline](docs/design/README.md), [research index](docs/research/README.md), and [progress](docs/PROGRESS.md).
+
+Debug HUD uses Windows DPI-aware logical layout; PgUp/PgDn pages diagnostics when the window is too small. Maximum-width layout uses two columns. V02.09 correction awaits visual acceptance.

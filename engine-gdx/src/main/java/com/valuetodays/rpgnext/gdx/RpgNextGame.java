@@ -21,6 +21,9 @@ import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.MovementConfig;
 import java.util.Locale;
+import java.util.List;
+import java.util.function.DoubleSupplier;
+import com.badlogic.gdx.utils.Align;
 import com.valuetodays.rpgnext.gdx.ExperimentMap.Layer;
 
 /** V03.04 smooth grid movement experiment, not production gameplay. */
@@ -49,10 +52,16 @@ public final class RpgNextGame extends ApplicationAdapter {
     );
     private boolean follow = true;
     private boolean hud = true, reserved = false;
-    private static final int HUD_HEIGHT = 342;
+    private final DoubleSupplier dpiScale;
+    private HudLayout hudLayout;
+    private int hudOffset;
+    private float fontScale;
+
+    public RpgNextGame(DoubleSupplier dpiScale) {
+        this.dpiScale = java.util.Objects.requireNonNull(dpiScale);
+    }
     @Override public void create() {
         batch = new SpriteBatch();
-        font = new BitmapFont();
         tileFont = new BitmapFont();
         tileFont.getData().setScale(.48f);
         Pixmap p = new Pixmap(1,1,Pixmap.Format.RGBA8888);
@@ -64,9 +73,19 @@ public final class RpgNextGame extends ApplicationAdapter {
         if(width<=0 || height<=0) {
             return;
         }
-        int reserve = hud && reserved ? Math.min(HUD_HEIGHT, height-1) : 0;
-        world.update(width,height-reserve,false);
-        ui.update(width,height,true);
+        hudLayout = HudLayout.of(width, height, dpiScale.getAsDouble(), hud);
+        if (font == null || fontScale != hudLayout.scale()) {
+            var nextFont = HudFont.create(hudLayout.scale());
+            if (font != null) {
+                font.dispose();
+            }
+            font = nextFont;
+            fontScale = hudLayout.scale();
+        }
+        hudOffset = Math.min(hudOffset, hudLayout.maxOffset());
+        world.update(width, height - hudLayout.reservePixels(reserved), false);
+        ui.setUnitsPerPixel(1f / hudLayout.scale());
+        ui.update(width, height, true);
         clampCamera();
     }
     private void clampCamera() {
@@ -203,6 +222,15 @@ public final class RpgNextGame extends ApplicationAdapter {
     }
 
     @Override public void render() {
+        if (HudLayout.normalizeScale(dpiScale.getAsDouble()) != fontScale) {
+            resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.PAGE_UP)) {
+            hudOffset = hudLayout.page(hudOffset, -1);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.PAGE_DOWN)) {
+            hudOffset = hudLayout.page(hudOffset, 1);
+        }
         if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) {
             toggleLayer(Layer.GROUND);
         }
@@ -313,7 +341,7 @@ public final class RpgNextGame extends ApplicationAdapter {
         }
         // V02 diagnostic overlays are independent of the content layers.
         if(debug) {
-            if((!hud || Gdx.input.getY()>=HUD_HEIGHT) && map.grid().contains(mx,my)) {
+            if (!hudLayout.overHud(Gdx.input.getY()) && map.grid().contains(mx,my)) {
                 rect(mx*tile,my*tile,tile-1,tile-1,.7f,.6f,.2f);
             }
             for(int i=0;i<=cols;i+=5) rect(i*tile,0,1,rows*tile,.65f,.72f,.76f);
@@ -339,39 +367,71 @@ public final class RpgNextGame extends ApplicationAdapter {
             rect(cx-.5f,cy-8,1,16,1,1,1);
         }
         batch.setColor(1,1,1,1); batch.end();
-        if(!hud) {
+        if (!hud || hudLayout.visibleRows() == 0) {
             return;
         }
-        ui.apply(); batch.setProjectionMatrix(ui.getCamera().combined); batch.begin();
-        float top=ui.getWorldHeight();
-        batch.setColor(.07f,.09f,.12f,reserved?1f:.65f);
-        batch.draw(pixel,0,top-HUD_HEIGHT,ui.getWorldWidth(),HUD_HEIGHT);
+        var lines = List.of(
+            "V03.04 | Arrows: move | TAB: map | C: follow | WASD: free camera",
+            "Map: "+cols+" x "+rows+" | Player tile: "+x+","+y+" | World: "+px+","+py,
+            "Camera: "+camera.position.x+","+camera.position.y+" | Follow: "+follow,
+            "Mouse tile: "+mx+","+my+" | World: "+(int)mouse.x+","+(int)mouse.y,
+            "Window: "+Gdx.graphics.getWidth()+"x"+Gdx.graphics.getHeight()
+                +" | Backbuffer: "+Gdx.graphics.getBackBufferWidth()+"x"+Gdx.graphics.getBackBufferHeight()
+                +" | FPS: "+Gdx.graphics.getFramesPerSecond(),
+            "DPI: "+Math.round(hudLayout.scale()*100)+"% | G/5: HUD | H: "+(reserved?"Reserved":"Overlay")
+                +" | V: debug "+(debug?"ON":"OFF"),
+            "Player screen (top-left): "+Math.round(playerScreen.x)+","+Math.round(Gdx.graphics.getHeight()-playerScreen.y),
+            "1 Ground "+layerStatus(Layer.GROUND)+" | 2 Decor "+layerStatus(Layer.DECORATION)
+                +" | 3 Entities "+layerStatus(Layer.ENTITIES)+" | 4 Foreground "+layerStatus(Layer.FOREGROUND),
+            "Y: sort "+(ySorting?"Y DESC / ID ASC":"FIXED")+" | B: tree height "+(shortTrees?96:128),
+            debug ? "Draw order: "+(renderOrder.isEmpty()?"entities hidden":orderLine(0,4)) : "",
+            debug ? orderLine(4,8) : "",
+            "X: collision "+(collisionDebug?"ON":"OFF")+" | N: move "+activeNpc,
+            "M: "+(slowMovement?"SLOW 2000":"NORMAL 200")+" ms/tile | Buffered: "+driver.buffered(),
+            actorText("player"),
+            timeText("player"),
+            "Player request: "+attemptText(driver.lastRequest("player")),
+            "Player complete: "+attemptText(driver.lastCompletion("player")),
+            actorText(activeNpc),
+            timeText(activeNpc),
+            "NPC request: "+attemptText(driver.lastRequest(activeNpc)),
+            "NPC complete: "+attemptText(driver.lastCompletion(activeNpc))
+        );
+        drawHud(lines);
+    }
+
+    private void drawHud(List<String> lines) {
+        ui.apply();
+        batch.setProjectionMatrix(ui.getCamera().combined);
+        batch.begin();
+        float top = ui.getWorldHeight();
+        float panelHeight = hudLayout.panelPixels() / hudLayout.scale();
+        batch.setColor(.07f,.09f,.12f,reserved?1f:.82f);
+        batch.draw(pixel,0,top-panelHeight,ui.getWorldWidth(),panelHeight);
         batch.setColor(1,1,1,1);
-        font.draw(batch,"V03.04 | Arrows: move | TAB: map | C: follow | WASD: free camera",12,top-12);
-        font.draw(batch,"Map: "+cols+" x "+rows+" | Player tile: "+x+","+y+" | World: "+px+","+py,12,top-30);
-        font.draw(batch,"Camera: "+camera.position.x+","+camera.position.y+" | Follow: "+follow,12,top-48);
-        font.draw(batch,"Mouse tile: "+mx+","+my+" | World: "+(int)mouse.x+","+(int)mouse.y,12,top-66);
-        font.draw(batch,"Window: "+Gdx.graphics.getWidth()+"x"+Gdx.graphics.getHeight()+" | Backbuffer: "+Gdx.graphics.getBackBufferWidth()+"x"+Gdx.graphics.getBackBufferHeight()+" | FPS: "+Gdx.graphics.getFramesPerSecond(),12,top-84);
-        font.draw(batch,"G/5: HUD | H: layout | "+(reserved?"Reserved":"Overlay")+" | V: debug "+(debug?"ON":"OFF"),12,top-102);
-        font.draw(batch,"Player screen (top-left): "+Math.round(playerScreen.x)+","+Math.round(Gdx.graphics.getHeight()-playerScreen.y),12,top-120);
-        font.draw(batch,"1 Ground "+layerStatus(Layer.GROUND)+" | 2 Decor "+layerStatus(Layer.DECORATION)
-            +" | 3 Entities "+layerStatus(Layer.ENTITIES)+" | 4 Foreground "+layerStatus(Layer.FOREGROUND),12,top-138);
-        font.draw(batch,"Y: sort "+(ySorting?"Y DESC / ID ASC":"FIXED")+" | B: tree height "+(shortTrees?96:128)+" | Anchor = feet / root",12,top-156);
-        if (debug) {
-            font.draw(batch,"Draw order (first -> last): "+(renderOrder.isEmpty()?"entities hidden":orderLine(0,4)),12,top-174);
-            font.draw(batch,orderLine(4,8),12,top-192);
+        float columnWidth = ui.getWorldWidth() / hudLayout.columns();
+        for (int col = 0; col < hudLayout.columns(); col++) {
+            int start = col == 0 ? 0 : HudLayout.LEFT_LINES;
+            int end = hudLayout.columns() == 2 && col == 0 ? HudLayout.LEFT_LINES : lines.size();
+            for (int row = 0; row < hudLayout.visibleRows(); row++) {
+                int index = start + hudOffset + row;
+                if (index >= end) {
+                    break;
+                }
+                font.draw(batch, lines.get(index), col * columnWidth + HudLayout.PADDING,
+                    top - HudLayout.PADDING - row * HudLayout.LINE_HEIGHT,
+                    0, lines.get(index).length(), Math.max(1, columnWidth - 2 * HudLayout.PADDING),
+                    Align.left, false, "...");
+            }
         }
-        font.draw(batch,"X: collision "+(collisionDebug?"ON":"OFF")+" | N: move "+activeNpc
-            +" | M: "+(slowMovement?"SLOW 2000":"NORMAL 200")+" ms/tile | Buffered: "+driver.buffered(),12,top-210);
-        font.draw(batch,actorText("player"),12,top-228);
-        font.draw(batch,timeText("player"),12,top-246);
-        font.draw(batch,"Request: "+attemptText(driver.lastRequest("player"))
-            +" | Complete: "+attemptText(driver.lastCompletion("player")),12,top-264);
-        font.draw(batch,actorText(activeNpc),12,top-282);
-        font.draw(batch,timeText(activeNpc),12,top-300);
-        font.draw(batch,"Request: "+attemptText(driver.lastRequest(activeNpc))
-            +" | Complete: "+attemptText(driver.lastCompletion(activeNpc)),12,top-318);
+        if (hudLayout.maxOffset() > 0) {
+            String page = "PgUp/PgDn | rows "+(hudOffset+1)+"-"
+                +Math.min(hudLayout.rowsPerColumn(),hudOffset+hudLayout.visibleRows())+"/"+hudLayout.rowsPerColumn();
+            font.draw(batch,page,HudLayout.PADDING,top-panelHeight+HudLayout.PADDING,
+                ui.getWorldWidth()-2*HudLayout.PADDING,Align.right,false);
+        }
         batch.end();
     }
+
     @Override public void dispose() { pixel.dispose(); tileFont.dispose(); font.dispose(); batch.dispose(); }
 }
