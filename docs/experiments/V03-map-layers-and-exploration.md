@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D13 confirmed).
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D14 confirmed).
 
 ## Scope
 
@@ -508,4 +508,6 @@ Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V
 
 - **D13 — Deterministic simultaneous-completion scheduling (confirmed by user, 2026-12-14).** Preserve V03.04's completion boundaries: earlier logical completion times precede later ones; within one boundary all simultaneously completed grid steps commit their logical positions and occupancy before any event notification. Consume the resulting completion facts in ascending stable Entity ID order, using GridMovement's existing ordering rather than a new player-first or NPC-first policy. Each fact's candidates follow D08 priority descending and Event ID ascending; across facts preserve D10 FIFO without global priority reordering. If map replacement succeeds, cancel remaining old-map candidates/facts rather than process them in the destination runtime. Render FPS is not an ordering key. The existing movement rules and completion ordering are unchanged by this decision; event scheduling still requires implementation and verification.
 
-D14–D16 pending. No implementation or test execution in this design update.
+- **D14 — Minimal condition capability (confirmed by user, 2026-12-14).** Conditions are read-only boolean predicates evaluated immediately before an event begins, not actions that mutate state. The initial implementation supports Game Flag (compare a named game-wide boolean flag with the expected value; unset flags default to false) and Actor In Region (check the relevant actor's current committed logical tile against a specified region). All configured conditions must hold (AND); an empty condition collection evaluates true. A false condition skips the execution without consuming the one-shot opportunity. Global flags survive map changes in the current game session. No nested AND/OR/NOT expression language, numeric or string variables, inventory, quest, combat, time, random, or general scripting conditions in this stage. Actor eligibility, repeat policy and interaction validity remain separate checks under D06/D07/D10. Concrete Java representation is left to implementation design.
+
+D15–D16 pending. No implementation or test execution in this design update.
