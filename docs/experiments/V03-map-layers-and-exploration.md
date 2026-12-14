@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D04 confirmed).
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D05 confirmed).
 
 ## Scope
 
@@ -490,4 +490,6 @@ Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V
 
 - **D04 — Event-to-trigger relationship (decision delegated to AI by user, 2026-12-14; option B selected).** Each map event definition owns one or more triggers, with OR semantics: any matching trigger makes that event a candidate for condition evaluation. Conditions and actions belong to the event, rather than being duplicated per trigger. Deduplicate by event ID within the same trigger fact in the active map's event scope, so multiple matching triggers do not produce multiple candidates for that event. Distinct facts remain distinct; the policy governing execution across facts, execution in progress, condition changes and repeated execution is deferred. Do not introduce compound AND trigger expressions; requirements on current game state belong to conditions. Concrete data types and serialization remain open.
 
-D05 and further decisions pending. No implementation or test execution in this design update.
+- **D05 — Active interaction targets the adjacent facing tile (AI-selected under user-delegated technical design, 2026-12-14).** Distinguish passive position-change triggers (ENTER/LEAVE under D01–D03) from an explicit INTERACT request. For the initial grid-based interaction model, an idle actor's committed logical tile plus its cardinal facing direction determines exactly one adjacent target tile; do not use render-anchor distance, diagonal search, or automatic interaction with objects behind the actor. An in-bounds target may be non-walkable or occupied: interaction is not a movement request and does not require entering that tile. Out-of-bounds targets match nothing. Accept discrete interaction presses, not per-frame repetition while held; ignore interaction requests during that actor's MOVING state in this initial model, without queuing them. Facing state must exist independently of movement state, with initial facing and update rules to be specified during implementation design; no production code is changed here. Actor permissions, candidate ordering, event execution/locking and repeat policies are separate decisions.
+
+D06 and further decisions pending. No implementation or test execution in this design update.
