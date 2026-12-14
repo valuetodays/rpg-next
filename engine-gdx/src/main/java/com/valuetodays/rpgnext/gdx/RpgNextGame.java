@@ -74,7 +74,7 @@ public final class RpgNextGame extends ApplicationAdapter {
         if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) toggleLayer(Layer.DECORATION);
         if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) toggleLayer(Layer.ENTITIES);
         if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) toggleLayer(Layer.FOREGROUND);
-        if(Gdx.input.isKeyJustPressed(Input.Keys.F1)) debug=!debug;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.V)) debug=!debug;
         if(Gdx.input.isKeyJustPressed(Input.Keys.G) || Gdx.input.isKeyJustPressed(Input.Keys.NUM_5)) {
             hud=!hud; resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         }
@@ -155,7 +155,7 @@ public final class RpgNextGame extends ApplicationAdapter {
         font.draw(batch,"Camera: "+camera.position.x+","+camera.position.y+" | Follow: "+follow,12,top-48);
         font.draw(batch,"Mouse tile: "+mx+","+my+" | World: "+(int)mouse.x+","+(int)mouse.y,12,top-66);
         font.draw(batch,"Window: "+Gdx.graphics.getWidth()+"x"+Gdx.graphics.getHeight()+" | Backbuffer: "+Gdx.graphics.getBackBufferWidth()+"x"+Gdx.graphics.getBackBufferHeight()+" | FPS: "+Gdx.graphics.getFramesPerSecond(),12,top-84);
-        font.draw(batch,"G/5: HUD | H: layout | "+(reserved?"Reserved":"Overlay")+" | F1: debug "+(debug?"ON":"OFF"),12,top-102);
+        font.draw(batch,"G/5: HUD | H: layout | "+(reserved?"Reserved":"Overlay")+" | V: debug "+(debug?"ON":"OFF"),12,top-102);
         font.draw(batch,"Player screen (top-left): "+Math.round(playerScreen.x)+","+Math.round(Gdx.graphics.getHeight()-playerScreen.y),12,top-120);
         font.draw(batch,"1 Ground "+layerStatus(Layer.GROUND)+" | 2 Decor "+layerStatus(Layer.DECORATION)
             +" | 3 Entities "+layerStatus(Layer.ENTITIES)+" | 4 Foreground "+layerStatus(Layer.FOREGROUND),12,top-138);

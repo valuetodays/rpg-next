@@ -31,6 +31,7 @@ The canonical baseline is docs/design/README.md; research details are in docs/re
 - Manual and automatic saves intended; scripts may prohibit saves in special scenes.
 
 ## Engineering
+- Avoid F1–F12 function keys for experiment shortcuts; prefer non-conflicting letter or number keys.
 - Work in small, verifiable increments. Every feature needs tests or a manual acceptance procedure.
 - Domain rules need JUnit tests; inject deterministic random sources for random rules.
 - Rendering FPS must not affect game rules or combat outcomes.
