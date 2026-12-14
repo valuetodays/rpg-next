@@ -29,3 +29,6 @@ User confirmed the three camera observability experiments (follow, non-follow, i
 
 ## V02.04 boundary acceptance
 User confirmed the remaining left, upper and lower boundary experiments passed. Together with the previously accepted right boundary, V02.04 passes manual acceptance. Exact measured coordinates were not supplied; theoretical expected values are not recorded as measurements. Resize, mouse mapping and high DPI acceptance remain open.
+
+## V02.05 viewport acceptance
+User confirmed manual acceptance of horizontal and vertical resizing, shrinking, maximizing and restoring, with unchanged player tile/world coordinates, square tiles and HUD placement. V02.05 passes; the V01 stale projection resize defect is closed by manual regression acceptance. Exact window sizes and measurements were not supplied. Mouse mapping, high DPI and final build evidence remain pending.
