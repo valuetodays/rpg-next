@@ -308,7 +308,7 @@ All seven manual experiment groups and final local build/run PASS. CI run 492629
 
 ## V03.04 — Smooth grid movement
 
-Status: implementation and automated test sources added; CI, manual EXP-01–08, final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
+Status: implementation CI and EXP-01 PASS; EXP-02–08 and final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
 
 ### Confirmed decisions D01–D18 (2026-12-14)
 
@@ -367,3 +367,7 @@ JUnit sources include interpolation and exact arrival, one-shot completion, occu
 ### V03.04 resumption after V02.09 HUD correction — 2026-12-14
 
 V03.04 manual EXP-01 was paused for the high-DPI HUD readability defect. Correction commit 93b7113ef8c16d572fec0cd74e1d857b1aa84e68 passed CI 49288902861; user explicitly accepted seven 200% DPI regression checks. See [V02 report](V02-coordinates-and-viewport.md) for evidence and remaining coverage. Resume EXP-01 on corrected HUD; no movement experiment is marked PASS by the DPI acceptance. Local uncached build and normal exit evidence remain pending. No movement rule changes in this documentation update.
+
+### V03.04 EXP-01 acceptance — 2026-12-14
+
+User supplied an intermediate movement screenshot on the large map after the DPI correction. The source cell (35,30) has a green official occupancy outline, the adjacent target (34,30) has a blue reservation outline, and the rendered player ground marker lies between the source and target tile centers, with the visible label Y=976. This shows an intermediate rendered position distinct from the source center. HUD was hidden; exact elapsed time, duration, progress, render X, and completion result cannot be read from this screenshot. The user reported that movement was indeed smooth but slow in the observation mode; after being instructed to switch back to NORMAL and test movement, the user explicitly confirmed acceptance. No final screenshot or measured arrival duration was supplied. EXP-01 PASS based on intermediate visual evidence and user-reported acceptance, together with previously successful implementation and correction CI. The screenshot is not sufficient to independently close EXP-02 or measure FPS independence. No code change. Next: EXP-02, verify HUD-visible movement lifecycle, source/target occupancy conversion and separate ACCEPTED/SUCCESS results for player and NPC in SLOW mode. Final local uncached build/exit evidence remains pending.
