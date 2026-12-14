@@ -187,7 +187,7 @@ All EXP-01–06 and final local build/run checks PASS. CI run 49248721288 for im
 
 ## V03.03 — Grid collision
 
-Status: EXP-01 accepted; CI successful; EXP-02–07 and final local build/run evidence pending.
+Status: EXP-01–02 accepted; CI successful; EXP-03–07 and final local build/run evidence pending.
 
 ### Confirmed decisions (D01–D10, 2026-12-14)
 
@@ -232,3 +232,16 @@ Initial large-map screenshot shows the expected ten local static cells (tree roo
 | UP | (11,7) | (368,240) | (11,8) | OUT_OF_BOUNDS |
 
 Player occupancy outline remains on the legal edge cell in each screenshot; camera remains at (192,128). At the top edge, the player visual rectangle extends outside the map while its anchor and occupied cell remain inside, consistent with V03.02 and the independent collision contract. EXP-01 PASS. GitHub Actions run 49262981685 for implementation commit 6d01cd58489f9257a53122400de9acd5d9dfc20a completed successfully (https://github.com/valuetodays/rpg-next/actions/runs/49262981685). Final local build/exit logs not yet supplied. Next: EXP-02 static tree and wall collision. On the current small map, use tree (4,3) approached from (4,4), and wall cells (6,1), (7,1), (8,1) approached from y=2; each downward attempt must return STATIC_BLOCKED without moving. No code change.
+
+### V03.03 EXP-02 acceptance — 2026-12-14
+
+Four user-supplied screenshots on the small map verify static collision with a tree root and all three independent wall cells. All attempted directions DOWN and results STATIC_BLOCKED:
+
+| Object | Player tile | Ground anchor | Rejected target |
+|---|---|---|---|
+| Tree root | (4,4) | (144,144) | (4,3) |
+| Wall | (6,2) | (208,80) | (6,1) |
+| Wall | (7,2) | (240,80) | (7,1) |
+| Wall | (8,2) | (272,80) | (8,1) |
+
+Player occupancy remains on the source tile, and movement along the unblocked row y=2 succeeds. Tree visuals overlap player at (4,4) while the root rejects entry. Walls are ground decoration plus independent collision cells, not Y-sorted entities. EXP-02 PASS. No code change. Next: EXP-03 test all six house cells on the small map: x=8..10, y=3 from y=2 using UP; y=4 from y=5 using DOWN. Approach upper row via x=11 to avoid the house and NPC.
