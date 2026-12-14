@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D12 confirmed).
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D13 confirmed).
 
 ## Scope
 
@@ -506,4 +506,6 @@ Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V
 
 - **D12 — Continuous-movement input and elapsed-time integration (confirmed by user, 2026-12-14).** At each successful movement completion, perform event matching and scheduling before authorizing the next free-movement request; any applicable event lock must take effect before that request. Do not interrupt an already accepted grid step on an active map. When Player becomes movement-locked, clear the buffered direction, ignore new free-movement inputs without buffering, and suppress held directional input after unlocking until all direction keys have been released; only fresh input may initiate another step. NONE events do not themselves clear input or restrict continuous movement. Continue consuming elapsed-time slices for existing accepted movements, unrelated unlocked NPC movement and event processing as applicable; locking Player must not freeze unrelated NPCs or discard their elapsed time. Do not spend remaining time on new free movement by a locked actor. On successful map replacement discard the remainder belonging to the old map update, clear old input and require fresh directional input in the new map. Exact arbitration of simultaneous completions and action timing remain separate decisions. No code or new test execution in this update.
 
-D13 and further decisions pending. No implementation or test execution in this design update.
+- **D13 — Deterministic simultaneous-completion scheduling (confirmed by user, 2026-12-14).** Preserve V03.04's completion boundaries: earlier logical completion times precede later ones; within one boundary all simultaneously completed grid steps commit their logical positions and occupancy before any event notification. Consume the resulting completion facts in ascending stable Entity ID order, using GridMovement's existing ordering rather than a new player-first or NPC-first policy. Each fact's candidates follow D08 priority descending and Event ID ascending; across facts preserve D10 FIFO without global priority reordering. If map replacement succeeds, cancel remaining old-map candidates/facts rather than process them in the destination runtime. Render FPS is not an ordering key. The existing movement rules and completion ordering are unchanged by this decision; event scheduling still requires implementation and verification.
+
+D14–D16 pending. No implementation or test execution in this design update.
