@@ -308,7 +308,7 @@ All seven manual experiment groups and final local build/run PASS. CI run 492629
 
 ## V03.04 — Smooth grid movement
 
-Status: implementation CI and EXP-01–05 PASS; EXP-06 timing matrix execution, EXP-07–08 and final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
+Status: implementation CI and EXP-01–06 PASS; EXP-07–08 and final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
 
 ### Confirmed decisions D01–D18 (2026-12-14)
 
@@ -408,3 +408,26 @@ Status: PASS (user manual acceptance, 9/9). User explicitly confirmed single tap
 ### V03.04 EXP-06 — quantitative frame-time independence
 
 Existing SmoothMovementTest and MovementDriverTest cover exact arrival, one-shot completion, leftover time, mode changes applying only to new steps, concurrent actor timeline, 15/30/60/144/240 FPS, and collision under an oversized delta. Add MovementTimingTest to quantify both NORMAL (0.2s/tile) and SLOW (2s/tile) for five fixed frame rates, a repeating irregular delta sequence, and a single oversized delta: 14 cases. All use the actual MovementDriver and GridMovement, not a separate simulation of the movement formula. From (1,1), hold RIGHT for 5.5 tile durations (1.1s or 11s). Assert logical tile (6,1), target (7,1), progress 0.5, render anchor (224,48), official source occupancy and target reservation. Release input and advance half a duration plus 0.01s: assert (7,1), anchor (240,48), IDLE, no process/reservation, SUCCESS, correct source release and target occupancy. Advance additional time without input and assert no extra completion. Each successful case prints a TIMING line with measured model state. Simulated delta time tests do not establish hardware FPS, wall-clock latency or actual rendering performance. Run locally using ./gradlew :engine-core:test :engine-gdx:test --rerun-tasks --no-build-cache --info; inspect TIMING lines and BUILD SUCCESSFUL. CI and local evidence pending; EXP-06 not yet accepted.
+
+
+### V03.04 EXP-06 acceptance — 2026-12-14
+
+Status: PASS, 14/14 timing scenarios. User supplied Windows Git Bash execution log (local HEAD 4b4fa00fce0672d91219548bc41b07effcb7554d, JDK 25.0.2 toolchain, Gradle 9.9.4). Command: `./gradlew :engine-core:test :engine-gdx:test --rerun-tasks --no-build-cache --info`. Both test executors ran and generated HTML/XML reports; BUILD SUCCESSFUL in 2s, 7 actionable tasks: 7 executed. CI run 49302188378 for the same commit independently confirmed completed/success.
+
+| Simulated schedule | NORMAL frames | SLOW frames | Result |
+|---|---:|---:|---|
+| 15 FPS | 17 | 165 | PASS |
+| 30 FPS | 33 | 330 | PASS |
+| 60 FPS | 66 | 660 | PASS |
+| 144 FPS | 159 | 1584 | PASS |
+| 240 FPS | 264 | 2640 | PASS |
+| IRREGULAR | 12 | 109 | PASS |
+| SINGLE_DELTA | 1 | 1 | PASS |
+
+All NORMAL rows printed elapsed=1.100000000 and all SLOW rows elapsed=11.000000000; every row printed logical=(6,1), target=(7,1), progress=0.500000000, anchor=(224.0000,48.0000), released=(7,1), IDLE PASS. The test assertions additionally cover source occupancy, target reservation, exact final anchor (240,48), successful arrival, cleared process/reservation and unchanged completion record during additional idle time. Existing core and driver tests also ran successfully in the same Gradle invocation. Frame counts include a shortened final step where necessary. These are deterministic model/driver results, not a hardware FPS benchmark or measurement of wall-clock input latency. No production code change. The full clean build of all modules and normal desktop exit remain pending for final acceptance.
+
+### V03.04 EXP-07 — interpolated Camera and Y-Sorting
+
+Manual procedure (pending). Maximize desktop window; enable HUD, V diagnostics, entities layer and dynamic Y DESC / ID ASC sorting. Turn off foreground layer if it obscures the view. Use SLOW (M). Camera: switch to large map via TAB (reset to center (40,30), follow=true); tap LEFT on the free adjacent tile. Compare realtime Player Render anchor and Camera coordinates during movement (away from clamp limits), while logical tile stays at source; verify final anchor/camera (1264,976) at (39,30). Toggle C off; move LEFT again and confirm camera remains stationary while the player moves. Use WASD to independently move camera, verify unchanged player logical/render anchor after stopping; toggle C on and confirm follow resumes.
+
+Sorting: switch to small map (spawn Player (6,4), npc-0 (7,4)). With dynamic sorting and equal stationary ground Y=144, npc-0 precedes player (ID ASC). Tap UP and wait for Player (6,5), Y=176, then Player precedes npc-0. Tap DOWN and immediately press N (release direction key); Player moves to (6,4), npc-0 moves to (7,5), both on distinct columns. Watch realtime anchor Y and Draw order change relative ordering while one or both actors are in motion: higher Y rendered first. After arrivals, npc-0 precedes player. Exact equality at an intermediate frame need not occur; stationary equal-Y case covers tie-breaking. HUD Draw order displays integer-truncated Y, while comparator uses actual float anchor Y, so use actor Render anchor and relative order rather than requiring integer display ties to imply equality. Existing MovementDriverTest.npcAnchorChangesBeforeLogicalTileAndSortUsesIt covers interpolated NPC anchor, comparator reversal before logical arrival and exact-Y ID tie. Press Y to FIXED, confirm fixture order remains unchanged across a further legal move; press Y again to restore dynamic sorting. No modification to movement rules or new production features. Manual acceptance pending.
