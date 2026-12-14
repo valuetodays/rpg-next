@@ -187,7 +187,7 @@ All EXP-01–06 and final local build/run checks PASS. CI run 49248721288 for im
 
 ## V03.03 — Grid collision
 
-Status: EXP-01–03 accepted; CI successful; EXP-04–07 and final local build/run evidence pending.
+Status: EXP-01–05 accepted; CI successful; EXP-06–07 and final local build/run evidence pending.
 
 ### Confirmed decisions (D01–D10, 2026-12-14)
 
@@ -249,3 +249,22 @@ Player occupancy remains on the source tile, and movement along the unblocked ro
 ### V03.03 EXP-03 acceptance — 2026-12-14
 
 User explicitly accepted all six building collision checks on the small map: targets (8,3), (9,3), (10,3) approached from y=2 using UP, and (10,4), (9,4), (8,4) approached from y=5 using DOWN. All six expected STATIC_BLOCKED results and unchanged source positions are accepted based on user-reported manual verification; no additional screenshots or numeric logs supplied. EXP-03 PASS. No code change. Next: EXP-04 verify legal visual overlap at (4,4) and (4,2), and unchanged tree-root collision at (4,3) before/after B changes tree visual height from 128 to 96.
+
+### V03.03 EXP-04 acceptance — 2026-12-14
+
+User explicitly accepted both visual/collision independence procedures on the small map: DOWN from (4,4) into tree root (4,3) returns STATIC_BLOCKED before and after B changes tree height from 128 to 96, with the same collision cell; the player can move through adjacent walkable cells and around the root via (5,4), (5,3), (5,2) to (4,2), where UP into (4,3) is also rejected. Visual overlap with the tree does not itself prevent movement. EXP-04 PASS, user-reported manual acceptance; no new screenshots or numeric logs supplied.
+
+### V03.03 EXP-05 acceptance — 2026-12-14
+
+User explicitly accepted the six-step dynamic occupancy procedure after TAB twice resets the small map to player (6,4), npc-0 (7,4):
+
+| Step | Action | Accepted expected result |
+|---|---|---|
+| 1 | Player RIGHT | ENTITY_BLOCKED by npc-0 at (7,4) |
+| 2 | N | NPC moves UP to (7,5), SUCCESS |
+| 3 | Player RIGHT | Enters released (7,4), SUCCESS |
+| 4 | N | NPC DOWN to (7,4) ENTITY_BLOCKED by player |
+| 5 | Player UP | ENTITY_BLOCKED by npc-0 at (7,5) |
+| 6 | Player LEFT, N | Player returns to (6,4), NPC returns to (7,4), SUCCESS |
+
+NPC rendering, ground anchor and occupancy outline follow successful logical moves; both actors use identical blocking rules. EXP-05 PASS based on user-reported manual verification; no new screenshots or numeric logs supplied. No code change. Next: EXP-06 collision independent of layer visibility and diagnostic toggles, then EXP-07 regression and final local build/run.
