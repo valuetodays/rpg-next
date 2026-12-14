@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01 confirmed).
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01–D02 confirmed).
 
 ## Scope
 
@@ -484,4 +484,6 @@ Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V
 
 - **D01 — Logical arrival is the basis of movement-driven position triggers (confirmed by user, 2026-12-14).** Evaluate tile/region enter and leave triggers only after a successful step has committed official occupancy and logical position and produced SUCCESS. ACCEPTED, intermediate MOVING/render-anchor positions and rejected requests do not generate these position-change notifications. Consume each successful step's completion once; do not poll a stationary tile per render frame as a new arrival. Trigger semantics are independent of rendering FPS, Camera and HUD. This is a trigger-evaluation boundary, not a guarantee that any specific event executes: matching and conditions still apply. Active interaction, map loading/transfers and script-driven changes are separate topics; their rules, event delivery interface, ordering, repeat policy and movement control remain open.
 
-D02 and further decisions pending. No implementation or test execution in this design update.
+- **D02 — Explicit runtime coordination (decision delegated to AI by user, 2026-12-14; option C selected).** GridMovement owns movement rules and completion results, not map event definitions or execution. The map event system owns trigger matching, conditions and action handling. Neither subsystem directly depends on the other subsystem. An upper-level runtime coordinator consumes each SUCCESS completion once and supplies the relevant position-change facts to the map event system at each movement-completion boundary, before deciding on subsequent movement or consuming the next time slice. Simultaneous completions are already committed by GridMovement before notification; ordering and event execution/locking/time-consumption policies are separate decisions. Use explicit synchronous coordination in the game update flow, not a global event bus or asynchronous message queue. Keep core event rules in pure Java engine-core. Concrete coordination class placement and notification data types remain open.
+
+D03 and further decisions pending. No implementation or test execution in this design update.
