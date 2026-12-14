@@ -35,3 +35,6 @@ User confirmed manual acceptance of horizontal and vertical resizing, shrinking,
 
 ## V02.07 screen-to-world acceptance
 User confirmed manual acceptance after clarification of mouse mapping during camera follow and independent camera movement. Record V02.07 as user-reported pass, without fabricated numeric measurements. High DPI and final build/exit evidence remain pending.
+
+## V02.09 deferred acceptance
+Baseline reported: NVIDIA RTX 3070, 1920x1080, Windows display scaling 100%. User elects to defer 125%, 150%, 200% scaling tests until before a future computer restart to avoid disrupting work. Physical 4K remains unverified. Status DEFERRED, not PASS or FAIL; nonblocking for subsequent experiments. Final build and normal exit evidence remain required for V02 closure.
