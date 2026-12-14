@@ -70,7 +70,7 @@ A08 PASS. All A01–A08 accepted using CI, local command output and user-reporte
 
 ## V03.02 — Ground anchor and dynamic entity occlusion
 
-Status: EXP-01 ground anchors accepted; CI successful; EXP-02–06 and final local build/exit pending.
+Status: EXP-01 ground anchors and EXP-02 tree occlusion accepted; CI successful; EXP-03–06 and final local build/exit pending.
 
 ### Confirmed decisions (D01–D12)
 
@@ -125,3 +125,14 @@ Measured HUD observations from consecutive screenshots:
 World X increased by 32 on right movement, world Y decreased by 32 on down movement. During independent camera movement the player tile and anchor remained constant, screen X increased by 96, and the displayed draw order remained npc-1:976, house-1:944, tree-1:944, npc-0:336, house-0:304, tree-0:304, player:16. EXP-01 PASS for observed geometry, movement and camera independence. No initial-spawn screenshot at (10,10) was supplied; the equivalent anchor behavior was observed at the positions above.
 
 GitHub Actions push run 49248721288 for commit d7298507c83988628a774d1d754392d4ea6b3e4e completed successfully (https://github.com/valuetodays/rpg-next/actions/runs/49248721288). Local final uncached build/test and normal exit evidence remain pending. Next: EXP-02 tree occlusion.
+
+### V03.02 EXP-02 acceptance — 2026-12-14
+
+Consecutive screenshots establish the relative order reversal for player and tree-0 (anchor at tile (8,9), Y=304), with Y DESC / ID ASC sorting active:
+
+| Player tile | Player anchor | Player draw index | tree-0 draw index | Visible result |
+|---|---|---|---|---|
+| (8,10) | (272,336) | 5 | 7 | Tree trunk and canopy obscure overlapping player pixels |
+| (8,8) | (272,272) | 7 | 6 | Player obscures overlapping lower trunk pixels |
+
+Foreground remained ON in the screenshots but did not intersect the tested tree/player overlap. Debug outlines remained visible and do not participate in entity occlusion. User separately confirmed dynamic versus fixed sorting comparison passed (Y toggle off/on); no numeric readings or screenshots supplied for that comparison. EXP-02 PASS. No implementation change. Next: EXP-03 NPC occlusion; turn off foreground for isolation, verify player at (11,11) and (11,9) relative to npc-0 at (11,10), Y=336. The building overlaps the NPC's right edge, so inspect the unobstructed left portion or use the actual draw order.
