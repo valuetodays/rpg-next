@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 design discussion next.
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 implementation submitted; acceptance pending.
 
 ## Scope
 
@@ -304,3 +304,55 @@ User-supplied Windows UCRT64 terminal output:
 - Existing warnings persist: restricted System.load native access in gdx-jnigen-loader 2.5.2, terminally deprecated Unsafe.objectFieldOffset in LWJGL 3.3.3, and LWJGL ThreadLocalUtil Unsupported JNI version. They are neither resolved nor suppressed.
 
 All seven manual experiment groups and final local build/run PASS. CI run 49262981685 at implementation commit 6d01cd58489f9257a53122400de9acd5d9dfc20a previously succeeded. V03.03 formally closed. V02.09 high DPI and physical 4K remain deferred; Java 25 native compatibility remains open. Full repository Java coding-style scan remains unverified because the earlier scan exceeded tool-call limits; the multiline braced if/else rule is in AGENTS.md. These are separate outstanding items, not claims of completed verification. No code change in closure. V03.04 smooth grid movement and V03.05 triggers are not implemented. Next: discuss logical occupancy, movement interpolation, input handling, camera follow and Y-sorting before implementing V03.04.
+
+
+## V03.04 — Smooth grid movement
+
+Status: implementation and automated test sources added; CI, manual EXP-01–08, final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
+
+### Confirmed decisions D01–D18 (2026-12-14)
+
+- D01: retain source occupancy and reserve target throughout movement.
+- D02: only IDLE and MOVING states.
+- D03: logical tile changes only on arrival.
+- D04: separate logical tile, target tile and realtime render anchor.
+- D05: linear interpolation (LERP).
+- D06: configurable duration; normal default 200ms per tile.
+- D07: elapsed-time movement, independent of FPS.
+- D08: non-interruptible step; at most one latest buffered direction.
+- D09: hold arrows to move continuously one tile at a time.
+- D10: revalidate collision for each step.
+- D11: camera follows interpolated ground anchor, subject to existing clamp.
+- D12: Y-sort on realtime ground Y, equal Y by ascending ID.
+- D13: player and NPC share movement rules.
+- D14: rules and occupancy in pure engine-core.
+- D15: preserve SUCCESS meaning completed movement.
+- D16: ACCEPTED means a request starts movement.
+- D17: SUCCESS emitted once after arrival, occupancy conversion and logical coordinate update.
+- D18: MovementResult and MovementState independent.
+
+### Implementation contract
+
+GridMovement owns EntityOccupancy, immutable step snapshots (MovementProcess), current MovementConfig and a stable ID-ordered process index. EntityOccupancy separately indexes official cells and target reservations. A request returns ALREADY_MOVING when applicable; otherwise checks boundary, static obstacle, official occupant, then reservation; the first accepted request wins. ACCEPTED reserves the target without moving logical position. At arrival the reservation becomes official occupancy, the source is released, process removed and exactly one SUCCESS returned. Both actor types use the same rules. No locks are needed in the single-thread game loop.
+
+advanceToNextCompletion advances all active actors on a common timeline to the earliest arrival or end of supplied delta, commits all simultaneous arrivals in ID order, and returns unused time. MovementDriver consumes remaining frame time after processing completions and may start the next player step at the same boundary. Latest just-pressed direction replaces the buffer while moving; buffered direction wins over held direction at arrival. Simultaneous keys use LEFT, RIGHT, UP, DOWN priority; player request precedes N. Release stops after current step unless a discrete press is buffered. Blocked held requests may retry on a later frame. No movement events are dispatched in V03.04.
+
+RpgNextGame and ExperimentMap consume the core render anchors. M switches NORMAL (200ms) and SLOW (2000ms); existing steps retain duration. X shows red static, green player, orange NPC and blue reservation outlines. HUD separates latest request from latest completion, actor state/logical/target/anchor, timing and buffer. TAB recreates map movement and input driver, preserves selected speed and existing center/follow reset, suppresses old held arrows until released. C, resize, layer visibility and sorting toggles do not alter movement. N while NPC moving returns ALREADY_MOVING. Existing fixture coordinates unchanged.
+
+Not in scope: walk animations, running, A*, diagonal/free movement, physics, patrol AI, map events or transfers. V02.09 high DPI, physical 4K and Java 25 native warnings remain open.
+
+### Acceptance plan (all pending)
+
+| ID | Procedure / expected evidence |
+|---|---|
+| EXP-01 | Fresh large map player (10,10), anchor (336,336). Press M for SLOW, then tap LEFT once and release. Observe intermediate anchor X between 304 and 336, Y=336, smooth movement and exact arrival at (9,10), (304,336); repeat in NORMAL. Capture intermediate and final HUD or video. |
+| EXP-02 | SLOW move from free cell; source remains green/orange, target blue, logical tile unchanged, request ACCEPTED; on arrival source free, target official, IDLE and single SUCCESS. |
+| EXP-03 | Initial fixture: move player UP to (10,11); in SLOW press N (NPC targets (11,11)), then RIGHT before arrival; expect RESERVED_BLOCKED by npc-0. Reverse request order after reset to verify first reservation wins. |
+| EXP-04 | Recheck map boundaries, tree, house, walls, official player/NPC occupancy; both successful and rejected moves in both modes. |
+| EXP-05 | Tap once, hold then release, buffer two distinct directions, reverse during motion, test simultaneous priority and obstacle during held movement; no interruption or skipped tile. |
+| EXP-06 | JUnit quantitative FPS/time-step test with 15/30/60/144/240 FPS and oversized delta; verify equivalent logical tile, elapsed fraction and anchor, no overshoot or dropped remainder; verify mode change mid-step. |
+| EXP-07 | Large-map camera follows realtime anchor unless clamped; free camera remains independent; compare NPC/player realtime Y sort and equal-Y ID ordering, including fixed mode. |
+| EXP-08 | TAB during movement resets old processes/reservations/buffer and centers new map; resize, C, hide/show entities during movement, repeated N, HUD layouts and V03.03 regressions. |
+| Final | Record CI run and exact HEAD, Windows clean test build --no-build-cache and normal desktop startup/exit. Existing native warnings remain separately tracked. |
+
+JUnit sources include interpolation and exact arrival, one-shot completion, occupancy/reservation conflicts, concurrent actor timing, config snapshots, invalid delta, held/buffered input, multiple frame rates, collision fixture regression, interpolated NPC ordering and new-map isolation. Tests are not considered passed until execution evidence is obtained. No manual acceptance claimed.

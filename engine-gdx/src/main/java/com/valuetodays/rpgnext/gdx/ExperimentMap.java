@@ -59,8 +59,7 @@ record ExperimentMap(TileMap grid, int spawnX, int spawnY, List<VisualRect> rect
         if (!npcSpawns.containsKey(entity.id())) {
             return entity;
         }
-        var tile = movement.position(entity.id());
-        return new RenderEntity(entity.id(), GroundAnchor.atTile(grid,tile.x(),tile.y()),entity.parts());
+        return new RenderEntity(entity.id(), movement.renderAnchor(entity.id()), entity.parts());
     }
 
     static ExperimentMap large() { return create(80,60,10,10); }

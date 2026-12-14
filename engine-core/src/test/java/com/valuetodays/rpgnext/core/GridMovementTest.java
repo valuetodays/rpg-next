@@ -46,9 +46,11 @@ class GridMovementTest {
         assertEquals(ENTITY_BLOCKED,hit.result());
         assertEquals("npc",hit.blockingEntity());
         assertEquals(tile(1,1),move.position("player"));
-        assertEquals(SUCCESS,move.move("npc",UP).result());
+        assertEquals(ACCEPTED,move.move("npc",UP).result());
+        assertEquals(SUCCESS,move.advanceToNextCompletion(.2).completions().getFirst().result());
         assertNull(move.occupantAt(tile(2,1)));
-        assertEquals(SUCCESS,move.move("player",RIGHT).result());
+        assertEquals(ACCEPTED,move.move("player",RIGHT).result());
+        assertEquals(SUCCESS,move.advanceToNextCompletion(.2).completions().getFirst().result());
         assertEquals("player",move.occupantAt(tile(2,1)));
         assertNull(move.occupantAt(tile(1,1)));
         hit = move.move("npc",DOWN);

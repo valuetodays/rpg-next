@@ -8,6 +8,7 @@ import java.util.Objects;
 final class EntityOccupancy {
     private final Map<String, TilePosition> positions = new HashMap<>();
     private final Map<TilePosition, String> occupants = new HashMap<>();
+    private final Map<TilePosition, String> reservations = new HashMap<>();
 
     EntityOccupancy(CollisionMap collision, Map<String, TilePosition> initial) {
         for (var entry : initial.entrySet()) {
@@ -35,11 +36,28 @@ final class EntityOccupancy {
         return Map.copyOf(positions);
     }
 
-    void relocate(String id, TilePosition target) {
-        TilePosition previous = position(id);
-        if (occupants.containsKey(target)) {
-            throw new IllegalStateException("Target occupied: " + target);
+    String reservedBy(TilePosition tile) {
+        return reservations.get(tile);
+    }
+
+    Map<TilePosition, String> reservations() {
+        return Map.copyOf(reservations);
+    }
+
+    void reserve(String id, TilePosition target) {
+        position(id);
+        if (occupants.containsKey(target) || reservations.containsKey(target)) {
+            throw new IllegalStateException("Target unavailable: " + target);
         }
+        reservations.put(target, id);
+    }
+
+    void complete(String id, TilePosition target) {
+        TilePosition previous = position(id);
+        if (occupants.containsKey(target) || !id.equals(reservations.get(target))) {
+            throw new IllegalStateException("Invalid reservation: " + target);
+        }
+        reservations.remove(target);
         occupants.remove(previous);
         occupants.put(target, id);
         positions.put(id, target);

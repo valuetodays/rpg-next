@@ -19,9 +19,11 @@ import com.valuetodays.rpgnext.core.GroundAnchor;
 import com.valuetodays.rpgnext.core.GridMovement;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.MovementConfig;
+import java.util.Locale;
 import com.valuetodays.rpgnext.gdx.ExperimentMap.Layer;
 
-/** V03.03 grid collision experiment, not production gameplay. */
+/** V03.04 smooth grid movement experiment, not production gameplay. */
 public final class RpgNextGame extends ApplicationAdapter {
     private final OrthographicCamera camera = new OrthographicCamera();
     private final ExtendViewport world = new ExtendViewport(640,360,camera);
@@ -34,7 +36,9 @@ public final class RpgNextGame extends ApplicationAdapter {
     private ExperimentMap map = ExperimentMap.large();
     private GridMovement movement = map.movementAt(map.spawnX(),map.spawnY());
     private String activeNpc = "npc-0";
-    private GridMovement.Attempt lastPlayerMove, lastNpcMove;
+    private MovementDriver driver = new MovementDriver(movement);
+    private boolean slowMovement;
+    private boolean suppressArrowsUntilReleased;
     private boolean collisionDebug = true;
     private final EnumSet<Layer> visibleLayers = EnumSet.allOf(Layer.class);
     private boolean debug = true;
@@ -45,7 +49,7 @@ public final class RpgNextGame extends ApplicationAdapter {
     );
     private boolean follow = true;
     private boolean hud = true, reserved = false;
-    private static final int HUD_HEIGHT = 264;
+    private static final int HUD_HEIGHT = 342;
     @Override public void create() {
         batch = new SpriteBatch();
         font = new BitmapFont();
@@ -143,28 +147,51 @@ public final class RpgNextGame extends ApplicationAdapter {
             drawCollisionTile(movement.position(id),tile,1,.68f,.1f);
         }
         drawCollisionTile(movement.position("player"),tile,.15f,1,.65f);
+        for (var target : movement.reservations().keySet()) {
+            drawCollisionTile(target,tile,.2f,.55f,1);
+        }
     }
 
-    private void movePlayer() {
-        Direction direction = null;
-        if (Gdx.input.isKeyJustPressed(Input.Keys.LEFT)) {
-            direction = Direction.LEFT;
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) {
-            direction = Direction.RIGHT;
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
-            direction = Direction.UP;
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
-            direction = Direction.DOWN;
+    private Direction arrow(boolean justPressed) {
+        if (arrowActive(Input.Keys.LEFT, justPressed)) {
+            return Direction.LEFT;
+        } else if (arrowActive(Input.Keys.RIGHT, justPressed)) {
+            return Direction.RIGHT;
+        } else if (arrowActive(Input.Keys.UP, justPressed)) {
+            return Direction.UP;
+        } else if (arrowActive(Input.Keys.DOWN, justPressed)) {
+            return Direction.DOWN;
         }
-        if (direction != null) {
-            lastPlayerMove = movement.move("player",direction);
-        }
+        return null;
+    }
+
+    private boolean arrowActive(int key, boolean justPressed) {
+        return justPressed ? Gdx.input.isKeyJustPressed(key) : Gdx.input.isKeyPressed(key);
     }
 
     private void moveNpc() {
         var current = movement.position(activeNpc);
         var start = map.npcSpawns().get(activeNpc);
-        lastNpcMove = movement.move(activeNpc,current.equals(start)?Direction.UP:Direction.DOWN);
+        driver.request(activeNpc, current.equals(start) ? Direction.UP : Direction.DOWN);
+    }
+
+    private String actorText(String id) {
+        var tile = movement.position(id);
+        var p = movement.process(id);
+        var anchor = movement.renderAnchor(id);
+        String target = p == null ? "-" : p.target().x() + "," + p.target().y();
+        return String.format(Locale.ROOT,
+            "%s %s | Logical: %d,%d | Target: %s | Render anchor: %.2f,%.2f",
+            id, movement.state(id), tile.x(), tile.y(), target, anchor.x(), anchor.y());
+    }
+
+    private String timeText(String id) {
+        var p = movement.process(id);
+        if (p == null) {
+            return "Elapsed / Duration: - | Progress: -";
+        }
+        return String.format(Locale.ROOT, "Elapsed / Duration: %.1f / %.1f ms | Progress: %.1f%%",
+            p.elapsedSeconds() * 1000, p.durationSeconds() * 1000, p.progress() * 100);
     }
 
     private String attemptText(GridMovement.Attempt attempt) {
@@ -206,26 +233,45 @@ public final class RpgNextGame extends ApplicationAdapter {
         if(Gdx.input.isKeyJustPressed(Input.Keys.H)) {
             reserved=!reserved; resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         }
-        if(Gdx.input.isKeyJustPressed(Input.Keys.TAB)) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.M)) {
+            slowMovement = !slowMovement;
+            movement.setConfig(slowMovement ? MovementConfig.SLOW : MovementConfig.NORMAL);
+        }
+        boolean switchedMap = Gdx.input.isKeyJustPressed(Input.Keys.TAB);
+        if (switchedMap) {
             map = map.grid().columns()==80 ? ExperimentMap.small() : ExperimentMap.large();
             // Preserve V02 map-switch behavior: spawn at the center on either map.
             movement = map.movementAt(map.grid().columns()/2,map.grid().rows()/2);
             activeNpc = map.npcSpawns().containsKey("npc-1") ? "npc-1" : "npc-0";
-            lastPlayerMove = null;
-            lastNpcMove = null;
+            movement.setConfig(slowMovement ? MovementConfig.SLOW : MovementConfig.NORMAL);
+            driver = new MovementDriver(movement);
+            suppressArrowsUntilReleased = true;
             follow=true;
         }
         int cols=map.grid().columns(), rows=map.grid().rows(), tile=map.grid().tileSize();
         if(Gdx.input.isKeyJustPressed(Input.Keys.C)) {
             follow=!follow;
         }
-        movePlayer();
-        if (Gdx.input.isKeyJustPressed(Input.Keys.N)) {
-            moveNpc();
+        Direction pressed = arrow(true);
+        Direction held = arrow(false);
+        if (suppressArrowsUntilReleased) {
+            if (held == null) {
+                suppressArrowsUntilReleased = false;
+            }
+            pressed = null;
+            held = null;
+        }
+        if (!switchedMap) {
+            driver.playerInput(pressed, held);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.N)) {
+                moveNpc();
+            }
+            driver.advanceFrame(Gdx.graphics.getDeltaTime(), held);
         }
         var player = movement.position("player");
         int x=player.x(), y=player.y();
-        float px=WorldGeometry.center(x,tile), py=WorldGeometry.center(y,tile);
+        var anchor = movement.renderAnchor("player");
+        float px=anchor.x(), py=anchor.y();
         if(follow) {
             camera.position.set(px,py,0);
         }
@@ -301,7 +347,7 @@ public final class RpgNextGame extends ApplicationAdapter {
         batch.setColor(.07f,.09f,.12f,reserved?1f:.65f);
         batch.draw(pixel,0,top-HUD_HEIGHT,ui.getWorldWidth(),HUD_HEIGHT);
         batch.setColor(1,1,1,1);
-        font.draw(batch,"V03.03 | Arrows: move | TAB: map | C: follow | WASD: free camera",12,top-12);
+        font.draw(batch,"V03.04 | Arrows: move | TAB: map | C: follow | WASD: free camera",12,top-12);
         font.draw(batch,"Map: "+cols+" x "+rows+" | Player tile: "+x+","+y+" | World: "+px+","+py,12,top-30);
         font.draw(batch,"Camera: "+camera.position.x+","+camera.position.y+" | Follow: "+follow,12,top-48);
         font.draw(batch,"Mouse tile: "+mx+","+my+" | World: "+(int)mouse.x+","+(int)mouse.y,12,top-66);
@@ -316,9 +362,15 @@ public final class RpgNextGame extends ApplicationAdapter {
             font.draw(batch,orderLine(4,8),12,top-192);
         }
         font.draw(batch,"X: collision "+(collisionDebug?"ON":"OFF")+" | N: move "+activeNpc
-            +" | NPC tile: "+movement.position(activeNpc).x()+","+movement.position(activeNpc).y(),12,top-210);
-        font.draw(batch,"Player move: "+attemptText(lastPlayerMove),12,top-228);
-        font.draw(batch,"NPC move: "+attemptText(lastNpcMove),12,top-246);
+            +" | M: "+(slowMovement?"SLOW 2000":"NORMAL 200")+" ms/tile | Buffered: "+driver.buffered(),12,top-210);
+        font.draw(batch,actorText("player"),12,top-228);
+        font.draw(batch,timeText("player"),12,top-246);
+        font.draw(batch,"Request: "+attemptText(driver.lastRequest("player"))
+            +" | Complete: "+attemptText(driver.lastCompletion("player")),12,top-264);
+        font.draw(batch,actorText(activeNpc),12,top-282);
+        font.draw(batch,timeText(activeNpc),12,top-300);
+        font.draw(batch,"Request: "+attemptText(driver.lastRequest(activeNpc))
+            +" | Complete: "+attemptText(driver.lastCompletion(activeNpc)),12,top-318);
         batch.end();
     }
     @Override public void dispose() { pixel.dispose(); tileFont.dispose(); font.dispose(); batch.dispose(); }

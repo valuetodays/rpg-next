@@ -31,8 +31,10 @@ class CollisionFixtureTest {
                     assertFalse(map.collision().isWalkable(tile(bx,y-3)));
                 }
                 assertTrue(map.collision().isWalkable(tile(x+1,y+1)));
-                assertEquals(SUCCESS,move.move(npc.getKey(),UP).result());
-                assertEquals(SUCCESS,move.move("player",RIGHT).result());
+                assertEquals(ACCEPTED,move.move(npc.getKey(),UP).result());
+                assertEquals(SUCCESS,move.advanceToNextCompletion(.2).completions().getFirst().result());
+                assertEquals(ACCEPTED,move.move("player",RIGHT).result());
+                assertEquals(SUCCESS,move.advanceToNextCompletion(.2).completions().getFirst().result());
                 assertEquals(ENTITY_BLOCKED,move.move(npc.getKey(),DOWN).result());
                 assertEquals("player",move.occupantAt(tile(x+1,y)));
                 for (boolean shorter : new boolean[]{false,true}) {
