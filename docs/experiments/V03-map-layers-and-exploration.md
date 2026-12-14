@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 in verification; initial foreground occlusion, independent layer visibility and visibility-independent movement accepted by user; remaining criteria pending.
+Status: V03.01 in verification; drawing order, independent layer visibility and visibility-independent movement accepted by user; V02 regression and final local build/exit pending.
 
 ## Scope
 
@@ -48,3 +48,7 @@ User confirmed all eight procedure steps passed: ground, decoration, entity and 
 ### EXP-03 manual acceptance update — 2026-12-14
 
 User confirmed all five procedure steps passed: observe initial player tile; hide entities with 3 without changing position; move right twice while hidden (tile X increases by two); restore entities and observe player at the new position; toggle ground, decoration and foreground without changing coordinates. A03 PASS (user-reported for the tested sequence); HUD hide/restore was accepted in EXP-02. No exact coordinate measurements were supplied. This validates visibility-independent movement in the experiment, not a general proof of complete domain/presentation decoupling. Next: remaining A01 drawing order, followed by V02 regression and final local build/exit evidence.
+
+### EXP-04 manual acceptance update — 2026-12-14
+
+User confirmed all five procedure steps passed: tan road covers ground; player covers road; with foreground hidden, green player covers overlapping orange NPC; restored foreground covers overlapping entities; overlay HUD appears above the world. Together with EXP-01, A01 PASS (user-reported). Entity overlap is intentional at this stage; collision and dynamic Y-sorting are not implemented. A01–A03 accepted; A04–A07 V02 regressions and A08 local build/test/exit evidence remain pending. No screenshots or numerical readings supplied for this update.
