@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 implementation submitted; acceptance pending.
+Status: V03.01 ACCEPTED (A01–A08 PASS); V03.02 ACCEPTED (EXP-01–06 and final build/run PASS); V03.03 ACCEPTED (EXP-01–07 and final build/run PASS); V03.04 ACCEPTED (EXP-01–08 and final build/run PASS); V03.05 DESIGN (D01 confirmed).
 
 ## Scope
 
@@ -472,3 +472,16 @@ Status: ACCEPTED. User-provided Windows Git Bash log at HEAD `7c09ee199681077fca
 The run task completed successfully without a crash reported in the submitted log. Final smoke-test movement and map switching are not separately evidenced by the terminal output; those functional behaviors were already manually accepted in EXP-01–08. No additional test counts inferred.
 
 Observed warnings remain open: restricted java.lang.System::load via SharedLibraryLoader (gdx-jnigen-loader 2.5.2); recommendation --enable-native-access=ALL-UNNAMED; terminally deprecated sun.misc.Unsafe::objectFieldOffset via org.lwjgl.system.MemoryUtil (LWJGL 3.3.3); [LWJGL] [ThreadLocalUtil] Unsupported JNI version detected, this may result in a crash. Please inform LWJGL developers. Successful execution does not establish future-JDK compatibility. Deferred DPI coverage and physical 4K remain separate. No production code change. Verified baseline is the user's HEAD, not the closure documentation commit. V03.05 map events/triggers pending design.
+
+
+## V03.05 — Map events and triggers
+
+Status: DESIGN — implementation and acceptance not started.
+
+Baseline: `3367de95a4574d7e80a4bd25101ad3bb7921b536` (documentation closure of V03.04; accepted code at `7c09ee199681077fcae425a08e2cda3aed213acf`).
+
+### Confirmed decisions
+
+- **D01 — Logical arrival is the basis of movement-driven position triggers (confirmed by user, 2026-12-14).** Evaluate tile/region enter and leave triggers only after a successful step has committed official occupancy and logical position and produced SUCCESS. ACCEPTED, intermediate MOVING/render-anchor positions and rejected requests do not generate these position-change notifications. Consume each successful step's completion once; do not poll a stationary tile per render frame as a new arrival. Trigger semantics are independent of rendering FPS, Camera and HUD. This is a trigger-evaluation boundary, not a guarantee that any specific event executes: matching and conditions still apply. Active interaction, map loading/transfers and script-driven changes are separate topics; their rules, event delivery interface, ordering, repeat policy and movement control remain open.
+
+D02 and further decisions pending. No implementation or test execution in this design update.

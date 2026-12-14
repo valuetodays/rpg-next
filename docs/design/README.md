@@ -15,9 +15,13 @@
 
 - 人物采用格子移动，停止时位于 Tile 中心；标准地图人物行走图宽 1 Tile、高 2 Tile。建议逻辑碰撞仅占脚下一个 Tile，待实验验证。
 
-### V03.04 平滑格子移动（已确认设计，实验验收待完成）
+### V03.04 平滑格子移动（已验收）
 
-起点保持正式占用，目标预留；到达时才原子转换占用、更新逻辑坐标并返回一次 SUCCESS。ACCEPTED 仅表示请求获准开始。移动状态独立为 IDLE/MOVING，逻辑格子与目标格子、实时 Ground Anchor 分离。四方向线性插值，默认 200ms/格，耗时随开始时配置固定，按实际 deltaTime 推进；不可中断，最多缓存最新单次方向，支持长按连续逐格及每格重新碰撞检查。Player/NPC 共享纯 Java 规则；Camera 与动态 Y-Sorting 使用实时 anchor，等 Y 按 ID 升序。地图事件只能基于真正到达，V03.05 尚未开始。详见 [V03 实验](../experiments/V03-map-layers-and-exploration.md)。
+起点保持正式占用，目标预留；到达时才原子转换占用、更新逻辑坐标并返回一次 SUCCESS。ACCEPTED 仅表示请求获准开始。移动状态独立为 IDLE/MOVING，逻辑格子与目标格子、实时 Ground Anchor 分离。四方向线性插值，默认 200ms/格，耗时随开始时配置固定，按实际 deltaTime 推进；不可中断，最多缓存最新单次方向，支持长按连续逐格及每格重新碰撞检查。Player/NPC 共享纯 Java 规则；Camera 与动态 Y-Sorting 使用实时 anchor，等 Y 按 ID 升序。移动引起的地图位置事件只能基于真正到达。V03.05 已进入设计阶段。详见 [V03 实验](../experiments/V03-map-layers-and-exploration.md)。
+
+### V03.05 地图事件与触发机制（设计中）
+
+D01（2026-12-14 已确认）：移动引起的格子/区域进入与离开触发判断，以 SUCCESS 对应的已提交逻辑位置变化为准；ACCEPTED、MOVING 中间位置及失败请求不产生此类通知。每次成功移动的完成结果只消费一次，触发判断不依赖渲染帧率、Camera、HUD 或实时 Render Anchor。主动交互、地图加载等其他触发方式另议。其余决策、实现与验收尚未开始。详见 [V03 实验](../experiments/V03-map-layers-and-exploration.md)。
 
 ## 3. 战斗
 - 独立战斗界面，整轮指令制。玩家先为可控角色选择指令，系统为敌人及不可控角色选择指令。
