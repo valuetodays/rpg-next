@@ -1,6 +1,6 @@
 # V03 — Map layers and exploration
 
-Status: V03.01 in verification; initial foreground occlusion accepted by user; remaining criteria pending.
+Status: V03.01 in verification; initial foreground occlusion and independent layer visibility accepted by user; remaining criteria pending.
 
 ## Scope
 
@@ -40,3 +40,7 @@ Automated tests cover TileMap dimensions and half-open bounds, invalid grid size
 User explicitly accepted all four initial observations: program starts normally; foreground partially covers player; hiding foreground reveals complete player; restoring foreground restores occlusion. A01 foreground subcriterion PASS (user-reported); other A01 layer relationships and A02–A07 remain pending. A08 startup portion PASS; local HEAD, build output and normal exit not yet supplied. No measured coordinates or screenshots were supplied with this acceptance.
 
 GitHub Actions push run 49238208042 for commit bc2a78dc5e9e6a4d6ca4a45c1a121f29f57f55e9: completed, success (https://github.com/valuetodays/rpg-next/actions/runs/49238208042). CI build/test workflow succeeded; local uncached build and exit evidence still pending. V03.01 overall acceptance remains open.
+
+### EXP-02 manual acceptance update — 2026-12-14
+
+User confirmed all eight procedure steps passed: ground, decoration, entity and HUD layers independently hide and restore. Foreground hide/restore was already accepted in EXP-01. A02 PASS (user-reported). The eight steps do not independently establish the logical-coordinate comparison or movement while hidden, so A03 remains pending. No numerical coordinate readings, screenshots, or further build evidence were supplied. Next: verify unchanged logical coordinates when toggling visibility and movement while the entity layer is hidden; then verify remaining A01 ordering and V02 regressions.
