@@ -187,7 +187,7 @@ All EXP-01–06 and final local build/run checks PASS. CI run 49248721288 for im
 
 ## V03.03 — Grid collision
 
-Status: EXP-01–05 accepted; CI successful; EXP-06–07 and final local build/run evidence pending.
+Status: EXP-01–06 accepted; CI successful; EXP-07 regression and final local build/run evidence pending.
 
 ### Confirmed decisions (D01–D10, 2026-12-14)
 
@@ -268,3 +268,7 @@ User explicitly accepted the six-step dynamic occupancy procedure after TAB twic
 | 6 | Player LEFT, N | Player returns to (6,4), NPC returns to (7,4), SUCCESS |
 
 NPC rendering, ground anchor and occupancy outline follow successful logical moves; both actors use identical blocking rules. EXP-05 PASS based on user-reported manual verification; no new screenshots or numeric logs supplied. No code change. Next: EXP-06 collision independent of layer visibility and diagnostic toggles, then EXP-07 regression and final local build/run.
+
+### V03.03 EXP-06 acceptance — 2026-12-14
+
+User explicitly accepted both rendering/collision independence procedures on the small map. With entity layer and collision outlines hidden (3, X), RIGHT from player (6,4) into npc-0 (7,4) is ENTITY_BLOCKED; N moves the NPC to (7,5), after which RIGHT succeeds into released (7,4). Restoring display shows the expected entity positions. For static collision, player moves to (4,4), hides decoration, entities, foreground, ordinary diagnostics and collision outlines (2, 3, 4, V, X); DOWN into tree root (4,3) remains STATIC_BLOCKED, RIGHT to (5,4) succeeds, and all displays are restored. EXP-06 PASS based on user-reported manual verification; no new screenshots or numeric logs supplied. No code change. Next: EXP-07 regression of camera, viewport, HUD, map switching, layers and Y-sorting using legal movement paths, followed by final local build/run.
