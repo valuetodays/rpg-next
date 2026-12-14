@@ -70,7 +70,7 @@ A08 PASS. All A01–A08 accepted using CI, local command output and user-reporte
 
 ## V03.02 — Ground anchor and dynamic entity occlusion
 
-Status: EXP-01 ground anchors and EXP-02 tree occlusion accepted; CI successful; EXP-03–06 and final local build/exit pending.
+Status: EXP-01–03 ground anchors, tree and NPC occlusion accepted; CI successful; EXP-04–06 and final local build/exit pending.
 
 ### Confirmed decisions (D01–D12)
 
@@ -136,3 +136,14 @@ Consecutive screenshots establish the relative order reversal for player and tre
 | (8,8) | (272,272) | 7 | 6 | Player obscures overlapping lower trunk pixels |
 
 Foreground remained ON in the screenshots but did not intersect the tested tree/player overlap. Debug outlines remained visible and do not participate in entity occlusion. User separately confirmed dynamic versus fixed sorting comparison passed (Y toggle off/on); no numeric readings or screenshots supplied for that comparison. EXP-02 PASS. No implementation change. Next: EXP-03 NPC occlusion; turn off foreground for isolation, verify player at (11,11) and (11,9) relative to npc-0 at (11,10), Y=336. The building overlaps the NPC's right edge, so inspect the unobstructed left portion or use the actual draw order.
+
+### V03.02 EXP-03 acceptance — 2026-12-14
+
+User screenshots establish relative order reversal for player and npc-0 (anchor at tile (11,10), world (368,336)), with Y DESC / ID ASC active:
+
+| Player tile | Player anchor | Player draw index | npc-0 draw index | Visible result |
+|---|---|---|---|---|
+| (11,11) | (368,368) | 4 | 5 | NPC obscures overlapping player pixels on left; building and foreground also cover portions |
+| (11,9) | (368,304) | 6 | 4 | Player obscures overlapping NPC pixels; foreground OFF |
+
+EXP-03 PASS: the same anchor-based ordering works for NPCs and trees. No code change. Next: EXP-04, building front/back occlusion and visual-height independence, with foreground disabled. Final local build and exit remain pending.
