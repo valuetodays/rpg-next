@@ -308,7 +308,7 @@ All seven manual experiment groups and final local build/run PASS. CI run 492629
 
 ## V03.04 — Smooth grid movement
 
-Status: implementation CI and EXP-01–04 PASS; EXP-05–08 and final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
+Status: implementation CI and EXP-01–05 PASS; EXP-06 timing matrix execution, EXP-07–08 and final local uncached build and desktop startup/exit pending. Baseline: a8fdaef9fedf1c856d321e680e405d5add45efb9.
 
 ### Confirmed decisions D01–D18 (2026-12-14)
 
@@ -399,3 +399,12 @@ Use the small map, HUD and X collision diagnostics enabled. Reset to Player (6,4
 - Collision under held input: reset; NORMAL mode; hold DOWN until stopped at (6,2) by wall (6,1). Request STATIC_BLOCKED, no reservation into wall, no bypass. Release and confirm IDLE.
 
 Acceptance remains pending until user reports the manual results.
+
+
+### V03.04 EXP-05 acceptance — 2026-12-14
+
+Status: PASS (user manual acceptance, 9/9). User explicitly confirmed single tap, held continuous movement, release completing the current step then stopping, buffering during movement, newest direction replacing earlier buffer, buffer clearing on consumption, reverse input not interrupting the active step, multi-direction priority, and held input respecting collision. No new screenshots, timings or logs accompanied the confirmation. The priority check is user-reported and consistent with the implementation's LEFT > RIGHT > UP > DOWN selection; manual key timing does not independently establish that all keys arrived in the same frame. No production code changes required.
+
+### V03.04 EXP-06 — quantitative frame-time independence
+
+Existing SmoothMovementTest and MovementDriverTest cover exact arrival, one-shot completion, leftover time, mode changes applying only to new steps, concurrent actor timeline, 15/30/60/144/240 FPS, and collision under an oversized delta. Add MovementTimingTest to quantify both NORMAL (0.2s/tile) and SLOW (2s/tile) for five fixed frame rates, a repeating irregular delta sequence, and a single oversized delta: 14 cases. All use the actual MovementDriver and GridMovement, not a separate simulation of the movement formula. From (1,1), hold RIGHT for 5.5 tile durations (1.1s or 11s). Assert logical tile (6,1), target (7,1), progress 0.5, render anchor (224,48), official source occupancy and target reservation. Release input and advance half a duration plus 0.01s: assert (7,1), anchor (240,48), IDLE, no process/reservation, SUCCESS, correct source release and target occupancy. Advance additional time without input and assert no extra completion. Each successful case prints a TIMING line with measured model state. Simulated delta time tests do not establish hardware FPS, wall-clock latency or actual rendering performance. Run locally using ./gradlew :engine-core:test :engine-gdx:test --rerun-tasks --no-build-cache --info; inspect TIMING lines and BUILD SUCCESSFUL. CI and local evidence pending; EXP-06 not yet accepted.
