@@ -70,7 +70,7 @@ A08 PASS. All A01–A08 accepted using CI, local command output and user-reporte
 
 ## V03.02 — Ground anchor and dynamic entity occlusion
 
-Status: implemented; all acceptance pending until evidence is received.
+Status: EXP-01 ground anchors accepted; CI successful; EXP-02–06 and final local build/exit pending.
 
 ### Confirmed decisions (D01–D12)
 
@@ -108,3 +108,20 @@ Initial large map player (10,10) anchor (336,336), tree-0 (8,9) anchor (272,304)
 | Final | Local build/test and normal exit | Record HEAD; clean test build --no-build-cache; launch and close normally. |
 
 Unit tests cover tile center and finite anchors, descending Y/ascending ID, input-order invariance, movement across anchors, visual dimensions and variant identity, union bounds, immutable fixture data, unique IDs, in-bounds fixtures and actual reachable front/back overlap. They do not prove GPU output or visual acceptance.
+
+### V03.02 EXP-01 acceptance — 2026-12-14
+
+User screenshots show a player rectangle two tiles high and one tile wide, with its bottom-center ground anchor at the logical tile center. The tree root marker is at ground Y=304. The player visual rectangle spans portions of three tile rows because its lower edge is at the tile center; the user elected to retain this alignment for V03.02 and continue. Final asset offset/alignment is not frozen. No code change.
+
+Measured HUD observations from consecutive screenshots:
+
+| Observation | Player tile | Player world / anchor | Camera | Follow | Player screen (top-left) |
+|---|---|---|---|---|---|
+| Before horizontal movement | (10,1) | (336,48) | (336,180) | true | (640,624) |
+| Right one tile | (11,1) | (368,48) | (368,180) | true | (640,624) |
+| Down one tile | (11,0) | (368,16) | (368,180) | true | (640,688) |
+| Independent camera movement | (11,0) | (368,16) | (320,180) | false | (736,688) |
+
+World X increased by 32 on right movement, world Y decreased by 32 on down movement. During independent camera movement the player tile and anchor remained constant, screen X increased by 96, and the displayed draw order remained npc-1:976, house-1:944, tree-1:944, npc-0:336, house-0:304, tree-0:304, player:16. EXP-01 PASS for observed geometry, movement and camera independence. No initial-spawn screenshot at (10,10) was supplied; the equivalent anchor behavior was observed at the positions above.
+
+GitHub Actions push run 49248721288 for commit d7298507c83988628a774d1d754392d4ea6b3e4e completed successfully (https://github.com/valuetodays/rpg-next/actions/runs/49248721288). Local final uncached build/test and normal exit evidence remain pending. Next: EXP-02 tree occlusion.
