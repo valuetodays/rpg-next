@@ -29,3 +29,5 @@ See [design baseline](docs/design/README.md), [research index](docs/research/REA
 Debug HUD uses Windows DPI-aware logical layout; PgUp/PgDn pages diagnostics when the window is too small. Maximum-width layout uses two columns. V02.09 HUD correction passed seven manual regression checks at Windows 200% scaling; other deferred DPI/4K coverage remains open.
 
 Product direction: [V1.0 product roadmap (proposed)](docs/design/V1.0-product-roadmap.md). Internal engineering milestones prioritize an integrated playable game, with user acceptance at product level.
+
+P01 normal-mode story and objective text are defined in `engine-core/src/main/resources/content/prologue.properties` (strict UTF-8 key=value, not Java Properties escape syntax). The current content is a provisional two-map prologue; no battle or save/load yet.

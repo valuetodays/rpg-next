@@ -83,10 +83,26 @@ public final class ContentLoader {
             maps.put(id, new EventMap(id, collision, tile(take(prefix + "spawn")), npcs, regions, events));
             views.put(id, new ContentPack.MapView(name, names));
         }
+        var objectives = new ArrayList<ContentPack.Objective>();
+        for (String id : ids("objectives")) {
+            String prefix = "objective." + id + ".";
+            String map = take(prefix + "map");
+            var conditions = new ArrayList<FlagCondition>();
+            for (String value : list(take(prefix + "conditions"), ";")) {
+                var pair = parts(value, ":", 2);
+                conditions.add(switch (pair[0]) {
+                    case "FLAG_TRUE" -> new FlagCondition(pair[1], true);
+                    case "FLAG_FALSE" -> new FlagCondition(pair[1], false);
+                    default -> throw new IllegalArgumentException("Invalid objective condition: " + value);
+                });
+            }
+            objectives.add(new ContentPack.Objective(map.equals("*") ? null : map,
+                conditions, take(prefix + "text")));
+        }
         if (!data.isEmpty()) {
             throw new IllegalArgumentException("Unknown content keys: " + data.keySet());
         }
-        return new ContentPack(title, player, initial, new EventCatalog(maps), views);
+        return new ContentPack(title, player, initial, new EventCatalog(maps), views, objectives);
     }
 
     private EventDefinition event(String id, String prefix) {

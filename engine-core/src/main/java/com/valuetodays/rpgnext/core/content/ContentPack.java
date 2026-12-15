@@ -1,12 +1,36 @@
 package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.event.EventCatalog;
+import com.valuetodays.rpgnext.core.event.EventDefinition.FlagCondition;
+import com.valuetodays.rpgnext.core.event.EventDefinition.SetFlag;
+import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 
 /** Static content bundle; display names are separate from stable logical IDs. */
 public record ContentPack(String title, String playerName, String initialMap,
-                          EventCatalog catalog, Map<String, MapView> views) {
+                          EventCatalog catalog, Map<String, MapView> views, List<Objective> objectives) {
+    /** First matching objective wins; null map means every map. */
+    public record Objective(String mapId, List<FlagCondition> conditions, String text) {
+        public Objective {
+            conditions = List.copyOf(conditions);
+            requireText(text);
+            if (mapId != null) {
+                requireText(mapId);
+            }
+        }
+
+        public boolean matches(String currentMap, Map<String, Boolean> flags) {
+            return (mapId == null || mapId.equals(currentMap))
+                && conditions.stream().allMatch(c -> flags.getOrDefault(c.flagId(), false) == c.expected());
+        }
+
+        boolean fallback() {
+            return mapId == null && conditions.isEmpty();
+        }
+    }
+
     public record MapView(String name, Map<String, String> npcNames) {
         public MapView {
             requireText(name);
@@ -22,6 +46,35 @@ public record ContentPack(String title, String playerName, String initialMap,
         Objects.requireNonNull(catalog);
         catalog.map(initialMap);
         views = Map.copyOf(views);
+        objectives = List.copyOf(objectives);
+        if (objectives.isEmpty() || !objectives.getLast().fallback()) {
+            throw new IllegalArgumentException("Objectives require a final unconditional fallback");
+        }
+        var flags = new HashSet<String>();
+        for (var map : catalog.maps().values()) {
+            for (var event : map.events()) {
+                for (var action : event.actions()) {
+                    if (action instanceof SetFlag flag) {
+                        flags.add(flag.flagId());
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < objectives.size(); i++) {
+            var objective = objectives.get(i);
+            if (i < objectives.size() - 1 && objective.fallback()) {
+                throw new IllegalArgumentException("Unconditional objective must be last");
+            }
+            if (objective.mapId() != null) {
+                catalog.map(objective.mapId());
+            }
+            var seen = new HashSet<String>();
+            for (var condition : objective.conditions()) {
+                if (!flags.contains(condition.flagId()) || !seen.add(condition.flagId())) {
+                    throw new IllegalArgumentException("Unknown or repeated objective flag: " + condition.flagId());
+                }
+            }
+        }
         if (!views.keySet().equals(catalog.maps().keySet())) {
             throw new IllegalArgumentException("Map presentation keys differ from catalog");
         }
@@ -30,6 +83,12 @@ public record ContentPack(String title, String playerName, String initialMap,
                 throw new IllegalArgumentException("NPC presentation keys differ: " + entry.getKey());
             }
         }
+    }
+
+    public String objective(String mapId, Map<String, Boolean> flags) {
+        catalog.map(mapId);
+        return objectives.stream().filter(o -> o.matches(mapId, flags))
+            .findFirst().orElseThrow().text();
     }
 
     private static void requireText(String value) {

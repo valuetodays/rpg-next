@@ -233,9 +233,7 @@ public final class StoryGame extends ApplicationAdapter {
             text(line.text(), 44, 81, 872, Align.left, Color.WHITE);
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
         } else {
-            String objective = r.progress().flag("prologue_complete") ? "序章暂告一段落"
-                : r.progress().flag("briefed") ? "目标：前往山道寻找消息" : "目标：请先与村长对话";
-            text(objective, 44, 101, 872, Align.left, Color.valueOf("eacb92"));
+            text(session.objective(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
             text("E  交谈    Esc  暂停", 44, 60, 872, Align.left, Color.LIGHT_GRAY);
         }
     }

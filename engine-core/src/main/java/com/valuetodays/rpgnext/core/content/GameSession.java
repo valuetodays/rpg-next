@@ -19,6 +19,13 @@ public final class GameSession {
     public Mode mode() { return mode; }
     public RuntimeCoordinator runtime() { return runtime; }
 
+    public String objective() {
+        if (runtime == null) {
+            throw new IllegalStateException("No active game");
+        }
+        return content.objective(runtime.map().id(), runtime.progress().flags());
+    }
+
     public void newGame() {
         runtime = new RuntimeCoordinator(content.catalog(), content.initialMap());
         mode = Mode.EXPLORING;

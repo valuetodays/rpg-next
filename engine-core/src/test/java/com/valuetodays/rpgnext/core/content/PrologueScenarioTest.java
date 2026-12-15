@@ -50,7 +50,11 @@ class PrologueScenarioTest {
 
     @Test void realContentNewGameDialogueUnlockTransferAndNextStory() throws Exception {
         var pack = pack();
-        var r = new RuntimeCoordinator(pack.catalog(), pack.initialMap());
+        var game = new GameSession(pack);
+        assertEquals(GameSession.Mode.TITLE, game.mode());
+        game.newGame();
+        var r = game.runtime();
+        assertEquals("目标：请先与村长对话。", game.objective());
         assertEquals("village", r.map().id());
         assertEquals(new TilePosition(2, 2), r.movement().position("player"));
         step(r, RIGHT);
@@ -67,12 +71,14 @@ class PrologueScenarioTest {
         assertNull(r.dialogue());
         assertNull(r.activeEvent());
         assertTrue(r.progress().flag("briefed"));
+        assertEquals("目标：前往东边村口，进入山道。", game.objective());
         assertFalse(r.locked("player"));
         release(r);
         interact(r);
         assertNull(r.dialogue());
         walkToGate(r);
         assertEquals("trail", r.map().id());
+        assertEquals("目标：与山道行人交谈，寻找送药队伍的消息。", game.objective());
         assertEquals(new TilePosition(2, 2), r.movement().position("player"));
         assertTrue(r.progress().flag("briefed"));
         assertNull(r.dialogue());
@@ -91,6 +97,10 @@ class PrologueScenarioTest {
         assertEquals(new TilePosition(5, 2), r.movement().position("player"));
         assertTrue(r.progress().flag("prologue_complete"));
         assertEquals(2, r.progress().completedOnce().size());
+        assertEquals("序章暂告一段落：旧庙的线索等待后续剧情。", game.objective());
+        game.newGame();
+        assertEquals("目标：请先与村长对话。", game.objective());
+        assertTrue(game.runtime().progress().flags().isEmpty());
     }
 
     @Test void gateBeforeBriefingRemainsInVillage() throws Exception {
@@ -119,6 +129,10 @@ class PrologueScenarioTest {
             source.replace("action.1.map=trail", "action.1.map=unknown"),
             source.replace("action.4.value=true", "action.4.value=maybe"),
             source.replace("map.village.event.briefing.action.1.speaker=村长\n", ""),
+            source.replace("objective.trail.map=trail", "objective.trail.map=unknown"),
+            source.replace("objective.complete.conditions=FLAG_TRUE:prologue_complete", "objective.complete.conditions=FLAG_TRUE:unknown"),
+            source.replace("objective.start.conditions=\n", "objective.start.conditions=FLAG_TRUE:briefed\n"),
+            source.replace("objectives=complete,trail,travel,start", "objectives=start,complete,trail,travel"),
             source + "\nmalformed line\n"
         );
         for (int i = 0; i < invalidCases.size(); i++) {

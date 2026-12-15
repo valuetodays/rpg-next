@@ -25,6 +25,7 @@ final class StoryFont {
         add(chars, UI_TEXT);
         add(chars, pack.title());
         add(chars, pack.playerName());
+        pack.objectives().forEach(objective -> add(chars, objective.text()));
         for (var map : pack.views().values()) {
             add(chars, map.name());
             map.npcNames().values().forEach(name -> add(chars, name));
