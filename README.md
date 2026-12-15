@@ -31,3 +31,5 @@ Debug HUD uses Windows DPI-aware logical layout; PgUp/PgDn pages diagnostics whe
 Product direction: [V1.0 product roadmap (proposed)](docs/design/V1.0-product-roadmap.md). Internal engineering milestones prioritize an integrated playable game, with user acceptance at product level.
 
 P01 normal-mode story and objective text are defined in `engine-core/src/main/resources/content/prologue.properties` (strict UTF-8 key=value, not Java Properties escape syntax). The current content is a provisional two-map prologue; no battle or save/load yet.
+
+P02 candidate encounter: after the trail NPC conversation, contact the visible opponent. Battle keys: 1 attack, 2 damage skill (if affordable), 3 defend, Enter/Space acknowledge the result. Victory retains hero HP/MP and records experience/silver; defeat returns to title. Initial single-hero battle and placeholder art; full party, leveling and save/load are later milestones.

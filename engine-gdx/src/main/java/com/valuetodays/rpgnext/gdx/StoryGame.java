@@ -18,6 +18,8 @@ import com.valuetodays.rpgnext.core.battle.SkillDefinition.Effect;
 import com.valuetodays.rpgnext.core.content.ContentLoader;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
+import com.valuetodays.rpgnext.core.event.EventDefinition.TransferMap;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -242,8 +244,14 @@ public final class StoryGame extends ApplicationAdapter {
                 rect(left + x * size, bottom + y * size, size, size, color);
             }
         }
-        for (var region : map.regions().values()) {
-            for (var pos : region.tiles()) {
+        // Only transfer regions get a persistent floor marker. Encounter markers follow repeat eligibility.
+        var exits = map.events().stream()
+            .filter(event -> event.actions().stream().anyMatch(TransferMap.class::isInstance))
+            .flatMap(event -> event.triggers().stream())
+            .filter(PositionTrigger.class::isInstance).map(PositionTrigger.class::cast)
+            .map(PositionTrigger::regionId).distinct().toList();
+        for (String regionId : exits) {
+            for (var pos : map.regions().get(regionId).tiles()) {
                 rect(left + pos.x() * size + size * .15f, bottom + pos.y() * size + size * .15f,
                     size * .7f, size * .7f, Color.valueOf("c7aa6a"));
             }

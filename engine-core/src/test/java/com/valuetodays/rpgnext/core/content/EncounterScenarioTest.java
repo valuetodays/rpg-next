@@ -6,7 +6,7 @@ import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.event.EventScheduler;
 import org.junit.jupiter.api.Test;
-import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -15,9 +15,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class EncounterScenarioTest {
     private static GameSession game() throws Exception {
+        return game(false);
+    }
+
+    private static GameSession game(boolean ordinary) throws Exception {
         try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
             assertNotNull(stream);
-            var game = new GameSession(ContentLoader.load(new InputStreamReader(stream, StandardCharsets.UTF_8)), n -> 0);
+            String source = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            if (ordinary) {
+                String modified = source.replace("map.trail.event.ambush.repeat=ONCE",
+                    "map.trail.event.ambush.repeat=ONCE_PER_MAP_LOAD");
+                assertNotEquals(source, modified);
+                source = modified;
+            }
+            var game = new GameSession(ContentLoader.load(new StringReader(source)), n -> 0);
             game.newGame();
             return game;
         }
@@ -91,6 +102,63 @@ class EncounterScenarioTest {
         assertEquals(0, g.experience());
         assertEquals(48, g.hero().hp());
         assertFalse(g.runtime().progress().flag("ambush_won"));
+    }
+
+    private static void win(GameSession g) {
+        g.resolveRound(List.of(BattleEngine.Command.skill("player", "bandit", "slash")));
+        g.resolveRound(List.of(BattleEngine.Command.attack("player", "bandit")));
+        assertEquals(BattleEngine.Result.VICTORY, g.battle().result());
+        g.acknowledgeBattle();
+    }
+
+    private static void reloadTrail(GameSession g) {
+        input(g, 0, null, false, false);
+        // From encounter (5,3), walk around the watcher at (3,2).
+        for (int i = 0; i < 4; i++) {
+            step(g, LEFT);
+        }
+        step(g, DOWN);
+        assertEquals("village", g.runtime().map().id());
+        input(g, 0, null, false, false);
+        step(g, RIGHT);
+        assertEquals("trail", g.runtime().map().id());
+        input(g, 0, null, false, false);
+    }
+
+    @Test void storyEncounterStaysGoneAfterMapReload() throws Exception {
+        var g = game();
+        encounter(g);
+        win(g);
+        long oldLoad = g.runtime().mapLoadId();
+        reloadTrail(g);
+        assertNotEquals(oldLoad, g.runtime().mapLoadId());
+        assertTrue(g.markers().isEmpty());
+        assertEquals(43, g.hero().hp());
+        assertEquals(9, g.hero().mp());
+        assertEquals(20, g.experience());
+        assertEquals(12, g.silver());
+    }
+
+    @Test void ordinaryEncounterRespawnsOnReloadAndRetainsHeroState() throws Exception {
+        var g = game(true);
+        encounter(g);
+        win(g);
+        assertTrue(g.markers().isEmpty());
+        reloadTrail(g);
+        assertEquals(1, g.markers().size());
+        step(g, UP);
+        step(g, RIGHT);
+        step(g, RIGHT);
+        step(g, RIGHT);
+        assertEquals(GameSession.Mode.BATTLE, g.mode());
+        assertEquals(43, g.battle().combatant("player").hp());
+        assertEquals(9, g.battle().combatant("player").mp());
+        assertEquals(23, g.battle().combatant("bandit").hp());
+        win(g);
+        assertEquals(38, g.hero().hp());
+        assertEquals(6, g.hero().mp());
+        assertEquals(40, g.experience());
+        assertEquals(24, g.silver());
     }
 
     @Test void defeatAbandonsGameWithoutVictoryFlagOrReward() throws Exception {
