@@ -39,6 +39,7 @@ public final class StoryGame extends ApplicationAdapter {
     private BitmapFont font;
     private float fontScale;
     private String startupError;
+    private int itemCursor;
 
     public StoryGame(DoubleSupplier dpiScale) {
         this.dpiScale = java.util.Objects.requireNonNull(dpiScale);
@@ -120,7 +121,13 @@ public final class StoryGame extends ApplicationAdapter {
                 }
             }
             case BATTLE -> updateBattle();
+            case INVENTORY -> updateInventory();
             case EXPLORING -> {
+                if (edge(Keys.I)) {
+                    session.openInventory();
+                    itemCursor = 0;
+                    return;
+                }
                 if (edge(Keys.ESCAPE)) {
                     session.pause();
                     return;
@@ -132,6 +139,55 @@ public final class StoryGame extends ApplicationAdapter {
                     arrow(true), arrow(false), interact, confirm, List.of()));
             }
         }
+    }
+
+    private void updateInventory() {
+        var options = session.itemOptions();
+        if (edge(Keys.ESCAPE) || edge(Keys.I)) {
+            session.closeInventory();
+        } else if (!options.isEmpty()) {
+            itemCursor = Math.min(itemCursor, options.size() - 1);
+            if (edge(Keys.UP)) {
+                itemCursor = Math.floorMod(itemCursor - 1, options.size());
+            } else if (edge(Keys.DOWN)) {
+                itemCursor = (itemCursor + 1) % options.size();
+            } else if (edge(Keys.ENTER)) {
+                session.applyItemOption(options.get(itemCursor));
+                itemCursor = 0;
+            }
+        }
+    }
+
+    private void inventoryScreen() {
+        text("共享背包  /  银两 " + session.silver(), 24, 511, 912, Align.center, Color.valueOf("eacb92"));
+        int row = 0;
+        for (var entry : session.bag().counts().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).limit(10).toList()) {
+            text(session.content().inventory().item(entry.getKey()).name() + "  x" + entry.getValue(),
+                48, 459 - row++ * 28, 330, Align.left, Color.WHITE);
+        }
+        row = 0;
+        for (var member : session.party()) {
+            var stats = member.battleEntry().definition();
+            float top = 459 - row++ * 105;
+            text(member.growth().name() + "  Lv." + member.level() + "  HP " + member.hp() + "/" + stats.maxHp()
+                + "  MP " + member.mp() + "/" + stats.maxMp(), 420, top, 500, Align.left, Color.WHITE);
+            text("攻击 " + stats.attack() + "  防御 " + stats.defense() + "  速度 " + stats.speed(),
+                420, top - 27, 500, Align.left, Color.LIGHT_GRAY);
+            text(member.equipment().values().stream().map(e -> e.name()).sorted().collect(java.util.stream.Collectors.joining(" / ")),
+                420, top - 54, 500, Align.left, Color.LIGHT_GRAY);
+        }
+        rect(24, 18, 912, 115, Color.valueOf("172c30"));
+        var options = session.itemOptions();
+        if (options.isEmpty()) {
+            text("没有可用操作", 44, 103, 872, Align.left, Color.LIGHT_GRAY);
+        } else {
+            var option = options.get(Math.min(itemCursor, options.size() - 1));
+            var item = session.content().inventory().item(option.itemId());
+            String action = option.unequip() ? "卸下" : item instanceof com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment ? "装备" : "使用";
+            text(action + " " + item.name() + " / " + session.characters().get(option.actorId()).growth().name()
+                + "  (" + (itemCursor + 1) + "/" + options.size() + ")", 44, 103, 872, Align.left, Color.valueOf("eacb92"));
+        }
+        text("上下选择  Enter 确认  Esc 返回", 44, 58, 872, Align.left, Color.WHITE);
     }
 
     private void updateBattle() {
@@ -195,6 +251,8 @@ public final class StoryGame extends ApplicationAdapter {
             menu(false);
         } else if (session.mode() == GameSession.Mode.BATTLE) {
             battleScreen();
+        } else if (session.mode() == GameSession.Mode.INVENTORY) {
+            inventoryScreen();
         } else {
             exploration();
             if (session.mode() == GameSession.Mode.PAUSED) {
@@ -237,7 +295,7 @@ public final class StoryGame extends ApplicationAdapter {
         float left = (WIDTH - size * grid.columns()) / 2;
         float bottom = 139 + (337 - size * grid.rows()) / 2;
         text(view.name() + "  Lv." + session.heroState().level() + "  HP " + session.hero().hp() + "  MP " + session.hero().mp(), 28, 517, 420, Align.left, Color.valueOf("eacb92"));
-        text("方向键 移动  E 交谈  Esc 暂停", 415, 517, 515, Align.right, Color.LIGHT_GRAY);
+        text("方向键 移动  E 交谈  I 背包", 415, 517, 515, Align.right, Color.LIGHT_GRAY);
         for (int y = 0; y < grid.rows(); y++) {
             for (int x = 0; x < grid.columns(); x++) {
                 var tile = new com.valuetodays.rpgnext.core.TilePosition(x, y);
@@ -289,7 +347,7 @@ public final class StoryGame extends ApplicationAdapter {
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
         } else {
             text(session.objective(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
-            text("E  交谈    Esc  暂停", 44, 60, 872, Align.left, Color.LIGHT_GRAY);
+            text("E  交谈    I  背包    Esc  暂停", 44, 60, 872, Align.left, Color.LIGHT_GRAY);
         }
     }
 
@@ -330,7 +388,10 @@ public final class StoryGame extends ApplicationAdapter {
             var reward = session.reward();
             text("胜利  获得经验 " + reward.experience() + "  银两 " + reward.silver(),
                 44, 98, 872, Align.left, Color.valueOf("eacb92"));
-            text("Enter / Space  返回地图", 44, 55, 872, Align.left, Color.WHITE);
+            String drops = session.pendingDrops().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
+                .map(e -> session.content().inventory().item(e.getKey()).name() + " x" + e.getValue())
+                .collect(java.util.stream.Collectors.joining(" / "));
+            text("Enter / Space  返回地图  " + drops, 44, 55, 872, Align.left, Color.WHITE);
         } else if (b.result() == BattleEngine.Result.DEFEAT) {
             text("胜败乃兵家常事", 44, 98, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  返回菜单", 44, 55, 872, Align.left, Color.WHITE);

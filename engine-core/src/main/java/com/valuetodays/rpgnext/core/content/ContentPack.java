@@ -15,7 +15,7 @@ import java.util.Objects;
 
 /** Static content bundle; display names are separate from stable logical IDs. */
 public record ContentPack(String title, String playerName, String initialMap,
-                          EventCatalog catalog, Map<String, MapView> views, List<Objective> objectives, BattleContent battle) {
+                          EventCatalog catalog, Map<String, MapView> views, List<Objective> objectives, BattleContent battle, InventoryContent inventory) {
     /** First matching objective wins; null map means every map. */
     public record Objective(String mapId, List<FlagCondition> conditions, String text) {
         public Objective {
@@ -50,6 +50,16 @@ public record ContentPack(String title, String playerName, String initialMap,
         requireText(initialMap);
         Objects.requireNonNull(catalog);
         Objects.requireNonNull(battle);
+        Objects.requireNonNull(inventory);
+        var characterIds = new HashSet<String>();
+        characterIds.add(battle.heroGrowth().id());
+        battle.companions().forEach(c -> characterIds.add(c.growth().id()));
+        for (var item : inventory.items().values()) {
+            if (item instanceof com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment gear
+                && !characterIds.containsAll(gear.allowedCharacters())) {
+                throw new IllegalArgumentException("Unknown equipment character restriction: " + gear.id());
+            }
+        }
         catalog.map(initialMap);
         views = Map.copyOf(views);
         objectives = List.copyOf(objectives);

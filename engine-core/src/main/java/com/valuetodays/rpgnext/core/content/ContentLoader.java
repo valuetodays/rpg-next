@@ -13,6 +13,8 @@ import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 import com.valuetodays.rpgnext.core.battle.SkillDefinition;
 import com.valuetodays.rpgnext.core.character.Attributes;
 import com.valuetodays.rpgnext.core.character.GrowthDefinition;
+import com.valuetodays.rpgnext.core.item.Inventory;
+import com.valuetodays.rpgnext.core.item.ItemDefinition;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -106,10 +108,11 @@ public final class ContentLoader {
                 conditions, take(prefix + "text")));
         }
         var battle = battle(player);
+        var inventory = inventory(battle);
         if (!data.isEmpty()) {
             throw new IllegalArgumentException("Unknown content keys: " + data.keySet());
         }
-        return new ContentPack(title, player, initial, new EventCatalog(maps), views, objectives, battle);
+        return new ContentPack(title, player, initial, new EventCatalog(maps), views, objectives, battle, inventory);
     }
 
     private EventDefinition event(String id, String prefix) {
@@ -198,10 +201,10 @@ public final class ContentLoader {
                 Integer.parseInt(take(p + "attack")), Integer.parseInt(take(p + "defense")),
                 Integer.parseInt(take(p + "speed")));
             var learned = new ArrayList<SkillDefinition>();
-            for (String id : ids(p + "learn")) {
-                var skill = skills.get(id);
+            for (String skillId : ids(p + "learn")) {
+                var skill = skills.get(skillId);
                 if (skill == null) {
-                    throw new IllegalArgumentException("Unknown growth skill: " + id);
+                    throw new IllegalArgumentException("Unknown growth skill: " + skillId);
                 }
                 learned.add(skill);
             }
@@ -215,6 +218,47 @@ public final class ContentLoader {
             Integer.parseInt(take(p + "hp")), Integer.parseInt(take(p + "mp")),
             Integer.parseInt(take(p + "attack")), Integer.parseInt(take(p + "defense")),
             Integer.parseInt(take(p + "speed")));
+    }
+
+    private InventoryContent inventory(BattleContent battle) {
+        var items = new HashMap<String, ItemDefinition>();
+        for (String id : ids("items")) {
+            String p = "item." + id + ".";
+            String name = take(p + "name");
+            var item = switch (take(p + "type")) {
+                case "MEDICINE" -> new ItemDefinition.Medicine(id, name,
+                    Integer.parseInt(take(p + "hp")), Integer.parseInt(take(p + "mp")),
+                    bool(take(p + "curePoison")), attributes(p + "permanent."));
+                case "EQUIPMENT" -> new ItemDefinition.Equipment(id, name,
+                    ItemDefinition.Slot.valueOf(take(p + "slot")), attributes(p + "bonus."),
+                    Set.copyOf(ids(p + "allowed")));
+                case "GOODS" -> new ItemDefinition.Goods(id, name, bool(take(p + "quest")));
+                default -> throw new IllegalArgumentException("Unknown item type: " + id);
+            };
+            items.put(id, item);
+        }
+        var drops = new HashMap<String, Map<String, Integer>>();
+        for (String encounter : battle.encounters().keySet()) {
+            drops.put(encounter, quantities("encounter." + encounter + ".drops"));
+        }
+        return new InventoryContent(items, new Inventory(quantities("inventory.initial")), drops);
+    }
+
+    private Attributes attributes(String p) {
+        return new Attributes(Integer.parseInt(take(p + "hp")), Integer.parseInt(take(p + "mp")),
+            Integer.parseInt(take(p + "attack")), Integer.parseInt(take(p + "defense")),
+            Integer.parseInt(take(p + "speed")));
+    }
+
+    private Map<String, Integer> quantities(String key) {
+        var result = new HashMap<String, Integer>();
+        for (String value : list(take(key), ";")) {
+            var pair = parts(value, ":", 2);
+            if (result.putIfAbsent(pair[0], Integer.parseInt(pair[1])) != null) {
+                throw new IllegalArgumentException("Duplicate item quantity: " + key);
+            }
+        }
+        return result;
     }
 
     private String take(String key) {

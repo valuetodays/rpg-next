@@ -13,10 +13,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import com.valuetodays.rpgnext.core.item.Inventory;
+import com.valuetodays.rpgnext.core.item.ItemDefinition;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.*;
+import com.valuetodays.rpgnext.core.MovementState;
 
 /** Pure Java game lifecycle, including the map-to-battle transition. */
 public final class GameSession {
-    public enum Mode { TITLE, EXPLORING, PAUSED, BATTLE }
+    public enum Mode { TITLE, EXPLORING, PAUSED, BATTLE, INVENTORY }
     public record Marker(String name, Set<TilePosition> tiles) {
         public Marker {
             tiles = Set.copyOf(tiles);
@@ -35,6 +39,9 @@ public final class GameSession {
     private BattleContent.Encounter encounter;
     private BattleEngine.RoundResult lastRound;
     private long silver;
+    private Inventory bag = Inventory.empty();
+    private String encounterId;
+    public record ItemOption(String itemId, String actorId, boolean unequip) {}
 
     public GameSession(ContentPack content) {
         this(content, bound -> java.util.concurrent.ThreadLocalRandom.current().nextInt(bound));
@@ -55,6 +62,7 @@ public final class GameSession {
     public Map<String, CharacterState> characters() { return Map.copyOf(characters); }
     public BattleCommandSelection selection() { return selection; }
     public long silver() { return silver; }
+    public Inventory bag() { return bag; }
     public BattleEngine battle() { return battle; }
     public BattleEngine.RoundResult lastRound() { return lastRound; }
     public Reward reward() {
@@ -102,6 +110,7 @@ public final class GameSession {
         characters.put(hero.growth().id(), hero);
         syncParty();
         silver = 0;
+        bag = content.inventory().initial();
         clearBattle();
         mode = Mode.EXPLORING;
     }
@@ -118,6 +127,133 @@ public final class GameSession {
             }
         }
         activeParty = List.copyOf(ids);
+    }
+
+    public void openInventory() {
+        if (mode == Mode.EXPLORING && runtime.activeEvent() == null
+            && runtime.movement().state("player") == MovementState.IDLE) {
+            mode = Mode.INVENTORY;
+        }
+    }
+
+    public void closeInventory() {
+        if (mode == Mode.INVENTORY) {
+            mode = Mode.EXPLORING;
+        }
+    }
+
+    private CharacterState inventoryMember(String id) {
+        if (mode != Mode.INVENTORY || !activeParty.contains(id)) {
+            throw new IllegalStateException("Inventory requires an active party member in inventory mode");
+        }
+        return characters.get(id);
+    }
+
+    public void useItem(String itemId, String actorId) {
+        var member = inventoryMember(actorId);
+        if (!(content.inventory().item(itemId) instanceof Medicine medicine)) {
+            throw new IllegalArgumentException("Not medicine");
+        }
+        var nextBag = bag.remove(itemId, 1);
+        var nextMember = member.use(medicine);
+        bag = nextBag;
+        characters.put(actorId, nextMember);
+    }
+
+    public void equip(String itemId, String actorId) {
+        var member = inventoryMember(actorId);
+        if (!(content.inventory().item(itemId) instanceof Equipment gear)) {
+            throw new IllegalArgumentException("Not equipment");
+        }
+        var nextBag = bag.remove(itemId, 1);
+        var old = member.equipment().get(gear.slot());
+        if (old != null) {
+            nextBag = nextBag.add(old.id(), 1);
+        }
+        var nextMember = member.equip(gear);
+        bag = nextBag;
+        characters.put(actorId, nextMember);
+    }
+
+    public void unequip(String actorId, Slot slot) {
+        var member = inventoryMember(actorId);
+        var old = member.equipment().get(slot);
+        if (old == null) {
+            throw new IllegalArgumentException("Empty equipment slot");
+        }
+        var nextBag = bag.add(old.id(), 1);
+        var nextMember = member.unequip(slot);
+        bag = nextBag;
+        characters.put(actorId, nextMember);
+    }
+
+    public List<ItemOption> itemOptions() {
+        var options = new ArrayList<ItemOption>();
+        for (var member : party()) {
+            for (String id : bag.counts().keySet().stream().sorted().toList()) {
+                var item = content.inventory().item(id);
+                if (item instanceof Equipment gear && gear.allows(member.growth().id())
+                    && !gear.equals(member.equipment().get(gear.slot()))) {
+                    options.add(new ItemOption(id, member.growth().id(), false));
+                } else if (item instanceof Medicine medicine) {
+                    try {
+                        member.use(medicine);
+                        options.add(new ItemOption(id, member.growth().id(), false));
+                    } catch (IllegalArgumentException ignored) {
+                        // Dead target or no effective change: do not expose invalid options.
+                    }
+                }
+            }
+            for (Slot slot : Slot.values()) {
+                var gear = member.equipment().get(slot);
+                if (gear != null) {
+                    options.add(new ItemOption(gear.id(), member.growth().id(), true));
+                }
+            }
+        }
+        return List.copyOf(options);
+    }
+
+    public void applyItemOption(ItemOption option) {
+        if (!itemOptions().contains(option)) {
+            throw new IllegalArgumentException("Invalid item option");
+        }
+        var item = content.inventory().item(option.itemId());
+        if (item instanceof Equipment gear) {
+            if (option.unequip()) {
+                unequip(option.actorId(), gear.slot());
+            } else {
+                equip(option.itemId(), option.actorId());
+            }
+        } else {
+            useItem(option.itemId(), option.actorId());
+        }
+    }
+
+    /** Cap total owned quantity including equipped items; excess drops are discarded. */
+    private Inventory victoryBag() {
+        var next = bag;
+        for (var drop : content.inventory().drops(encounterId).entrySet()) {
+            long equipped = characters.values().stream().flatMap(a -> a.equipment().values().stream())
+                .filter(gear -> gear.id().equals(drop.getKey())).count();
+            int room = Inventory.LIMIT - next.count(drop.getKey()) - (int) equipped;
+            next = next.add(drop.getKey(), Math.max(0, Math.min(room, drop.getValue())));
+        }
+        return next;
+    }
+
+    public Map<String, Integer> pendingDrops() {
+        if (reward() == null) {
+            return Map.of();
+        }
+        var next = victoryBag();
+        var result = new LinkedHashMap<String, Integer>();
+        next.counts().forEach((id, count) -> {
+            if (count > bag.count(id)) {
+                result.put(id, count - bag.count(id));
+            }
+        });
+        return Map.copyOf(result);
     }
 
     public void pause() {
@@ -137,7 +273,8 @@ public final class GameSession {
             runtime.advanceFrame(elapsed, input);
             syncParty();
             if (runtime.battleRequest() != null) {
-                encounter = content.battle().encounter(runtime.battleRequest().encounterId());
+                encounterId = runtime.battleRequest().encounterId();
+                encounter = content.battle().encounter(encounterId);
                 var entries = new ArrayList<Entry>();
                 party().stream().map(CharacterState::battleEntry).forEach(entries::add);
                 entries.addAll(encounter.enemies());
@@ -165,6 +302,7 @@ public final class GameSession {
         }
         if (battle.result() == BattleEngine.Result.VICTORY) {
             long nextSilver = Math.addExact(silver, encounter.silver());
+            var nextBag = victoryBag();
             var updated = new LinkedHashMap<String, CharacterState>();
             for (var member : party()) {
                 var view = battle.combatant(member.growth().id());
@@ -175,6 +313,7 @@ public final class GameSession {
             characters.putAll(updated);
             syncParty();
             silver = nextSilver;
+            bag = nextBag;
             mode = Mode.EXPLORING;
         } else {
             runtime.completeBattle(false);
@@ -182,6 +321,7 @@ public final class GameSession {
             characters.clear();
             activeParty = List.of();
             silver = 0;
+            bag = Inventory.empty();
             mode = Mode.TITLE;
         }
         clearBattle();
@@ -191,6 +331,7 @@ public final class GameSession {
         battle = null;
         selection = null;
         encounter = null;
+        encounterId = null;
         lastRound = null;
     }
 }
