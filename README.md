@@ -43,3 +43,7 @@ P04 begins with original procedural pixel-art scene and role textures. Art mappi
 Battle presentation now plays resolved actions in sequence. Space skips the current round's playback; press Enter/Space again separately to choose/confirm or acknowledge results. No gameplay changes are driven by playback time.
 
 P04 audio: original synthesized music and effects, M toggles mute in all normal game modes. No external samples. Audio failure disables sound without ending the game. Temporary generated WAV files are cleaned on normal exit.
+
+## P05 Windows x64 candidate
+
+Build with JDK 25 on Windows x64: `pwsh -File tools/package-windows.ps1`. Native portable app image and ZIP with embedded runtime under `launcher-desktop/build/windows-candidate/`. GitHub CI uploads ZIP and SHA-256 after mandatory native-launcher self-check; a separate real desktop smoke is attempted and must be interpreted separately. See [player instructions](docs/release/PLAYER-README.md). Candidate, not signed or approved final release; installed Chinese font still required.

@@ -44,6 +44,9 @@ public final class StoryGame extends ApplicationAdapter {
     private StoryAudio audio;
     private BattlePlayback playback;
     private float sceneFade;
+    private final boolean desktopSmoke;
+    private int smokeFrames;
+    private boolean smokePassed;
     private float fontScale;
     private String startupError;
     private int itemCursor;
@@ -54,7 +57,36 @@ public final class StoryGame extends ApplicationAdapter {
     private final Path saveDirectory = Path.of(System.getProperty("user.home"), ".rpg-next", "saves");
 
     public StoryGame(DoubleSupplier dpiScale) {
+        this(dpiScale, false);
+    }
+
+    public StoryGame(DoubleSupplier dpiScale, boolean desktopSmoke) {
         this.dpiScale = java.util.Objects.requireNonNull(dpiScale);
+        this.desktopSmoke = desktopSmoke;
+    }
+
+    public boolean smokePassed() { return smokePassed; }
+
+    /** Headless package check: actual bundled content, art mapping and original PCM generation. */
+    public static void verifyPackagedContent() throws IOException {
+        try (var source = ContentLoader.class.getResourceAsStream("/content/prologue.properties");
+             var artSource = StoryGame.class.getResourceAsStream("/content/story-art.properties")) {
+            if (source == null || artSource == null) {
+                throw new IOException("Missing packaged content or art mapping");
+            }
+            var pack = ContentLoader.load(new InputStreamReader(source, StandardCharsets.UTF_8));
+            StoryArtPlan.load(pack, new InputStreamReader(artSource, StandardCharsets.UTF_8));
+            var game = new GameSession(pack);
+            game.newGame();
+            if (game.mode() != GameSession.Mode.EXPLORING || !game.canSave()) {
+                throw new IllegalStateException("Packaged game failed new-game check");
+            }
+            for (var track : StoryAudioPlan.Track.values()) {
+                if (StoryWave.music(track).length <= 44) {
+                    throw new IllegalStateException("Empty soundtrack");
+                }
+            }
+        }
     }
 
     @Override public void create() {
@@ -385,7 +417,13 @@ public final class StoryGame extends ApplicationAdapter {
                 var previousMode = session.mode();
                 long previousMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
                 var previousDialogue = session.runtime() == null ? null : session.runtime().dialogue();
-                update();
+                if (desktopSmoke) {
+                    if (smokeFrames == 1) {
+                        session.newGame();
+                    }
+                } else {
+                    update();
+                }
                 var nextDialogue = session.runtime() == null ? null : session.runtime().dialogue();
                 var theme = session.runtime() == null ? null : artPlan.theme(session.runtime().map().id());
                 audio.track(StoryAudioPlan.track(session.mode(), theme));
@@ -441,6 +479,14 @@ public final class StoryGame extends ApplicationAdapter {
             rect(0, 0, WIDTH, HEIGHT, new Color(.025f, .04f, .045f, .75f * sceneFade / .24f));
         }
         batch.end();
+        if (desktopSmoke) {
+            if (startupError != null) {
+                Gdx.app.exit();
+            } else if (++smokeFrames >= 30) {
+                smokePassed = session.mode() == GameSession.Mode.EXPLORING;
+                Gdx.app.exit();
+            }
+        }
     }
 
     private void rect(float x, float y, float w, float h, Color color) {

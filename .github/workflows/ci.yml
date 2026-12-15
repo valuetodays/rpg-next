@@ -22,4 +22,33 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build and test
-        run: .\gradlew.bat clean test build
+        run: .\gradlew.bat clean test build --no-build-cache
+      - name: Build and verify portable Windows candidate
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: ./tools/package-windows.ps1
+      - name: Actual desktop smoke (separate evidence)
+        if: github.event_name == 'push'
+        continue-on-error: true
+        shell: pwsh
+        run: ./tools/package-windows.ps1 -DesktopSmoke
+      - name: Upload candidate and smoke receipts
+        if: github.event_name == 'push' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpg-next-windows-x64-candidate
+          path: |
+            launcher-desktop/build/windows-candidate/*.zip
+            launcher-desktop/build/windows-candidate/*.sha256
+            launcher-desktop/build/windows-candidate/*-check.txt
+            launcher-desktop/build/windows-candidate/desktop-smoke.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: '**/build/test-results/test/*.xml'
+          if-no-files-found: warn
+          retention-days: 14

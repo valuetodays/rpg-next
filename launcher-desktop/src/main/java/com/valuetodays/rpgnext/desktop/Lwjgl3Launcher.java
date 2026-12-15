@@ -12,7 +12,24 @@ import org.lwjgl.system.MemoryStack;
 public final class Lwjgl3Launcher {
     private Lwjgl3Launcher() {}
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
+        var arguments = java.util.Arrays.asList(args);
+        boolean selfCheck = arguments.contains("--self-check");
+        boolean desktopSmoke = arguments.contains("--desktop-smoke");
+        if (selfCheck && desktopSmoke) {
+            throw new IllegalArgumentException("Choose one smoke mode");
+        }
+        if (selfCheck) {
+            // Verify bundled content and native loading without requiring a window or audio device.
+            com.badlogic.gdx.utils.GdxNativesLoader.load();
+            StoryGame.verifyPackagedContent();
+            String glfw = GLFW.glfwGetVersionString();
+            if (glfw == null || glfw.isBlank()) {
+                throw new IllegalStateException("Missing GLFW native library");
+            }
+            receipt("SELF_CHECK_PASS");
+            return;
+        }
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("RPG Next");
         config.setWindowedMode(1280, 720);
@@ -20,10 +37,29 @@ public final class Lwjgl3Launcher {
         config.useVsync(false);
         config.setForegroundFPS(60);
         config.setHdpiMode(HdpiMode.Pixels);
-        boolean diagnostic = java.util.Arrays.asList(args).contains("--diagnostics");
-        var game = diagnostic ? new RpgNextGame(Lwjgl3Launcher::contentScale)
-            : new StoryGame(Lwjgl3Launcher::contentScale);
-        new Lwjgl3Application(game, config);
+        if (arguments.contains("--diagnostics") && !desktopSmoke) {
+            new Lwjgl3Application(new RpgNextGame(Lwjgl3Launcher::contentScale), config);
+        } else {
+            var game = new StoryGame(Lwjgl3Launcher::contentScale, desktopSmoke);
+            new Lwjgl3Application(game, config);
+            if (desktopSmoke) {
+                if (!game.smokePassed()) {
+                    throw new IllegalStateException("Desktop smoke did not reach and render exploration");
+                }
+                receipt("DESKTOP_SMOKE_PASS");
+            }
+        }
+    }
+
+    private static void receipt(String result) throws java.io.IOException {
+        String path = System.getenv("RPG_NEXT_SMOKE_RECEIPT");
+        if (path == null || path.isBlank()) {
+            throw new IllegalArgumentException("RPG_NEXT_SMOKE_RECEIPT must be set for smoke mode");
+        }
+        java.nio.file.Files.writeString(java.nio.file.Path.of(path), result + "\n"
+            + "java.version=" + System.getProperty("java.version") + "\n"
+            + "java.home=" + System.getProperty("java.home") + "\n"
+            + "os.arch=" + System.getProperty("os.arch") + "\n");
     }
     /** GLFW content scale, not framebuffer/window ratio or physical monitor PPI. */
     private static double contentScale() {

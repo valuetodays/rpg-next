@@ -1,0 +1,117 @@
+# Windows x64 portable candidate. Run from any working directory with JDK 25.
+[CmdletBinding()]
+param([switch]$DesktopSmoke)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$repo = Split-Path -Parent $PSScriptRoot
+$out = Join-Path $repo 'launcher-desktop/build/windows-candidate'
+$image = Join-Path $out 'RpgNext'
+$zip = Join-Path $out 'RpgNext-1.0.0-rc1-windows-x64.zip'
+
+function Invoke-Checked([string]$Program, [string[]]$Arguments) {
+    & $Program @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$Program exited $LASTEXITCODE" }
+}
+
+function Invoke-Smoke([string]$Mode, [string]$Expected) {
+    $receipt = Join-Path $out "$Mode.txt"
+    Remove-Item $receipt -Force -ErrorAction SilentlyContinue
+    $oldPath = $env:Path
+    $oldJava = $env:JAVA_HOME
+    $oldReceipt = $env:RPG_NEXT_SMOKE_RECEIPT
+    try {
+        # No external Java on PATH or JAVA_HOME; launch the actual native EXE.
+        $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+        Remove-Item Env:JAVA_HOME -ErrorAction SilentlyContinue
+        $env:RPG_NEXT_SMOKE_RECEIPT = $receipt
+        $process = Start-Process -FilePath (Join-Path $image 'RpgNext.exe') -ArgumentList "--$Mode" -WorkingDirectory $image -PassThru
+        try {
+            if (!$process.WaitForExit(90000)) {
+                $process.Kill()
+                throw "$Mode timed out"
+            }
+            if ($process.ExitCode -ne 0) { throw "$Mode exited $($process.ExitCode)" }
+        } finally {
+            $process.Dispose()
+        }
+        if (!(Test-Path $receipt)) { throw "$Mode produced no success receipt" }
+        $lines = @(Get-Content $receipt)
+        if ($lines[0] -ne $Expected -or $lines -notcontains 'os.arch=amd64') {
+            throw "Invalid $Mode receipt"
+        }
+        $runtimeLine = $lines | Where-Object { $_ -like 'java.home=*' }
+        $actual = [IO.Path]::GetFullPath($runtimeLine.Substring('java.home='.Length))
+        $expectedRuntime = [IO.Path]::GetFullPath((Join-Path $image 'runtime'))
+        if ($actual -ne $expectedRuntime) { throw "External runtime used: $actual" }
+        Get-Content $receipt
+    } finally {
+        $env:Path = $oldPath
+        $env:JAVA_HOME = $oldJava
+        $env:RPG_NEXT_SMOKE_RECEIPT = $oldReceipt
+    }
+}
+
+if ($DesktopSmoke) {
+    Invoke-Smoke 'desktop-smoke' 'DESKTOP_SMOKE_PASS'
+    exit 0
+}
+if ($env:OS -ne 'Windows_NT' -or ![Environment]::Is64BitProcess -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
+    throw 'Windows x64 PowerShell required'
+}
+if (!$env:JAVA_HOME) { throw 'JAVA_HOME must point to JDK 25' }
+$jpackage = Join-Path $env:JAVA_HOME 'bin/jpackage.exe'
+if (!(Test-Path $jpackage)) { throw 'jpackage not found' }
+$version = & $jpackage --version
+if ($LASTEXITCODE -ne 0 -or "$version" -notmatch '^25(\.|$)') { throw "JDK 25 required: $version" }
+
+Push-Location $repo
+try {
+    Invoke-Checked '.\gradlew.bat' @(':launcher-desktop:installDist', '--no-build-cache')
+    $lib = Join-Path $repo 'launcher-desktop/build/install/launcher-desktop/lib'
+    $jars = @(Get-ChildItem $lib -Filter 'launcher-desktop-*.jar')
+    if ($jars.Count -ne 1) { throw 'Expected one launcher jar' }
+    if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+    New-Item $out -ItemType Directory | Out-Null
+    Invoke-Checked $jpackage @('--type','app-image','--name','RpgNext','--app-version','1.0.0',
+        '--input',$lib,'--main-jar',$jars[0].Name,
+        '--main-class','com.valuetodays.rpgnext.desktop.Lwjgl3Launcher',
+        '--dest',$out,'--java-options','--enable-native-access=ALL-UNNAMED',
+        '--add-modules','java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets')
+    foreach ($required in @('RpgNext.exe','app','runtime','runtime/legal')) {
+        if (!(Test-Path (Join-Path $image $required))) { throw "Missing package entry: $required" }
+    }
+    Copy-Item 'docs/release/PLAYER-README.md' (Join-Path $image 'PLAYER-README.md')
+    Copy-Item 'ASSET-LICENSES.md' (Join-Path $image 'ASSET-LICENSES.md')
+    # Preserve dependency notices already distributed in JARs, also expose them for inspection.
+    $notices = Join-Path $image 'THIRD-PARTY-NOTICES'
+    New-Item $notices -ItemType Directory | Out-Null
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $manifest = foreach ($jar in Get-ChildItem $lib -Filter '*.jar' | Sort-Object Name) {
+        $archive = [IO.Compression.ZipFile]::OpenRead($jar.FullName)
+        try {
+            $n = 0
+            foreach ($entry in $archive.Entries) {
+                if ($entry.Name -match '^(LICENSE|NOTICE|COPYING|COPYRIGHT)([._-].*)?$' -and $entry.Length -gt 0) {
+                    $n++
+                    $target = Join-Path $notices "$($jar.BaseName)-$n-$($entry.Name)"
+                    [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
+                }
+            }
+            "$($jar.Name) SHA256=$((Get-FileHash $jar.FullName -Algorithm SHA256).Hash) notices=$n"
+        } finally {
+            $archive.Dispose()
+        }
+    }
+    $manifest | Set-Content (Join-Path $notices 'dependencies.txt') -Encoding UTF8
+    $commit = & git rev-parse HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot determine source commit' }
+    @("RPG Next 1.0.0-rc1", "commit=$commit", "jpackage=$version", "platform=windows-x64") |
+        Set-Content (Join-Path $image 'BUILD-INFO.txt') -Encoding UTF8
+    Invoke-Smoke 'self-check' 'SELF_CHECK_PASS'
+    [IO.Compression.ZipFile]::CreateFromDirectory($image, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
+    "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($zip))" |
+        Set-Content "$zip.sha256" -Encoding ascii
+    Write-Host "Candidate created: $zip"
+} finally {
+    Pop-Location
+}
