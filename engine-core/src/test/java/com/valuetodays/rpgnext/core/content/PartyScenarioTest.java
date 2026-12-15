@@ -206,4 +206,83 @@ class PartyScenarioTest {
         assertFalse(g.canSave());
     }
 
+    @Test void optionalBambooQuestAndCampRecoveryPreserveMainRoute(@TempDir Path directory) throws Exception {
+        var g = throughRoadblock();
+        // The optional exit is at (10,2) after the roadblock at (9,5).
+        input(g, null, false, false);
+        step(g, RIGHT);
+        for (int i = 0; i < 3; i++) {
+            step(g, DOWN);
+        }
+        assertEquals("bamboo", g.runtime().map().id());
+        assertFalse(g.runtime().progress().flag("herbalist_help"));
+        assertTrue(g.markers().isEmpty());
+        assertTrue(g.lootMarkers().isEmpty());
+        input(g, null, false, false);
+        step(g, RIGHT);
+        talk(g, 2);
+        assertTrue(g.runtime().progress().flag("herbalist_help"));
+        step(g, UP);
+        for (int i = 0; i < 3; i++) {
+            step(g, RIGHT);
+        }
+        assertEquals(GameSession.Mode.BATTLE, g.mode());
+        for (int i = 0; i < 12 && g.battle().result() == BattleEngine.Result.ONGOING; i++) {
+            var target = g.battle().combatants().stream().filter(v -> v.hp() > 0
+                && v.definition().side() == com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side.ENEMY)
+                .findFirst().orElseThrow().definition().id();
+            g.resolveRound(g.battle().awaitingCommands().stream().map(id -> BattleEngine.Command.attack(id, target)).toList());
+        }
+        assertEquals(BattleEngine.Result.VICTORY, g.battle().result());
+        g.acknowledgeBattle();
+        assertTrue(g.runtime().progress().flag("herbalist_saved"));
+        assertEquals(38, g.silver());
+        input(g, null, false, false);
+        step(g, RIGHT);
+        input(g, null, true, false);
+        input(g, null, false, false);
+        assertEquals(1, g.bag().count("charm"));
+        assertEquals(1, g.bag().count("antidote"));
+        assertTrue(g.lootMarkers().isEmpty());
+        input(g, null, true, false);
+        input(g, null, false, false);
+        assertEquals(1, g.bag().count("charm"));
+        var path = directory.resolve("side.sav");
+        SaveFile.write(path, g.snapshot());
+        g.newGame();
+        g.restore(SaveFile.read(path));
+        assertTrue(g.runtime().progress().flag("herbalist_saved"));
+        assertTrue(g.lootMarkers().isEmpty());
+        assertEquals(1, g.bag().count("charm"));
+        // Return to trail, then to courtyard recovery point.
+        input(g, null, false, false);
+        for (int i = 0; i < 5; i++) {
+            step(g, LEFT);
+        }
+        step(g, DOWN);
+        assertEquals("trail", g.runtime().map().id());
+        input(g, null, false, false);
+        step(g, UP); // (9,3)
+        step(g, RIGHT); // (10,3), avoid guard at (9,4)
+        for (int i = 0; i < 3; i++) {
+            step(g, UP);
+        }
+        assertEquals("courtyard", g.runtime().map().id());
+        input(g, null, false, false);
+        var before = g.party();
+        step(g, UP); // (2,3), facing rest at (2,4)
+        input(g, null, true, false);
+        input(g, null, false, false);
+        assertEquals(38, g.silver());
+        for (int i = 0; i < g.party().size(); i++) {
+            var member = g.party().get(i);
+            assertEquals(before.get(i).experience(), member.experience());
+            assertEquals(member.battleEntry().definition().maxHp(), member.hp());
+            assertEquals(member.battleEntry().definition().maxMp(), member.mp());
+            assertTrue(member.statuses().isEmpty());
+        }
+        assertFalse(g.completed());
+        assertFalse(g.runtime().progress().flag("truth_known"));
+    }
+
 }

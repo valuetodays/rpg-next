@@ -98,6 +98,12 @@ public record CharacterState(GrowthDefinition growth, long experience, Attribute
         return recalculate(experience, permanent, next);
     }
 
+    /** Safe camp recovery also revives fallen party members; no XP or equipment changes. */
+    public CharacterState restoredAtCamp() {
+        var d = battleEntry().definition();
+        return new CharacterState(growth, experience, permanent, d.maxHp(), d.maxMp(), Set.of(), equipment);
+    }
+
     public CharacterState use(Medicine medicine) {
         if (hp == 0) {
             throw new IllegalArgumentException("Medicine does not revive");

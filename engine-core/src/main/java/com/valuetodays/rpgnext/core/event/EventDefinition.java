@@ -52,7 +52,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot {}
+    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -91,6 +91,15 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
+    /** Explicit, repeatable recovery at a safe map interaction point. */
+    public record RestParty(long price) implements Action {
+        public RestParty {
+            if (price < 0) {
+                throw new IllegalArgumentException("Invalid rest price");
+            }
+        }
+    }
+
     public record GrantLoot(Map<String, Integer> items, long silver) implements Action {
         public GrantLoot {
             items = Map.copyOf(items);
@@ -124,7 +133,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             throw new IllegalArgumentException("Only one battle per event: " + id);
         }
         for (int i = 0; i < actions.size(); i++) {
-            if (actions.get(i) instanceof OpenShop || actions.get(i) instanceof GrantLoot) {
+            if (actions.get(i) instanceof OpenShop || actions.get(i) instanceof GrantLoot
+                || actions.get(i) instanceof RestParty) {
                 if (actions.size() != 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
                     || (actions.get(i) instanceof GrantLoot && repeat != Repeat.ONCE)
                     || triggers.size() != 1 || !(triggers.getFirst() instanceof ActorInteraction

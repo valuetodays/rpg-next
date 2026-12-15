@@ -152,6 +152,7 @@ public final class ContentLoader {
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));
                 case "SHOP" -> new OpenShop(take(key + "shop"));
+                case "REST" -> new RestParty(Long.parseLong(take(key + "price")));
                 case "LOOT" -> new GrantLoot(quantities(key + "items"), Long.parseLong(take(key + "silver")));
                 case "TRANSFER" -> new TransferMap(take(key + "map"), tile(take(key + "spawn")));
                 default -> throw new IllegalArgumentException("Unknown action type: " + type);

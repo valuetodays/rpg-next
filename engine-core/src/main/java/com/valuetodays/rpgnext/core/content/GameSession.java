@@ -377,6 +377,46 @@ public final class GameSession {
         return List.copyOf(markers);
     }
 
+    public List<Marker> restMarkers() {
+        if (runtime == null) {
+            return List.of();
+        }
+        var map = runtime.map();
+        var result = new ArrayList<Marker>();
+        for (var event : map.events()) {
+            if (event.actions().getFirst() instanceof RestParty
+                && event.triggers().getFirst() instanceof RegionInteraction region
+                && event.conditions().stream().filter(FlagCondition.class::isInstance)
+                    .map(FlagCondition.class::cast).allMatch(c -> runtime.progress().flag(c.flagId()) == c.expected())
+                && (event.repeat() != Repeat.ONCE || !runtime.progress().completedOnce().contains(new EventKey(map.id(), event.id())))
+                && (event.repeat() != Repeat.ONCE_PER_MAP_LOAD || !runtime.completedPerLoad().contains(event.id()))) {
+                result.add(new Marker(event.id(), "休整", map.regions().get(region.regionId()).tiles()));
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    private void rest(RestParty rest) {
+        if (silver < rest.price()) {
+            notice = "银两不足，无法休整";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        var next = new LinkedHashMap<String, CharacterState>();
+        for (var member : party()) {
+            next.put(member.growth().id(), member.restoredAtCamp());
+        }
+        if (next.entrySet().stream().allMatch(e -> e.getValue().equals(characters.get(e.getKey())))) {
+            notice = "队伍状态良好，无需休整";
+            runtime.completeSessionAction(true);
+            return;
+        }
+        silver -= rest.price();
+        characters.putAll(next);
+        notice = "休整完成，队伍已恢复";
+        runtime.completeSessionAction(true);
+    }
+
     private void collect(GrantLoot loot) {
         var next = bag;
         long nextSilver;
@@ -475,6 +515,10 @@ public final class GameSession {
             if (runtime.sessionRequest() instanceof OpenShop open) {
                 shop = content.inventory().shop(open.shopId());
                 mode = Mode.SHOP;
+                return;
+            }
+            if (runtime.sessionRequest() instanceof RestParty rest) {
+                rest(rest);
                 return;
             }
             if (runtime.sessionRequest() instanceof GrantLoot loot) {

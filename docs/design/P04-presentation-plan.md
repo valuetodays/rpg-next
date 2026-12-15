@@ -19,3 +19,7 @@ No incremental manual user gates. Known gaps: visual output not observed by this
 ## P04.02 implementation evidence
 
 P04.01 CI 49571221051 passed. First battle playback increment adds immutable post-action views and a .72s/action visual clock (.32s impact), sequential HP/MP feedback, lunge/highlight, fallen state, Space skip, and .24s scene reveal. Gameplay resolves before playback; no frame-driven mutations. Headless tests validate state/timing/skip; GL output unobserved and latest CI pending. UI polish and content expansion remain pending.
+
+## P04.03 first content increment
+
+P04.02 CI 49572042263 passed. Five maps including optional bamboo side route, quest dialogue, permanent side encounter and one-time reward, free recovery points in village and courtyard. Original main route unchanged and existing full-route regression retained. New optional route scenario covers save/reload and recovery. No measured 30–60 minute experience; story depth, map traversal and balancing still need further work. Latest CI pending.

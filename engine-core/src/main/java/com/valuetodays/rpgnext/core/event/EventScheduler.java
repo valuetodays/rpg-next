@@ -282,6 +282,10 @@ public final class EventScheduler {
                         e.phase = Phase.SESSION_WAIT;
                         log(e, Outcome.RUNNING, "shop awaiting close");
                     }
+                    case RestParty ignored -> {
+                        e.phase = Phase.SESSION_WAIT;
+                        log(e, Outcome.RUNNING, "rest awaiting session");
+                    }
                     case GrantLoot ignored -> {
                         e.phase = Phase.SESSION_WAIT;
                         log(e, Outcome.RUNNING, "loot awaiting session");
@@ -423,6 +427,7 @@ public final class EventScheduler {
             case StartBattle ignored -> "START_BATTLE";
             case OpenShop ignored -> "OPEN_SHOP";
             case GrantLoot ignored -> "GRANT_LOOT";
+            case RestParty ignored -> "REST_PARTY";
             case SetFlag ignored -> "SET_FLAG";
             case Wait ignored -> "WAIT";
             case WaitForConfirm ignored -> "WAIT_FOR_CONFIRM";

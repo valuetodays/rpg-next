@@ -479,6 +479,16 @@ public final class StoryGame extends ApplicationAdapter {
                 art.drawPortal(batch, left + pos.x() * size, bottom + pos.y() * size, size);
             }
         }
+        for (var marker : session.restMarkers()) {
+            for (var pos : marker.tiles()) {
+                float x = left + pos.x() * size;
+                float y = bottom + pos.y() * size;
+                rect(x + size * .12f, y + size * .12f, size * .76f, size * .76f, Color.valueOf("365d54"));
+                rect(x + size * .43f, y + size * .23f, size * .14f, size * .54f, Color.valueOf("dfd8a8"));
+                rect(x + size * .23f, y + size * .43f, size * .54f, size * .14f, Color.valueOf("dfd8a8"));
+                text(marker.name(), x - 60, y + size * 1.2f, 160, Align.center, Color.WHITE);
+            }
+        }
         for (var marker : session.lootMarkers()) {
             for (var pos : marker.tiles()) {
                 float x = left + pos.x() * size;
