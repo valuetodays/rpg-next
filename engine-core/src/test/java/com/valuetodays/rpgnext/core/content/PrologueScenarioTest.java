@@ -110,7 +110,7 @@ class PrologueScenarioTest {
 
     @Test void rejectsUnknownDuplicateMissingAndBrokenReferences() throws Exception {
         String source = content();
-        for (String invalid : List.of(
+        var invalidCases = List.of(
             source + "\nformat=1\n",
             source + "\nunknown=1\n",
             source.replace("format=1", "format=2"),
@@ -118,9 +118,14 @@ class PrologueScenarioTest {
             source.replace("triggers=ACTOR:elder", "triggers=ACTOR:missing"),
             source.replace("action.1.map=trail", "action.1.map=unknown"),
             source.replace("action.4.value=true", "action.4.value=maybe"),
-            source.replace("map.village.event.briefing.action.1.speaker=村长\n", "")
-        )) {
-            assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(invalid)));
+            source.replace("map.village.event.briefing.action.1.speaker=村长\n", ""),
+            source + "\nmalformed line\n"
+        );
+        for (int i = 0; i < invalidCases.size(); i++) {
+            String invalid = invalidCases.get(i);
+            assertNotEquals(source, invalid, "Mutation must change input: " + i);
+            assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(invalid)),
+                "Invalid content case " + i);
         }
     }
 }

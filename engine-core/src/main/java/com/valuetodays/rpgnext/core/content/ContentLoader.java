@@ -14,28 +14,40 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.Set;
 
 import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 
 /** Strict versioned UTF-8 properties content format. Caller owns the Reader. */
 public final class ContentLoader {
-    private final Properties data = new Properties() {
-        @Override
-        public synchronized Object put(Object key, Object value) {
-            if (containsKey(key)) {
-                throw new IllegalArgumentException("Duplicate content key: " + key);
-            }
-            return super.put(key, value);
-        }
-    };
+    private final Map<String, String> data = new HashMap<>();
 
     private ContentLoader() {}
 
     public static ContentPack load(Reader reader) throws IOException {
         var loader = new ContentLoader();
-        loader.data.load(reader);
+        // Deliberately a strict line-based subset: no escapes, continuations or implicit separators.
+        var lines = new java.io.BufferedReader(reader);
+        String line;
+        int number = 0;
+        while ((line = lines.readLine()) != null) {
+            number++;
+            if (line.isBlank() || line.stripLeading().startsWith("#")) {
+                continue;
+            }
+            int separator = line.indexOf('=');
+            if (separator < 1) {
+                throw new IllegalArgumentException("Expected key=value at line " + number);
+            }
+            String key = line.substring(0, separator).strip();
+            String value = line.substring(separator + 1).strip();
+            if (!key.matches("[a-zA-Z0-9_.-]+")) {
+                throw new IllegalArgumentException("Invalid content key at line " + number);
+            }
+            if (loader.data.putIfAbsent(key, value) != null) {
+                throw new IllegalArgumentException("Duplicate content key: " + key);
+            }
+        }
         return loader.parse();
     }
 
@@ -72,7 +84,7 @@ public final class ContentLoader {
             views.put(id, new ContentPack.MapView(name, names));
         }
         if (!data.isEmpty()) {
-            throw new IllegalArgumentException("Unknown content keys: " + data.stringPropertyNames());
+            throw new IllegalArgumentException("Unknown content keys: " + data.keySet());
         }
         return new ContentPack(title, player, initial, new EventCatalog(maps), views);
     }
@@ -121,11 +133,11 @@ public final class ContentLoader {
     }
 
     private String take(String key) {
-        Object value = data.remove(key);
+        String value = data.remove(key);
         if (value == null) {
             throw new IllegalArgumentException("Missing content key: " + key);
         }
-        return value.toString();
+        return value;
     }
 
     private List<String> ids(String key) {
