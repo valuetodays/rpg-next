@@ -287,6 +287,7 @@ public final class GameSession {
 
     private void collect(GrantLoot loot) {
         var next = bag;
+        long nextSilver;
         try {
             for (var item : loot.items().entrySet()) {
                 if (item.getValue() > Inventory.LIMIT - owned(item.getKey())) {
@@ -294,15 +295,17 @@ public final class GameSession {
                 }
                 next = next.add(item.getKey(), item.getValue());
             }
-            long nextSilver = Math.addExact(silver, loot.silver());
-            bag = next;
-            silver = nextSilver;
-            notice = "获得宝箱物品及银两";
-            runtime.completeSessionAction(true);
+            nextSilver = Math.addExact(silver, loot.silver());
         } catch (IllegalArgumentException | ArithmeticException rejected) {
-            notice = "背包已满，整理后再领取";
+            notice = "背包已满或银两超限，整理后再领取";
             runtime.completeSessionAction(false);
+            return;
         }
+        // All quantity and arithmetic checks complete before publishing the reward.
+        bag = next;
+        silver = nextSilver;
+        notice = "获得宝箱物品及银两";
+        runtime.completeSessionAction(true);
     }
 
     public List<TradeOption> tradeOptions() {
