@@ -73,8 +73,13 @@ public final class BattleEngine {
 
     public record View(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
                        List<SkillDefinition> skills) {}
+    /** Read-only post-action state for replay. No presentation timing belongs in the domain. */
     public record ActionRecord(int round, String actorId, String targetId, Outcome outcome,
-                               int amount, String detail) {}
+                               int amount, String detail, List<View> after) {
+        public ActionRecord {
+            after = List.copyOf(after);
+        }
+    }
     public record RoundResult(int round, Result result, List<ActionRecord> actions) {
         public RoundResult {
             actions = List.copyOf(actions);
@@ -345,7 +350,7 @@ public final class BattleEngine {
     private void record(List<ActionRecord> records, Actor actor, Actor target,
                         Outcome outcome, int amount, String detail) {
         records.add(new ActionRecord(round, actor.definition.id(),
-            target == null ? null : target.definition.id(), outcome, amount, detail));
+            target == null ? null : target.definition.id(), outcome, amount, detail, combatants()));
     }
 
     private void checkResult() {

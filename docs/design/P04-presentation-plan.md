@@ -15,3 +15,7 @@ Top-down 2D Chinese wuxia, original muted earth/jade tones, 32px tile, 32×64 ac
 5. P05: packaging, offline installation, consolidated product acceptance.
 
 No incremental manual user gates. Known gaps: visual output not observed by this environment; no measured duration; no formal art/audio selection; current character art procedural and simple; current maps share small geometry and need broader content. Keep all P03 automated scenarios running.
+
+## P04.02 implementation evidence
+
+P04.01 CI 49571221051 passed. First battle playback increment adds immutable post-action views and a .72s/action visual clock (.32s impact), sequential HP/MP feedback, lunge/highlight, fallen state, Space skip, and .24s scene reveal. Gameplay resolves before playback; no frame-driven mutations. Headless tests validate state/timing/skip; GL output unobserved and latest CI pending. UI polish and content expansion remain pending.

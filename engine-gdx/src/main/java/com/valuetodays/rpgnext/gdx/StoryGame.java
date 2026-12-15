@@ -41,6 +41,8 @@ public final class StoryGame extends ApplicationAdapter {
     private BitmapFont font;
     private StoryArtPlan artPlan;
     private StoryArt art;
+    private BattlePlayback playback;
+    private float sceneFade;
     private float fontScale;
     private String startupError;
     private int itemCursor;
@@ -311,10 +313,20 @@ public final class StoryGame extends ApplicationAdapter {
 
     private void updateBattle() {
         var b = session.battle();
+        if (playback != null && !playback.finished()) {
+            if (edge(Keys.SPACE)) {
+                playback.skip();
+            } else {
+                playback.advance(Gdx.graphics.getDeltaTime());
+            }
+            // Consume this frame's input even if playback finished. No accidental next-round/result confirmation.
+            return;
+        }
         if (b.result() != BattleEngine.Result.ONGOING) {
             if (edge(Keys.ENTER) || edge(Keys.SPACE)) {
                 boolean victory = b.result() == BattleEngine.Result.VICTORY;
                 session.acknowledgeBattle();
+                playback = null;
                 autoPending = victory;
                 if (autoPending && session.canSave()) {
                     save(true);
@@ -332,7 +344,9 @@ public final class StoryGame extends ApplicationAdapter {
             selection.move(1);
         } else if (edge(Keys.ENTER) || edge(Keys.SPACE)) {
             if (selection.ready()) {
-                session.resolveRound(selection.commands());
+                var initial = b.combatants();
+                var result = session.resolveRound(selection.commands());
+                playback = new BattlePlayback(initial, result.actions(), b.combatants());
             } else {
                 selection.choose();
             }
@@ -353,7 +367,15 @@ public final class StoryGame extends ApplicationAdapter {
         if (startupError == null) {
             try {
                 refreshFont();
+                var previousMode = session.mode();
+                long previousMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
                 update();
+                long nextMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
+                if (previousMode != session.mode() || previousMap != nextMap) {
+                    sceneFade = .24f;
+                } else {
+                    sceneFade = Math.max(0, sceneFade - Gdx.graphics.getDeltaTime());
+                }
             } catch (RuntimeException failure) {
                 startupError = "Game error. See application log. Esc to exit.";
                 Gdx.app.error("StoryGame", startupError, failure);
@@ -388,6 +410,9 @@ public final class StoryGame extends ApplicationAdapter {
             if (session.mode() == GameSession.Mode.PAUSED) {
                 menu(true);
             }
+        }
+        if (startupError == null && sceneFade > 0) {
+            rect(0, 0, WIDTH, HEIGHT, new Color(.025f, .04f, .045f, .75f * sceneFade / .24f));
         }
         batch.end();
     }
@@ -498,42 +523,103 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    private static String statusText(BattleEngine.View view) {
+        if (view.hp() == 0) {
+            return "倒下";
+        }
+        return view.statuses().stream().sorted().map(status -> switch (status) {
+            case POISON -> "中毒";
+            case SLEEP -> "睡眠";
+            case SEAL -> "封印";
+            case CONFUSE -> "混乱";
+        }).collect(java.util.stream.Collectors.joining(" "));
+    }
+
+    private String actionText(BattleEngine.ActionRecord action) {
+        var b = session.battle();
+        String actor = b.combatant(action.actorId()).definition().name();
+        String target = action.targetId() == null ? "" : b.combatant(action.targetId()).definition().name();
+        return switch (action.outcome()) {
+            case ATTACK -> actor + " 攻击 " + target + "  " + action.amount();
+            case SKILL -> actor + " 武学 " + target + "  " + action.amount();
+            case ITEM -> actor + " 使用药品 " + target;
+            case DEFEND -> actor + " 防御";
+            case WAIT -> actor + " 等待";
+            case SKIPPED -> actor + " 跳过";
+            case POISON -> actor + " 中毒 " + action.amount();
+        };
+    }
+
     private void battleScreen() {
         var b = session.battle();
-        text("战斗  ·  回合 " + (b.round() + (b.result() == BattleEngine.Result.ONGOING ? 1 : 0)),
+        boolean playing = playback != null && !playback.finished();
+        var active = playing ? playback.active() : null;
+        var views = playing ? playback.visible() : b.combatants();
+        text("战斗  ·  回合 " + (b.round() + (!playing && b.result() == BattleEngine.Result.ONGOING ? 1 : 0)),
             24, 510, 910, Align.center, Color.valueOf("eacb92"));
         int party = 0;
         int enemy = 0;
-        for (var v : b.combatants()) {
+        for (var v : views) {
             boolean ally = v.definition().side() == Side.PARTY;
+            String id = v.definition().id();
             float x = ally ? 54 : 520;
             float y = 437 - 73 * (ally ? party++ : enemy++);
-            rect(x, y - 44, 390, 67, Color.valueOf(ally ? "234555" : "613a34"));
-            art.drawPerson(batch, artPlan.role(v.definition().id()), ally ? Direction.RIGHT : Direction.LEFT,
-                0, x + 31, y - 42, 31);
-            text(v.definition().name(), x + 61, y + 16, 313, Align.left, Color.WHITE);
+            boolean acting = active != null && id.equals(active.actorId());
+            boolean hit = playing && playback.impacted() && id.equals(active.targetId());
+            int hpDelta = hit ? playback.hpDelta(id) : 0;
+            int mpDelta = playing && playback.impacted() ? playback.mpDelta(id) : 0;
+            boolean selected = !playing && b.result() == BattleEngine.Result.ONGOING
+                && id.equals(session.selection().actorId());
+            Color panel = Color.valueOf(ally ? "234555" : "613a34");
+            if (acting || selected) {
+                panel = Color.valueOf("4a6256");
+            }
+            if (hit && hpDelta < 0 && playback.progress() < .68) {
+                panel = Color.valueOf("854b40");
+            } else if (hit && (hpDelta > 0 || mpDelta > 0)) {
+                panel = Color.valueOf("39765f");
+            }
+            rect(x, y - 44, 390, 67, panel);
+            float lunge = acting && (active.outcome() == BattleEngine.Outcome.ATTACK
+                || active.outcome() == BattleEngine.Outcome.SKILL)
+                ? (float) Math.sin(Math.PI * playback.progress()) * (ally ? 12 : -12) : 0;
+            if (v.hp() == 0) {
+                batch.setColor(.47f, .47f, .47f, .7f);
+            }
+            art.drawPerson(batch, artPlan.role(id), ally ? Direction.RIGHT : Direction.LEFT,
+                acting ? 1 : 0, x + 31 + lunge, y - 42, 31);
+            batch.setColor(Color.WHITE);
+            String status = statusText(v);
+            text(v.definition().name() + (status.isEmpty() ? "" : "  " + status), x + 61, y + 16, 313, Align.left, Color.WHITE);
             text("HP " + v.hp() + "/" + v.definition().maxHp() + "  MP " + v.mp() + "/" + v.definition().maxMp(),
                 x + 61, y - 8, 313, Align.left, Color.LIGHT_GRAY);
             float hp = (float) v.hp() / v.definition().maxHp();
             rect(x + 61, y - 35, 300, 5, Color.valueOf("16282c"));
             rect(x + 61, y - 35, 300 * hp, 5, Color.valueOf(ally ? "73ab88" : "cf8069"));
+            if (hpDelta != 0 || mpDelta != 0) {
+                String number = (hpDelta == 0 ? "" : "HP " + signed(hpDelta))
+                    + (mpDelta == 0 ? "" : " MP " + signed(mpDelta));
+                float rise = (float) playback.progress() * 13;
+                rect(x + 185, y + 8 + rise, 198, 25, Color.valueOf("172c30"));
+                text(number, x + 190, y + 31 + rise, 187, Align.right,
+                    Color.valueOf(hpDelta < 0 ? "ffb49e" : "bbdfab"));
+            }
         }
         rect(24, 18, 912, 200, Color.valueOf("172c30"));
+        if (playing) {
+            text(actionText(active), 44, 191, 872, Align.left, Color.WHITE);
+            text("行动 " + (playback.index() + 1) + "/" + playback.count(), 44, 142, 872, Align.left, Color.LIGHT_GRAY);
+            rect(44, 105, 872, 6, Color.valueOf("263d41"));
+            rect(44, 105, 872 * (float) ((playback.index() + playback.progress()) / playback.count()), 6,
+                Color.valueOf("eacb92"));
+            text("Space 跳过演出", 44, 55, 872, Align.left, Color.valueOf("eacb92"));
+            return;
+        }
         float y = 202;
         if (session.lastRound() != null) {
-            for (var action : session.lastRound().actions().stream().limit(3).toList()) {
-                String actor = b.combatant(action.actorId()).definition().name();
-                String target = action.targetId() == null ? "" : b.combatant(action.targetId()).definition().name();
-                String detail = switch (action.outcome()) {
-                    case ATTACK -> actor + " 攻击 " + target + "  " + action.amount();
-                    case SKILL -> actor + " 武学 " + target + "  " + action.amount();
-                    case ITEM -> actor + " 使用药品 " + target + "  " + action.amount();
-                    case DEFEND -> actor + " 防御";
-                    case WAIT -> actor + " 等待";
-                    case SKIPPED -> actor + " 跳过";
-                    case POISON -> actor + " 中毒 " + action.amount();
-                };
-                text(detail, 44, y, 872, Align.left, Color.WHITE);
+            var actions = session.lastRound().actions();
+            for (var action : actions.subList(Math.max(0, actions.size() - 3), actions.size())) {
+                text(actionText(action), 44, y, 872, Align.left, Color.WHITE);
                 y -= 28;
             }
         }
@@ -554,13 +640,18 @@ public final class StoryGame extends ApplicationAdapter {
                 text("指令已选 " + selection.chosen().size() + "  Enter 执行整轮 / Esc 撤回",
                     44, 55, 872, Align.left, Color.valueOf("eacb92"));
             } else {
-                var option = selection.options().get(selection.cursor());
+                var options = selection.options();
+                var option = options.get(selection.cursor());
                 text(b.combatant(selection.actorId()).definition().name() + "  "
-                    + (selection.cursor() + 1) + "/" + selection.options().size() + "  " + optionText(option),
+                    + (selection.cursor() + 1) + "/" + options.size() + "  " + optionText(option),
                     44, 87, 872, Align.left, Color.valueOf("eacb92"));
                 text("上下选择  Enter 确认  Esc 撤回", 44, 55, 872, Align.left, Color.LIGHT_GRAY);
             }
         }
+    }
+
+    private static String signed(int value) {
+        return value > 0 ? "+" + value : Integer.toString(value);
     }
 
     @Override public void dispose() {

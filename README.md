@@ -39,3 +39,5 @@ P03 battle controls supersede the P02 shortcuts: Up/Down cycle command and targe
 P03 candidate complete route adds the old temple courtyard and shrine, final boss and ending. Pause S saves, L loads manual, A loads auto from title/pause; files under `~/.rpg-next/saves`. Auto and manual are separate. Save only at stable map boundaries. This is a provisional short route with placeholder presentation, not V1.0 release.
 
 P04 begins with original procedural pixel-art scene and role textures. Art mapping: `engine-gdx/src/main/resources/content/story-art.properties`; provenance: `ASSET-LICENSES.md`. Current presentation remains a candidate, not final visual acceptance.
+
+Battle presentation now plays resolved actions in sequence. Space skips the current round's playback; press Enter/Space again separately to choose/confirm or acknowledge results. No gameplay changes are driven by playback time.
