@@ -23,3 +23,5 @@ P04.01 CI 49571221051 passed. First battle playback increment adds immutable pos
 ## P04.03 first content increment
 
 P04.02 CI 49572042263 passed. Five maps including optional bamboo side route, quest dialogue, permanent side encounter and one-time reward, free recovery points in village and courtyard. Original main route unchanged and existing full-route regression retained. New optional route scenario covers save/reload and recovery. No measured 30–60 minute experience; story depth, map traversal and balancing still need further work. Latest CI pending.
+
+P04.03 second increment: side/recovery CI 49572748118 success. Mandatory cellar investigation (six maps total) connects foreshadowing, ledger evidence and final boss motive. Added encounter and free rest, revised full route scenario and static map connectivity audit. No measured duration or visual evidence; CI pending.

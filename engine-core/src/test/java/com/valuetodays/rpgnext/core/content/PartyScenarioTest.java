@@ -128,6 +128,30 @@ class PartyScenarioTest {
             step(g, RIGHT);
         }
         step(g, DOWN);
+        assertEquals("cellar", g.runtime().map().id());
+        input(g, null, false, false);
+        assertFalse(g.runtime().progress().flag("ledger_known"));
+        step(g, UP);
+        input(g, null, true, false); // free rest before the mandatory encounter
+        input(g, null, false, false);
+        for (int i = 0; i < 3; i++) {
+            step(g, RIGHT);
+        }
+        assertEquals(GameSession.Mode.BATTLE, g.mode());
+        for (int i = 0; i < 8 && g.battle().result() == BattleEngine.Result.ONGOING; i++) {
+            g.resolveRound(g.battle().awaitingCommands().stream()
+                .map(id -> BattleEngine.Command.attack(id, "keeper")).toList());
+        }
+        assertEquals(BattleEngine.Result.VICTORY, g.battle().result());
+        g.acknowledgeBattle();
+        assertTrue(g.runtime().progress().flag("cellar_won"));
+        input(g, null, false, false);
+        step(g, RIGHT);
+        talk(g, 3);
+        assertTrue(g.runtime().progress().flag("ledger_known"));
+        for (int i = 0; i < 3; i++) {
+            step(g, RIGHT);
+        }
         assertEquals("shrine", g.runtime().map().id());
         input(g, null, false, false);
         var path = directory.resolve("manual.sav");
@@ -181,7 +205,7 @@ class PartyScenarioTest {
         talk(g, 3);
         assertEquals(GameSession.Mode.ENDING, g.mode());
         assertTrue(g.completed());
-        assertEquals(60, g.silver());
+        assertEquals(66, g.silver());
         assertEquals(1, g.bag().count("pill"));
         var completed = directory.resolve("completed.sav");
         SaveFile.write(completed, g.snapshot());
@@ -189,7 +213,7 @@ class PartyScenarioTest {
         assertEquals(GameSession.Mode.TITLE, g.mode());
         g.restore(SaveFile.read(completed));
         assertEquals(GameSession.Mode.ENDING, g.mode());
-        assertEquals(60, g.silver());
+        assertEquals(66, g.silver());
         g.leaveEnding();
         g.newGame();
         assertFalse(g.completed());
