@@ -3,6 +3,7 @@ package com.valuetodays.rpgnext.core.content;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
+import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.event.EventDefinition.*;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
@@ -25,11 +26,11 @@ public final class GameSession {
     private final BattleEngine.Choice choice;
     private Mode mode = Mode.TITLE;
     private RuntimeCoordinator runtime;
-    private Entry hero;
+    private CharacterState hero;
     private BattleEngine battle;
     private BattleContent.Encounter encounter;
     private BattleEngine.RoundResult lastRound;
-    private long experience, silver;
+    private long silver;
 
     public GameSession(ContentPack content) {
         this(content, bound -> java.util.concurrent.ThreadLocalRandom.current().nextInt(bound));
@@ -43,8 +44,9 @@ public final class GameSession {
     public ContentPack content() { return content; }
     public Mode mode() { return mode; }
     public RuntimeCoordinator runtime() { return runtime; }
-    public Entry hero() { return hero; }
-    public long experience() { return experience; }
+    public Entry hero() { return hero == null ? null : hero.battleEntry(); }
+    public CharacterState heroState() { return hero; }
+    public long experience() { return hero == null ? 0 : hero.experience(); }
     public long silver() { return silver; }
     public BattleEngine battle() { return battle; }
     public BattleEngine.RoundResult lastRound() { return lastRound; }
@@ -88,8 +90,7 @@ public final class GameSession {
 
     public void newGame() {
         runtime = new RuntimeCoordinator(content.catalog(), content.initialMap());
-        hero = content.battle().hero();
-        experience = 0;
+        hero = CharacterState.start(content.battle().heroGrowth(), 1);
         silver = 0;
         clearBattle();
         mode = Mode.EXPLORING;
@@ -113,7 +114,7 @@ public final class GameSession {
             if (runtime.battleRequest() != null) {
                 encounter = content.battle().encounter(runtime.battleRequest().encounterId());
                 var entries = new ArrayList<Entry>();
-                entries.add(hero);
+                entries.add(hero.battleEntry());
                 entries.addAll(encounter.enemies());
                 battle = new BattleEngine(entries, choice);
                 lastRound = null;
@@ -136,20 +137,17 @@ public final class GameSession {
             throw new IllegalStateException("No finished battle");
         }
         if (battle.result() == BattleEngine.Result.VICTORY) {
-            long nextExperience = Math.addExact(experience, encounter.experience());
             long nextSilver = Math.addExact(silver, encounter.silver());
-            var view = battle.combatant(hero.definition().id());
-            var nextHero = new Entry(view.definition(), view.hp(), view.mp(), view.statuses(), view.skills());
+            var view = battle.combatant(hero.growth().id());
+            var nextHero = hero.afterBattle(view).gainExperience(encounter.experience());
             runtime.completeBattle(true);
             hero = nextHero;
-            experience = nextExperience;
             silver = nextSilver;
             mode = Mode.EXPLORING;
         } else {
             runtime.completeBattle(false);
             runtime = null;
             hero = null;
-            experience = 0;
             silver = 0;
             mode = Mode.TITLE;
         }

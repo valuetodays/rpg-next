@@ -11,6 +11,8 @@ import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 import com.valuetodays.rpgnext.core.battle.SkillDefinition;
+import com.valuetodays.rpgnext.core.character.Attributes;
+import com.valuetodays.rpgnext.core.character.GrowthDefinition;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -155,13 +157,33 @@ public final class ContentLoader {
     }
 
     private BattleContent battle(String playerName) {
-        var skills = new ArrayList<SkillDefinition>();
-        for (String id : ids("hero.skills")) {
+        var skills = new HashMap<String, SkillDefinition>();
+        for (String id : ids("skills")) {
             String p = "skill." + id + ".";
-            skills.add(new SkillDefinition(id, take(p + "name"), Integer.parseInt(take(p + "mp")),
+            skills.put(id, new SkillDefinition(id, take(p + "name"), Integer.parseInt(take(p + "mp")),
                 SkillDefinition.Effect.valueOf(take(p + "effect")), Integer.parseInt(take(p + "power"))));
         }
-        var hero = Entry.full(combatant("player", playerName, "hero.", Side.PARTY), skills);
+        int count = Integer.parseInt(take("hero.levels"));
+        if (count < 1 || count > 99) {
+            throw new IllegalArgumentException("Invalid hero level count");
+        }
+        var levels = new ArrayList<GrowthDefinition.Level>();
+        for (int i = 1; i <= count; i++) {
+            String p = "hero.level." + i + ".";
+            var stats = new Attributes(Integer.parseInt(take(p + "hp")), Integer.parseInt(take(p + "mp")),
+                Integer.parseInt(take(p + "attack")), Integer.parseInt(take(p + "defense")),
+                Integer.parseInt(take(p + "speed")));
+            var learned = new ArrayList<SkillDefinition>();
+            for (String id : ids(p + "learn")) {
+                var skill = skills.get(id);
+                if (skill == null) {
+                    throw new IllegalArgumentException("Unknown growth skill: " + id);
+                }
+                learned.add(skill);
+            }
+            levels.add(new GrowthDefinition.Level(Long.parseLong(take(p + "xp")), stats, learned));
+        }
+        var hero = new GrowthDefinition("player", playerName, true, levels);
         var encounters = new HashMap<String, BattleContent.Encounter>();
         for (String id : ids("encounters")) {
             String p = "encounter." + id + ".";

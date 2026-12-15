@@ -89,6 +89,9 @@ class EncounterScenarioTest {
         assertEquals(12, g.silver());
         assertEquals(43, g.hero().hp());
         assertEquals(9, g.hero().mp());
+        assertEquals(2, g.heroState().level());
+        assertEquals(54, g.hero().definition().maxHp());
+        assertEquals(List.of("slash", "wind"), g.hero().skills().stream().map(k -> k.id()).toList());
         assertTrue(g.runtime().progress().flag("ambush_won"));
         assertTrue(g.markers().isEmpty());
         assertFalse(g.runtime().locked("player"));
@@ -101,6 +104,7 @@ class EncounterScenarioTest {
         g.newGame();
         assertEquals(0, g.experience());
         assertEquals(48, g.hero().hp());
+        assertEquals(1, g.heroState().level());
         assertFalse(g.runtime().progress().flag("ambush_won"));
     }
 

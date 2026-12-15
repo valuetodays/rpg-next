@@ -2,13 +2,15 @@ package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
+import com.valuetodays.rpgnext.core.character.GrowthDefinition;
+import com.valuetodays.rpgnext.core.character.CharacterState;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.HashSet;
 
 /** Initial party and encounter definitions, independent of session HP/MP and reward totals. */
-public record BattleContent(Entry hero, Map<String, Encounter> encounters) {
+public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters) {
     public record Encounter(String name, List<Entry> enemies, int experience, int silver) {
         public Encounter {
             if (name == null || name.isBlank() || experience < 0 || silver < 0) {
@@ -24,7 +26,8 @@ public record BattleContent(Entry hero, Map<String, Encounter> encounters) {
     }
 
     public BattleContent {
-        Objects.requireNonNull(hero);
+        Objects.requireNonNull(heroGrowth);
+        var hero = CharacterState.start(heroGrowth, 1).battleEntry();
         encounters = Map.copyOf(encounters);
         if (hero.definition().side() != Side.PARTY || !hero.definition().playerControlled() || hero.hp() <= 0) {
             throw new IllegalArgumentException("Invalid initial hero");
@@ -35,6 +38,8 @@ public record BattleContent(Entry hero, Map<String, Encounter> encounters) {
             }
         }
     }
+
+    public Entry hero() { return CharacterState.start(heroGrowth, 1).battleEntry(); }
 
     public Encounter encounter(String id) {
         var found = encounters.get(id);

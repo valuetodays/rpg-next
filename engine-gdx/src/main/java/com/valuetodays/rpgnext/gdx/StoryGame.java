@@ -233,7 +233,7 @@ public final class StoryGame extends ApplicationAdapter {
         float size = Math.min(690f / grid.columns(), 337f / grid.rows());
         float left = (WIDTH - size * grid.columns()) / 2;
         float bottom = 139 + (337 - size * grid.rows()) / 2;
-        text(view.name() + "  HP " + session.hero().hp() + "  MP " + session.hero().mp(), 28, 517, 420, Align.left, Color.valueOf("eacb92"));
+        text(view.name() + "  Lv." + session.heroState().level() + "  HP " + session.hero().hp() + "  MP " + session.hero().mp(), 28, 517, 420, Align.left, Color.valueOf("eacb92"));
         text("方向键 移动  E 交谈  Esc 暂停", 415, 517, 515, Align.right, Color.LIGHT_GRAY);
         for (int y = 0; y < grid.rows(); y++) {
             for (int x = 0; x < grid.columns(); x++) {
