@@ -266,8 +266,21 @@ public final class GameSession {
         characters.put(actorId, nextMember);
     }
 
+    /** Character equipment can be edited from the paused menu at a stable exploration boundary. */
+    public boolean canManageEquipment() {
+        return mode == Mode.INVENTORY || mode == Mode.PAUSED && runtime.activeEvent() == null
+            && runtime.movement().state("player") == MovementState.IDLE;
+    }
+
+    private CharacterState equipmentMember(String id) {
+        if (!canManageEquipment() || !activeParty.contains(id)) {
+            throw new IllegalStateException("Equipment requires an active party member at a safe boundary");
+        }
+        return characters.get(id);
+    }
+
     public void equip(String itemId, String actorId) {
-        var member = inventoryMember(actorId);
+        var member = equipmentMember(actorId);
         if (!(content.inventory().item(itemId) instanceof Equipment gear)) {
             throw new IllegalArgumentException("Not equipment");
         }
@@ -282,7 +295,7 @@ public final class GameSession {
     }
 
     public void unequip(String actorId, Slot slot) {
-        var member = inventoryMember(actorId);
+        var member = equipmentMember(actorId);
         var old = member.equipment().get(slot);
         if (old == null) {
             throw new IllegalArgumentException("Empty equipment slot");

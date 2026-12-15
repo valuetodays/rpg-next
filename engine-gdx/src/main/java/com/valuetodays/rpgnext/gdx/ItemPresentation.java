@@ -13,27 +13,30 @@ import java.util.List;
 final class ItemPresentation {
     private ItemPresentation() {}
 
-    record Row(String itemId, String equippedActor, int quantity) {}
+    record Row(String itemId, int quantity) {}
 
+    /** Backpack only; equipped objects are deliberately excluded. */
     static List<Row> rows(GameSession session) {
-        var result = new ArrayList<Row>();
-        session.bag().counts().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
-            .forEach(e -> result.add(new Row(e.getKey(), null, e.getValue())));
-        for (var member : session.party()) {
-            for (var slot : Slot.values()) {
-                var gear = member.equipment().get(slot);
-                if (gear != null) {
-                    result.add(new Row(gear.id(), member.growth().id(), 1));
-                }
-            }
-        }
-        return List.copyOf(result);
+        return session.bag().counts().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
+            .map(e -> new Row(e.getKey(), e.getValue())).toList();
     }
 
     static List<GameSession.ItemOption> actions(GameSession session, Row row) {
+        if (!(session.content().inventory().item(row.itemId()) instanceof Medicine)) {
+            return List.of();
+        }
         return session.itemOptions().stream().filter(option -> option.itemId().equals(row.itemId())
-            && (row.equippedActor() == null ? !option.unequip()
-                : option.unequip() && row.equippedActor().equals(option.actorId()))).toList();
+            && !option.unequip()).toList();
+    }
+
+    /** Candidates for one character and one slot, including the explicit remove action. */
+    static List<GameSession.ItemOption> equipmentActions(GameSession session, String actorId, Slot slot) {
+        if (!session.canManageEquipment()) {
+            return List.of();
+        }
+        return session.itemOptions().stream().filter(option -> option.actorId().equals(actorId)
+            && session.content().inventory().item(option.itemId()) instanceof Equipment gear
+            && gear.slot() == slot).toList();
     }
 
     static String slot(Slot slot) {

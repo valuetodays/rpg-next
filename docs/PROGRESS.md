@@ -109,3 +109,7 @@ User reported RC1 runs and requested item attributes in shops/equipment, unified
 ### Main-branch product acceptance policy
 
 User explicitly requested no RC2 package at this stage; evaluate the latest main branch directly. At review of 1e5bd5e, CI 49581155743 clean build/test step succeeded, package step failed and desktop check skipped. Normal push/PR CI continues clean build/test and test reports; packaging, path checks and desktop smoke now run only on manual workflow_dispatch. The unresolved Chinese path failure remains recorded, not waived or fixed. No RC2 artifact or release is requested. User can pull main and run the normal desktop launcher with JDK 25; continue collecting integrated product feedback.
+
+### Main feedback increment 2 — backpack and character equipment separation
+
+Prior main CI 49581579038 success. User approved separating backpack and equipped gear and centralizing equip/replace/remove in character UI. Backpack rows reflect bag only, use action medicine-only; paused character screen selects party member and slot, lists compatible available gear/removal, previews effective stats. Core equipment operations allow stable paused boundary; prior inventory API retained for scenarios. Tests cover single/spare copy, removal and save/restore ownership. Shop detail shows bag rather than total owned. Main only; no package. New CI pending and desktop layout unverified.

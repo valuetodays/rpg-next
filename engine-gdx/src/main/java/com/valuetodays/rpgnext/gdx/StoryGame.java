@@ -17,6 +17,9 @@ import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 import com.valuetodays.rpgnext.core.content.BattleCommandSelection;
 import com.valuetodays.rpgnext.core.content.ContentLoader;
 import com.valuetodays.rpgnext.core.content.GameSession;
+import com.valuetodays.rpgnext.core.character.CharacterState;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
 import com.valuetodays.rpgnext.core.event.EventDefinition.TransferMap;
@@ -52,6 +55,10 @@ public final class StoryGame extends ApplicationAdapter {
     private int itemCursor;
     private int itemTarget;
     private int menuCursor;
+    private int characterCursor;
+    private int slotCursor;
+    private int gearCursor;
+    private boolean choosingGear;
     private int subCursor;
     private MenuPage menuPage = MenuPage.MAIN;
     private enum MenuPage { MAIN, CHARACTERS, SETTINGS, SAVE, EXIT }
@@ -251,6 +258,11 @@ public final class StoryGame extends ApplicationAdapter {
 
     private void updatePauseMenu() {
         if (edge(Keys.ESCAPE)) {
+            if (menuPage == MenuPage.CHARACTERS && choosingGear) {
+                choosingGear = false;
+                saveMessage = "";
+                return;
+            }
             if (menuPage == MenuPage.MAIN) {
                 session.resume();
             } else {
@@ -269,7 +281,13 @@ public final class StoryGame extends ApplicationAdapter {
                 subCursor = 0;
                 saveMessage = "";
                 switch (menuCursor) {
-                    case 0 -> menuPage = MenuPage.CHARACTERS;
+                    case 0 -> {
+                        characterCursor = 0;
+                        slotCursor = 0;
+                        gearCursor = 0;
+                        choosingGear = false;
+                        menuPage = MenuPage.CHARACTERS;
+                    }
                     case 1 -> {
                         session.openInventory();
                         if (session.mode() == GameSession.Mode.INVENTORY) {
@@ -286,11 +304,7 @@ public final class StoryGame extends ApplicationAdapter {
                     default -> throw new IllegalStateException("Invalid menu selection");
                 }
             }
-            case CHARACTERS -> {
-                if (confirm) {
-                    menuPage = MenuPage.MAIN;
-                }
-            }
+            case CHARACTERS -> updateCharacters(confirm);
             case SETTINGS -> {
                 if (confirm) {
                     audio.toggleMute();
@@ -319,6 +333,53 @@ public final class StoryGame extends ApplicationAdapter {
                         Gdx.app.exit();
                     }
                 }
+            }
+        }
+    }
+
+    private CharacterState selectedCharacter() {
+        return session.party().get(characterCursor);
+    }
+
+    private void updateCharacters(boolean confirm) {
+        if (choosingGear) {
+            var options = ItemPresentation.equipmentActions(session, selectedCharacter().growth().id(), Slot.values()[slotCursor]);
+            if (options.isEmpty()) {
+                choosingGear = false;
+                return;
+            }
+            gearCursor = moveCursor(Math.min(gearCursor, options.size() - 1), options.size());
+            if (confirm) {
+                try {
+                    session.applyItemOption(options.get(gearCursor));
+                    saveMessage = "操作成功";
+                } catch (IllegalArgumentException | ArithmeticException | IllegalStateException rejected) {
+                    saveMessage = "当前无法更换装备";
+                }
+                choosingGear = false;
+            }
+            return;
+        }
+        if (edge(Keys.LEFT)) {
+            characterCursor = Math.floorMod(characterCursor - 1, session.party().size());
+            saveMessage = "";
+        } else if (edge(Keys.RIGHT)) {
+            characterCursor = (characterCursor + 1) % session.party().size();
+            saveMessage = "";
+        }
+        int nextSlot = moveCursor(slotCursor, Slot.values().length);
+        if (nextSlot != slotCursor) {
+            slotCursor = nextSlot;
+            saveMessage = "";
+        }
+        if (confirm) {
+            var options = ItemPresentation.equipmentActions(session, selectedCharacter().growth().id(), Slot.values()[slotCursor]);
+            if (options.isEmpty()) {
+                saveMessage = session.canManageEquipment() ? "没有可用装备" : "当前无法更换装备";
+            } else {
+                choosingGear = true;
+                gearCursor = 0;
+                saveMessage = "";
             }
         }
     }
@@ -367,7 +428,7 @@ public final class StoryGame extends ApplicationAdapter {
             var option = options.get(Math.min(shopCursor, options.size() - 1));
             var item = session.content().inventory().item(option.itemId());
             text(item.name(), 468, 452, 450, Align.left, Color.valueOf("eacb92"));
-            text("价格 " + option.price() + " 银两  持有 " + session.owned(item.id()),
+            text("价格 " + option.price() + " 银两  背包 " + session.bag().count(item.id()),
                 468, 414, 450, Align.left, Color.WHITE);
             itemDetails(item, 468, 372);
         }
@@ -434,9 +495,7 @@ public final class StoryGame extends ApplicationAdapter {
                 if (i == selected) {
                     rect(36, top - 28, 386, 32, Color.valueOf("395a56"));
                 }
-                String suffix = row.equippedActor() == null ? " x" + row.quantity()
-                    : " / " + session.characters().get(row.equippedActor()).growth().name() + " 已装备";
-                text(session.content().inventory().item(row.itemId()).name() + suffix, 44, top, 370, Align.left, Color.WHITE);
+                text(session.content().inventory().item(row.itemId()).name() + " x" + row.quantity(), 44, top, 370, Align.left, Color.WHITE);
             }
             var row = rows.get(selected);
             var item = session.content().inventory().item(row.itemId());
@@ -444,20 +503,13 @@ public final class StoryGame extends ApplicationAdapter {
             itemDetails(item, 468, 417);
             var actions = ItemPresentation.actions(session, row);
             if (actions.isEmpty()) {
-                text("当前没有可用操作", 468, 220, 450, Align.left, Color.LIGHT_GRAY);
+                text(item instanceof Equipment ? "请在人物菜单中装备" : "当前没有可用操作",
+                    468, 220, 450, Align.left, Color.LIGHT_GRAY);
             } else {
                 var option = actions.get(Math.min(itemTarget, actions.size() - 1));
                 var member = session.characters().get(option.actorId());
-                String action = option.unequip() ? "卸下" : item instanceof com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment ? "装备" : "使用";
-                text(action + " / " + member.growth().name() + " (" + (Math.min(itemTarget, actions.size() - 1) + 1) + "/" + actions.size() + ")",
+                text("使用 / " + member.growth().name() + " (" + (Math.min(itemTarget, actions.size() - 1) + 1) + "/" + actions.size() + ")",
                     468, 230, 450, Align.left, Color.valueOf("eacb92"));
-                if (item instanceof com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment gear) {
-                    float top = 200;
-                    for (String line : ItemPresentation.equipmentPreview(member, gear, option.unequip())) {
-                        text(line, 468, top, 450, Align.left, Color.LIGHT_GRAY);
-                        top -= 25;
-                    }
-                }
             }
         }
         text(tradeMessage, 44, 86, 872, Align.left, Color.valueOf("eacb92"));
@@ -672,27 +724,70 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void characterScreen() {
-        text("人物", 24, 511, 912, Align.center, Color.valueOf("eacb92"));
-        int row = 0;
-        for (var member : session.party()) {
-            float top = 467 - row++ * 135;
-            var stats = member.battleEntry().definition();
-            rect(32, top - 117, 896, 124, Color.valueOf("234555"));
-            art.drawPerson(batch, artPlan.role(member.growth().id()), Direction.DOWN, 0, 85, top - 108, 42);
-            text(member.growth().name() + "  Lv." + member.level() + "  经验 " + member.experience(),
-                145, top, 750, Align.left, Color.WHITE);
-            text("HP " + member.hp() + "/" + stats.maxHp() + "  MP " + member.mp() + "/" + stats.maxMp()
-                + "  攻击 " + stats.attack() + "  防御 " + stats.defense() + "  速度 " + stats.speed(),
-                145, top - 28, 750, Align.left, Color.LIGHT_GRAY);
-            String gear = java.util.Arrays.stream(com.valuetodays.rpgnext.core.item.ItemDefinition.Slot.values())
-                .map(slot -> ItemPresentation.slot(slot) + ":" + (member.equipment().containsKey(slot)
-                    ? member.equipment().get(slot).name() : "无"))
-                .collect(java.util.stream.Collectors.joining("  "));
-            text(gear, 145, top - 57, 750, Align.left, Color.LIGHT_GRAY);
-            text(member.battleEntry().skills().stream().map(skill -> skill.name()).collect(java.util.stream.Collectors.joining(" / ")),
-                145, top - 86, 750, Align.left, Color.LIGHT_GRAY);
+        var member = selectedCharacter();
+        var stats = member.battleEntry().definition();
+        var slot = Slot.values()[slotCursor];
+        var current = member.equipment().get(slot);
+        text("人物  /  " + member.growth().name() + "  (" + (characterCursor + 1) + "/" + session.party().size() + ")",
+            24, 511, 912, Align.center, Color.valueOf("eacb92"));
+        rect(24, 80, 410, 398, Color.valueOf("172c30"));
+        rect(450, 80, 486, 398, Color.valueOf("172c30"));
+        art.drawPerson(batch, artPlan.role(member.growth().id()), Direction.DOWN, 0, 77, 363, 43);
+        text(member.growth().name() + "  Lv." + member.level(), 130, 452, 292, Align.left, Color.WHITE);
+        text("经验 " + member.experience(), 130, 424, 292, Align.left, Color.LIGHT_GRAY);
+        text("HP " + member.hp() + "/" + stats.maxHp() + "  MP " + member.mp() + "/" + stats.maxMp(),
+            130, 396, 292, Align.left, Color.LIGHT_GRAY);
+        text("攻击 " + stats.attack() + "  防御 " + stats.defense() + "  速度 " + stats.speed(),
+            40, 350, 382, Align.left, Color.LIGHT_GRAY);
+        text("武学：" + member.battleEntry().skills().stream().map(skill -> skill.name())
+            .collect(java.util.stream.Collectors.joining(" / ")), 40, 321, 382, Align.left, Color.LIGHT_GRAY);
+        for (int i = 0; i < Slot.values().length; i++) {
+            var part = Slot.values()[i];
+            var gear = member.equipment().get(part);
+            float top = 274 - i * 42;
+            if (i == slotCursor) {
+                rect(36, top - 28, 386, 36, Color.valueOf("395a56"));
+            }
+            text(ItemPresentation.slot(part) + "  /  " + (gear == null ? "未装备" : gear.name()),
+                44, top, 370, Align.left, Color.WHITE);
         }
-        text("Enter / Esc 返回", 44, 44, 872, Align.left, Color.LIGHT_GRAY);
+        if (!choosingGear) {
+            text(ItemPresentation.slot(slot) + "  /  " + (current == null ? "未装备" : current.name()),
+                468, 452, 450, Align.left, Color.valueOf("eacb92"));
+            if (current != null) {
+                itemDetails(current, 468, 412);
+            }
+            text("Enter 查看可用装备", 468, 242, 450, Align.left, Color.LIGHT_GRAY);
+        } else {
+            var options = ItemPresentation.equipmentActions(session, member.growth().id(), slot);
+            if (!options.isEmpty()) {
+                int selected = Math.min(gearCursor, options.size() - 1);
+                int start = Math.max(0, Math.min(selected - 1, options.size() - 3));
+                text("选择" + ItemPresentation.slot(slot) + "  (" + (selected + 1) + "/" + options.size() + ")",
+                    468, 461, 450, Align.left, Color.valueOf("eacb92"));
+                for (int i = start; i < Math.min(start + 3, options.size()); i++) {
+                    var option = options.get(i);
+                    var gear = (Equipment) session.content().inventory().item(option.itemId());
+                    float top = 426 - (i - start) * 30;
+                    if (i == selected) {
+                        rect(462, top - 25, 462, 29, Color.valueOf("395a56"));
+                    }
+                    text(option.unequip() ? "卸下 " + gear.name() : gear.name() + "  x" + session.bag().count(gear.id()),
+                        468, top, 450, Align.left, Color.WHITE);
+                }
+                var option = options.get(selected);
+                var gear = (Equipment) session.content().inventory().item(option.itemId());
+                itemDetails(gear, 468, 327);
+                float top = 186;
+                for (String line : ItemPresentation.equipmentPreview(member, gear, option.unequip())) {
+                    text(line, 468, top, 450, Align.left, Color.valueOf("eacb92"));
+                    top -= 25;
+                }
+            }
+        }
+        text(saveMessage, 44, 74, 872, Align.left, Color.valueOf("eacb92"));
+        text(choosingGear ? "上下选择装备  Enter 确认  Esc 返回" : "左右人物  上下部位  Enter 更换  Esc 返回",
+            44, 38, 872, Align.left, Color.LIGHT_GRAY);
     }
 
     private void exploration() {
