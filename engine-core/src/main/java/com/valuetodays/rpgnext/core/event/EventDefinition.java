@@ -51,12 +51,20 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Action permits ShowMessage, SetFlag, Wait, WaitForConfirm, TransferMap {}
+    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
         }
     }
+    /** A player-visible line, independent of the presentation layer. */
+    public record Say(String speaker, String text) implements Action {
+        public Say {
+            requireId(speaker);
+            requireId(text);
+        }
+    }
+
     public record SetFlag(String flagId, boolean value) implements Action {
         public SetFlag {
             requireId(flagId);
@@ -89,6 +97,10 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             throw new IllegalArgumentException("Event requires triggers and actions: " + id);
         }
         for (int i = 0; i < actions.size(); i++) {
+            if (actions.get(i) instanceof Say
+                && (eligibility != Eligibility.PLAYER || lockScope == LockScope.NONE)) {
+                throw new IllegalArgumentException("Dialogue must be player-only and locking: " + id);
+            }
             if (actions.get(i) instanceof TransferMap) {
                 if (i != actions.size() - 1 || eligibility != Eligibility.PLAYER
                     || lockScope == LockScope.NONE) {

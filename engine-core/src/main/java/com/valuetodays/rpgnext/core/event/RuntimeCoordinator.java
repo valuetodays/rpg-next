@@ -146,6 +146,7 @@ public final class RuntimeCoordinator {
     public GridMovement movement() { return current.movement; }
     public GameProgress progress() { return progress; }
     public EventScheduler.ExecutionView activeEvent() { return current.scheduler.active(); }
+    public EventDefinition.Say dialogue() { return current.scheduler.dialogue(); }
     public List<EventScheduler.ExecutionView> pendingEvents() { return current.scheduler.pending(); }
     public List<EventScheduler.Trace> history() { return current.scheduler.history(); }
     public List<EventScheduler.Trace> previousHistory() { return previousHistory; }

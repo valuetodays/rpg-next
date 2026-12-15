@@ -1,0 +1,126 @@
+package com.valuetodays.rpgnext.core.content;
+
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import com.valuetodays.rpgnext.core.event.EventScheduler;
+import org.junit.jupiter.api.Test;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import static com.valuetodays.rpgnext.core.GridMovement.Direction.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class PrologueScenarioTest {
+    private static String content() throws Exception {
+        try (var stream = PrologueScenarioTest.class.getResourceAsStream("/content/prologue.properties")) {
+            assertNotNull(stream);
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static ContentPack pack() throws Exception {
+        return ContentLoader.load(new StringReader(content()));
+    }
+
+    private static void step(RuntimeCoordinator r, Direction direction) {
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(direction, null, false, false, List.of()));
+    }
+
+    private static void interact(RuntimeCoordinator r) {
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
+    }
+
+    private static void confirm(RuntimeCoordinator r) {
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+    }
+
+    private static void release(RuntimeCoordinator r) {
+        r.advanceFrame(0, RuntimeCoordinator.Input.NONE);
+    }
+
+    private static void walkToGate(RuntimeCoordinator r) {
+        step(r, UP);
+        for (int i = 0; i < 4; i++) {
+            step(r, RIGHT);
+        }
+        step(r, DOWN);
+    }
+
+    @Test void realContentNewGameDialogueUnlockTransferAndNextStory() throws Exception {
+        var pack = pack();
+        var r = new RuntimeCoordinator(pack.catalog(), pack.initialMap());
+        assertEquals("village", r.map().id());
+        assertEquals(new TilePosition(2, 2), r.movement().position("player"));
+        step(r, RIGHT);
+        interact(r);
+        assertNotNull(r.dialogue());
+        assertEquals("村长", r.dialogue().speaker());
+        assertTrue(r.locked("player"));
+        assertFalse(r.progress().flag("briefed"));
+        confirm(r);
+        assertEquals("沈舟", r.dialogue().speaker());
+        confirm(r);
+        assertEquals("村长", r.dialogue().speaker());
+        confirm(r);
+        assertNull(r.dialogue());
+        assertNull(r.activeEvent());
+        assertTrue(r.progress().flag("briefed"));
+        assertFalse(r.locked("player"));
+        release(r);
+        interact(r);
+        assertNull(r.dialogue());
+        walkToGate(r);
+        assertEquals("trail", r.map().id());
+        assertEquals(new TilePosition(2, 2), r.movement().position("player"));
+        assertTrue(r.progress().flag("briefed"));
+        assertNull(r.dialogue());
+        release(r);
+        step(r, RIGHT);
+        interact(r);
+        assertEquals("山道行人", r.dialogue().speaker());
+        confirm(r);
+        assertEquals("沈舟", r.dialogue().speaker());
+        confirm(r);
+        assertTrue(r.progress().flag("prologue_complete"));
+        assertNull(r.dialogue());
+        release(r);
+        step(r, LEFT);
+        assertEquals("village", r.map().id());
+        assertEquals(new TilePosition(5, 2), r.movement().position("player"));
+        assertTrue(r.progress().flag("prologue_complete"));
+        assertEquals(2, r.progress().completedOnce().size());
+    }
+
+    @Test void gateBeforeBriefingRemainsInVillage() throws Exception {
+        var pack = pack();
+        var r = new RuntimeCoordinator(pack.catalog(), pack.initialMap());
+        walkToGate(r);
+        assertEquals("village", r.map().id());
+        assertEquals("gate_closed", r.activeEvent().eventId());
+        assertNotNull(r.dialogue());
+        confirm(r);
+        assertNull(r.dialogue());
+        assertFalse(r.progress().flag("briefed"));
+        assertEquals("village", r.map().id());
+        assertTrue(r.history().stream().anyMatch(t -> t.eventId().equals("gate_open")
+            && t.state() == EventScheduler.State.CANCELLED));
+    }
+
+    @Test void rejectsUnknownDuplicateMissingAndBrokenReferences() throws Exception {
+        String source = content();
+        for (String invalid : List.of(
+            source + "\nformat=1\n",
+            source + "\nunknown=1\n",
+            source.replace("format=1", "format=2"),
+            source.replace("map.village.spawn=2,2", "map.village.spawn=0,0"),
+            source.replace("triggers=ACTOR:elder", "triggers=ACTOR:missing"),
+            source.replace("action.1.map=trail", "action.1.map=unknown"),
+            source.replace("action.4.value=true", "action.4.value=maybe"),
+            source.replace("map.village.event.briefing.action.1.speaker=村长\n", "")
+        )) {
+            assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(invalid)));
+        }
+    }
+}

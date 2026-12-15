@@ -71,6 +71,15 @@ public final class EventScheduler {
         return active == null ? null : active.view();
     }
 
+    /** Active player-visible dialogue, not a diagnostic message or trace lookup. */
+    public Say dialogue() {
+        if (active != null && active.phase == Phase.CONFIRM_WAIT
+            && active.definition.actions().get(active.index) instanceof Say line) {
+            return line;
+        }
+        return null;
+    }
+
     public List<ExecutionView> pending() {
         return queue.stream().map(Execution::view).toList();
     }
@@ -221,6 +230,10 @@ public final class EventScheduler {
                             log(e, Outcome.RUNNING, "waiting");
                         }
                     }
+                    case Say ignored -> {
+                        e.phase = Phase.CONFIRM_WAIT;
+                        log(e, Outcome.RUNNING, "dialogue awaiting confirmation");
+                    }
                     case WaitForConfirm ignored -> {
                         e.phase = Phase.CONFIRM_WAIT;
                         log(e, Outcome.RUNNING, "awaiting confirmation");
@@ -346,6 +359,7 @@ public final class EventScheduler {
     private static String actionType(Action action) {
         return switch (action) {
             case ShowMessage ignored -> "SHOW_MESSAGE";
+            case Say ignored -> "SAY";
             case SetFlag ignored -> "SET_FLAG";
             case Wait ignored -> "WAIT";
             case WaitForConfirm ignored -> "WAIT_FOR_CONFIRM";

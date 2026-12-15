@@ -1,0 +1,191 @@
+package com.valuetodays.rpgnext.core.content;
+
+import com.valuetodays.rpgnext.core.CollisionMap;
+import com.valuetodays.rpgnext.core.TileMap;
+import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.event.EventCatalog;
+import com.valuetodays.rpgnext.core.event.EventDefinition;
+import com.valuetodays.rpgnext.core.event.EventMap;
+import com.valuetodays.rpgnext.core.event.GridRegion;
+import java.io.IOException;
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+
+import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
+
+/** Strict versioned UTF-8 properties content format. Caller owns the Reader. */
+public final class ContentLoader {
+    private final Properties data = new Properties() {
+        @Override
+        public synchronized Object put(Object key, Object value) {
+            if (containsKey(key)) {
+                throw new IllegalArgumentException("Duplicate content key: " + key);
+            }
+            return super.put(key, value);
+        }
+    };
+
+    private ContentLoader() {}
+
+    public static ContentPack load(Reader reader) throws IOException {
+        var loader = new ContentLoader();
+        loader.data.load(reader);
+        return loader.parse();
+    }
+
+    private ContentPack parse() {
+        if (!take("format").equals("1")) {
+            throw new IllegalArgumentException("Unsupported content format");
+        }
+        String title = take("title");
+        String player = take("player.name");
+        String initial = take("initialMap");
+        var maps = new HashMap<String, EventMap>();
+        var views = new HashMap<String, ContentPack.MapView>();
+        for (String id : ids("maps")) {
+            String prefix = "map." + id + ".";
+            String name = take(prefix + "name");
+            var dimensions = tile(take(prefix + "size"));
+            var grid = new TileMap(dimensions.x(), dimensions.y(), 32);
+            var collision = new CollisionMap(grid, tiles(take(prefix + "blocked")));
+            var npcs = new HashMap<String, TilePosition>();
+            var names = new HashMap<String, String>();
+            for (String npc : ids(prefix + "actors")) {
+                npcs.put(npc, tile(take(prefix + "actor." + npc + ".spawn")));
+                names.put(npc, take(prefix + "actor." + npc + ".name"));
+            }
+            var regions = new HashMap<String, GridRegion>();
+            for (String region : ids(prefix + "regions")) {
+                regions.put(region, new GridRegion(region, tiles(take(prefix + "region." + region))));
+            }
+            var events = new ArrayList<EventDefinition>();
+            for (String event : ids(prefix + "events")) {
+                events.add(event(event, prefix + "event." + event + "."));
+            }
+            maps.put(id, new EventMap(id, collision, tile(take(prefix + "spawn")), npcs, regions, events));
+            views.put(id, new ContentPack.MapView(name, names));
+        }
+        if (!data.isEmpty()) {
+            throw new IllegalArgumentException("Unknown content keys: " + data.stringPropertyNames());
+        }
+        return new ContentPack(title, player, initial, new EventCatalog(maps), views);
+    }
+
+    private EventDefinition event(String id, String prefix) {
+        var triggers = new ArrayList<Trigger>();
+        for (String value : list(take(prefix + "triggers"), ";")) {
+            var pair = parts(value, ":", 2);
+            triggers.add(switch (pair[0]) {
+                case "ENTER" -> new PositionTrigger(Transition.ENTER, pair[1]);
+                case "LEAVE" -> new PositionTrigger(Transition.LEAVE, pair[1]);
+                case "REGION" -> new RegionInteraction(pair[1]);
+                case "ACTOR" -> new ActorInteraction(pair[1]);
+                default -> throw new IllegalArgumentException("Unknown trigger: " + value);
+            });
+        }
+        var conditions = new ArrayList<Condition>();
+        for (String value : list(take(prefix + "conditions"), ";")) {
+            var pair = parts(value, ":", 2);
+            switch (pair[0]) {
+                case "FLAG_TRUE" -> conditions.add(new FlagCondition(pair[1], true));
+                case "FLAG_FALSE" -> conditions.add(new FlagCondition(pair[1], false));
+                case "REGION" -> conditions.add(new ActorInRegion(pair[1]));
+                default -> throw new IllegalArgumentException("Unknown condition: " + value);
+            }
+        }
+        int count = Integer.parseInt(take(prefix + "actions"));
+        if (count < 1 || count > 256) {
+            throw new IllegalArgumentException("Invalid action count: " + prefix);
+        }
+        var actions = new ArrayList<Action>();
+        for (int i = 1; i <= count; i++) {
+            String key = prefix + "action." + i + ".";
+            String type = take(key + "type");
+            actions.add(switch (type) {
+                case "SAY" -> new Say(take(key + "speaker"), take(key + "text"));
+                case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
+                case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
+                case "TRANSFER" -> new TransferMap(take(key + "map"), tile(take(key + "spawn")));
+                default -> throw new IllegalArgumentException("Unknown action type: " + type);
+            });
+        }
+        return new EventDefinition(id, triggers, conditions, actions, Eligibility.PLAYER,
+            Repeat.valueOf(take(prefix + "repeat")), Integer.parseInt(take(prefix + "priority")),
+            LockScope.valueOf(take(prefix + "lock")));
+    }
+
+    private String take(String key) {
+        Object value = data.remove(key);
+        if (value == null) {
+            throw new IllegalArgumentException("Missing content key: " + key);
+        }
+        return value.toString();
+    }
+
+    private List<String> ids(String key) {
+        var ids = list(take(key), ",");
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw new IllegalArgumentException("Duplicate IDs: " + key);
+        }
+        for (String id : ids) {
+            if (!id.matches("[a-zA-Z0-9_-]+")) {
+                throw new IllegalArgumentException("Invalid ID: " + id);
+            }
+        }
+        return ids;
+    }
+
+    private static List<String> list(String value, String separator) {
+        if (value.isBlank()) {
+            return List.of();
+        }
+        var result = List.of(value.split(separator, -1)).stream().map(String::strip).toList();
+        if (result.stream().anyMatch(String::isEmpty)) {
+            throw new IllegalArgumentException("Empty list element: " + value);
+        }
+        return result;
+    }
+
+    private static String[] parts(String value, String separator, int count) {
+        var result = value.split(separator, -1);
+        if (result.length != count) {
+            throw new IllegalArgumentException("Invalid content value: " + value);
+        }
+        for (int i = 0; i < count; i++) {
+            result[i] = result[i].strip();
+            if (result[i].isEmpty()) {
+                throw new IllegalArgumentException("Empty content field: " + value);
+            }
+        }
+        return result;
+    }
+
+    private static TilePosition tile(String value) {
+        var xy = parts(value, ",", 2);
+        return new TilePosition(Integer.parseInt(xy[0]), Integer.parseInt(xy[1]));
+    }
+
+    private static Set<TilePosition> tiles(String value) {
+        var result = new HashSet<TilePosition>();
+        for (String cell : list(value, ";")) {
+            if (!result.add(tile(cell))) {
+                throw new IllegalArgumentException("Duplicate tile: " + cell);
+            }
+        }
+        return Set.copyOf(result);
+    }
+
+    private static boolean bool(String value) {
+        return switch (value) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw new IllegalArgumentException("Invalid boolean: " + value);
+        };
+    }
+}
