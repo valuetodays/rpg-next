@@ -172,6 +172,11 @@ public final class StoryGame extends ApplicationAdapter {
             case BATTLE -> updateBattle();
             case INVENTORY -> updateInventory();
             case SHOP -> updateShop();
+            case ENDING -> {
+                if (edge(Keys.ENTER) || edge(Keys.ESCAPE)) {
+                    session.leaveEnding();
+                }
+            }
             case EXPLORING -> {
                 if (edge(Keys.I)) {
                     session.openInventory();
@@ -188,7 +193,7 @@ public final class StoryGame extends ApplicationAdapter {
                 long beforeLoad = session.runtime().mapLoadId();
                 session.update(Gdx.graphics.getDeltaTime(), new RuntimeCoordinator.Input(
                     arrow(true), arrow(false), interact, confirm, List.of()));
-                if (session.runtime().mapLoadId() != beforeLoad) {
+                if (session.runtime().mapLoadId() != beforeLoad || session.mode() == GameSession.Mode.ENDING) {
                     autoPending = true;
                 }
                 if (autoPending && session.canSave()) {
@@ -367,6 +372,8 @@ public final class StoryGame extends ApplicationAdapter {
             inventoryScreen();
         } else if (session.mode() == GameSession.Mode.SHOP) {
             shopScreen();
+        } else if (session.mode() == GameSession.Mode.ENDING) {
+            endingScreen();
         } else {
             exploration();
             if (session.mode() == GameSession.Mode.PAUSED) {
@@ -385,6 +392,14 @@ public final class StoryGame extends ApplicationAdapter {
     private void text(String value, float x, float top, float width, int align, Color color) {
         font.setColor(color);
         font.draw(batch, value, x, top, width, align, true);
+    }
+
+    private void endingScreen() {
+        rect(90, 70, 780, 400, Color.valueOf("1c3435"));
+        text(session.content().ending().title(), 120, 420, 720, Align.center, Color.valueOf("eacb92"));
+        text(session.content().ending().text(), 150, 340, 660, Align.center, Color.WHITE);
+        text("主线完成", 120, 200, 720, Align.center, Color.valueOf("eacb92"));
+        text("Enter / Esc  返回菜单", 120, 130, 720, Align.center, Color.LIGHT_GRAY);
     }
 
     private void menu(boolean paused) {

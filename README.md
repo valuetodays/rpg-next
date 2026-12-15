@@ -35,3 +35,5 @@ P01 normal-mode story and objective text are defined in `engine-core/src/main/re
 P02 candidate encounter: after the trail NPC conversation, contact the visible opponent. Battle keys: 1 attack, 2 damage skill (if affordable), 3 defend, Enter/Space acknowledge the result. Victory retains hero HP/MP and records experience/silver; defeat returns to title. Initial single-hero battle and placeholder art; full party, leveling and save/load are later milestones.
 
 P03 battle controls supersede the P02 shortcuts: Up/Down cycle command and target options; Enter/Space selects each character's command, then confirms the full round; Esc undoes a selection. Two candidate companions may join via story after the first encounter. Actual Windows presentation still pending.
+
+P03 candidate complete route adds the old temple courtyard and shrine, final boss and ending. Pause S saves, L loads manual, A loads auto from title/pause; files under `~/.rpg-next/saves`. Auto and manual are separate. Save only at stable map boundaries. This is a provisional short route with placeholder presentation, not V1.0 release.

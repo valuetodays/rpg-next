@@ -66,6 +66,7 @@ public final class ContentLoader {
         String title = take("title");
         String player = take("player.name");
         String initial = take("initialMap");
+        var ending = new ContentPack.Ending(take("ending.flag"), take("ending.title"), take("ending.text"));
         var maps = new HashMap<String, EventMap>();
         var views = new HashMap<String, ContentPack.MapView>();
         for (String id : ids("maps")) {
@@ -112,7 +113,7 @@ public final class ContentLoader {
         if (!data.isEmpty()) {
             throw new IllegalArgumentException("Unknown content keys: " + data.keySet());
         }
-        return new ContentPack(title, player, initial, new EventCatalog(maps), views, objectives, battle, inventory);
+        return new ContentPack(title, player, initial, new EventCatalog(maps), views, objectives, battle, inventory, ending);
     }
 
     private EventDefinition event(String id, String prefix) {

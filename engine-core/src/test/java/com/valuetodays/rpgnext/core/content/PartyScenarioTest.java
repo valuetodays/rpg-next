@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
 
 import static com.valuetodays.rpgnext.core.GridMovement.Direction.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -25,7 +27,7 @@ class PartyScenarioTest {
         input(g, null, false, false);
     }
 
-    @Test void threeMemberRecruitmentAndWholeRoundCombat() throws Exception {
+    private static GameSession throughRoadblock() throws Exception {
         GameSession g;
         try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
             assertNotNull(stream);
@@ -95,6 +97,11 @@ class PartyScenarioTest {
         assertEquals(List.of(3, 2, 3), g.party().stream().map(a -> a.level()).toList());
         assertEquals(30, g.silver());
         assertTrue(g.runtime().progress().flag("roadblock_won"));
+        return g;
+    }
+
+    @Test void threeMemberRecruitmentAndWholeRoundCombat() throws Exception {
+        var g = throughRoadblock();
         var saved = g.snapshot();
         g.newGame();
         g.restore(saved);
@@ -105,4 +112,98 @@ class PartyScenarioTest {
         assertEquals(1, g.party().size());
         assertEquals(1, g.characters().size());
     }
+    @Test void completeStoryWithDiskSaveReloadBossDefeatAndEnding(@TempDir Path directory) throws Exception {
+        var g = throughRoadblock();
+        assertFalse(g.completed());
+        input(g, null, false, false);
+        step(g, UP);
+        step(g, RIGHT);
+        assertEquals("courtyard", g.runtime().map().id());
+        input(g, null, false, false);
+        step(g, RIGHT);
+        talk(g, 4);
+        assertTrue(g.runtime().progress().flag("truth_known"));
+        step(g, UP);
+        for (int i = 0; i < 6; i++) {
+            step(g, RIGHT);
+        }
+        step(g, DOWN);
+        assertEquals("shrine", g.runtime().map().id());
+        input(g, null, false, false);
+        var path = directory.resolve("manual.sav");
+        SaveFile.write(path, g.snapshot());
+        var checkpoint = SaveFile.read(path);
+        // Defeat abandons the session, but the checkpoint remains available.
+        enterBoss(g);
+        for (int i = 0; i < 100 && g.battle().result() == BattleEngine.Result.ONGOING; i++) {
+            g.resolveRound(g.battle().awaitingCommands().stream().map(BattleEngine.Command::waitTurn).toList());
+        }
+        assertEquals(BattleEngine.Result.DEFEAT, g.battle().result());
+        g.acknowledgeBattle();
+        assertEquals(GameSession.Mode.TITLE, g.mode());
+        g.restore(SaveFile.read(path));
+        assertEquals(checkpoint, g.snapshot());
+        g.openInventory();
+        g.equip("sword", "player");
+        g.equip("coat", "guard");
+        if (g.hero().mp() < g.hero().definition().maxMp()) {
+            g.useItem("tonic", "player");
+        }
+        g.closeInventory();
+        enterBoss(g);
+        for (int i = 0; i < 12 && g.battle().result() == BattleEngine.Result.ONGOING; i++) {
+            var b = g.battle();
+            var commands = new java.util.ArrayList<BattleEngine.Command>();
+            for (String actor : b.awaitingCommands()) {
+                var view = b.combatant(actor);
+                if (actor.equals("healer") && view.mp() >= 4 && b.combatant("guard").hp() > 0
+                    && b.combatant("guard").hp() <= 25) {
+                    commands.add(BattleEngine.Command.skill(actor, "guard", "heal"));
+                } else if (actor.equals("player") && view.mp() >= 5) {
+                    commands.add(BattleEngine.Command.skill(actor, "wei", "wind"));
+                } else if (actor.equals("guard") && view.mp() >= 3) {
+                    commands.add(BattleEngine.Command.skill(actor, "wei", "thrust"));
+                } else {
+                    commands.add(BattleEngine.Command.attack(actor, "wei"));
+                }
+            }
+            g.resolveRound(commands);
+        }
+        assertEquals(BattleEngine.Result.VICTORY, g.battle().result());
+        g.acknowledgeBattle();
+        assertTrue(g.runtime().progress().flag("boss_won"));
+        assertNotNull(g.runtime().dialogue());
+        input(g, null, false, true);
+        input(g, null, false, false);
+        assertTrue(g.canSave());
+        assertTrue(g.markers().isEmpty());
+        step(g, RIGHT);
+        talk(g, 3);
+        assertEquals(GameSession.Mode.ENDING, g.mode());
+        assertTrue(g.completed());
+        assertEquals(60, g.silver());
+        assertEquals(1, g.bag().count("pill"));
+        var completed = directory.resolve("completed.sav");
+        SaveFile.write(completed, g.snapshot());
+        g.leaveEnding();
+        assertEquals(GameSession.Mode.TITLE, g.mode());
+        g.restore(SaveFile.read(completed));
+        assertEquals(GameSession.Mode.ENDING, g.mode());
+        assertEquals(60, g.silver());
+        g.leaveEnding();
+        g.newGame();
+        assertFalse(g.completed());
+    }
+
+    private static void enterBoss(GameSession g) {
+        input(g, null, false, false);
+        for (int i = 0; i < 3; i++) {
+            step(g, RIGHT);
+        }
+        assertNotNull(g.runtime().dialogue());
+        input(g, null, false, true);
+        assertEquals(GameSession.Mode.BATTLE, g.mode());
+        assertFalse(g.canSave());
+    }
+
 }

@@ -20,7 +20,7 @@ import com.valuetodays.rpgnext.core.MovementState;
 
 /** Pure Java game lifecycle, including the map-to-battle transition. */
 public final class GameSession {
-    public enum Mode { TITLE, EXPLORING, PAUSED, BATTLE, INVENTORY, SHOP }
+    public enum Mode { TITLE, EXPLORING, PAUSED, BATTLE, INVENTORY, SHOP, ENDING }
     public record Marker(String name, Set<TilePosition> tiles) {
         public Marker {
             tiles = Set.copyOf(tiles);
@@ -112,8 +112,31 @@ public final class GameSession {
         return List.copyOf(result);
     }
 
+    public boolean completed() {
+        return runtime != null && runtime.progress().flag(content.ending().flag());
+    }
+
+    private void enterEndingIfReady() {
+        if (completed() && runtime.canSnapshot()) {
+            mode = Mode.ENDING;
+        }
+    }
+
+    public void leaveEnding() {
+        if (mode != Mode.ENDING) {
+            throw new IllegalStateException("No completed game");
+        }
+        runtime = null;
+        characters.clear();
+        activeParty = List.of();
+        bag = Inventory.empty();
+        silver = 0;
+        clearBattle();
+        mode = Mode.TITLE;
+    }
+
     public boolean canSave() {
-        return (mode == Mode.EXPLORING || mode == Mode.PAUSED)
+        return (mode == Mode.EXPLORING || mode == Mode.PAUSED || mode == Mode.ENDING)
             && runtime != null && runtime.canSnapshot();
     }
 
@@ -129,7 +152,7 @@ public final class GameSession {
     /** Rebuild and validate everything before replacing the current session. */
     public void restore(GameSave save) {
         Objects.requireNonNull(save);
-        if (mode != Mode.TITLE && mode != Mode.PAUSED && mode != Mode.EXPLORING) {
+        if (mode != Mode.TITLE && mode != Mode.PAUSED && mode != Mode.EXPLORING && mode != Mode.ENDING) {
             throw new IllegalStateException("Cannot load during an active modal scene");
         }
         var nextRuntime = RuntimeCoordinator.restore(content.catalog(), save.world());
@@ -178,6 +201,7 @@ public final class GameSession {
         notice = "";
         clearBattle();
         mode = Mode.EXPLORING;
+        enterEndingIfReady();
     }
 
     public void newGame() {
@@ -474,6 +498,8 @@ public final class GameSession {
                 selection = new BattleCommandSelection(battle);
                 lastRound = null;
                 mode = Mode.BATTLE;
+            } else {
+                enterEndingIfReady();
             }
         }
     }
@@ -518,6 +544,9 @@ public final class GameSession {
             mode = Mode.TITLE;
         }
         clearBattle();
+        if (mode == Mode.EXPLORING) {
+            enterEndingIfReady();
+        }
     }
 
     private void clearBattle() {

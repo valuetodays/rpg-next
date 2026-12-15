@@ -15,7 +15,15 @@ import java.util.Objects;
 
 /** Static content bundle; display names are separate from stable logical IDs. */
 public record ContentPack(String title, String playerName, String initialMap,
-                          EventCatalog catalog, Map<String, MapView> views, List<Objective> objectives, BattleContent battle, InventoryContent inventory) {
+                          EventCatalog catalog, Map<String, MapView> views, List<Objective> objectives, BattleContent battle, InventoryContent inventory, Ending ending) {
+    public record Ending(String flag, String title, String text) {
+        public Ending {
+            requireText(flag);
+            requireText(title);
+            requireText(text);
+        }
+    }
+
     /** First matching objective wins; null map means every map. */
     public record Objective(String mapId, List<FlagCondition> conditions, String text) {
         public Objective {
@@ -51,6 +59,7 @@ public record ContentPack(String title, String playerName, String initialMap,
         Objects.requireNonNull(catalog);
         Objects.requireNonNull(battle);
         Objects.requireNonNull(inventory);
+        Objects.requireNonNull(ending);
         var characterIds = new HashSet<String>();
         characterIds.add(battle.heroGrowth().id());
         battle.companions().forEach(c -> characterIds.add(c.growth().id()));
@@ -92,6 +101,9 @@ public record ContentPack(String title, String playerName, String initialMap,
                     }
                 }
             }
+        }
+        if (!flags.contains(ending.flag())) {
+            throw new IllegalArgumentException("Unknown ending flag: " + ending.flag());
         }
         for (var companion : battle.companions()) {
             if (!flags.contains(companion.membershipFlag())) {
