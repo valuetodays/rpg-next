@@ -35,6 +35,7 @@ public final class GameSession {
     private final Map<String, CharacterState> characters = new LinkedHashMap<>();
     private List<String> activeParty = List.of();
     private BattleCommandSelection selection;
+    private Mode inventoryReturn = Mode.EXPLORING;
     private BattleEngine battle;
     private BattleContent.Encounter encounter;
     private BattleEngine.RoundResult lastRound;
@@ -233,15 +234,17 @@ public final class GameSession {
     }
 
     public void openInventory() {
-        if (mode == Mode.EXPLORING && runtime.activeEvent() == null
+        if ((mode == Mode.EXPLORING || mode == Mode.PAUSED) && runtime.activeEvent() == null
             && runtime.movement().state("player") == MovementState.IDLE) {
+            inventoryReturn = mode;
             mode = Mode.INVENTORY;
         }
     }
 
     public void closeInventory() {
         if (mode == Mode.INVENTORY) {
-            mode = Mode.EXPLORING;
+            mode = inventoryReturn;
+            inventoryReturn = Mode.EXPLORING;
         }
     }
 
