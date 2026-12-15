@@ -38,7 +38,7 @@ The canonical baseline is docs/design/README.md; research details are in docs/re
   }
   ```
 - Avoid F1–F12 function keys for experiment shortcuts; prefer non-conflicting letter or number keys.
-- Work in small, verifiable increments. Every feature needs tests or a manual acceptance procedure.
+- Work in small, verifiable engineering increments, but do not turn those increments into mandatory user acceptance gates. Prefer automated unit, integration, regression and end-to-end tests; retain manual procedures for evidence gaps without claiming they passed.
 - Domain rules need JUnit tests; inject deterministic random sources for random rules.
 - Rendering FPS must not affect game rules or combat outcomes.
 - Never block the render loop waiting for dialogue, animation, scripts, asset loading, or input.
@@ -52,8 +52,13 @@ The canonical baseline is docs/design/README.md; research details are in docs/re
 2. State the smallest objective and acceptance criteria.
 3. Implement code, tests, and docs together.
 4. Run checks and report exact results/limitations.
-5. Ask user for visual/manual verification when required.
-6. Update progress only when evidence supports it.
+5. Resolve ordinary technical decisions, verification and defects within the AI-led engineering workflow. Do not require the user to approve every technical decision or manually test each small feature.
+6. Update progress only when evidence supports it; distinguish automated verification, outstanding manual/visual evidence and product acceptance.
+7. Deliver an integrated, playable game for user-level acceptance rather than a sequence of technical demonstrations. Ask for user input on material gameplay/product decisions or genuine blockers that cannot be resolved through available tools; consolidate unavoidable manual checks and explain their limitations.
+
+## Product-level acceptance policy — 2026-12-15
+
+The user explicitly rejected step-by-step manual acceptance of small features and requested acceptance based on the finished product. Engineering interpretation: continue incremental implementation, CI, automated tests and honest evidence collection internally; do not make remaining per-feature manual checks a prerequisite for each subsequent development stage. Defer ordinary user visual/interaction checks to an integrated playable product. A successful CI run is not proof of visual quality or final acceptance. Preserve existing evidence and record unverified coverage as pending/deferred. A complete playable game remains the mission; exact content scope and release criteria should be established from the confirmed product direction, not silently expanded. No claim of unattended background development.
 
 ## Scope discipline
 Do not implement the full RPG, asset pipeline, map editor, or advanced combat in V01. First establish a reliable desktop runtime and repeatable build/test workflow.
