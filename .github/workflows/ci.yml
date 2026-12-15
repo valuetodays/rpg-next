@@ -44,6 +44,18 @@ jobs:
             launcher-desktop/build/windows-candidate/desktop-smoke.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Upload packaging diagnostics
+        if: always() && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: packaging-diagnostics
+          path: |
+            launcher-desktop/build/windows-candidate/*-check.txt
+            launcher-desktop/build/windows-candidate/desktop-smoke.txt
+            launcher-desktop/build/windows-candidate/archive-path-results.txt
+            launcher-desktop/build/windows-candidate/*.log
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4

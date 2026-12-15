@@ -15,7 +15,10 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
 
 function Invoke-Smoke([string]$Mode, [string]$Expected, [string]$AppImage = $image, [string]$ReceiptName = "$Mode.txt") {
     $receipt = Join-Path $out $ReceiptName
-    Remove-Item $receipt -Force -ErrorAction SilentlyContinue
+    $stdout = "$receipt.stdout.log"
+    $stderr = "$receipt.stderr.log"
+    Remove-Item $receipt,$stdout,$stderr -Force -ErrorAction SilentlyContinue
+    Write-Host "Smoke: $Mode; image=$AppImage; pathLength=$($AppImage.Length)"
     $oldPath = $env:Path
     $oldJava = $env:JAVA_HOME
     $oldReceipt = $env:RPG_NEXT_SMOKE_RECEIPT
@@ -24,7 +27,7 @@ function Invoke-Smoke([string]$Mode, [string]$Expected, [string]$AppImage = $ima
         $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
         Remove-Item Env:JAVA_HOME -ErrorAction SilentlyContinue
         $env:RPG_NEXT_SMOKE_RECEIPT = $receipt
-        $process = Start-Process -FilePath (Join-Path $AppImage 'RpgNext.exe') -ArgumentList "--$Mode" -WorkingDirectory $AppImage -PassThru
+        $process = Start-Process -FilePath (Join-Path $AppImage 'RpgNext.exe') -ArgumentList "--$Mode" -WorkingDirectory $AppImage -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
         try {
             if (!$process.WaitForExit(90000)) {
                 $process.Kill()
@@ -33,6 +36,9 @@ function Invoke-Smoke([string]$Mode, [string]$Expected, [string]$AppImage = $ima
             if ($process.ExitCode -ne 0) { throw "$Mode exited $($process.ExitCode)" }
         } finally {
             $process.Dispose()
+            foreach ($log in @($stdout,$stderr)) {
+                if (Test-Path $log) { Get-Content $log -Tail 40 }
+            }
         }
         if (!(Test-Path $receipt)) { throw "$Mode produced no success receipt" }
         $lines = @(Get-Content $receipt)
@@ -115,18 +121,35 @@ try {
     $digest = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     $declaredDigest = (Get-Content "$zip.sha256" -Raw).Trim().Split(' ')[0]
     if ($digest -ne $declaredDigest) { throw 'Archive checksum mismatch' }
-    $extracted = Join-Path $out ('player install ' + [char]0x6E38 + [char]0x620F)
-    New-Item $extracted -ItemType Directory | Out-Null
-    try {
-        [IO.Compression.ZipFile]::ExtractToDirectory($zip, $extracted)
-        $extractedImage = Join-Path $extracted 'RpgNext'
-        foreach ($required in @('RpgNext.exe','app','runtime','runtime/legal','PLAYER-README.md','BUILD-INFO.txt','THIRD-PARTY-NOTICES/dependencies.txt','ASSET-LICENSES.md')) {
-            if (!(Test-Path (Join-Path $extractedImage $required))) { throw "Missing archive entry: $required" }
-        }
-        Invoke-Smoke 'self-check' 'SELF_CHECK_PASS' $extractedImage 'archive-self-check.txt'
-    } finally {
-        Remove-Item $extracted -Recurse -Force
+    # Keep relocation, spaces and Unicode independent; collect all outcomes before failing.
+    $cases = [ordered]@{
+        ascii = 'player-install'
+        spaces = 'player install'
+        unicode = ('player install ' + [char]0x6E38 + [char]0x620F)
     }
+    $failures = @()
+    $results = foreach ($case in $cases.GetEnumerator()) {
+        $extracted = Join-Path $out $case.Value
+        New-Item $extracted -ItemType Directory | Out-Null
+        try {
+            [IO.Compression.ZipFile]::ExtractToDirectory($zip, $extracted)
+            $extractedImage = Join-Path $extracted 'RpgNext'
+            foreach ($required in @('RpgNext.exe','app','runtime','runtime/legal','PLAYER-README.md','BUILD-INFO.txt','THIRD-PARTY-NOTICES/dependencies.txt','ASSET-LICENSES.md')) {
+                if (!(Test-Path (Join-Path $extractedImage $required))) { throw "Missing archive entry: $required" }
+            }
+            Invoke-Smoke 'self-check' 'SELF_CHECK_PASS' $extractedImage "archive-$($case.Key)-self-check.txt" | Out-Host
+            "$($case.Key)=PASS"
+        } catch {
+            $reason = $_.Exception.Message
+            $failures += "$($case.Key): $reason"
+            "$($case.Key)=FAIL: $reason"
+        } finally {
+            Remove-Item $extracted -Recurse -Force
+        }
+    }
+    $results | Set-Content (Join-Path $out 'archive-path-results.txt') -Encoding UTF8
+    $results | Out-Host
+    if ($failures.Count -gt 0) { throw "Archive path validation failed: $($failures -join '; ')" }
     Write-Host "Candidate created: $zip"
 } finally {
     Pop-Location
