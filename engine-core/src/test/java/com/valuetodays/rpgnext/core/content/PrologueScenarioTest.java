@@ -16,7 +16,7 @@ class PrologueScenarioTest {
     private static String content() throws Exception {
         try (var stream = PrologueScenarioTest.class.getResourceAsStream("/content/prologue.properties")) {
             assertNotNull(stream);
-            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
         }
     }
 

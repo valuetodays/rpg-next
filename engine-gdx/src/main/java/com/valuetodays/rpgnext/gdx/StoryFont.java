@@ -1,0 +1,97 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
+import com.valuetodays.rpgnext.core.content.ContentPack;
+import com.valuetodays.rpgnext.core.event.EventDefinition.Say;
+import java.nio.file.Path;
+import java.util.LinkedHashSet;
+
+/** Uses installed Windows fonts; never bundles proprietary system font files. */
+final class StoryFont {
+    private StoryFont() {}
+
+    static final String UI_TEXT = "开始新游戏继续游戏暂停退出游戏方向键移动交谈确认返回菜单"
+        + "序章探索尚未完待续线索已获前往山道村口返回请先与长对话当前"
+        + "剧情暂告一段落按继续新游戏将重置当前进度"
+        + "目标调查失踪的送药队伍寻找下一步消息地图开发中的占位画面"
+        + "Enter Space Esc E N Q / ·：，。！？（）0123456789";
+
+    static BitmapFont create(ContentPack pack, float scale) {
+        var chars = new LinkedHashSet<Character>();
+        add(chars, FreeTypeFontGenerator.DEFAULT_CHARS);
+        add(chars, UI_TEXT);
+        add(chars, pack.title());
+        add(chars, pack.playerName());
+        for (var map : pack.views().values()) {
+            add(chars, map.name());
+            map.npcNames().values().forEach(name -> add(chars, name));
+        }
+        for (var map : pack.catalog().maps().values()) {
+            for (var event : map.events()) {
+                for (var action : event.actions()) {
+                    if (action instanceof Say line) {
+                        add(chars, line.speaker());
+                        add(chars, line.text());
+                    }
+                }
+            }
+        }
+        var required = new StringBuilder();
+        chars.forEach(required::append);
+        String windows = System.getenv("WINDIR");
+        if (windows == null || windows.isBlank()) {
+            throw new IllegalStateException("Windows font directory unavailable");
+        }
+        for (String name : new String[]{"msyh.ttc", "msyh.ttf", "simhei.ttf", "simsun.ttc", "Deng.ttf"}) {
+            var source = Gdx.files.absolute(Path.of(windows, "Fonts", name).toString());
+            if (!source.exists()) {
+                continue;
+            }
+            FreeTypeFontGenerator generator = null;
+            BitmapFont font = null;
+            boolean retained = false;
+            try {
+                generator = new FreeTypeFontGenerator(source);
+                var params = new FreeTypeFontGenerator.FreeTypeFontParameter();
+                params.characters = required.toString();
+                params.size = Math.round(23 * scale);
+                params.minFilter = Texture.TextureFilter.Linear;
+                params.magFilter = Texture.TextureFilter.Linear;
+                font = generator.generateFont(params);
+                boolean complete = true;
+                for (char ch : chars) {
+                    if (!Character.isWhitespace(ch) && font.getData().getGlyph(ch) == null) {
+                        complete = false;
+                        break;
+                    }
+                }
+                if (complete) {
+                    font.getData().setScale(1f / scale);
+                    retained = true;
+                    return font;
+                }
+            } catch (RuntimeException failure) {
+                Gdx.app.log("StoryFont", name + ": " + failure.getMessage());
+            } finally {
+                if (font != null && !retained) {
+                    font.dispose();
+                }
+                if (generator != null) {
+                    generator.dispose();
+                }
+            }
+        }
+        throw new IllegalStateException("No installed Chinese font covers the current content");
+    }
+
+    private static void add(LinkedHashSet<Character> chars, String value) {
+        for (char ch : value.toCharArray()) {
+            if (!Character.isISOControl(ch)) {
+                chars.add(ch);
+            }
+        }
+    }
+}

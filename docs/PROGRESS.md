@@ -21,3 +21,7 @@ User explicitly requested final-product acceptance instead of repeated manual ch
 ## P01 — narrative exploration, increment 1 (2026-12-15)
 
 User approved proceeding with P01. Submitted pure Java versioned content loader and bundle, player-visible SAY dialogue action using existing confirmation lifecycle, and UTF-8 provisional prologue content (village/trail), plus real-runtime scenario and invalid-content tests. Content uses strict Java properties read via a UTF-8 Reader, no external parser dependency; presentation names distinct from IDs. Candidate dialogue and title are not final story decisions. No desktop integration or menu yet; CI not yet verified. No user manual task.
+
+### P01 increment 2 — normal desktop mode
+
+Initial P01 CI 49559573958 failed one content validation test (46 tests, one failure). Replaced Properties subclass with explicit strict UTF-8 key=value parser and indexed mutation assertions at b6f988a; normalize CRLF in fixture mutation tests. Added GameSession menu/pause/resume/new game lifecycle, StoryGame normal default launcher, Chinese font from installed Windows fonts with logged startup error if unsupported, provisional map rendering and dialogue panel. Original diagnostic mode reachable with --args=--diagnostics. New session lifecycle JUnit test. UI objective text currently tied to sample prologue flags; move to content definitions before wider content expansion. Temporary geometric art; no actual desktop rendering or font coverage verification yet. Latest CI pending. No user manual check required.
