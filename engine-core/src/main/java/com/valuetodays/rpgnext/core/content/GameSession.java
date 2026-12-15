@@ -395,7 +395,14 @@ public final class GameSession {
                 var entries = new ArrayList<Entry>();
                 party().stream().map(CharacterState::battleEntry).forEach(entries::add);
                 entries.addAll(encounter.enemies());
-                battle = new BattleEngine(entries, choice);
+                var medicines = new LinkedHashMap<String, Medicine>();
+                for (var item : content.inventory().items().values()) {
+                    if (item instanceof Medicine medicine
+                        && medicine.permanent().equals(com.valuetodays.rpgnext.core.character.Attributes.ZERO)) {
+                        medicines.put(medicine.id(), medicine);
+                    }
+                }
+                battle = new BattleEngine(entries, choice, bag, medicines);
                 selection = new BattleCommandSelection(battle);
                 lastRound = null;
                 mode = Mode.BATTLE;
@@ -408,6 +415,7 @@ public final class GameSession {
             throw new IllegalStateException("No active battle");
         }
         lastRound = battle.resolve(commands);
+        bag = battle.bag();
         selection = new BattleCommandSelection(battle);
         return lastRound;
     }

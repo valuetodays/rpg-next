@@ -49,6 +49,19 @@ public final class BattleCommandSelection {
                 }
             }
         }
+        for (var entry : battle.medicines().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).toList()) {
+            long reserved = chosen.stream().filter(c -> c.kind() == BattleEngine.Kind.ITEM
+                && entry.getKey().equals(c.itemId())).count();
+            if (reserved >= battle.bag().count(entry.getKey())) {
+                continue;
+            }
+            for (var target : battle.combatants()) {
+                if (target.hp() > 0 && target.definition().side() == actor.definition().side()) {
+                    options.add(new Option(Command.item(actorId(), target.definition().id(), entry.getKey()),
+                        entry.getValue().name(), target.definition().name(), 0));
+                }
+            }
+        }
         options.add(new Option(Command.defend(actorId()), null, null, 0));
         options.add(new Option(Command.waitTurn(actorId()), null, null, 0));
         return List.copyOf(options);

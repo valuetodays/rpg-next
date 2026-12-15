@@ -165,6 +165,21 @@ class EncounterScenarioTest {
         assertEquals(24, g.silver());
     }
 
+    @Test void battleMedicineConsumptionPersistsThroughVictoryAndDrop() throws Exception {
+        var g = game();
+        encounter(g);
+        g.resolveRound(List.of(BattleEngine.Command.skill("player", "bandit", "slash")));
+        assertEquals(43, g.battle().combatant("player").hp());
+        g.resolveRound(List.of(BattleEngine.Command.item("player", "player", "herb")));
+        assertEquals(1, g.bag().count("herb"));
+        assertEquals(43, g.battle().combatant("player").hp());
+        g.resolveRound(List.of(BattleEngine.Command.attack("player", "bandit")));
+        g.acknowledgeBattle();
+        assertEquals(2, g.bag().count("herb")); // one used and one dropped
+        assertEquals(43, g.hero().hp());
+        assertEquals(20, g.experience());
+    }
+
     @Test void defeatAbandonsGameWithoutVictoryFlagOrReward() throws Exception {
         var g = game();
         encounter(g);

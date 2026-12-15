@@ -268,6 +268,7 @@ public final class StoryGame extends ApplicationAdapter {
         return switch (option.command().kind()) {
             case ATTACK -> "攻击 " + option.targetName();
             case SKILL -> option.skillName() + " / " + option.targetName() + " (MP " + option.mpCost() + ")";
+            case ITEM -> "使用 " + option.skillName() + " / " + option.targetName();
             case DEFEND -> "防御";
             case WAIT -> "等待";
         };
@@ -436,6 +437,7 @@ public final class StoryGame extends ApplicationAdapter {
                 String detail = switch (action.outcome()) {
                     case ATTACK -> actor + " 攻击 " + target + "  " + action.amount();
                     case SKILL -> actor + " 武学 " + target + "  " + action.amount();
+                    case ITEM -> actor + " 使用药品 " + target + "  " + action.amount();
                     case DEFEND -> actor + " 防御";
                     case WAIT -> actor + " 等待";
                     case SKIPPED -> actor + " 跳过";
