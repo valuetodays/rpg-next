@@ -13,3 +13,7 @@ V02.09 HUD DPI correction: CI 49288902861 succeeded at 93b7113. User screenshot 
 ## Acceptance workflow change — 2026-12-15
 
 User explicitly requested final-product acceptance instead of repeated manual checks for individual technical features. AGENTS.md now separates AI-led engineering verification from user product acceptance. V03.05 EXP-01 remains PASS (16/16 user-reported checks); EXP-02–09 are not declared PASS. Their outstanding manual checks and final local build/exit evidence remain deferred or pending, but no longer form sequential user-operated development gates. Continue automated coverage and CI; report evidence gaps, genuine blockers and eventual integrated playable-game readiness. Technical milestones are not product acceptance. No Java changes or new test execution in this workflow update.
+
+## V1.0 product roadmap — 2026-12-15
+
+[Proposed product roadmap](design/V1.0-product-roadmap.md) recorded based on the existing design baseline. Internal P01–P05 milestones lead from narrative exploration through combat, a complete playable story, content/presentation, and Windows release candidate. Next proposed implementation: P01 data-driven exploration and dialogue vertical slice with automated scenario tests. Scope suggestions are not new user-confirmed decisions. No production code or new test execution in this roadmap update.
