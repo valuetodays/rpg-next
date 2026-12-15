@@ -40,6 +40,8 @@ public final class StoryGame extends ApplicationAdapter {
     private float fontScale;
     private String startupError;
     private int itemCursor;
+    private int shopCursor;
+    private String tradeMessage = "";
 
     public StoryGame(DoubleSupplier dpiScale) {
         this.dpiScale = java.util.Objects.requireNonNull(dpiScale);
@@ -122,6 +124,7 @@ public final class StoryGame extends ApplicationAdapter {
             }
             case BATTLE -> updateBattle();
             case INVENTORY -> updateInventory();
+            case SHOP -> updateShop();
             case EXPLORING -> {
                 if (edge(Keys.I)) {
                     session.openInventory();
@@ -137,8 +140,55 @@ public final class StoryGame extends ApplicationAdapter {
                 boolean interact = !inDialogue && edge(Keys.E);
                 session.update(Gdx.graphics.getDeltaTime(), new RuntimeCoordinator.Input(
                     arrow(true), arrow(false), interact, confirm, List.of()));
+                if (session.mode() == GameSession.Mode.SHOP) {
+                    shopCursor = 0;
+                    tradeMessage = "";
+                }
             }
         }
+    }
+
+    private void updateShop() {
+        var options = session.tradeOptions();
+        if (edge(Keys.ESCAPE)) {
+            session.closeShop();
+        } else if (!options.isEmpty()) {
+            shopCursor = Math.min(shopCursor, options.size() - 1);
+            if (edge(Keys.UP)) {
+                shopCursor = Math.floorMod(shopCursor - 1, options.size());
+                tradeMessage = "";
+            } else if (edge(Keys.DOWN)) {
+                shopCursor = (shopCursor + 1) % options.size();
+                tradeMessage = "";
+            } else if (edge(Keys.ENTER)) {
+                var option = options.get(shopCursor);
+                try {
+                    session.trade(option.itemId(), option.buy(), 1);
+                    tradeMessage = "交易成功";
+                } catch (IllegalArgumentException | ArithmeticException rejected) {
+                    tradeMessage = "交易失败：银两或物品数量不足，或已达上限";
+                }
+                shopCursor = Math.min(shopCursor, session.tradeOptions().size() - 1);
+            }
+        }
+    }
+
+    private void shopScreen() {
+        text(session.shop().name() + "  /  银两 " + session.silver(), 24, 510, 912, Align.center, Color.valueOf("eacb92"));
+        var options = session.tradeOptions();
+        int start = Math.max(0, Math.min(shopCursor - 3, options.size() - 9));
+        for (int i = start; i < Math.min(start + 9, options.size()); i++) {
+            var option = options.get(i);
+            float top = 458 - (i - start) * 34;
+            if (i == shopCursor) {
+                rect(40, top - 30, 880, 34, Color.valueOf("395a56"));
+            }
+            text((option.buy() ? "购买 " : "出售 ") + session.content().inventory().item(option.itemId()).name()
+                + "    " + option.price() + " 银两    持有 " + session.owned(option.itemId()),
+                52, top, 860, Align.left, Color.WHITE);
+        }
+        text(tradeMessage, 44, 125, 872, Align.left, Color.valueOf("eacb92"));
+        text("上下选择  Enter 交易一件  Esc 离开", 44, 65, 872, Align.left, Color.LIGHT_GRAY);
     }
 
     private void updateInventory() {
@@ -253,6 +303,8 @@ public final class StoryGame extends ApplicationAdapter {
             battleScreen();
         } else if (session.mode() == GameSession.Mode.INVENTORY) {
             inventoryScreen();
+        } else if (session.mode() == GameSession.Mode.SHOP) {
+            shopScreen();
         } else {
             exploration();
             if (session.mode() == GameSession.Mode.PAUSED) {
@@ -317,6 +369,14 @@ public final class StoryGame extends ApplicationAdapter {
                     size * .7f, size * .7f, Color.valueOf("c7aa6a"));
             }
         }
+        for (var marker : session.lootMarkers()) {
+            for (var pos : marker.tiles()) {
+                float x = left + pos.x() * size;
+                float y = bottom + pos.y() * size;
+                rect(x + size * .15f, y + size * .20f, size * .7f, size * .55f, Color.valueOf("9b703b"));
+                text(marker.name(), x - 60, y + size * 1.2f, 160, Align.center, Color.WHITE);
+            }
+        }
         for (var marker : session.markers()) {
             for (var pos : marker.tiles()) {
                 float x = left + (pos.x() + .5f) * size;
@@ -347,7 +407,8 @@ public final class StoryGame extends ApplicationAdapter {
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
         } else {
             text(session.objective(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
-            text("E  交谈    I  背包    Esc  暂停", 44, 60, 872, Align.left, Color.LIGHT_GRAY);
+            text(session.notice().isEmpty() ? "E  交谈    I  背包    Esc  暂停" : session.notice(),
+                44, 60, 872, Align.left, Color.LIGHT_GRAY);
         }
     }
 

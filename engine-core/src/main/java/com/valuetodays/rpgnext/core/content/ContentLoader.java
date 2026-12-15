@@ -150,6 +150,8 @@ public final class ContentLoader {
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));
+                case "SHOP" -> new OpenShop(take(key + "shop"));
+                case "LOOT" -> new GrantLoot(quantities(key + "items"), Long.parseLong(take(key + "silver")));
                 case "TRANSFER" -> new TransferMap(take(key + "map"), tile(take(key + "spawn")));
                 default -> throw new IllegalArgumentException("Unknown action type: " + type);
             });
@@ -241,7 +243,17 @@ public final class ContentLoader {
         for (String encounter : battle.encounters().keySet()) {
             drops.put(encounter, quantities("encounter." + encounter + ".drops"));
         }
-        return new InventoryContent(items, new Inventory(quantities("inventory.initial")), drops);
+        var shops = new HashMap<String, InventoryContent.Shop>();
+        for (String id : ids("shops")) {
+            String p = "shop." + id + ".";
+            var prices = new HashMap<String, InventoryContent.Price>();
+            for (String item : ids(p + "items")) {
+                prices.put(item, new InventoryContent.Price(Integer.parseInt(take(p + item + ".buy")),
+                    Integer.parseInt(take(p + item + ".sell"))));
+            }
+            shops.put(id, new InventoryContent.Shop(take(p + "name"), prices));
+        }
+        return new InventoryContent(items, new Inventory(quantities("inventory.initial")), drops, shops);
     }
 
     private Attributes attributes(String p) {

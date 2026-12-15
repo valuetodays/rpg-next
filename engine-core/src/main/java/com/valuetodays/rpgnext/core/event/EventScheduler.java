@@ -12,7 +12,7 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 /** One active execution per map load. All methods run on the owning update thread. */
 public final class EventScheduler {
     public enum State { PENDING, RUNNING, COMPLETED, FAILED, CANCELLED }
-    public enum Phase { SETTLING, READY, TIMED_WAIT, CONFIRM_WAIT, BATTLE_WAIT }
+    public enum Phase { SETTLING, READY, TIMED_WAIT, CONFIRM_WAIT, BATTLE_WAIT, SESSION_WAIT }
     public enum Outcome { RUNNING, SUCCESS, FAILED }
 
     public record ExecutionView(long id, String eventId, TriggerFact fact, State state,
@@ -98,6 +98,23 @@ public final class EventScheduler {
         } else {
             close("battle lost");
         }
+    }
+
+    public Action sessionRequest() {
+        return active != null && active.phase == Phase.SESSION_WAIT
+            ? active.definition.actions().get(active.index) : null;
+    }
+
+    public void completeSessionAction(boolean success) {
+        if (sessionRequest() == null) {
+            throw new IllegalStateException("No session action waiting");
+        }
+        if (success) {
+            actionSucceeded(active, "session action completed");
+        } else {
+            fail(new IllegalStateException("Session action rejected"));
+        }
+        drain();
     }
 
     public List<ExecutionView> pending() {
@@ -211,7 +228,7 @@ public final class EventScheduler {
                 }
                 e.phase = Phase.READY;
             }
-            if (e.phase == Phase.BATTLE_WAIT) {
+            if (e.phase == Phase.BATTLE_WAIT || e.phase == Phase.SESSION_WAIT) {
                 return;
             }
             if (e.phase == Phase.TIMED_WAIT) {
@@ -252,6 +269,14 @@ public final class EventScheduler {
                             e.phase = Phase.TIMED_WAIT;
                             log(e, Outcome.RUNNING, "waiting");
                         }
+                    }
+                    case OpenShop ignored -> {
+                        e.phase = Phase.SESSION_WAIT;
+                        log(e, Outcome.RUNNING, "shop awaiting close");
+                    }
+                    case GrantLoot ignored -> {
+                        e.phase = Phase.SESSION_WAIT;
+                        log(e, Outcome.RUNNING, "loot awaiting session");
                     }
                     case StartBattle ignored -> {
                         e.phase = Phase.BATTLE_WAIT;
@@ -388,6 +413,8 @@ public final class EventScheduler {
             case ShowMessage ignored -> "SHOW_MESSAGE";
             case Say ignored -> "SAY";
             case StartBattle ignored -> "START_BATTLE";
+            case OpenShop ignored -> "OPEN_SHOP";
+            case GrantLoot ignored -> "GRANT_LOOT";
             case SetFlag ignored -> "SET_FLAG";
             case Wait ignored -> "WAIT";
             case WaitForConfirm ignored -> "WAIT_FOR_CONFIRM";

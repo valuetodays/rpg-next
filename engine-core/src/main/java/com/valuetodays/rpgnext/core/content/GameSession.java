@@ -20,7 +20,7 @@ import com.valuetodays.rpgnext.core.MovementState;
 
 /** Pure Java game lifecycle, including the map-to-battle transition. */
 public final class GameSession {
-    public enum Mode { TITLE, EXPLORING, PAUSED, BATTLE, INVENTORY }
+    public enum Mode { TITLE, EXPLORING, PAUSED, BATTLE, INVENTORY, SHOP }
     public record Marker(String name, Set<TilePosition> tiles) {
         public Marker {
             tiles = Set.copyOf(tiles);
@@ -41,6 +41,9 @@ public final class GameSession {
     private long silver;
     private Inventory bag = Inventory.empty();
     private String encounterId;
+    private InventoryContent.Shop shop;
+    private String notice = "";
+    public record TradeOption(String itemId, boolean buy, int price) {}
     public record ItemOption(String itemId, String actorId, boolean unequip) {}
 
     public GameSession(ContentPack content) {
@@ -63,6 +66,12 @@ public final class GameSession {
     public BattleCommandSelection selection() { return selection; }
     public long silver() { return silver; }
     public Inventory bag() { return bag; }
+    public InventoryContent.Shop shop() { return shop; }
+    public String notice() { return notice; }
+    public int owned(String id) {
+        return bag.count(id) + (int) characters.values().stream().flatMap(a -> a.equipment().values().stream())
+            .filter(gear -> gear.id().equals(id)).count();
+    }
     public BattleEngine battle() { return battle; }
     public BattleEngine.RoundResult lastRound() { return lastRound; }
     public Reward reward() {
@@ -111,6 +120,8 @@ public final class GameSession {
         syncParty();
         silver = 0;
         bag = content.inventory().initial();
+        shop = null;
+        notice = "";
         clearBattle();
         mode = Mode.EXPLORING;
     }
@@ -256,6 +267,97 @@ public final class GameSession {
         return Map.copyOf(result);
     }
 
+    public List<Marker> lootMarkers() {
+        if (runtime == null) {
+            return List.of();
+        }
+        var map = runtime.map();
+        var markers = new ArrayList<Marker>();
+        for (var event : map.events()) {
+            if (!runtime.progress().completedOnce().contains(new EventKey(map.id(), event.id()))
+                && event.actions().getFirst() instanceof GrantLoot
+                && event.triggers().getFirst() instanceof RegionInteraction region
+                && event.conditions().stream().filter(FlagCondition.class::isInstance)
+                    .map(FlagCondition.class::cast).allMatch(c -> runtime.progress().flag(c.flagId()) == c.expected())) {
+                markers.add(new Marker("宝箱", map.regions().get(region.regionId()).tiles()));
+            }
+        }
+        return List.copyOf(markers);
+    }
+
+    private void collect(GrantLoot loot) {
+        var next = bag;
+        try {
+            for (var item : loot.items().entrySet()) {
+                if (item.getValue() > Inventory.LIMIT - owned(item.getKey())) {
+                    throw new IllegalArgumentException("Inventory full");
+                }
+                next = next.add(item.getKey(), item.getValue());
+            }
+            long nextSilver = Math.addExact(silver, loot.silver());
+            bag = next;
+            silver = nextSilver;
+            notice = "获得宝箱物品及银两";
+            runtime.completeSessionAction(true);
+        } catch (IllegalArgumentException | ArithmeticException rejected) {
+            notice = "背包已满，整理后再领取";
+            runtime.completeSessionAction(false);
+        }
+    }
+
+    public List<TradeOption> tradeOptions() {
+        if (mode != Mode.SHOP) {
+            return List.of();
+        }
+        var result = new ArrayList<TradeOption>();
+        for (String id : shop.prices().keySet().stream().sorted().toList()) {
+            var price = shop.prices().get(id);
+            result.add(new TradeOption(id, true, price.buy()));
+            if (price.sell() > 0 && bag.count(id) > 0) {
+                result.add(new TradeOption(id, false, price.sell()));
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    public void trade(String id, boolean buy, int quantity) {
+        if (mode != Mode.SHOP) {
+            throw new IllegalStateException("No open shop");
+        }
+        var price = shop.prices().get(id);
+        if (price == null || quantity < 1 || quantity > Inventory.LIMIT || !buy && price.sell() == 0) {
+            throw new IllegalArgumentException("Unavailable trade");
+        }
+        long amount = (long) quantity * (buy ? price.buy() : price.sell());
+        Inventory next;
+        long nextSilver;
+        if (buy) {
+            if (amount > silver) {
+                throw new IllegalArgumentException("Insufficient silver");
+            }
+            if (quantity > Inventory.LIMIT - owned(id)) {
+                throw new IllegalArgumentException("Inventory full");
+            }
+            next = bag.add(id, quantity);
+            nextSilver = silver - amount;
+        } else {
+            next = bag.remove(id, quantity);
+            nextSilver = Math.addExact(silver, amount);
+        }
+        bag = next;
+        silver = nextSilver;
+    }
+
+    public void closeShop() {
+        if (mode != Mode.SHOP) {
+            throw new IllegalStateException("No open shop");
+        }
+        runtime.completeSessionAction(true);
+        shop = null;
+        mode = Mode.EXPLORING;
+        notice = "";
+    }
+
     public void pause() {
         if (mode == Mode.EXPLORING) {
             mode = Mode.PAUSED;
@@ -270,8 +372,20 @@ public final class GameSession {
 
     public void update(double elapsed, RuntimeCoordinator.Input input) {
         if (mode == Mode.EXPLORING) {
+            if (input.pressed() != null || input.interact()) {
+                notice = "";
+            }
             runtime.advanceFrame(elapsed, input);
             syncParty();
+            if (runtime.sessionRequest() instanceof OpenShop open) {
+                shop = content.inventory().shop(open.shopId());
+                mode = Mode.SHOP;
+                return;
+            }
+            if (runtime.sessionRequest() instanceof GrantLoot loot) {
+                collect(loot);
+                return;
+            }
             if (runtime.battleRequest() != null) {
                 encounterId = runtime.battleRequest().encounterId();
                 encounter = content.battle().encounter(encounterId);

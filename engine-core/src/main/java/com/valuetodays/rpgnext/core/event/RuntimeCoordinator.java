@@ -149,6 +149,8 @@ public final class RuntimeCoordinator {
     public EventDefinition.Say dialogue() { return current.scheduler.dialogue(); }
     public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }
     public void completeBattle(boolean victory) { current.scheduler.completeBattle(victory); }
+    public EventDefinition.Action sessionRequest() { return current.scheduler.sessionRequest(); }
+    public void completeSessionAction(boolean success) { current.scheduler.completeSessionAction(success); }
     public List<EventScheduler.ExecutionView> pendingEvents() { return current.scheduler.pending(); }
     public List<EventScheduler.Trace> history() { return current.scheduler.history(); }
     public List<EventScheduler.Trace> previousHistory() { return previousHistory; }
@@ -228,7 +230,7 @@ public final class RuntimeCoordinator {
         }
         Objects.requireNonNull(input);
         var r = current;
-        if (r.scheduler.battleRequest() != null || r.scheduler.closed()) {
+        if ((r.scheduler.battleRequest() != null || r.scheduler.sessionRequest() != null) || r.scheduler.closed()) {
             return;
         }
         // Observe a real all-up sample before accepting any future press.
@@ -242,14 +244,14 @@ public final class RuntimeCoordinator {
             r.scheduler.confirm();
         }
         r.scheduler.drain();
-        if (current != r || r.scheduler.battleRequest() != null) {
+        if (current != r || (r.scheduler.battleRequest() != null || r.scheduler.sessionRequest() != null)) {
             return;
         }
         if (input.interact()) {
             interact(r);
             r.scheduler.drain();
         }
-        if (current != r || r.scheduler.battleRequest() != null) {
+        if (current != r || (r.scheduler.battleRequest() != null || r.scheduler.sessionRequest() != null)) {
             return;
         }
         playerInput(r, input.pressed(), input.held());
@@ -276,7 +278,7 @@ public final class RuntimeCoordinator {
             }
             // All same-boundary arrivals are already committed; admit the whole batch first.
             r.scheduler.drain();
-            if (current != r || r.scheduler.battleRequest() != null) {
+            if (current != r || (r.scheduler.battleRequest() != null || r.scheduler.sessionRequest() != null)) {
                 return;
             }
             if (playerArrived) {

@@ -81,6 +81,12 @@ public record ContentPack(String title, String playerName, String initialMap,
                             throw new IllegalArgumentException("Encounter must use a walkable, guarded ENTER region: " + event.id());
                         }
                     }
+                    if (action instanceof com.valuetodays.rpgnext.core.event.EventDefinition.OpenShop shop) {
+                        inventory.shop(shop.shopId());
+                    }
+                    if (action instanceof com.valuetodays.rpgnext.core.event.EventDefinition.GrantLoot loot) {
+                        loot.items().keySet().forEach(inventory::item);
+                    }
                     if (action instanceof SetFlag flag) {
                         flags.add(flag.flagId());
                     }

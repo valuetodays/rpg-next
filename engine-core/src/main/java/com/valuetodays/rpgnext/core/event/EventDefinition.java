@@ -2,6 +2,7 @@ package com.valuetodays.rpgnext.core.event;
 
 import com.valuetodays.rpgnext.core.TilePosition;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /** Static map-local event configuration; no execution state or rendering dependency. */
@@ -51,7 +52,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle {}
+    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -84,6 +85,23 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
+    public record OpenShop(String shopId) implements Action {
+        public OpenShop {
+            requireId(shopId);
+        }
+    }
+
+    public record GrantLoot(Map<String, Integer> items, long silver) implements Action {
+        public GrantLoot {
+            items = Map.copyOf(items);
+            if (silver < 0 || items.isEmpty() && silver == 0
+                || items.values().stream().anyMatch(n -> n < 1 || n > 99)) {
+                throw new IllegalArgumentException("Invalid loot");
+            }
+            items.keySet().forEach(EventDefinition::requireId);
+        }
+    }
+
     public record TransferMap(String mapId, TilePosition spawn) implements Action {
         public TransferMap {
             requireId(mapId);
@@ -106,6 +124,14 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             throw new IllegalArgumentException("Only one battle per event: " + id);
         }
         for (int i = 0; i < actions.size(); i++) {
+            if (actions.get(i) instanceof OpenShop || actions.get(i) instanceof GrantLoot) {
+                if (actions.size() != 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
+                    || (actions.get(i) instanceof GrantLoot && repeat != Repeat.ONCE)
+                    || triggers.size() != 1 || !(triggers.getFirst() instanceof ActorInteraction
+                        || triggers.getFirst() instanceof RegionInteraction)) {
+                    throw new IllegalArgumentException("Shop/loot requires a single locking interaction action: " + id);
+                }
+            }
             if (actions.get(i) instanceof StartBattle
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Battle must lock all actors and be player-only: " + id);
