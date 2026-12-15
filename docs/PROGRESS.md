@@ -105,3 +105,7 @@ At review time CI 49577671335 (82dc757) had completed clean build/test and manda
 ### RC2 feedback increment 1 — item transparency and unified menu
 
 User reported RC1 runs and requested item attributes in shops/equipment, unified Esc menu (characters/items/settings/save/exit) replacing I. Implemented read-only definition descriptions, actual replacement/unequip preview, all bag/equipped rows including unusable items, target switching, character panel, settings mute, save/load submenu and confirmed exit. Paused inventory returns to pause; existing direct core inventory path remains compatible for scenarios. Added headless item/preview test and RC2 feedback log. CI pending; visual quality and user verification not yet observed. Prior 49580126473 ASCII and space path PASS, Chinese path exit 2; existing mandatory package gate remains, no new candidate claimed.
+
+### Main-branch product acceptance policy
+
+User explicitly requested no RC2 package at this stage; evaluate the latest main branch directly. At review of 1e5bd5e, CI 49581155743 clean build/test step succeeded, package step failed and desktop check skipped. Normal push/PR CI continues clean build/test and test reports; packaging, path checks and desktop smoke now run only on manual workflow_dispatch. The unresolved Chinese path failure remains recorded, not waived or fixed. No RC2 artifact or release is requested. User can pull main and run the normal desktop launcher with JDK 25; continue collecting integrated product feedback.

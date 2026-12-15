@@ -51,3 +51,5 @@ Build with JDK 25 on Windows x64: `pwsh -File tools/package-windows.ps1`. Native
 P05 candidate archive validation additionally extracts the actual ZIP to a path with spaces and Chinese characters and repeats the native self-check. See [consolidated RC1 player acceptance](docs/release/RC1-acceptance.md); engineering checks are not individual user gates.
 
 RC2 first feedback increment: item attributes and equipment comparison, unified Esc game menu, removed I exploration shortcut. See [feedback and implementation decisions](docs/design/RC2-feedback.md). Current downloaded RC1 remains unchanged; next build pending.
+
+Current acceptance: use `main` directly (`git pull --ff-only`, then `./gradlew :launcher-desktop:run` with JDK 25). Push/PR CI builds and tests only. Windows candidate packaging is available through manual CI workflow dispatch, deferred until requested. No RC2 package is planned during this feedback round; Chinese path compatibility remains unresolved.

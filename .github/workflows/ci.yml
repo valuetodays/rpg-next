@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,16 +25,16 @@ jobs:
       - name: Build and test
         run: .\gradlew.bat clean test build --no-build-cache
       - name: Build and verify portable Windows candidate
-        if: github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: ./tools/package-windows.ps1
       - name: Actual desktop smoke (separate evidence)
-        if: github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         shell: pwsh
         run: ./tools/package-windows.ps1 -DesktopSmoke
       - name: Upload candidate and smoke receipts
-        if: github.event_name == 'push' && success()
+        if: github.event_name == 'workflow_dispatch' && success()
         uses: actions/upload-artifact@v4
         with:
           name: rpg-next-windows-x64-candidate
@@ -45,7 +46,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload packaging diagnostics
-        if: always() && github.event_name == 'push'
+        if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: packaging-diagnostics
