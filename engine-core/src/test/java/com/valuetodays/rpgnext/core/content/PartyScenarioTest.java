@@ -131,6 +131,7 @@ class PartyScenarioTest {
         assertEquals("cellar", g.runtime().map().id());
         input(g, null, false, false);
         assertFalse(g.runtime().progress().flag("ledger_known"));
+        assertTrue(g.investigationMarkers().isEmpty());
         step(g, UP);
         input(g, null, true, false); // free rest before the mandatory encounter
         input(g, null, false, false);
@@ -145,10 +146,12 @@ class PartyScenarioTest {
         assertEquals(BattleEngine.Result.VICTORY, g.battle().result());
         g.acknowledgeBattle();
         assertTrue(g.runtime().progress().flag("cellar_won"));
+        assertEquals(List.of("ledger"), g.investigationMarkers().stream().map(GameSession.Marker::id).toList());
         input(g, null, false, false);
         step(g, RIGHT);
         talk(g, 3);
         assertTrue(g.runtime().progress().flag("ledger_known"));
+        assertTrue(g.investigationMarkers().isEmpty());
         for (int i = 0; i < 3; i++) {
             step(g, RIGHT);
         }
@@ -196,6 +199,7 @@ class PartyScenarioTest {
         assertEquals(BattleEngine.Result.VICTORY, g.battle().result());
         g.acknowledgeBattle();
         assertTrue(g.runtime().progress().flag("boss_won"));
+        assertEquals(List.of("ending"), g.investigationMarkers().stream().map(GameSession.Marker::id).toList());
         assertNotNull(g.runtime().dialogue());
         input(g, null, false, true);
         input(g, null, false, false);
@@ -205,6 +209,7 @@ class PartyScenarioTest {
         talk(g, 3);
         assertEquals(GameSession.Mode.ENDING, g.mode());
         assertTrue(g.completed());
+        assertTrue(g.investigationMarkers().isEmpty());
         assertEquals(66, g.silver());
         assertEquals(1, g.bag().count("pill"));
         var completed = directory.resolve("completed.sav");

@@ -29,3 +29,7 @@ P04.03 second increment: side/recovery CI 49572748118 success. Mandatory cellar 
 ## P04.04 first audio increment
 
 Cellar CI 49574087792 passed. Six original short looping tracks and eleven procedural effects, music routing, M mute and impact-synchronized cues, graceful audio disable and lifecycle cleanup. Source/provenance documented, deterministic PCM and timing tests. Latest CI pending; actual audio/visual quality, duration and balance remain unmeasured.
+
+## P04.04 quality increment
+
+Audio CI 49575535109 passed. Added investigation visibility and eight deterministic no-grinding combat cases, basic/tactical, with/without optional route and rewarded gear. Candidate boss HP/attack/speed raised to 100/16/11. Full story scenario also asserts marker visibility before/after eligible investigation. CI pending. Balance assertions require observed success, not a human play-duration estimate. Final desktop quality remains unverified.

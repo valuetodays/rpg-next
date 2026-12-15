@@ -487,7 +487,7 @@ public final class StoryGame extends ApplicationAdapter {
         float left = (WIDTH - size * grid.columns()) / 2;
         float bottom = 139 + (337 - size * grid.rows()) / 2;
         text(view.name() + "  Lv." + session.heroState().level() + "  HP " + session.hero().hp() + "  MP " + session.hero().mp(), 28, 517, 420, Align.left, Color.valueOf("eacb92"));
-        text("方向键 移动  E 交谈  I 背包", 415, 517, 515, Align.right, Color.LIGHT_GRAY);
+        text("方向键 移动  E 交互  I 背包", 415, 517, 515, Align.right, Color.LIGHT_GRAY);
         for (int y = 0; y < grid.rows(); y++) {
             for (int x = 0; x < grid.columns(); x++) {
                 var tile = new com.valuetodays.rpgnext.core.TilePosition(x, y);
@@ -504,6 +504,16 @@ public final class StoryGame extends ApplicationAdapter {
         for (String regionId : exits) {
             for (var pos : map.regions().get(regionId).tiles()) {
                 art.drawPortal(batch, left + pos.x() * size, bottom + pos.y() * size, size);
+            }
+        }
+        for (var marker : session.investigationMarkers()) {
+            for (var pos : marker.tiles()) {
+                float x = left + pos.x() * size;
+                float y = bottom + pos.y() * size;
+                rect(x + size * .15f, y + size * .15f, size * .7f, size * .7f, Color.valueOf("534c36"));
+                rect(x + size * .26f, y + size * .26f, size * .48f, size * .48f, Color.valueOf("e4ce8e"));
+                text("!", x, y + size * .77f, size, Align.center, Color.valueOf("302c25"));
+                text(marker.name(), x - 60, y + size * 1.25f, 160, Align.center, Color.WHITE);
             }
         }
         for (var marker : session.restMarkers()) {
@@ -555,7 +565,7 @@ public final class StoryGame extends ApplicationAdapter {
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
         } else {
             text(session.objective(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
-            text(session.notice().isEmpty() ? "E  交谈    I  背包    Esc  暂停" : session.notice(),
+            text(session.notice().isEmpty() ? "E  交互    I  背包    Esc  暂停" : session.notice(),
                 44, 60, 872, Align.left, Color.LIGHT_GRAY);
         }
     }

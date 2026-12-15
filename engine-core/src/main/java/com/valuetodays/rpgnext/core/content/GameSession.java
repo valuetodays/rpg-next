@@ -377,6 +377,33 @@ public final class GameSession {
         return List.copyOf(markers);
     }
 
+    /** Visible investigation points only when their dialogue event is eligible. */
+    public List<Marker> investigationMarkers() {
+        if (runtime == null) {
+            return List.of();
+        }
+        var map = runtime.map();
+        var result = new ArrayList<Marker>();
+        for (var event : map.events()) {
+            if (event.repeat() == Repeat.ONCE && runtime.progress().completedOnce().contains(new EventKey(map.id(), event.id()))
+                || event.repeat() == Repeat.ONCE_PER_MAP_LOAD && runtime.completedPerLoad().contains(event.id())) {
+                continue;
+            }
+            if (!event.conditions().stream().filter(FlagCondition.class::isInstance)
+                .map(FlagCondition.class::cast).allMatch(c -> runtime.progress().flag(c.flagId()) == c.expected())) {
+                continue;
+            }
+            if (event.actions().getFirst() instanceof Say) {
+                for (var trigger : event.triggers()) {
+                    if (trigger instanceof RegionInteraction region) {
+                        result.add(new Marker(event.id(), "调查", map.regions().get(region.regionId()).tiles()));
+                    }
+                }
+            }
+        }
+        return List.copyOf(result);
+    }
+
     public List<Marker> restMarkers() {
         if (runtime == null) {
             return List.of();
