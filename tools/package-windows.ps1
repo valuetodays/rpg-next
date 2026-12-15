@@ -13,8 +13,8 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Program exited $LASTEXITCODE" }
 }
 
-function Invoke-Smoke([string]$Mode, [string]$Expected) {
-    $receipt = Join-Path $out "$Mode.txt"
+function Invoke-Smoke([string]$Mode, [string]$Expected, [string]$AppImage = $image, [string]$ReceiptName = "$Mode.txt") {
+    $receipt = Join-Path $out $ReceiptName
     Remove-Item $receipt -Force -ErrorAction SilentlyContinue
     $oldPath = $env:Path
     $oldJava = $env:JAVA_HOME
@@ -24,7 +24,7 @@ function Invoke-Smoke([string]$Mode, [string]$Expected) {
         $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
         Remove-Item Env:JAVA_HOME -ErrorAction SilentlyContinue
         $env:RPG_NEXT_SMOKE_RECEIPT = $receipt
-        $process = Start-Process -FilePath (Join-Path $image 'RpgNext.exe') -ArgumentList "--$Mode" -WorkingDirectory $image -PassThru
+        $process = Start-Process -FilePath (Join-Path $AppImage 'RpgNext.exe') -ArgumentList "--$Mode" -WorkingDirectory $AppImage -PassThru
         try {
             if (!$process.WaitForExit(90000)) {
                 $process.Kill()
@@ -41,7 +41,7 @@ function Invoke-Smoke([string]$Mode, [string]$Expected) {
         }
         $runtimeLine = $lines | Where-Object { $_ -like 'java.home=*' }
         $actual = [IO.Path]::GetFullPath($runtimeLine.Substring('java.home='.Length))
-        $expectedRuntime = [IO.Path]::GetFullPath((Join-Path $image 'runtime'))
+        $expectedRuntime = [IO.Path]::GetFullPath((Join-Path $AppImage 'runtime'))
         if ($actual -ne $expectedRuntime) { throw "External runtime used: $actual" }
         Get-Content $receipt
     } finally {
@@ -111,6 +111,22 @@ try {
     [IO.Compression.ZipFile]::CreateFromDirectory($image, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
     "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($zip))" |
         Set-Content "$zip.sha256" -Encoding ascii
+    # Validate the bytes the player downloads, from a new location with spaces and Unicode.
+    $digest = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+    $declaredDigest = (Get-Content "$zip.sha256" -Raw).Trim().Split(' ')[0]
+    if ($digest -ne $declaredDigest) { throw 'Archive checksum mismatch' }
+    $extracted = Join-Path $out ('player install ' + [char]0x6E38 + [char]0x620F)
+    New-Item $extracted -ItemType Directory | Out-Null
+    try {
+        [IO.Compression.ZipFile]::ExtractToDirectory($zip, $extracted)
+        $extractedImage = Join-Path $extracted 'RpgNext'
+        foreach ($required in @('RpgNext.exe','app','runtime','runtime/legal','PLAYER-README.md','BUILD-INFO.txt','THIRD-PARTY-NOTICES/dependencies.txt','ASSET-LICENSES.md')) {
+            if (!(Test-Path (Join-Path $extractedImage $required))) { throw "Missing archive entry: $required" }
+        }
+        Invoke-Smoke 'self-check' 'SELF_CHECK_PASS' $extractedImage 'archive-self-check.txt'
+    } finally {
+        Remove-Item $extracted -Recurse -Force
+    }
     Write-Host "Candidate created: $zip"
 } finally {
     Pop-Location

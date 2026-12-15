@@ -47,3 +47,5 @@ P04 audio: original synthesized music and effects, M toggles mute in all normal 
 ## P05 Windows x64 candidate
 
 Build with JDK 25 on Windows x64: `pwsh -File tools/package-windows.ps1`. Native portable app image and ZIP with embedded runtime under `launcher-desktop/build/windows-candidate/`. GitHub CI uploads ZIP and SHA-256 after mandatory native-launcher self-check; a separate real desktop smoke is attempted and must be interpreted separately. See [player instructions](docs/release/PLAYER-README.md). Candidate, not signed or approved final release; installed Chinese font still required.
+
+P05 candidate archive validation additionally extracts the actual ZIP to a path with spaces and Chinese characters and repeats the native self-check. See [consolidated RC1 player acceptance](docs/release/RC1-acceptance.md); engineering checks are not individual user gates.
