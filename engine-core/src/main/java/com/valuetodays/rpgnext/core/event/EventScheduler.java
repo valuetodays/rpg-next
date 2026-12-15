@@ -67,6 +67,14 @@ public final class EventScheduler {
         this.context = Objects.requireNonNull(context);
     }
 
+    void restorePerLoad(Set<String> saved) {
+        if (active != null || !queue.isEmpty() || closed) {
+            throw new IllegalStateException("Cannot restore a live scheduler");
+        }
+        completedPerLoad.clear();
+        completedPerLoad.addAll(saved);
+    }
+
     public ExecutionView active() {
         return active == null ? null : active.view();
     }

@@ -17,6 +17,13 @@ public final class GameProgress {
     private final Map<String, Boolean> flags = new HashMap<>();
     private final Set<EventKey> completed = new HashSet<>();
 
+    void restore(Map<String, Boolean> savedFlags, Set<EventKey> savedCompleted) {
+        flags.clear();
+        flags.putAll(savedFlags);
+        completed.clear();
+        completed.addAll(savedCompleted);
+    }
+
     public Map<String, Boolean> flags() {
         return Map.copyOf(flags);
     }

@@ -64,9 +64,13 @@ public final class RuntimeCoordinator {
         boolean suppressArrows;
 
         MapRuntime(EventMap map, TilePosition spawn, long loadId) {
+            this(map, map.initialPositions(spawn), loadId);
+        }
+
+        MapRuntime(EventMap map, Map<String, TilePosition> positions, long loadId) {
             this.map = map;
             this.loadId = loadId;
-            movement = new GridMovement(map.collision(), map.initialPositions(spawn));
+            movement = new GridMovement(map.collision(), positions);
             movement.setConfig(config);
             for (String id : movement.positions().keySet()) {
                 facing.put(id, Direction.DOWN);
@@ -126,6 +130,72 @@ public final class RuntimeCoordinator {
         this.catalog = Objects.requireNonNull(catalog);
         this.preparationCheck = Objects.requireNonNull(preparationCheck);
         current = prepare(initialMapId, catalog.map(initialMapId).defaultSpawn());
+    }
+
+    public record Snapshot(String mapId, Map<String, TilePosition> positions, Map<String, Direction> facing,
+                           Map<String, Boolean> flags, Set<GameProgress.EventKey> completedOnce,
+                           Set<String> completedPerLoad) {
+        public Snapshot {
+            EventDefinition.requireId(mapId);
+            positions = Map.copyOf(positions);
+            facing = Map.copyOf(facing);
+            flags = Map.copyOf(flags);
+            completedOnce = Set.copyOf(completedOnce);
+            completedPerLoad = Set.copyOf(completedPerLoad);
+        }
+    }
+
+    public boolean canSnapshot() {
+        return !current.scheduler.closed() && current.scheduler.active() == null
+            && current.scheduler.pending().isEmpty() && current.locks.isEmpty()
+            && current.movement.positions().keySet().stream().allMatch(current::idle);
+    }
+
+    public Snapshot snapshot() {
+        if (!canSnapshot()) {
+            throw new IllegalStateException("Map is not at a stable save boundary");
+        }
+        return new Snapshot(map().id(), movement().positions(), current.facing, progress.flags(),
+            progress.completedOnce(), current.scheduler.completedPerLoad());
+    }
+
+    public static RuntimeCoordinator restore(EventCatalog catalog, Snapshot saved) {
+        var map = catalog.map(saved.mapId());
+        var actors = new HashSet<>(map.npcSpawns().keySet());
+        actors.add(PLAYER_ID);
+        if (!actors.equals(saved.positions().keySet()) || !actors.equals(saved.facing().keySet())) {
+            throw new IllegalArgumentException("Saved actor IDs differ from map definition");
+        }
+        var flags = new HashSet<String>();
+        var once = new HashSet<GameProgress.EventKey>();
+        var perLoad = new HashSet<String>();
+        for (var definition : catalog.maps().values()) {
+            for (var event : definition.events()) {
+                for (var action : event.actions()) {
+                    if (action instanceof EventDefinition.SetFlag flag) {
+                        flags.add(flag.flagId());
+                    }
+                }
+                if (event.repeat() == EventDefinition.Repeat.ONCE) {
+                    once.add(new GameProgress.EventKey(definition.id(), event.id()));
+                } else if (definition.id().equals(saved.mapId())
+                    && event.repeat() == EventDefinition.Repeat.ONCE_PER_MAP_LOAD) {
+                    perLoad.add(event.id());
+                }
+            }
+        }
+        if (!flags.containsAll(saved.flags().keySet()) || !once.containsAll(saved.completedOnce())
+            || !perLoad.containsAll(saved.completedPerLoad())) {
+            throw new IllegalArgumentException("Unknown saved flag or event");
+        }
+        var result = new RuntimeCoordinator(catalog, saved.mapId());
+        var restored = result.new MapRuntime(map, saved.positions(), result.nextLoadId++);
+        restored.facing.putAll(saved.facing());
+        restored.scheduler.restorePerLoad(saved.completedPerLoad());
+        result.progress.restore(saved.flags(), saved.completedOnce());
+        restored.suppressArrows = true;
+        result.current = restored;
+        return result;
     }
 
     private MapRuntime prepare(String mapId, TilePosition spawn) {

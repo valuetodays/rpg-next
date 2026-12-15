@@ -112,6 +112,74 @@ public final class GameSession {
         return List.copyOf(result);
     }
 
+    public boolean canSave() {
+        return (mode == Mode.EXPLORING || mode == Mode.PAUSED)
+            && runtime != null && runtime.canSnapshot();
+    }
+
+    public GameSave snapshot() {
+        if (!canSave()) {
+            throw new IllegalStateException("Game cannot be saved now");
+        }
+        var saved = new LinkedHashMap<String, GameSave.Person>();
+        characters.forEach((id, member) -> saved.put(id, GameSave.Person.of(member)));
+        return new GameSave(runtime.snapshot(), saved, bag, silver);
+    }
+
+    /** Rebuild and validate everything before replacing the current session. */
+    public void restore(GameSave save) {
+        Objects.requireNonNull(save);
+        if (mode != Mode.TITLE && mode != Mode.PAUSED && mode != Mode.EXPLORING) {
+            throw new IllegalStateException("Cannot load during an active modal scene");
+        }
+        var nextRuntime = RuntimeCoordinator.restore(content.catalog(), save.world());
+        var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();
+        String heroId = content.battle().heroGrowth().id();
+        definitions.put(heroId, content.battle().heroGrowth());
+        var nextParty = new ArrayList<String>();
+        nextParty.add(heroId);
+        for (var companion : content.battle().companions()) {
+            definitions.put(companion.growth().id(), companion.growth());
+            if (nextRuntime.progress().flag(companion.membershipFlag())) {
+                nextParty.add(companion.growth().id());
+            }
+        }
+        if (!definitions.keySet().containsAll(save.characters().keySet())
+            || !save.characters().keySet().containsAll(nextParty)) {
+            throw new IllegalArgumentException("Saved party is incompatible with content");
+        }
+        var restored = new LinkedHashMap<String, CharacterState>();
+        var owned = new LinkedHashMap<>(save.bag().counts());
+        owned.keySet().forEach(content.inventory()::item);
+        for (var entry : save.characters().entrySet()) {
+            var person = entry.getValue();
+            var equipment = new LinkedHashMap<Slot, Equipment>();
+            for (var gear : person.equipment().entrySet()) {
+                if (!(content.inventory().item(gear.getValue()) instanceof Equipment item)) {
+                    throw new IllegalArgumentException("Saved equipment is not gear");
+                }
+                equipment.put(gear.getKey(), item);
+                owned.merge(item.id(), 1, Math::addExact);
+            }
+            restored.put(entry.getKey(), new CharacterState(definitions.get(entry.getKey()), person.experience(),
+                person.permanent(), person.hp(), person.mp(), person.statuses(), equipment));
+        }
+        if (owned.values().stream().anyMatch(n -> n > Inventory.LIMIT)
+            || nextParty.stream().noneMatch(id -> restored.get(id).hp() > 0)) {
+            throw new IllegalArgumentException("Invalid saved ownership or defeated party");
+        }
+        runtime = nextRuntime;
+        characters.clear();
+        characters.putAll(restored);
+        activeParty = List.copyOf(nextParty);
+        bag = save.bag();
+        silver = save.silver();
+        shop = null;
+        notice = "";
+        clearBattle();
+        mode = Mode.EXPLORING;
+    }
+
     public void newGame() {
         runtime = new RuntimeCoordinator(content.catalog(), content.initialMap());
         characters.clear();

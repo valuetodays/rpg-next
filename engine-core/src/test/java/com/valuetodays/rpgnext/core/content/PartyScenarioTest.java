@@ -95,6 +95,12 @@ class PartyScenarioTest {
         assertEquals(List.of(3, 2, 3), g.party().stream().map(a -> a.level()).toList());
         assertEquals(30, g.silver());
         assertTrue(g.runtime().progress().flag("roadblock_won"));
+        var saved = g.snapshot();
+        g.newGame();
+        g.restore(saved);
+        assertEquals(saved, g.snapshot());
+        assertEquals(List.of(3, 2, 3), g.party().stream().map(a -> a.level()).toList());
+        assertTrue(g.markers().isEmpty());
         g.newGame();
         assertEquals(1, g.party().size());
         assertEquals(1, g.characters().size());

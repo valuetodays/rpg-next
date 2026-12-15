@@ -23,6 +23,8 @@ import com.valuetodays.rpgnext.core.event.EventDefinition.TransferMap;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import com.valuetodays.rpgnext.core.content.SaveFile;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.DoubleSupplier;
@@ -42,6 +44,9 @@ public final class StoryGame extends ApplicationAdapter {
     private int itemCursor;
     private int shopCursor;
     private String tradeMessage = "";
+    private String saveMessage = "";
+    private boolean autoPending;
+    private final Path saveDirectory = Path.of(System.getProperty("user.home"), ".rpg-next", "saves");
 
     public StoryGame(DoubleSupplier dpiScale) {
         this.dpiScale = java.util.Objects.requireNonNull(dpiScale);
@@ -104,20 +109,62 @@ public final class StoryGame extends ApplicationAdapter {
         return null;
     }
 
+    private void save(boolean automatic) {
+        try {
+            SaveFile.write(saveDirectory.resolve(automatic ? "auto.sav" : "manual.sav"), session.snapshot());
+            if (!automatic) {
+                saveMessage = "存档成功";
+            }
+        } catch (IOException | RuntimeException failure) {
+            saveMessage = "存档失败";
+            Gdx.app.error("Save", saveMessage, failure);
+        }
+    }
+
+    private void load(boolean automatic) {
+        try {
+            session.restore(SaveFile.read(saveDirectory.resolve(automatic ? "auto.sav" : "manual.sav")));
+            autoPending = false;
+            saveMessage = "";
+        } catch (IOException | RuntimeException failure) {
+            saveMessage = "读档失败";
+            Gdx.app.error("Save", saveMessage, failure);
+        }
+    }
+
     private void update() {
         switch (session.mode()) {
             case TITLE -> {
-                if (edge(Keys.ENTER)) {
+                if (edge(Keys.L)) {
+                    load(false);
+                } else if (edge(Keys.A)) {
+                    load(true);
+                } else if (edge(Keys.ENTER)) {
                     session.newGame();
+                    autoPending = false;
+                    saveMessage = "";
                 } else if (edge(Keys.Q) || edge(Keys.ESCAPE)) {
                     Gdx.app.exit();
                 }
             }
             case PAUSED -> {
-                if (edge(Keys.ENTER) || edge(Keys.ESCAPE)) {
+                if (edge(Keys.S)) {
+                    if (session.canSave()) {
+                        save(false);
+                    } else {
+                        saveMessage = "当前无法存档";
+                    }
+                } else if (edge(Keys.L)) {
+                    load(false);
+                } else if (edge(Keys.A)) {
+                    load(true);
+                } else if (edge(Keys.ENTER) || edge(Keys.ESCAPE)) {
                     session.resume();
+                    saveMessage = "";
                 } else if (edge(Keys.N)) {
                     session.newGame();
+                    autoPending = false;
+                    saveMessage = "";
                 } else if (edge(Keys.Q)) {
                     Gdx.app.exit();
                 }
@@ -138,8 +185,16 @@ public final class StoryGame extends ApplicationAdapter {
                 boolean inDialogue = session.runtime().dialogue() != null;
                 boolean confirm = inDialogue && (edge(Keys.SPACE) || edge(Keys.ENTER) || edge(Keys.E));
                 boolean interact = !inDialogue && edge(Keys.E);
+                long beforeLoad = session.runtime().mapLoadId();
                 session.update(Gdx.graphics.getDeltaTime(), new RuntimeCoordinator.Input(
                     arrow(true), arrow(false), interact, confirm, List.of()));
+                if (session.runtime().mapLoadId() != beforeLoad) {
+                    autoPending = true;
+                }
+                if (autoPending && session.canSave()) {
+                    save(true);
+                    autoPending = false;
+                }
                 if (session.mode() == GameSession.Mode.SHOP) {
                     shopCursor = 0;
                     tradeMessage = "";
@@ -244,7 +299,13 @@ public final class StoryGame extends ApplicationAdapter {
         var b = session.battle();
         if (b.result() != BattleEngine.Result.ONGOING) {
             if (edge(Keys.ENTER) || edge(Keys.SPACE)) {
+                boolean victory = b.result() == BattleEngine.Result.VICTORY;
                 session.acknowledgeBattle();
+                autoPending = victory;
+                if (autoPending && session.canSave()) {
+                    save(true);
+                    autoPending = false;
+                }
             }
             return;
         }
@@ -328,15 +389,17 @@ public final class StoryGame extends ApplicationAdapter {
 
     private void menu(boolean paused) {
         rect(0, 0, WIDTH, HEIGHT, new Color(.06f, .12f, .14f, paused ? .93f : 1));
-        rect(275, 125, 410, 285, new Color(.11f, .20f, .21f, 1));
-        text(session.content().title(), 0, 375, WIDTH, Align.center, Color.valueOf("eacb92"));
-        text(paused ? "暂停" : "序章", 0, 326, WIDTH, Align.center, Color.LIGHT_GRAY);
+        rect(210, 70, 540, 400, new Color(.11f, .20f, .21f, 1));
+        text(session.content().title(), 0, 438, WIDTH, Align.center, Color.valueOf("eacb92"));
+        text(paused ? "暂停" : "序章", 0, 394, WIDTH, Align.center, Color.LIGHT_GRAY);
         text(paused ? "Enter / Esc  继续游戏" : "Enter  开始新游戏",
-            0, 267, WIDTH, Align.center, Color.WHITE);
+            0, 342, WIDTH, Align.center, Color.WHITE);
+        text("L  读取手动存档    A  读取自动存档", 0, 290, WIDTH, Align.center, Color.WHITE);
         if (paused) {
-            text("N  新游戏将重置当前进度", 0, 218, WIDTH, Align.center, Color.LIGHT_GRAY);
+            text("S  手动存档    N  重新开始", 0, 238, WIDTH, Align.center, Color.LIGHT_GRAY);
         }
-        text("Q  退出游戏", 0, 165, WIDTH, Align.center, Color.LIGHT_GRAY);
+        text("Q  退出游戏", 0, 186, WIDTH, Align.center, Color.LIGHT_GRAY);
+        text(saveMessage, 0, 123, WIDTH, Align.center, Color.valueOf("eacb92"));
     }
 
     private void exploration() {
