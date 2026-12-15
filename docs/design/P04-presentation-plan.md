@@ -1,0 +1,17 @@
+# P04 — presentation and content plan
+
+Baseline: P03 `2be2e63`, successful CI 49570380185. P03 is a four-map short route, not a measured 30–60 minute release.
+
+## Visual direction (candidate)
+
+Top-down 2D Chinese wuxia, original muted earth/jade tones, 32px tile, 32×64 actor sprite with feet anchored to logical occupancy; crisp nearest-filtered pixel art. Scene palettes: village warm earth, mountain trail muted green, old temple courtyard grey stone, shrine darker stone. Visual metadata separate from gameplay content. Do not change collision, event triggers or save IDs to improve art. Prefer legal consistent assets; original procedural pixel textures form a low-risk first implementation, not an assertion that final art quality is achieved. Evaluate licensed replacement packs before investing in large custom pipelines.
+
+## Internal work order
+
+1. P04.01: scene palette/texture and four-direction walk animation, role art, portal/chest and battle portraits; reference validation and deterministic animation tests.
+2. P04.02: battle presentation (action replay with time-based cues, readable resource/status and command panels), transitions, dialogue and menu readability; verify rules remain independent of playback.
+3. P04.03: content quality (expand maps and story, coherent foreshadowing and rescue payoff, optional side quest, recovery options, balance and route/reachability checks).
+4. P04.04: audio, effects, licensing, coverage and integrated acceptance candidate. Evaluate actual duration and desktop output; do not claim visual approval or performance without evidence.
+5. P05: packaging, offline installation, consolidated product acceptance.
+
+No incremental manual user gates. Known gaps: visual output not observed by this environment; no measured duration; no formal art/audio selection; current character art procedural and simple; current maps share small geometry and need broader content. Keep all P03 automated scenarios running.

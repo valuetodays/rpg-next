@@ -21,7 +21,7 @@ import com.valuetodays.rpgnext.core.MovementState;
 /** Pure Java game lifecycle, including the map-to-battle transition. */
 public final class GameSession {
     public enum Mode { TITLE, EXPLORING, PAUSED, BATTLE, INVENTORY, SHOP, ENDING }
-    public record Marker(String name, Set<TilePosition> tiles) {
+    public record Marker(String id, String name, Set<TilePosition> tiles) {
         public Marker {
             tiles = Set.copyOf(tiles);
         }
@@ -104,7 +104,7 @@ public final class GameSession {
             }
             for (var action : event.actions()) {
                 if (action instanceof StartBattle start && event.triggers().getFirst() instanceof PositionTrigger trigger) {
-                    result.add(new Marker(content.battle().encounter(start.encounterId()).name(),
+                    result.add(new Marker(start.encounterId(), content.battle().encounter(start.encounterId()).name(),
                         map.regions().get(trigger.regionId()).tiles()));
                 }
             }
@@ -371,7 +371,7 @@ public final class GameSession {
                 && event.triggers().getFirst() instanceof RegionInteraction region
                 && event.conditions().stream().filter(FlagCondition.class::isInstance)
                     .map(FlagCondition.class::cast).allMatch(c -> runtime.progress().flag(c.flagId()) == c.expected())) {
-                markers.add(new Marker("宝箱", map.regions().get(region.regionId()).tiles()));
+                markers.add(new Marker(event.id(), "宝箱", map.regions().get(region.regionId()).tiles()));
             }
         }
         return List.copyOf(markers);

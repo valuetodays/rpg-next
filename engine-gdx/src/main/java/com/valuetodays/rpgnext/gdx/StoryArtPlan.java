@@ -1,0 +1,96 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.content.ContentPack;
+import java.io.IOException;
+import java.io.Reader;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Properties;
+
+/** Pure presentation metadata; tests do not need a GL context. */
+final class StoryArtPlan {
+    enum Theme { VILLAGE, TRAIL, COURTYARD, SHRINE }
+    enum Role { SWORD, HEALER, GUARD, ELDER, MERCHANT, WATCHER, CHILD, ENEMY, BOSS }
+
+    private final Map<String, Theme> themes;
+    private final Map<String, Role> roles;
+
+    private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles) {
+        this.themes = Map.copyOf(themes);
+        this.roles = Map.copyOf(roles);
+    }
+
+    static StoryArtPlan load(ContentPack pack, Reader reader) throws IOException {
+        var p = new Properties();
+        p.load(reader);
+        if (!"1".equals(p.remove("format"))) {
+            throw new IllegalArgumentException("Unsupported art plan");
+        }
+        var themes = new HashMap<String, Theme>();
+        var roles = new HashMap<String, Role>();
+        for (var map : pack.catalog().maps().values()) {
+            themes.put(map.id(), Theme.valueOf(required(p, "map." + map.id())));
+            for (String actor : map.npcSpawns().keySet()) {
+                readRole(p, roles, actor);
+            }
+        }
+        readRole(p, roles, pack.battle().heroGrowth().id());
+        for (var member : pack.battle().companions()) {
+            readRole(p, roles, member.growth().id());
+        }
+        for (var encounter : pack.battle().encounters().entrySet()) {
+            readRole(p, roles, "encounter." + encounter.getKey());
+            for (var enemy : encounter.getValue().enemies()) {
+                readRole(p, roles, enemy.definition().id());
+            }
+        }
+        if (!p.isEmpty()) {
+            throw new IllegalArgumentException("Unreferenced art keys: " + p.keySet());
+        }
+        return new StoryArtPlan(themes, roles);
+    }
+
+    private static void readRole(Properties p, Map<String, Role> roles, String id) {
+        if (!roles.containsKey(id)) {
+            roles.put(id, Role.valueOf(required(p, "actor." + id)));
+        }
+    }
+
+    private static String required(Properties p, String key) {
+        var value = p.remove(key);
+        if (value == null) {
+            throw new IllegalArgumentException("Missing art key: " + key);
+        }
+        return value.toString();
+    }
+
+    Theme theme(String id) { return Objects.requireNonNull(themes.get(id), id); }
+    Role role(String id) { return Objects.requireNonNull(roles.get(id), id); }
+
+    /** Idle frame is 0; moving frames alternate within one logical tile step. */
+    static int walkFrame(boolean moving, double progress) {
+        if (!Double.isFinite(progress) || progress < 0 || progress > 1) {
+            throw new IllegalArgumentException("Invalid step progress");
+        }
+        if (!moving) {
+            return 0;
+        }
+        return switch (Math.min(3, (int) (progress * 4))) {
+            case 0 -> 1;
+            case 1, 3 -> 0;
+            default -> 2;
+        };
+    }
+
+    record SpriteKey(Role role, Direction direction, int frame) {
+        SpriteKey {
+            Objects.requireNonNull(role);
+            Objects.requireNonNull(direction);
+            if (frame < 0 || frame > 2) {
+                throw new IllegalArgumentException("Invalid sprite frame");
+            }
+        }
+    }
+}

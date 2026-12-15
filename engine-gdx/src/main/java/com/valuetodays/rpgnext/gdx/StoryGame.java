@@ -39,6 +39,8 @@ public final class StoryGame extends ApplicationAdapter {
     private SpriteBatch batch;
     private Texture pixel;
     private BitmapFont font;
+    private StoryArtPlan artPlan;
+    private StoryArt art;
     private float fontScale;
     private String startupError;
     private int itemCursor;
@@ -66,9 +68,16 @@ public final class StoryGame extends ApplicationAdapter {
             try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
                 session = new GameSession(ContentLoader.load(reader));
             }
+            try (var artSource = StoryGame.class.getResourceAsStream("/content/story-art.properties")) {
+                if (artSource == null) {
+                    throw new IllegalStateException("Missing art metadata");
+                }
+                artPlan = StoryArtPlan.load(session.content(), new InputStreamReader(artSource, StandardCharsets.UTF_8));
+            }
+            art = new StoryArt();
             refreshFont();
         } catch (IOException | RuntimeException failure) {
-            startupError = "Unable to load game content or Chinese font. See application log.";
+            startupError = "Unable to load game content, art or Chinese font. See application log.";
             Gdx.app.error("StoryGame", startupError, failure);
             font = new BitmapFont();
         }
@@ -431,9 +440,7 @@ public final class StoryGame extends ApplicationAdapter {
             for (int x = 0; x < grid.columns(); x++) {
                 var tile = new com.valuetodays.rpgnext.core.TilePosition(x, y);
                 boolean blocked = !map.collision().isWalkable(tile);
-                Color color = blocked ? Color.valueOf("455a4b")
-                    : ((x + y) % 2 == 0 ? Color.valueOf("a6ad78") : Color.valueOf("a1a773"));
-                rect(left + x * size, bottom + y * size, size, size, color);
+                art.drawTile(batch, artPlan.theme(map.id()), blocked, x, y, left + x * size, bottom + y * size, size);
             }
         }
         // Only transfer regions get a persistent floor marker. Encounter markers follow repeat eligibility.
@@ -444,15 +451,14 @@ public final class StoryGame extends ApplicationAdapter {
             .map(PositionTrigger::regionId).distinct().toList();
         for (String regionId : exits) {
             for (var pos : map.regions().get(regionId).tiles()) {
-                rect(left + pos.x() * size + size * .15f, bottom + pos.y() * size + size * .15f,
-                    size * .7f, size * .7f, Color.valueOf("c7aa6a"));
+                art.drawPortal(batch, left + pos.x() * size, bottom + pos.y() * size, size);
             }
         }
         for (var marker : session.lootMarkers()) {
             for (var pos : marker.tiles()) {
                 float x = left + pos.x() * size;
                 float y = bottom + pos.y() * size;
-                rect(x + size * .15f, y + size * .20f, size * .7f, size * .55f, Color.valueOf("9b703b"));
+                art.drawChest(batch, x, y, size);
                 text(marker.name(), x - 60, y + size * 1.2f, 160, Align.center, Color.WHITE);
             }
         }
@@ -460,8 +466,9 @@ public final class StoryGame extends ApplicationAdapter {
             for (var pos : marker.tiles()) {
                 float x = left + (pos.x() + .5f) * size;
                 float y = bottom + (pos.y() + .5f) * size;
-                rect(x - size * .30f, y, size * .60f, size * .96f, Color.valueOf("9a4739"));
-                text(marker.name(), x - 90, y + size * 1.65f, 180, Align.center, Color.WHITE);
+                var role = artPlan.role("encounter." + marker.id());
+                art.drawPerson(batch, role, Direction.DOWN, 0, x, y, size);
+                text(marker.name(), x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
             }
         }
         var actors = r.movement().positions().keySet().stream().sorted(
@@ -472,11 +479,11 @@ public final class StoryGame extends ApplicationAdapter {
             float x = left + anchor.x() / grid.tileSize() * size;
             float y = bottom + anchor.y() / grid.tileSize() * size;
             boolean player = id.equals("player");
-            rect(x - size * .30f, y, size * .60f, size * .96f,
-                player ? Color.valueOf("315a75") : Color.valueOf("80533f"));
-            rect(x - size * .19f, y + size * .96f, size * .38f, size * .36f, Color.valueOf("dfb389"));
+            var movement = r.movement().process(id);
+            int frame = StoryArtPlan.walkFrame(movement != null, movement == null ? 0 : movement.progress());
+            art.drawPerson(batch, artPlan.role(id), r.facing(id), frame, x, y, size);
             text(player ? session.content().playerName() : view.npcNames().get(id),
-                x - 90, y + size * 1.85f, 180, Align.center, Color.WHITE);
+                x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
         }
         var line = r.dialogue();
         rect(24, 16, WIDTH - 48, 113, Color.valueOf("172c30"));
@@ -502,9 +509,14 @@ public final class StoryGame extends ApplicationAdapter {
             float x = ally ? 54 : 520;
             float y = 437 - 73 * (ally ? party++ : enemy++);
             rect(x, y - 44, 390, 67, Color.valueOf(ally ? "234555" : "613a34"));
-            text(v.definition().name(), x + 14, y + 14, 360, Align.left, Color.WHITE);
-            text("HP " + v.hp() + "/" + v.definition().maxHp() + "    MP " + v.mp() + "/" + v.definition().maxMp(),
-                x + 14, y - 12, 360, Align.left, Color.LIGHT_GRAY);
+            art.drawPerson(batch, artPlan.role(v.definition().id()), ally ? Direction.RIGHT : Direction.LEFT,
+                0, x + 31, y - 42, 31);
+            text(v.definition().name(), x + 61, y + 16, 313, Align.left, Color.WHITE);
+            text("HP " + v.hp() + "/" + v.definition().maxHp() + "  MP " + v.mp() + "/" + v.definition().maxMp(),
+                x + 61, y - 8, 313, Align.left, Color.LIGHT_GRAY);
+            float hp = (float) v.hp() / v.definition().maxHp();
+            rect(x + 61, y - 35, 300, 5, Color.valueOf("16282c"));
+            rect(x + 61, y - 35, 300 * hp, 5, Color.valueOf(ally ? "73ab88" : "cf8069"));
         }
         rect(24, 18, 912, 200, Color.valueOf("172c30"));
         float y = 202;
@@ -552,6 +564,9 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     @Override public void dispose() {
+        if (art != null) {
+            art.close();
+        }
         if (font != null) {
             font.dispose();
         }

@@ -37,3 +37,5 @@ P02 candidate encounter: after the trail NPC conversation, contact the visible o
 P03 battle controls supersede the P02 shortcuts: Up/Down cycle command and target options; Enter/Space selects each character's command, then confirms the full round; Esc undoes a selection. Two candidate companions may join via story after the first encounter. Actual Windows presentation still pending.
 
 P03 candidate complete route adds the old temple courtyard and shrine, final boss and ending. Pause S saves, L loads manual, A loads auto from title/pause; files under `~/.rpg-next/saves`. Auto and manual are separate. Save only at stable map boundaries. This is a provisional short route with placeholder presentation, not V1.0 release.
+
+P04 begins with original procedural pixel-art scene and role textures. Art mapping: `engine-gdx/src/main/resources/content/story-art.properties`; provenance: `ASSET-LICENSES.md`. Current presentation remains a candidate, not final visual acceptance.
