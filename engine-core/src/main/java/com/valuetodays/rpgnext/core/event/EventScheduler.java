@@ -12,7 +12,7 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 /** One active execution per map load. All methods run on the owning update thread. */
 public final class EventScheduler {
     public enum State { PENDING, RUNNING, COMPLETED, FAILED, CANCELLED }
-    public enum Phase { SETTLING, READY, TIMED_WAIT, CONFIRM_WAIT }
+    public enum Phase { SETTLING, READY, TIMED_WAIT, CONFIRM_WAIT, BATTLE_WAIT }
     public enum Outcome { RUNNING, SUCCESS, FAILED }
 
     public record ExecutionView(long id, String eventId, TriggerFact fact, State state,
@@ -78,6 +78,26 @@ public final class EventScheduler {
             return line;
         }
         return null;
+    }
+
+    public StartBattle battleRequest() {
+        if (active != null && active.phase == Phase.BATTLE_WAIT) {
+            return (StartBattle) active.definition.actions().get(active.index);
+        }
+        return null;
+    }
+
+    /** Only the session's battle result may resolve this wait; confirmation input cannot. */
+    public void completeBattle(boolean victory) {
+        if (battleRequest() == null) {
+            throw new IllegalStateException("No battle waiting");
+        }
+        if (victory) {
+            actionSucceeded(active, "battle won");
+            drain();
+        } else {
+            close("battle lost");
+        }
     }
 
     public List<ExecutionView> pending() {
@@ -191,6 +211,9 @@ public final class EventScheduler {
                 }
                 e.phase = Phase.READY;
             }
+            if (e.phase == Phase.BATTLE_WAIT) {
+                return;
+            }
             if (e.phase == Phase.TIMED_WAIT) {
                 if (e.remaining > 0) {
                     return;
@@ -229,6 +252,10 @@ public final class EventScheduler {
                             e.phase = Phase.TIMED_WAIT;
                             log(e, Outcome.RUNNING, "waiting");
                         }
+                    }
+                    case StartBattle ignored -> {
+                        e.phase = Phase.BATTLE_WAIT;
+                        log(e, Outcome.RUNNING, "battle awaiting result");
                     }
                     case Say ignored -> {
                         e.phase = Phase.CONFIRM_WAIT;
@@ -360,6 +387,7 @@ public final class EventScheduler {
         return switch (action) {
             case ShowMessage ignored -> "SHOW_MESSAGE";
             case Say ignored -> "SAY";
+            case StartBattle ignored -> "START_BATTLE";
             case SetFlag ignored -> "SET_FLAG";
             case Wait ignored -> "WAIT";
             case WaitForConfirm ignored -> "WAIT_FOR_CONFIRM";

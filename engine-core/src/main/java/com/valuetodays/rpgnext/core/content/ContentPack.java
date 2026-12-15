@@ -3,6 +3,11 @@ package com.valuetodays.rpgnext.core.content;
 import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventDefinition.FlagCondition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.SetFlag;
+import com.valuetodays.rpgnext.core.event.EventDefinition.StartBattle;
+import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
+import com.valuetodays.rpgnext.core.event.EventDefinition.ActorInRegion;
+import com.valuetodays.rpgnext.core.event.EventDefinition.Transition;
+import com.valuetodays.rpgnext.core.event.EventDefinition.Repeat;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
@@ -10,7 +15,7 @@ import java.util.Objects;
 
 /** Static content bundle; display names are separate from stable logical IDs. */
 public record ContentPack(String title, String playerName, String initialMap,
-                          EventCatalog catalog, Map<String, MapView> views, List<Objective> objectives) {
+                          EventCatalog catalog, Map<String, MapView> views, List<Objective> objectives, BattleContent battle) {
     /** First matching objective wins; null map means every map. */
     public record Objective(String mapId, List<FlagCondition> conditions, String text) {
         public Objective {
@@ -44,6 +49,7 @@ public record ContentPack(String title, String playerName, String initialMap,
         requireText(playerName);
         requireText(initialMap);
         Objects.requireNonNull(catalog);
+        Objects.requireNonNull(battle);
         catalog.map(initialMap);
         views = Map.copyOf(views);
         objectives = List.copyOf(objectives);
@@ -54,6 +60,17 @@ public record ContentPack(String title, String playerName, String initialMap,
         for (var map : catalog.maps().values()) {
             for (var event : map.events()) {
                 for (var action : event.actions()) {
+                    if (action instanceof StartBattle start) {
+                        battle.encounter(start.encounterId());
+                        if (event.repeat() == Repeat.REPEATABLE || event.triggers().size() != 1
+                            || !(event.triggers().getFirst() instanceof PositionTrigger trigger)
+                            || trigger.transition() != Transition.ENTER
+                            || !event.conditions().contains(new ActorInRegion(trigger.regionId()))
+                            || map.regions().get(trigger.regionId()).tiles().stream().anyMatch(t ->
+                                !map.collision().isWalkable(t) || map.npcSpawns().containsValue(t))) {
+                            throw new IllegalArgumentException("Encounter must use a walkable, guarded ENTER region: " + event.id());
+                        }
+                    }
                     if (action instanceof SetFlag flag) {
                         flags.add(flag.flagId());
                     }

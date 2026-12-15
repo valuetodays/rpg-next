@@ -147,6 +147,8 @@ public final class RuntimeCoordinator {
     public GameProgress progress() { return progress; }
     public EventScheduler.ExecutionView activeEvent() { return current.scheduler.active(); }
     public EventDefinition.Say dialogue() { return current.scheduler.dialogue(); }
+    public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }
+    public void completeBattle(boolean victory) { current.scheduler.completeBattle(victory); }
     public List<EventScheduler.ExecutionView> pendingEvents() { return current.scheduler.pending(); }
     public List<EventScheduler.Trace> history() { return current.scheduler.history(); }
     public List<EventScheduler.Trace> previousHistory() { return previousHistory; }
@@ -226,6 +228,9 @@ public final class RuntimeCoordinator {
         }
         Objects.requireNonNull(input);
         var r = current;
+        if (r.scheduler.battleRequest() != null || r.scheduler.closed()) {
+            return;
+        }
         // Observe a real all-up sample before accepting any future press.
         if (r.suppressArrows && !r.locks.contains(PLAYER_ID)
             && input.held() == null && input.pressed() == null) {
@@ -237,14 +242,14 @@ public final class RuntimeCoordinator {
             r.scheduler.confirm();
         }
         r.scheduler.drain();
-        if (current != r) {
+        if (current != r || r.scheduler.battleRequest() != null) {
             return;
         }
         if (input.interact()) {
             interact(r);
             r.scheduler.drain();
         }
-        if (current != r) {
+        if (current != r || r.scheduler.battleRequest() != null) {
             return;
         }
         playerInput(r, input.pressed(), input.held());
@@ -271,7 +276,7 @@ public final class RuntimeCoordinator {
             }
             // All same-boundary arrivals are already committed; admit the whole batch first.
             r.scheduler.drain();
-            if (current != r) {
+            if (current != r || r.scheduler.battleRequest() != null) {
                 return;
             }
             if (playerArrived) {

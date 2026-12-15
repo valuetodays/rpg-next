@@ -7,6 +7,10 @@ import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventMap;
 import com.valuetodays.rpgnext.core.event.GridRegion;
+import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
+import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
+import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
+import com.valuetodays.rpgnext.core.battle.SkillDefinition;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -99,10 +103,11 @@ public final class ContentLoader {
             objectives.add(new ContentPack.Objective(map.equals("*") ? null : map,
                 conditions, take(prefix + "text")));
         }
+        var battle = battle(player);
         if (!data.isEmpty()) {
             throw new IllegalArgumentException("Unknown content keys: " + data.keySet());
         }
-        return new ContentPack(title, player, initial, new EventCatalog(maps), views, objectives);
+        return new ContentPack(title, player, initial, new EventCatalog(maps), views, objectives, battle);
     }
 
     private EventDefinition event(String id, String prefix) {
@@ -139,6 +144,7 @@ public final class ContentLoader {
                 case "SAY" -> new Say(take(key + "speaker"), take(key + "text"));
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
+                case "BATTLE" -> new StartBattle(take(key + "encounter"));
                 case "TRANSFER" -> new TransferMap(take(key + "map"), tile(take(key + "spawn")));
                 default -> throw new IllegalArgumentException("Unknown action type: " + type);
             });
@@ -146,6 +152,35 @@ public final class ContentLoader {
         return new EventDefinition(id, triggers, conditions, actions, Eligibility.PLAYER,
             Repeat.valueOf(take(prefix + "repeat")), Integer.parseInt(take(prefix + "priority")),
             LockScope.valueOf(take(prefix + "lock")));
+    }
+
+    private BattleContent battle(String playerName) {
+        var skills = new ArrayList<SkillDefinition>();
+        for (String id : ids("hero.skills")) {
+            String p = "skill." + id + ".";
+            skills.add(new SkillDefinition(id, take(p + "name"), Integer.parseInt(take(p + "mp")),
+                SkillDefinition.Effect.valueOf(take(p + "effect")), Integer.parseInt(take(p + "power"))));
+        }
+        var hero = Entry.full(combatant("player", playerName, "hero.", Side.PARTY), skills);
+        var encounters = new HashMap<String, BattleContent.Encounter>();
+        for (String id : ids("encounters")) {
+            String p = "encounter." + id + ".";
+            var enemies = new ArrayList<Entry>();
+            for (String enemy : ids(p + "enemies")) {
+                String prefix = p + "enemy." + enemy + ".";
+                enemies.add(Entry.full(combatant(enemy, take(prefix + "name"), prefix, Side.ENEMY), List.of()));
+            }
+            encounters.put(id, new BattleContent.Encounter(take(p + "name"), enemies,
+                Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver"))));
+        }
+        return new BattleContent(hero, encounters);
+    }
+
+    private CombatantDefinition combatant(String id, String name, String p, Side side) {
+        return new CombatantDefinition(id, name, side, side == Side.PARTY,
+            Integer.parseInt(take(p + "hp")), Integer.parseInt(take(p + "mp")),
+            Integer.parseInt(take(p + "attack")), Integer.parseInt(take(p + "defense")),
+            Integer.parseInt(take(p + "speed")));
     }
 
     private String take(String key) {

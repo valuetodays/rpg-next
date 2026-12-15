@@ -51,7 +51,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap {}
+    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -78,6 +78,12 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
     public record WaitForConfirm() implements Action {}
+    public record StartBattle(String encounterId) implements Action {
+        public StartBattle {
+            requireId(encounterId);
+        }
+    }
+
     public record TransferMap(String mapId, TilePosition spawn) implements Action {
         public TransferMap {
             requireId(mapId);
@@ -96,7 +102,14 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         if (triggers.isEmpty() || actions.isEmpty()) {
             throw new IllegalArgumentException("Event requires triggers and actions: " + id);
         }
+        if (actions.stream().filter(StartBattle.class::isInstance).count() > 1) {
+            throw new IllegalArgumentException("Only one battle per event: " + id);
+        }
         for (int i = 0; i < actions.size(); i++) {
+            if (actions.get(i) instanceof StartBattle
+                && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
+                throw new IllegalArgumentException("Battle must lock all actors and be player-only: " + id);
+            }
             if (actions.get(i) instanceof Say
                 && (eligibility != Eligibility.PLAYER || lockScope == LockScope.NONE)) {
                 throw new IllegalArgumentException("Dialogue must be player-only and locking: " + id);

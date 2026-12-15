@@ -1,0 +1,113 @@
+package com.valuetodays.rpgnext.core.content;
+
+import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.battle.BattleEngine;
+import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import com.valuetodays.rpgnext.core.event.EventScheduler;
+import org.junit.jupiter.api.Test;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import static com.valuetodays.rpgnext.core.GridMovement.Direction.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class EncounterScenarioTest {
+    private static GameSession game() throws Exception {
+        try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
+            assertNotNull(stream);
+            var game = new GameSession(ContentLoader.load(new InputStreamReader(stream, StandardCharsets.UTF_8)), n -> 0);
+            game.newGame();
+            return game;
+        }
+    }
+
+    private static void input(GameSession g, double elapsed, Direction d, boolean interact, boolean confirm) {
+        g.update(elapsed, new RuntimeCoordinator.Input(d, null, interact, confirm, List.of()));
+    }
+    private static void step(GameSession g, Direction d) { input(g, .2, d, false, false); }
+    private static void talk(GameSession g, int lines) {
+        input(g, 0, null, true, false);
+        for (int i = 0; i < lines; i++) {
+            input(g, 0, null, false, true);
+        }
+        input(g, 0, null, false, false);
+    }
+
+    private static void encounter(GameSession g) {
+        step(g, RIGHT);
+        talk(g, 3);
+        step(g, UP);
+        for (int i = 0; i < 4; i++) {
+            step(g, RIGHT);
+        }
+        step(g, DOWN);
+        input(g, 0, null, false, false);
+        assertEquals("trail", g.runtime().map().id());
+        assertTrue(g.markers().isEmpty());
+        step(g, RIGHT);
+        talk(g, 2);
+        assertEquals(1, g.markers().size());
+        step(g, UP);
+        step(g, RIGHT);
+        step(g, RIGHT);
+        g.update(2, new RuntimeCoordinator.Input(RIGHT, RIGHT, false, false, List.of()));
+        assertEquals(GameSession.Mode.BATTLE, g.mode());
+        assertEquals(new TilePosition(5, 3), g.runtime().movement().position("player"));
+        assertEquals(EventScheduler.Phase.BATTLE_WAIT, g.runtime().activeEvent().phase());
+    }
+
+    @Test void explorationBattleVictoryRewardsAndPermanentEncounterRemoval() throws Exception {
+        var g = game();
+        encounter(g);
+        assertEquals(0, g.experience());
+        assertFalse(g.runtime().progress().flag("ambush_won"));
+        g.update(10, new RuntimeCoordinator.Input(RIGHT, RIGHT, true, true, List.of()));
+        assertEquals(new TilePosition(5, 3), g.runtime().movement().position("player"));
+        assertEquals(0, g.battle().round());
+        g.resolveRound(List.of(BattleEngine.Command.skill("player", "bandit", "slash")));
+        assertEquals(BattleEngine.Result.ONGOING, g.battle().result());
+        g.resolveRound(List.of(BattleEngine.Command.attack("player", "bandit")));
+        assertEquals(BattleEngine.Result.VICTORY, g.battle().result());
+        assertEquals(new GameSession.Reward(20, 12), g.reward());
+        assertEquals(0, g.silver());
+        g.acknowledgeBattle();
+        assertEquals(GameSession.Mode.EXPLORING, g.mode());
+        assertEquals(20, g.experience());
+        assertEquals(12, g.silver());
+        assertEquals(43, g.hero().hp());
+        assertEquals(9, g.hero().mp());
+        assertTrue(g.runtime().progress().flag("ambush_won"));
+        assertTrue(g.markers().isEmpty());
+        assertFalse(g.runtime().locked("player"));
+        assertThrows(IllegalStateException.class, g::acknowledgeBattle);
+        input(g, 0, null, false, false);
+        step(g, LEFT);
+        step(g, RIGHT);
+        assertEquals(GameSession.Mode.EXPLORING, g.mode());
+        assertEquals(12, g.silver());
+        g.newGame();
+        assertEquals(0, g.experience());
+        assertEquals(48, g.hero().hp());
+        assertFalse(g.runtime().progress().flag("ambush_won"));
+    }
+
+    @Test void defeatAbandonsGameWithoutVictoryFlagOrReward() throws Exception {
+        var g = game();
+        encounter(g);
+        var old = g.runtime();
+        for (int i = 0; i < 20 && g.battle().result() == BattleEngine.Result.ONGOING; i++) {
+            g.resolveRound(List.of(BattleEngine.Command.waitTurn("player")));
+        }
+        assertEquals(BattleEngine.Result.DEFEAT, g.battle().result());
+        assertNull(g.reward());
+        g.acknowledgeBattle();
+        assertEquals(GameSession.Mode.TITLE, g.mode());
+        assertNull(g.runtime());
+        assertFalse(old.progress().flag("ambush_won"));
+        assertFalse(old.locked("player"));
+        assertEquals(0, g.experience());
+        assertEquals(0, g.silver());
+    }
+}

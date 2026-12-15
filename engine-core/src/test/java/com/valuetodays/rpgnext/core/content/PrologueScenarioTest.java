@@ -97,7 +97,7 @@ class PrologueScenarioTest {
         assertEquals(new TilePosition(5, 2), r.movement().position("player"));
         assertTrue(r.progress().flag("prologue_complete"));
         assertEquals(2, r.progress().completedOnce().size());
-        assertEquals("序章暂告一段落：旧庙的线索等待后续剧情。", game.objective());
+        assertEquals("目标：击退山道上的拦路人。", game.objective());
         game.newGame();
         assertEquals("目标：请先与村长对话。", game.objective());
         assertTrue(game.runtime().progress().flags().isEmpty());
@@ -132,7 +132,8 @@ class PrologueScenarioTest {
             source.replace("objective.trail.map=trail", "objective.trail.map=unknown"),
             source.replace("objective.complete.conditions=FLAG_TRUE:prologue_complete", "objective.complete.conditions=FLAG_TRUE:unknown"),
             source.replace("objective.start.conditions=\n", "objective.start.conditions=FLAG_TRUE:briefed\n"),
-            source.replace("objectives=complete,trail,travel,start", "objectives=start,complete,trail,travel"),
+            source.replace("objectives=victory,complete,trail,travel,start", "objectives=start,victory,complete,trail,travel"),
+            source.replace("action.1.encounter=ambush", "action.1.encounter=missing"),
             source + "\nmalformed line\n"
         );
         for (int i = 0; i < invalidCases.size(); i++) {
