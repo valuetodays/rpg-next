@@ -41,3 +41,5 @@ P03 candidate complete route adds the old temple courtyard and shrine, final bos
 P04 begins with original procedural pixel-art scene and role textures. Art mapping: `engine-gdx/src/main/resources/content/story-art.properties`; provenance: `ASSET-LICENSES.md`. Current presentation remains a candidate, not final visual acceptance.
 
 Battle presentation now plays resolved actions in sequence. Space skips the current round's playback; press Enter/Space again separately to choose/confirm or acknowledge results. No gameplay changes are driven by playback time.
+
+P04 audio: original synthesized music and effects, M toggles mute in all normal game modes. No external samples. Audio failure disables sound without ending the game. Temporary generated WAV files are cleaned on normal exit.

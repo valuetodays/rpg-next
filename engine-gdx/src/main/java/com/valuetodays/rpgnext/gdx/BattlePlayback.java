@@ -65,10 +65,11 @@ final class BattlePlayback {
     private static int hp(List<View> views, String id) { return find(views, id).hp(); }
     private static int mp(List<View> views, String id) { return find(views, id).mp(); }
 
-    void advance(double seconds) {
+    List<ActionRecord> advance(double seconds) {
         if (!Double.isFinite(seconds) || seconds < 0) {
             throw new IllegalArgumentException("Invalid playback delta");
         }
+        int previousImpacts = index + (impacted() ? 1 : 0);
         double remaining = seconds;
         while (!finished() && remaining > 0) {
             double needed = DURATION - elapsed;
@@ -81,6 +82,8 @@ final class BattlePlayback {
                 remaining = 0;
             }
         }
+        int currentImpacts = index + (impacted() ? 1 : 0);
+        return actions.subList(previousImpacts, currentImpacts);
     }
 
     void skip() {

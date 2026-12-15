@@ -41,6 +41,7 @@ public final class StoryGame extends ApplicationAdapter {
     private BitmapFont font;
     private StoryArtPlan artPlan;
     private StoryArt art;
+    private StoryAudio audio;
     private BattlePlayback playback;
     private float sceneFade;
     private float fontScale;
@@ -78,6 +79,7 @@ public final class StoryGame extends ApplicationAdapter {
             }
             art = new StoryArt();
             refreshFont();
+            audio = new StoryAudio();
         } catch (IOException | RuntimeException failure) {
             startupError = "Unable to load game content, art or Chinese font. See application log.";
             Gdx.app.error("StoryGame", startupError, failure);
@@ -144,6 +146,9 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void update() {
+        if (edge(Keys.M) && audio != null) {
+            audio.toggleMute();
+        }
         switch (session.mode()) {
             case TITLE -> {
                 if (edge(Keys.L)) {
@@ -317,7 +322,14 @@ public final class StoryGame extends ApplicationAdapter {
             if (edge(Keys.SPACE)) {
                 playback.skip();
             } else {
-                playback.advance(Gdx.graphics.getDeltaTime());
+                var impacts = playback.advance(Gdx.graphics.getDeltaTime());
+                // On a long frame, use only the most recent impact rather than stack many sounds.
+                if (!impacts.isEmpty()) {
+                    audio.cue(StoryAudioPlan.impact(impacts.getLast()));
+                }
+            }
+            if (playback.finished() && b.result() != BattleEngine.Result.ONGOING) {
+                audio.cue(b.result() == BattleEngine.Result.VICTORY ? StoryAudioPlan.Cue.VICTORY : StoryAudioPlan.Cue.DEFEAT);
             }
             // Consume this frame's input even if playback finished. No accidental next-round/result confirmation.
             return;
@@ -340,8 +352,10 @@ public final class StoryGame extends ApplicationAdapter {
             selection.undo();
         } else if (edge(Keys.UP)) {
             selection.move(-1);
+            audio.cue(StoryAudioPlan.Cue.SELECT);
         } else if (edge(Keys.DOWN)) {
             selection.move(1);
+            audio.cue(StoryAudioPlan.Cue.SELECT);
         } else if (edge(Keys.ENTER) || edge(Keys.SPACE)) {
             if (selection.ready()) {
                 var initial = b.combatants();
@@ -349,6 +363,7 @@ public final class StoryGame extends ApplicationAdapter {
                 playback = new BattlePlayback(initial, result.actions(), b.combatants());
             } else {
                 selection.choose();
+                audio.cue(StoryAudioPlan.Cue.CONFIRM);
             }
         }
     }
@@ -369,15 +384,26 @@ public final class StoryGame extends ApplicationAdapter {
                 refreshFont();
                 var previousMode = session.mode();
                 long previousMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
+                var previousDialogue = session.runtime() == null ? null : session.runtime().dialogue();
                 update();
+                var nextDialogue = session.runtime() == null ? null : session.runtime().dialogue();
+                var theme = session.runtime() == null ? null : artPlan.theme(session.runtime().map().id());
+                audio.track(StoryAudioPlan.track(session.mode(), theme));
+                if (nextDialogue != null && nextDialogue != previousDialogue) {
+                    audio.cue(StoryAudioPlan.Cue.CONFIRM);
+                }
                 long nextMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
                 if (previousMode != session.mode() || previousMap != nextMap) {
                     sceneFade = .24f;
+                    audio.cue(StoryAudioPlan.Cue.TRANSFER);
                 } else {
                     sceneFade = Math.max(0, sceneFade - Gdx.graphics.getDeltaTime());
                 }
             } catch (RuntimeException failure) {
                 startupError = "Game error. See application log. Esc to exit.";
+                if (audio != null) {
+                    audio.close();
+                }
                 Gdx.app.error("StoryGame", startupError, failure);
                 if (font != null) {
                     font.dispose();
@@ -449,6 +475,7 @@ public final class StoryGame extends ApplicationAdapter {
         }
         text("Q  退出游戏", 0, 186, WIDTH, Align.center, Color.LIGHT_GRAY);
         text(saveMessage, 0, 123, WIDTH, Align.center, Color.valueOf("eacb92"));
+        text("M  " + audio.label(), 0, 93, WIDTH, Align.center, Color.LIGHT_GRAY);
     }
 
     private void exploration() {
@@ -665,6 +692,9 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     @Override public void dispose() {
+        if (audio != null) {
+            audio.close();
+        }
         if (art != null) {
             art.close();
         }
