@@ -132,7 +132,8 @@ class PrologueScenarioTest {
             source.replace("objective.trail.map=trail", "objective.trail.map=unknown"),
             source.replace("objective.complete.conditions=FLAG_TRUE:prologue_complete", "objective.complete.conditions=FLAG_TRUE:unknown"),
             source.replace("objective.start.conditions=\n", "objective.start.conditions=FLAG_TRUE:briefed\n"),
-            source.replace("objectives=victory,complete,trail,travel,start", "objectives=start,victory,complete,trail,travel"),
+            source.replace("objectives=road_clear,group_ready,one_joined,recruit,victory,complete,trail,travel,start",
+                "objectives=start,road_clear,group_ready,one_joined,recruit,victory,complete,trail,travel"),
             source.replace("action.1.encounter=ambush", "action.1.encounter=missing"),
             source + "\nmalformed line\n"
         );

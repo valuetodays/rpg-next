@@ -14,7 +14,7 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
-import com.valuetodays.rpgnext.core.battle.SkillDefinition.Effect;
+import com.valuetodays.rpgnext.core.content.BattleCommandSelection;
 import com.valuetodays.rpgnext.core.content.ContentLoader;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
@@ -142,26 +142,29 @@ public final class StoryGame extends ApplicationAdapter {
             }
             return;
         }
-        // First playable slice is a single controlled hero; party command UI comes in P03.
-        var hero = b.combatant(session.hero().definition().id());
-        var target = b.combatants().stream().filter(v -> v.definition().side() == Side.ENEMY && v.hp() > 0)
-            .findFirst().orElseThrow();
-        String id = hero.definition().id();
-        BattleEngine.Command command = null;
-        if (edge(Keys.NUM_1)) {
-            command = BattleEngine.Command.attack(id, target.definition().id());
-        } else if (edge(Keys.NUM_2)) {
-            var skill = hero.skills().stream().filter(k -> k.effect() == Effect.DAMAGE && hero.mp() >= k.mpCost())
-                .findFirst().orElse(null);
-            if (skill != null) {
-                command = BattleEngine.Command.skill(id, target.definition().id(), skill.id());
+        var selection = session.selection();
+        if (edge(Keys.ESCAPE)) {
+            selection.undo();
+        } else if (edge(Keys.UP)) {
+            selection.move(-1);
+        } else if (edge(Keys.DOWN)) {
+            selection.move(1);
+        } else if (edge(Keys.ENTER) || edge(Keys.SPACE)) {
+            if (selection.ready()) {
+                session.resolveRound(selection.commands());
+            } else {
+                selection.choose();
             }
-        } else if (edge(Keys.NUM_3)) {
-            command = BattleEngine.Command.defend(id);
         }
-        if (command != null) {
-            session.resolveRound(List.of(command));
-        }
+    }
+
+    private String optionText(BattleCommandSelection.Option option) {
+        return switch (option.command().kind()) {
+            case ATTACK -> "攻击 " + option.targetName();
+            case SKILL -> option.skillName() + " / " + option.targetName() + " (MP " + option.mpCost() + ")";
+            case DEFEND -> "防御";
+            case WAIT -> "等待";
+        };
     }
 
     @Override public void render() {
@@ -299,11 +302,11 @@ public final class StoryGame extends ApplicationAdapter {
         for (var v : b.combatants()) {
             boolean ally = v.definition().side() == Side.PARTY;
             float x = ally ? 54 : 520;
-            float y = 395 - 105 * (ally ? party++ : enemy++);
-            rect(x, y - 65, 390, 88, Color.valueOf(ally ? "234555" : "613a34"));
+            float y = 437 - 73 * (ally ? party++ : enemy++);
+            rect(x, y - 44, 390, 67, Color.valueOf(ally ? "234555" : "613a34"));
             text(v.definition().name(), x + 14, y + 14, 360, Align.left, Color.WHITE);
             text("HP " + v.hp() + "/" + v.definition().maxHp() + "    MP " + v.mp() + "/" + v.definition().maxMp(),
-                x + 14, y - 20, 360, Align.left, Color.LIGHT_GRAY);
+                x + 14, y - 12, 360, Align.left, Color.LIGHT_GRAY);
         }
         rect(24, 18, 912, 200, Color.valueOf("172c30"));
         float y = 202;
@@ -332,13 +335,17 @@ public final class StoryGame extends ApplicationAdapter {
             text("胜败乃兵家常事", 44, 98, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  返回菜单", 44, 55, 872, Align.left, Color.WHITE);
         } else {
-            var hero = b.combatant(session.hero().definition().id());
-            var skill = hero.skills().stream().filter(k -> k.effect() == Effect.DAMAGE).findFirst().orElse(null);
-            String skillLabel = skill == null ? "2 武学" : "2 " + skill.name() + " (MP " + skill.mpCost() + ")";
-            if (skill != null && hero.mp() < skill.mpCost()) {
-                skillLabel += " 内力不足";
+            var selection = session.selection();
+            if (selection.ready()) {
+                text("指令已选 " + selection.chosen().size() + "  Enter 执行整轮 / Esc 撤回",
+                    44, 55, 872, Align.left, Color.valueOf("eacb92"));
+            } else {
+                var option = selection.options().get(selection.cursor());
+                text(b.combatant(selection.actorId()).definition().name() + "  "
+                    + (selection.cursor() + 1) + "/" + selection.options().size() + "  " + optionText(option),
+                    44, 87, 872, Align.left, Color.valueOf("eacb92"));
+                text("上下选择  Enter 确认  Esc 撤回", 44, 55, 872, Align.left, Color.LIGHT_GRAY);
             }
-            text("1 攻击     " + skillLabel + "     3 防御", 44, 55, 872, Align.left, Color.valueOf("eacb92"));
         }
     }
 

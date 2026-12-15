@@ -10,7 +10,17 @@ import java.util.Objects;
 import java.util.HashSet;
 
 /** Initial party and encounter definitions, independent of session HP/MP and reward totals. */
-public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters) {
+public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions) {
+    public record Companion(GrowthDefinition growth, int startingLevel, String membershipFlag) {
+        public Companion {
+            Objects.requireNonNull(growth);
+            if (membershipFlag == null || membershipFlag.isBlank()) {
+                throw new IllegalArgumentException("Missing membership flag");
+            }
+            CharacterState.start(growth, startingLevel);
+        }
+    }
+
     public record Encounter(String name, List<Entry> enemies, int experience, int silver) {
         public Encounter {
             if (name == null || name.isBlank() || experience < 0 || silver < 0) {
@@ -29,11 +39,23 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
         Objects.requireNonNull(heroGrowth);
         var hero = CharacterState.start(heroGrowth, 1).battleEntry();
         encounters = Map.copyOf(encounters);
+        companions = List.copyOf(companions);
+        if (companions.size() > 2) {
+            throw new IllegalArgumentException("First version supports three party members");
+        }
+        var ids = new HashSet<String>();
+        ids.add(heroGrowth.id());
+        var flags = new HashSet<String>();
+        for (var companion : companions) {
+            if (!ids.add(companion.growth().id()) || !flags.add(companion.membershipFlag())) {
+                throw new IllegalArgumentException("Duplicate companion or membership flag");
+            }
+        }
         if (hero.definition().side() != Side.PARTY || !hero.definition().playerControlled() || hero.hp() <= 0) {
             throw new IllegalArgumentException("Invalid initial hero");
         }
         for (var encounter : encounters.values()) {
-            if (encounter.enemies().stream().anyMatch(e -> e.definition().id().equals(hero.definition().id()))) {
+            if (encounter.enemies().stream().anyMatch(e -> ids.contains(e.definition().id()))) {
                 throw new IllegalArgumentException("Enemy and hero ID collision");
             }
         }

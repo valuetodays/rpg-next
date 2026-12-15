@@ -18,6 +18,7 @@ final class StoryFont {
         + "剧情暂告一段落按继续新游戏将重置当前进度"
         + "目标调查失踪的送药队伍寻找下一步消息地图开发中的占位画面"
         + "战斗回合胜利失败胜败乃兵家常事生命内力攻击武学防御等待受到伤害恢复跳过中毒睡眠封印混乱经验银两获得敌我方不足等级"
+        + "指令已选执行整轮撤回上下选择队伍伙伴"
         + "Enter Space Esc E N Q / ·：，。！？（）0123456789";
 
     static BitmapFont create(ContentPack pack, float scale) {
@@ -28,6 +29,10 @@ final class StoryFont {
         add(chars, pack.playerName());
         pack.objectives().forEach(objective -> add(chars, objective.text()));
         pack.battle().heroGrowth().levels().forEach(level -> level.learn().forEach(skill -> add(chars, skill.name())));
+        for (var companion : pack.battle().companions()) {
+            add(chars, companion.growth().name());
+            companion.growth().levels().forEach(level -> level.learn().forEach(skill -> add(chars, skill.name())));
+        }
         for (var encounter : pack.battle().encounters().values()) {
             add(chars, encounter.name());
             encounter.enemies().forEach(enemy -> add(chars, enemy.definition().name()));

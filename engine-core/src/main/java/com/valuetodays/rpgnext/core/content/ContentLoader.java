@@ -163,13 +163,37 @@ public final class ContentLoader {
             skills.put(id, new SkillDefinition(id, take(p + "name"), Integer.parseInt(take(p + "mp")),
                 SkillDefinition.Effect.valueOf(take(p + "effect")), Integer.parseInt(take(p + "power"))));
         }
-        int count = Integer.parseInt(take("hero.levels"));
+        var hero = growth("player", playerName, true, "hero.", skills);
+        var companions = new ArrayList<BattleContent.Companion>();
+        for (String id : ids("companions")) {
+            String p = "companion." + id + ".";
+            var definition = growth(id, take(p + "name"), bool(take(p + "controlled")), p, skills);
+            companions.add(new BattleContent.Companion(definition, Integer.parseInt(take(p + "startLevel")),
+                take(p + "flag")));
+        }
+        var encounters = new HashMap<String, BattleContent.Encounter>();
+        for (String id : ids("encounters")) {
+            String p = "encounter." + id + ".";
+            var enemies = new ArrayList<Entry>();
+            for (String enemy : ids(p + "enemies")) {
+                String prefix = p + "enemy." + enemy + ".";
+                enemies.add(Entry.full(combatant(enemy, take(prefix + "name"), prefix, Side.ENEMY), List.of()));
+            }
+            encounters.put(id, new BattleContent.Encounter(take(p + "name"), enemies,
+                Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver"))));
+        }
+        return new BattleContent(hero, encounters, companions);
+    }
+
+    private GrowthDefinition growth(String id, String name, boolean controlled, String prefix,
+                                    Map<String, SkillDefinition> skills) {
+        int count = Integer.parseInt(take(prefix + "levels"));
         if (count < 1 || count > 99) {
-            throw new IllegalArgumentException("Invalid hero level count");
+            throw new IllegalArgumentException("Invalid character level count");
         }
         var levels = new ArrayList<GrowthDefinition.Level>();
         for (int i = 1; i <= count; i++) {
-            String p = "hero.level." + i + ".";
+            String p = prefix + "level." + i + ".";
             var stats = new Attributes(Integer.parseInt(take(p + "hp")), Integer.parseInt(take(p + "mp")),
                 Integer.parseInt(take(p + "attack")), Integer.parseInt(take(p + "defense")),
                 Integer.parseInt(take(p + "speed")));
@@ -183,19 +207,7 @@ public final class ContentLoader {
             }
             levels.add(new GrowthDefinition.Level(Long.parseLong(take(p + "xp")), stats, learned));
         }
-        var hero = new GrowthDefinition("player", playerName, true, levels);
-        var encounters = new HashMap<String, BattleContent.Encounter>();
-        for (String id : ids("encounters")) {
-            String p = "encounter." + id + ".";
-            var enemies = new ArrayList<Entry>();
-            for (String enemy : ids(p + "enemies")) {
-                String prefix = p + "enemy." + enemy + ".";
-                enemies.add(Entry.full(combatant(enemy, take(prefix + "name"), prefix, Side.ENEMY), List.of()));
-            }
-            encounters.put(id, new BattleContent.Encounter(take(p + "name"), enemies,
-                Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver"))));
-        }
-        return new BattleContent(hero, encounters);
+        return new GrowthDefinition(id, name, controlled, levels);
     }
 
     private CombatantDefinition combatant(String id, String name, String p, Side side) {

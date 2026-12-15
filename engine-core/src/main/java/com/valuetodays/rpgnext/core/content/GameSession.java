@@ -9,6 +9,8 @@ import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -26,7 +28,9 @@ public final class GameSession {
     private final BattleEngine.Choice choice;
     private Mode mode = Mode.TITLE;
     private RuntimeCoordinator runtime;
-    private CharacterState hero;
+    private final Map<String, CharacterState> characters = new LinkedHashMap<>();
+    private List<String> activeParty = List.of();
+    private BattleCommandSelection selection;
     private BattleEngine battle;
     private BattleContent.Encounter encounter;
     private BattleEngine.RoundResult lastRound;
@@ -44,9 +48,12 @@ public final class GameSession {
     public ContentPack content() { return content; }
     public Mode mode() { return mode; }
     public RuntimeCoordinator runtime() { return runtime; }
-    public Entry hero() { return hero == null ? null : hero.battleEntry(); }
-    public CharacterState heroState() { return hero; }
-    public long experience() { return hero == null ? 0 : hero.experience(); }
+    public Entry hero() { return heroState() == null ? null : heroState().battleEntry(); }
+    public CharacterState heroState() { return characters.get(content.battle().heroGrowth().id()); }
+    public long experience() { return heroState() == null ? 0 : heroState().experience(); }
+    public List<CharacterState> party() { return activeParty.stream().map(characters::get).toList(); }
+    public Map<String, CharacterState> characters() { return Map.copyOf(characters); }
+    public BattleCommandSelection selection() { return selection; }
     public long silver() { return silver; }
     public BattleEngine battle() { return battle; }
     public BattleEngine.RoundResult lastRound() { return lastRound; }
@@ -90,10 +97,27 @@ public final class GameSession {
 
     public void newGame() {
         runtime = new RuntimeCoordinator(content.catalog(), content.initialMap());
-        hero = CharacterState.start(content.battle().heroGrowth(), 1);
+        characters.clear();
+        var hero = CharacterState.start(content.battle().heroGrowth(), 1);
+        characters.put(hero.growth().id(), hero);
+        syncParty();
         silver = 0;
         clearBattle();
         mode = Mode.EXPLORING;
+    }
+
+    /** Plot flags control membership; departed characters retain their independent state. */
+    private void syncParty() {
+        var ids = new ArrayList<String>();
+        ids.add(content.battle().heroGrowth().id());
+        for (var companion : content.battle().companions()) {
+            if (runtime.progress().flag(companion.membershipFlag())) {
+                String id = companion.growth().id();
+                characters.computeIfAbsent(id, ignored -> CharacterState.start(companion.growth(), companion.startingLevel()));
+                ids.add(id);
+            }
+        }
+        activeParty = List.copyOf(ids);
     }
 
     public void pause() {
@@ -111,12 +135,14 @@ public final class GameSession {
     public void update(double elapsed, RuntimeCoordinator.Input input) {
         if (mode == Mode.EXPLORING) {
             runtime.advanceFrame(elapsed, input);
+            syncParty();
             if (runtime.battleRequest() != null) {
                 encounter = content.battle().encounter(runtime.battleRequest().encounterId());
                 var entries = new ArrayList<Entry>();
-                entries.add(hero.battleEntry());
+                party().stream().map(CharacterState::battleEntry).forEach(entries::add);
                 entries.addAll(encounter.enemies());
                 battle = new BattleEngine(entries, choice);
+                selection = new BattleCommandSelection(battle);
                 lastRound = null;
                 mode = Mode.BATTLE;
             }
@@ -128,6 +154,7 @@ public final class GameSession {
             throw new IllegalStateException("No active battle");
         }
         lastRound = battle.resolve(commands);
+        selection = new BattleCommandSelection(battle);
         return lastRound;
     }
 
@@ -138,16 +165,22 @@ public final class GameSession {
         }
         if (battle.result() == BattleEngine.Result.VICTORY) {
             long nextSilver = Math.addExact(silver, encounter.silver());
-            var view = battle.combatant(hero.growth().id());
-            var nextHero = hero.afterBattle(view).gainExperience(encounter.experience());
+            var updated = new LinkedHashMap<String, CharacterState>();
+            for (var member : party()) {
+                var view = battle.combatant(member.growth().id());
+                // All participating party members receive full XP, including fallen allies.
+                updated.put(member.growth().id(), member.afterBattle(view).gainExperience(encounter.experience()));
+            }
             runtime.completeBattle(true);
-            hero = nextHero;
+            characters.putAll(updated);
+            syncParty();
             silver = nextSilver;
             mode = Mode.EXPLORING;
         } else {
             runtime.completeBattle(false);
             runtime = null;
-            hero = null;
+            characters.clear();
+            activeParty = List.of();
             silver = 0;
             mode = Mode.TITLE;
         }
@@ -156,6 +189,7 @@ public final class GameSession {
 
     private void clearBattle() {
         battle = null;
+        selection = null;
         encounter = null;
         lastRound = null;
     }

@@ -77,6 +77,11 @@ public record ContentPack(String title, String playerName, String initialMap,
                 }
             }
         }
+        for (var companion : battle.companions()) {
+            if (!flags.contains(companion.membershipFlag())) {
+                throw new IllegalArgumentException("Unknown membership flag: " + companion.membershipFlag());
+            }
+        }
         for (int i = 0; i < objectives.size(); i++) {
             var objective = objectives.get(i);
             if (i < objectives.size() - 1 && objective.fallback()) {
