@@ -380,3 +380,6 @@ Code baseline `72d0be46f11f4c9ba5922fabd5c0ab4abafcefa2`, [CI #179 / 49852502545
 
 
 D23.02B 实施：前置文档 CI [49853268618 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49853268618)。人物独立 sprite ID/role 模板/actor 覆盖、外置 PNG 与方向/帧矩形及可选姿态、透明通道及边界校验、同源字节快照、共享 GPU 纹理、四处绘制入口统一。新增默认九角色临时图集（沿用原程序颜色与形状，像素栅格化细节可能不同），旧无 sprite 配置保留程序占位。专用姿态缺失使用同角色站姿变换。新增外置资源替换、角色隔离、姿态、错误引用及逻辑独立测试。新 CI 待核验，未做正式人物美术、第二章、RC2 或真实桌面验收。
+
+
+D23.02B 基线 6e448a8b5adeaa7978cf98cff016fdbfeea12f41，[CI 49854173506 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49854173506)。D23.03A：版本目录、安装 staging/校验/原子发布、active.txt 原子激活及回退、失败保留旧版、打包默认内容目录接入、同 JAR 多进程 SHA-256 验证实验及磁盘存档往返测试。push CI 不生成 RC2；新 CI 待核验，真实 EXE 打包及桌面体验尚待 D24。离线单写者、已安装目录不可变约定，不支持运行中热加载/签名自动更新。

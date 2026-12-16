@@ -32,3 +32,8 @@
 ## D23.02B — 人物 PNG 与动画帧
 
 清单 assets 声明 PNG；art 文件新增可选 sprites 列表、sprite.ID.image（包根相对路径）、sprite.ID.size=W,H、sprite.ID.standing=x,y,w,h、可选 sprite.ID.pose.WOUNDED 等非 STANDING 姿态。每组为 3 列帧 × 4 行方向（DOWN, LEFT, RIGHT, UP），左上原点，坐标为像素，全部帧必须位于图片内。roleSprite.ROLE 指向共享模板；actorSprite.ACTOR_ID 优先覆盖，未知资源/人物/重复键拒绝。未指定图片的旧配置使用原程序占位；已指定图片但未配置某姿态则对同一外置站姿帧应用原有临时变换，不回退到 JAR 图片。专用姿态帧按原脚底锚点绘制，不重复变换。保持现有 0..2 逻辑帧、两格高渲染、碰撞和存档独立；目前网格规格是临时技术约定，不是最终人物美术规范。PNG 必须在清单内、尺寸匹配、可解码且有 alpha 通道，复用 D23.02A 限制；验证后快照供 GPU 创建，每张 PNG 只创建一份纹理并释放。地图演员/遭遇标记、战斗、人物菜单统一按稳定 ID 渲染；同一剧情角色若拥有场景 ID liuqinghe 与队伍 ID healer，需在 art 文件中分别绑定同一资源 ID（不自动猜测别名）。默认 96×2304 临时九角色图集随内置与导出内容，沿用原始占位设计，栅格化有细微差别；正式设计另行实施。新 CI 待核验，桌面画面与 GPU 证据仍待 D24。
+
+
+## D23.03A — 版本目录、独立更新与回退
+
+D23.02B CI [49854173506 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49854173506)。发行目录新增 game-content/active.txt 与 game-content/versions/<revision>/。每个 revision 是完整内容包，不覆盖已安装版本；安装只复制清单声明的文件到同文件系统临时目录、完整校验后原子移动到新版本目录，不自动激活。--content-home=PATH 指定版本仓库；--init-content 初始化内置版本，--install-content=PATH 安装新版本，--activate-content=REV 验证并原子替换 active.txt，回退只需再次激活旧版本。安装与激活仅在游戏关闭时进行，约定单写者，不支持并发发布或运行中热更新；失败不覆盖旧指针或旧版本。已安装目录按不可变约定管理，不提供防篡改签名或自动下载；不支持原子移动的文件系统拒绝操作。revision 目录名使用小写安全字符，拒绝 Windows 设备名和尾点；指针/版本根链接及根外目标拒绝。显式 --content-dir 仍支持直接编辑测试，不与显式 --content-home 混用。jpackage 启动器从自身路径定位相邻 game-content，缺失/非法内容不静默回退；非打包开发默认内置，诊断模式保持内置。Windows 打包脚本初始化外置目录并验证自检回执 revision，实际 jpackage/EXE 及 Unicode 路径验证仍待后续授权的发行验收，不在 push CI 打包 RC2。普通 CI 新增 installDist 后同一套 JAR 多进程初始化/更新/失败/回退实验，保存 SHA-256 前后比对及回执；JUnit 使用真实二进制 SaveFile 验证兼容内容往返读档。内容更新应保留稳定 ID 与可读存档；不是对任意不兼容版本的存档保证，更新前备份存档。新 CI 待核验。现有合成音频、道具和部分 UI 仍为程序占位，不等于所有资源已完全外置。

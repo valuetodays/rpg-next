@@ -24,6 +24,20 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Build and test
         run: .\gradlew.bat clean test build --no-build-cache
+      - name: Verify content update and rollback with unchanged engine JARs
+        shell: pwsh
+        run: |
+          .\gradlew.bat :launcher-desktop:installDist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tools/verify-content-update.ps1
+      - name: Upload content update evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-update-evidence
+          path: launcher-desktop/build/content-update-evidence/*.txt
+          if-no-files-found: warn
+          retention-days: 14
       - name: Build and verify portable Windows candidate
         if: github.event_name == 'workflow_dispatch'
         shell: pwsh

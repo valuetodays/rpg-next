@@ -113,7 +113,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Cannot determine source commit' }
     @("RPG Next 1.0.0-rc1", "commit=$commit", "jpackage=$version", "platform=windows-x64") |
         Set-Content (Join-Path $image 'BUILD-INFO.txt') -Encoding UTF8
+    $java = Join-Path $env:JAVA_HOME 'bin/java.exe'
+    Invoke-Checked $java @('-cp', (Join-Path $lib '*'),
+        'com.valuetodays.rpgnext.desktop.Lwjgl3Launcher', "--content-home=$(Join-Path $image 'game-content')", '--init-content')
     Invoke-Smoke 'self-check' 'SELF_CHECK_PASS'
+    if ((Get-Content (Join-Path $out 'self-check.txt')) -notcontains "content.revision=$((Get-Content (Join-Path $image 'game-content/active.txt') -Raw).Trim())") {
+        throw 'Packaged launcher did not select installed content'
+    }
     [IO.Compression.ZipFile]::CreateFromDirectory($image, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
     "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($zip))" |
         Set-Content "$zip.sha256" -Encoding ascii
@@ -134,10 +140,14 @@ try {
         try {
             [IO.Compression.ZipFile]::ExtractToDirectory($zip, $extracted)
             $extractedImage = Join-Path $extracted 'RpgNext'
-            foreach ($required in @('RpgNext.exe','app','runtime','runtime/legal','PLAYER-README.md','BUILD-INFO.txt','THIRD-PARTY-NOTICES/dependencies.txt','ASSET-LICENSES.md')) {
+            foreach ($required in @('RpgNext.exe','app','runtime','runtime/legal','PLAYER-README.md','BUILD-INFO.txt','THIRD-PARTY-NOTICES/dependencies.txt','ASSET-LICENSES.md','game-content/active.txt','game-content/versions')) {
                 if (!(Test-Path (Join-Path $extractedImage $required))) { throw "Missing archive entry: $required" }
             }
             Invoke-Smoke 'self-check' 'SELF_CHECK_PASS' $extractedImage "archive-$($case.Key)-self-check.txt" | Out-Host
+            $active = (Get-Content (Join-Path $extractedImage 'game-content/active.txt') -Raw).Trim()
+            if ((Get-Content (Join-Path $out "archive-$($case.Key)-self-check.txt")) -notcontains "content.revision=$active") {
+                throw 'Relocated launcher did not select installed content'
+            }
             "$($case.Key)=PASS"
         } catch {
             $reason = $_.Exception.Message

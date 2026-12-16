@@ -94,20 +94,23 @@ public final class StoryGame extends ApplicationAdapter {
     public boolean smokePassed() { return smokePassed; }
 
     /** Headless package check: chapter Tiled data, map content, art mapping and audio. */
-    public static void verifyPackagedContent() throws IOException {
-        verifyContent(null);
+    public static String verifyPackagedContent() throws IOException {
+        String revision = verifyContent(null);
         BlockoutMapPreviewGame.verifyPackagedMaps();
+        return revision;
     }
 
     /** Same content loader as the real game, without requiring a graphics context. */
-    public static void verifyContent(Path contentDirectory) throws IOException {
+    public static String verifyContent(Path contentDirectory) throws IOException {
         var content = StoryContentBundle.load(contentDirectory);
         for (var track : StoryAudioPlan.Track.values()) {
             if (StoryWave.music(track).length <= 44) {
                 throw new IllegalStateException("Empty soundtrack");
             }
         }
-        System.out.println("CONTENT_CHECK_PASS revision=" + content.manifest().revision());
+        System.out.println("CONTENT_CHECK_PASS revision=" + content.manifest().revision()
+            + " initialMapName=" + content.chapter().views().get(content.chapter().initialMap()).name());
+        return content.manifest().revision();
     }
 
     public static void exportContent(Path destination) throws IOException {

@@ -4,6 +4,8 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.valuetodays.rpgnext.gdx.RpgNextGame;
 import com.valuetodays.rpgnext.gdx.StoryGame;
+import com.valuetodays.rpgnext.gdx.ContentInstallation;
+import java.nio.file.Path;
 import com.valuetodays.rpgnext.gdx.BlockoutMapPreviewGame;
 import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import org.lwjgl.glfw.GLFW;
@@ -20,6 +22,35 @@ public final class Lwjgl3Launcher {
         boolean mapPreview = arguments.contains("--map-preview");
         var contentDirectory = optionPath(arguments, "--content-dir=");
         var exportDirectory = optionPath(arguments, "--export-content=");
+        var home = optionPath(arguments, "--content-home=");
+        var install = optionPath(arguments, "--install-content=");
+        var activate = optionValue(arguments, "--activate-content=");
+        boolean initialize = arguments.contains("--init-content");
+        if (home == null) {
+            String packaged = System.getProperty("jpackage.app-path");
+            if (packaged != null && !packaged.isBlank()) {
+                home = Path.of(packaged).toAbsolutePath().getParent().resolve("game-content");
+            }
+        }
+        int mutations = (initialize ? 1 : 0) + (install == null ? 0 : 1) + (activate == null ? 0 : 1);
+        if (mutations > 0) {
+            if (mutations != 1 || home == null || contentDirectory != null || exportDirectory != null
+                || selfCheck || desktopSmoke || mapPreview || arguments.contains("--diagnostics")
+                || arguments.stream().anyMatch(arg -> !arg.equals("--init-content")
+                    && !arg.startsWith("--content-home=") && !arg.startsWith("--install-content=")
+                    && !arg.startsWith("--activate-content="))) {
+                throw new IllegalArgumentException("Choose one content operation and a content home");
+            }
+            if (initialize) {
+                System.out.println("CONTENT_INIT_PASS revision=" + ContentInstallation.initialize(home));
+            } else if (install != null) {
+                System.out.println("CONTENT_INSTALL_PASS revision=" + ContentInstallation.install(home, install));
+            } else {
+                ContentInstallation.activate(home, activate);
+                System.out.println("CONTENT_ACTIVATE_PASS revision=" + activate);
+            }
+            return;
+        }
         if (exportDirectory != null) {
             if (arguments.size() != 1) {
                 throw new IllegalArgumentException("Export must be used alone");
@@ -27,6 +58,12 @@ public final class Lwjgl3Launcher {
             StoryGame.exportContent(exportDirectory);
             System.out.println("CONTENT_EXPORT_PASS " + exportDirectory.toAbsolutePath());
             return;
+        }
+        if (contentDirectory != null && optionPath(arguments, "--content-home=") != null) {
+            throw new IllegalArgumentException("Choose direct content directory or installed content home");
+        }
+        if (contentDirectory == null && home != null && !mapPreview && !arguments.contains("--diagnostics")) {
+            contentDirectory = ContentInstallation.resolve(home);
         }
         if (contentDirectory != null && (mapPreview || arguments.contains("--diagnostics"))) {
             throw new IllegalArgumentException("External content is supported in normal and smoke modes only");
@@ -40,16 +77,13 @@ public final class Lwjgl3Launcher {
         if (selfCheck) {
             // Verify bundled content and native loading without requiring a window or audio device.
             com.badlogic.gdx.utils.GdxNativesLoader.load();
-            if (contentDirectory == null) {
-                StoryGame.verifyPackagedContent();
-            } else {
-                StoryGame.verifyContent(contentDirectory);
-            }
+            String revision = contentDirectory == null
+                ? StoryGame.verifyPackagedContent() : StoryGame.verifyContent(contentDirectory);
             String glfw = GLFW.glfwGetVersionString();
             if (glfw == null || glfw.isBlank()) {
                 throw new IllegalStateException("Missing GLFW native library");
             }
-            receipt("SELF_CHECK_PASS");
+            receipt("SELF_CHECK_PASS", revision);
             return;
         }
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
@@ -73,12 +107,17 @@ public final class Lwjgl3Launcher {
                 if (!game.smokePassed()) {
                     throw new IllegalStateException("Desktop smoke did not reach and render exploration");
                 }
-                receipt("DESKTOP_SMOKE_PASS");
+                receipt("DESKTOP_SMOKE_PASS", null);
             }
         }
     }
 
-    private static java.nio.file.Path optionPath(java.util.List<String> args, String prefix) {
+    private static Path optionPath(java.util.List<String> args, String prefix) {
+        String value = optionValue(args, prefix);
+        return value == null ? null : Path.of(value);
+    }
+
+    private static String optionValue(java.util.List<String> args, String prefix) {
         var matches = args.stream().filter(arg -> arg.startsWith(prefix)).toList();
         if (args.contains(prefix.substring(0, prefix.length() - 1)) || matches.size() > 1) {
             throw new IllegalArgumentException("Expected exactly one " + prefix + "PATH");
@@ -90,10 +129,10 @@ public final class Lwjgl3Launcher {
         if (path.isBlank()) {
             throw new IllegalArgumentException("Missing path for " + prefix);
         }
-        return java.nio.file.Path.of(path);
+        return path;
     }
 
-    private static void receipt(String result) throws java.io.IOException {
+    private static void receipt(String result, String revision) throws java.io.IOException {
         String path = System.getenv("RPG_NEXT_SMOKE_RECEIPT");
         if (path == null || path.isBlank()) {
             throw new IllegalArgumentException("RPG_NEXT_SMOKE_RECEIPT must be set for smoke mode");
@@ -101,7 +140,8 @@ public final class Lwjgl3Launcher {
         java.nio.file.Files.writeString(java.nio.file.Path.of(path), result + "\n"
             + "java.version=" + System.getProperty("java.version") + "\n"
             + "java.home=" + System.getProperty("java.home") + "\n"
-            + "os.arch=" + System.getProperty("os.arch") + "\n");
+            + "os.arch=" + System.getProperty("os.arch") + "\n"
+            + (revision == null ? "" : "content.revision=" + revision + "\n"));
     }
     /** GLFW content scale, not framebuffer/window ratio or physical monitor PPI. */
     private static double contentScale() {

@@ -70,3 +70,8 @@ Start with that complete directory (path is relative to the application's workin
 Omit the option to use bundled content. An explicitly selected invalid directory is rejected, never silently mixed with bundled files. Close the game before editing or replacing content. See [content pack design](docs/design/external-content-pack.md) for compatibility and current limitations (normal-game map tiles now use the actual TMJ/TSJ/PNG atlas; actor images and pose art remain temporary/procedural; desktop distribution integration pending).
 
 Latest verified code baseline: `72d0be46f11f4c9ba5922fabd5c0ab4abafcefa2`, [CI #179 / 49852502545 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49852502545). Build/tests only; packaging and desktop smoke skipped. Next D23.02B external actor sprites and animation frames, then D23.03 distribution/rollback and D24 consolidated Chapter 01 acceptance. See the [current handoff](docs/design/chapter-01-engine-handoff.md).
+
+
+### Versioned content installation (D23.03A)
+
+The normal packaged launcher selects `game-content/active.txt` beside the executable, pointing to a complete `versions/<revision>/` directory. During development, explicitly pass `--content-home=PATH` with `--init-content`, `--install-content=PATH`, or `--activate-content=REV`. Close the game before publishing, retain old versions, back up saves, then restart. See [external content pack design](docs/design/external-content-pack.md). Ordinary CI exercises content update/rollback using identical built JARs; native package validation remains separate and is not triggered by a push.
