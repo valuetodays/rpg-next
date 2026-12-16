@@ -109,6 +109,56 @@ class RuntimeCoordinatorTest {
         assertTrue(r.canSnapshot());
     }
 
+    @Test void animationWaitUsesLogicalTimeAndCameraReturnsToPlayer() {
+        var clip = new SceneAnimation("care", List.of(
+            new SceneAnimation.Frame(Pose.TREATING, 1), new SceneAnimation.Frame(Pose.RESTING, 2)),
+            .125, SceneAnimation.Mode.LOOP, 2);
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new FocusCamera("npc"), new PlayAnimation("npc", clip),
+            new Say("NPC", "Done"), new SetFlag("done", true));
+        var r = runtime(scene);
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals("npc", r.cameraActor());
+        assertEquals(clip.frames().getFirst(), r.animationFrame("npc"));
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(.125, NONE);
+        assertEquals(clip.frames().getLast(), r.animationFrame("npc"));
+        r.advanceFrame(.125, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertEquals(clip.frames().getFirst(), r.animationFrame("npc"));
+        assertNull(r.dialogue());
+        r.advanceFrame(.25, NONE);
+        assertNull(r.animationFrame("npc"));
+        assertEquals(Pose.RESTING, r.pose("npc"));
+        assertNotNull(r.dialogue());
+        assertFalse(r.progress().flag("done"));
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertTrue(r.progress().flag("done"));
+        assertEquals("player", r.cameraActor());
+        assertEquals(Pose.STANDING, r.pose("npc"));
+        assertTrue(r.canSnapshot());
+    }
+
+    @Test void invalidClipsAndMissingCameraTargetsAreRejected() {
+        var frame = new SceneAnimation.Frame(Pose.STANDING, 0);
+        assertThrows(IllegalArgumentException.class, () ->
+            new SceneAnimation("bad", List.of(frame), 0, SceneAnimation.Mode.ONCE, 1));
+        assertThrows(IllegalArgumentException.class, () ->
+            new SceneAnimation("bad", List.of(frame), .1, SceneAnimation.Mode.ONCE, 2));
+        assertThrows(IllegalArgumentException.class, () ->
+            new SceneAnimation.Frame(Pose.STANDING, 3));
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new FocusCamera("guest"), new SetFlag("done", true));
+        var m = new EventMap("a", new CollisionMap(new TileMap(6, 6, 32), Set.of()),
+            t(0, 1), Map.of("guest", t(2, 2)), Map.of("gate", GridRegion.tile("gate", t(1, 1))),
+            List.of(scene), Map.of(), Set.of("guest"));
+        var r = new RuntimeCoordinator(new EventCatalog(Map.of("a", m)), "a");
+        r.advanceFrame(.2, held(RIGHT));
+        assertNull(r.activeEvent());
+        assertEquals("player", r.cameraActor());
+        assertFalse(r.progress().flag("done"));
+        assertTrue(r.canSnapshot());
+    }
+
     @Test void poseAndPropAreExecutionScopedAndConfirmationDoesNotGrantItems() {
         var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
             new PoseActor("npc", Pose.WOUNDED),

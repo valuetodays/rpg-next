@@ -333,6 +333,8 @@ public final class RuntimeCoordinator {
     public EventScheduler.ExecutionView activeEvent() { return current.scheduler.active(); }
     public EventDefinition.Say dialogue() { return current.scheduler.dialogue(); }
     public EventDefinition.Pose pose(String actorId) { return current.scheduler.pose(actorId); }
+    public SceneAnimation.Frame animationFrame(String actorId) { return current.scheduler.animationFrame(actorId); }
+    public String cameraActor() { return current.scheduler.cameraActor(); }
     public EventDefinition.ShowProp prop() { return current.scheduler.prop(); }
     public EventDefinition.ConfirmChoice choicePrompt() { return current.scheduler.choicePrompt(); }
     public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }

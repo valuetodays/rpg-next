@@ -54,7 +54,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty,
-        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp {}
+        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -116,6 +116,20 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     public enum PropStyle { PAPER, TOKEN, PARCEL, KITE }
 
     /** Presentation-only, scoped to this event; no change to occupancy or party health. */
+    public record PlayAnimation(String actorId, SceneAnimation clip) implements Action {
+        public PlayAnimation {
+            requireId(actorId);
+            Objects.requireNonNull(clip);
+        }
+    }
+
+    /** Follow an existing actor until another focus action or event completion. */
+    public record FocusCamera(String actorId) implements Action {
+        public FocusCamera {
+            requireId(actorId);
+        }
+    }
+
     public record PoseActor(String actorId, Pose pose) implements Action {
         public PoseActor {
             requireId(actorId);
@@ -239,7 +253,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             if ((actions.get(i) instanceof FaceActor || actions.get(i) instanceof MoveActor
                 || actions.get(i) instanceof ConfirmChoice || actions.get(i) instanceof SpawnActor
                 || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
-                || actions.get(i) instanceof ShowProp)
+                || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation
+                || actions.get(i) instanceof FocusCamera)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }

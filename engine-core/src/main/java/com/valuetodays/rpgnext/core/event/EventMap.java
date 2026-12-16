@@ -129,6 +129,8 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     case SpawnActor spawn -> spawn.actorId();
                     case DespawnActor despawn -> despawn.actorId();
                     case PoseActor pose -> pose.actorId();
+                    case PlayAnimation animation -> animation.actorId();
+                    case FocusCamera focus -> focus.actorId();
                     default -> null;
                 };
                 if (actorId != null && !PLAYER_ID.equals(actorId) && !npcSpawns.containsKey(actorId)) {

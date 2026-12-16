@@ -9,6 +9,7 @@ import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventMap;
 import com.valuetodays.rpgnext.core.event.GridRegion;
+import com.valuetodays.rpgnext.core.event.SceneAnimation;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
@@ -32,6 +33,7 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 /** Strict versioned UTF-8 properties content format. Caller owns the Reader. */
 public final class ContentLoader {
     private final Map<String, String> data = new HashMap<>();
+    private final Map<String, SceneAnimation> animations = new HashMap<>();
 
     private ContentLoader() {}
 
@@ -82,6 +84,7 @@ public final class ContentLoader {
         String player = take("player.name");
         String initial = take("initialMap");
         var ending = new ContentPack.Ending(take("ending.flag"), take("ending.title"), take("ending.text"));
+        readAnimations();
         var maps = new HashMap<String, EventMap>();
         var views = new HashMap<String, ContentPack.MapView>();
         for (String id : ids("maps")) {
@@ -139,6 +142,7 @@ public final class ContentLoader {
         String title = take("title");
         String player = take("player.name");
         String initial = take("initialMap");
+        readAnimations();
         var mapIds = ids("maps");
         if (!new HashSet<>(mapIds).equals(spatialCatalog.maps().keySet())) {
             throw new IllegalArgumentException("Chapter map IDs differ from Tiled spatial catalog");
@@ -221,6 +225,33 @@ public final class ContentLoader {
             }
         }
         return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal);
+    }
+
+    private void readAnimations() {
+        if (!data.containsKey("animations")) {
+            return;
+        }
+        for (String id : ids("animations")) {
+            String p = "animation." + id + ".";
+            var frames = new ArrayList<SceneAnimation.Frame>();
+            for (String value : list(take(p + "frames"), ";")) {
+                var pair = parts(value, ":", 2);
+                frames.add(new SceneAnimation.Frame(Pose.valueOf(pair[0]), Integer.parseInt(pair[1])));
+            }
+            var clip = new SceneAnimation(id, frames, Double.parseDouble(take(p + "frameSeconds")),
+                SceneAnimation.Mode.valueOf(take(p + "mode")), Integer.parseInt(take(p + "cycles")));
+            if (animations.putIfAbsent(id, clip) != null) {
+                throw new IllegalArgumentException("Duplicate animation: " + id);
+            }
+        }
+    }
+
+    private SceneAnimation animation(String id) {
+        var clip = animations.get(id);
+        if (clip == null) {
+            throw new IllegalArgumentException("Unknown scene animation: " + id);
+        }
+        return clip;
     }
 
     private StoryJournal storyJournal() {
@@ -394,6 +425,8 @@ public final class ContentLoader {
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
                 case "COMMIT_FLAGS" -> new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
+                case "PLAY_ANIMATION" -> new PlayAnimation(take(key + "actor"), animation(take(key + "clip")));
+                case "FOCUS_CAMERA" -> new FocusCamera(take(key + "actor"));
                 case "POSE" -> new PoseActor(take(key + "actor"), Pose.valueOf(take(key + "pose")));
                 case "SHOW_PROP" -> new ShowProp(PropStyle.valueOf(take(key + "style")),
                     take(key + "title"), take(key + "text"));

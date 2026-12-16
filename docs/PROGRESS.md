@@ -342,3 +342,5 @@ D21 第一增量：main 68c7a7cb8ab3d3a64e952ff830f9a3273983d45f，[CI 498312841
 D21 第二增量：CI 49832811126 FAILURE（gdx 7 项流程测试失败，core 通过）。修正 S03 许砚路径穿墙配置，加入已知入场坐标的移动路线加载校验与静态/动态阻塞回归。待新 CI 复验；基线恢复前不继续扩展动画功能。
 
 D21.02 修复：c7f6d576d2943b45d109a588d628018a43bf654e，[CI 49833766698 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49833766698)。D21.03 新增事件内 POSE 与 SHOW_PROP、通用临时视觉、回归测试；待新 CI。未打包 RC2，未开展第二章。
+
+D21.03：63209ee87d504be795c7caa95e5313265542403b，[CI 49835043250 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49835043250)。D22.01 增加可复用 clip、有限循环与逻辑时钟等待、事件镜头跟随和回归测试；新 CI 待核验。未打包 RC2、未开发第二章。

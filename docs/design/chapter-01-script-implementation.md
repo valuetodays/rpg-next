@@ -31,3 +31,7 @@ CI 49832811126 FAILURE：core 测试与编译通过；gdx 66 项测试中 7 项�
 ## 第三增量：事件内姿态与道具展示
 
 基线 CI 49833766698 SUCCESS。新增 POSE（actor、pose：STANDING/WOUNDED/COLLAPSED/RESTING/TREATING/OFFERING）及 SHOW_PROP（style：PAPER/TOKEN/PARCEL/KITE、title、text）。姿态只在本事件有效，角色必须存在、被锁且空闲；MOVE 开始恢复站姿，退出/失败/取消均自动丢弃演出状态。SHOW_PROP 为只读确认面板，不授予/消耗物品，实际取得和交付仍由末尾剧情标记决定；不进入存档。当前采用已有立绘变换及通用程序化道具图标作为临时视觉资源，未完成专用逐帧素材、持久受伤姿态、真实治疗动画和镜头系统。S02/S03/Q01 应用姿态，S06/S07/S08/Q01 应用道具面板。待新 CI 与后续桌面集中验收。
+
+## D22.01 动画与镜头第一增量
+
+动画定义采用独立 clip ID（当前与事件同一 properties 文件中的独立 animations/animation.* 区段，D23 再外置文件）。每帧由 pose 与已有 spriteFrame 0..2 组成，固定 frameSeconds；ONCE 播放一次，LOOP 指定有限 cycles（不支持无限阻塞）。总时长最多 120 秒。PLAY_ANIMATION 必须是被锁定且空闲的在场角色，使用现有逻辑时钟和 TIMED_WAIT，结束保留末帧姿态直至下一条姿态/MOVE/事件结束，不改变碰撞、存档或战斗。FOCUS_CAMERA 选择在场锁定演员，沿用平滑跟随、地图边界和裁剪；演员离场或执行结束后回归玩家。当前应用于 S02/S03/S08/Q01，仍使用临时角色素材，无独立美术帧文件、镜头缩放、路径镜头、天气及跨地图连续调度。待新 CI，未做桌面视觉验收。

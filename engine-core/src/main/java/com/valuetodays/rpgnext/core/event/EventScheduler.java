@@ -36,6 +36,8 @@ public final class EventScheduler {
         double remaining;
         boolean confirmed;
         int sceneStepsRemaining;
+        String cameraActor = EventMap.PLAYER_ID;
+        double timedDuration;
         final java.util.Map<String, Pose> poses = new java.util.HashMap<>();
         Set<String> locks = Set.of();
 
@@ -88,6 +90,19 @@ public final class EventScheduler {
             return line;
         }
         return null;
+    }
+
+    public SceneAnimation.Frame animationFrame(String actorId) {
+        if (active != null && active.phase == Phase.TIMED_WAIT
+            && active.definition.actions().get(active.index) instanceof PlayAnimation play
+            && play.actorId().equals(actorId)) {
+            return play.clip().frameAt(Math.max(0, active.timedDuration - active.remaining));
+        }
+        return null;
+    }
+
+    public String cameraActor() {
+        return active == null ? EventMap.PLAYER_ID : active.cameraActor;
     }
 
     public Pose pose(String actorId) {
@@ -300,6 +315,9 @@ public final class EventScheduler {
                 if (e.remaining > 0) {
                     return;
                 }
+                if (e.definition.actions().get(e.index) instanceof PlayAnimation play) {
+                    e.poses.put(play.actorId(), play.clip().frames().getLast().pose());
+                }
                 actionSucceeded(e, "elapsed");
                 continue;
             }
@@ -350,7 +368,8 @@ public final class EventScheduler {
                         if (wait.seconds() == 0) {
                             actionSucceeded(e, "zero duration");
                         } else {
-                            e.remaining = wait.seconds();
+                            e.timedDuration = wait.seconds();
+                            e.remaining = e.timedDuration;
                             e.phase = Phase.TIMED_WAIT;
                             log(e, Outcome.RUNNING, "waiting");
                         }
@@ -379,6 +398,23 @@ public final class EventScheduler {
                         e.phase = Phase.CONFIRM_WAIT;
                         log(e, Outcome.RUNNING, "prop awaiting confirmation");
                     }
+                    case FocusCamera focus -> {
+                        if (!e.locks.contains(focus.actorId()) || !context.positions().containsKey(focus.actorId())) {
+                            throw new IllegalStateException("Camera target must be present and locked: " + focus.actorId());
+                        }
+                        e.cameraActor = focus.actorId();
+                        actionSucceeded(e, "camera follows " + focus.actorId());
+                    }
+                    case PlayAnimation play -> {
+                        if (!e.locks.contains(play.actorId()) || !context.positions().containsKey(play.actorId())
+                            || !context.idle(play.actorId())) {
+                            throw new IllegalStateException("Animation actor must be present, locked and idle: " + play.actorId());
+                        }
+                        e.timedDuration = play.clip().duration();
+                        e.remaining = e.timedDuration;
+                        e.phase = Phase.TIMED_WAIT;
+                        log(e, Outcome.RUNNING, "playing " + play.clip().id());
+                    }
                     case PoseActor pose -> {
                         if (!e.locks.contains(pose.actorId()) || !context.positions().containsKey(pose.actorId())
                             || !context.idle(pose.actorId())) {
@@ -397,6 +433,9 @@ public final class EventScheduler {
                     case DespawnActor despawn -> {
                         context.despawnSceneActor(despawn);
                         e.poses.remove(despawn.actorId());
+                        if (e.cameraActor.equals(despawn.actorId())) {
+                            e.cameraActor = EventMap.PLAYER_ID;
+                        }
                         actionSucceeded(e, "despawned " + despawn.actorId());
                     }
                     case FaceActor face -> {
@@ -469,7 +508,7 @@ public final class EventScheduler {
             throw new IllegalArgumentException("Invalid elapsed time");
         }
         if (active != null && active.phase == Phase.TIMED_WAIT) {
-            double tolerance = Math.ulp(((Wait) active.definition.actions().get(active.index)).seconds()) * 8;
+            double tolerance = Math.ulp(active.timedDuration) * 8;
             if (elapsed - active.remaining > tolerance) {
                 throw new IllegalArgumentException("Elapsed time crosses WAIT boundary");
             }
@@ -540,6 +579,8 @@ public final class EventScheduler {
         return switch (action) {
             case ShowMessage ignored -> "SHOW_MESSAGE";
             case Say ignored -> "SAY";
+            case PlayAnimation ignored -> "PLAY_ANIMATION";
+            case FocusCamera ignored -> "FOCUS_CAMERA";
             case PoseActor ignored -> "POSE";
             case ShowProp ignored -> "SHOW_PROP";
             case StartBattle ignored -> "START_BATTLE";

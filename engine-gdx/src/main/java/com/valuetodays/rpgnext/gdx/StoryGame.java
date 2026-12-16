@@ -885,7 +885,7 @@ public final class StoryGame extends ApplicationAdapter {
 
         batch.end();
         applyExplorationViewport();
-        explorationCamera.update(grid, r.movement().renderAnchor("player"), map.id(), r.mapLoadId(),
+        explorationCamera.update(grid, r.movement().renderAnchor(r.cameraActor()), map.id(), r.mapLoadId(),
             Gdx.graphics.getDeltaTime());
         mapCamera.position.set(explorationCamera.x(), explorationCamera.y(), 0f);
         mapCamera.update();
@@ -942,7 +942,9 @@ public final class StoryGame extends ApplicationAdapter {
             boolean player = id.equals("player");
             var movement = r.movement().process(id);
             int frame = StoryArtPlan.walkFrame(movement != null, movement == null ? 0 : movement.progress());
-            art.drawPerson(batch, artPlan.role(id), r.facing(id), frame, x, y, size, r.pose(id));
+            var animation = r.animationFrame(id);
+            art.drawPerson(batch, artPlan.role(id), r.facing(id), animation == null ? frame : animation.spriteFrame(),
+                x, y, size, animation == null ? r.pose(id) : animation.pose());
             text(player ? session.playerName() : view.npcNames().get(id),
                 x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
         }
