@@ -57,7 +57,7 @@ RC2 first feedback increment: item attributes and equipment comparison, unified 
 Current acceptance: use `main` directly (`git pull --ff-only`, then `./gradlew :launcher-desktop:run` with JDK 25). Push/PR CI builds and tests only. Windows candidate packaging is available through manual CI workflow dispatch, deferred until requested. No RC2 package is planned during this feedback round; Chinese path compatibility remains unresolved.
 
 
-### External content (D23.01)
+### External content (D23.01–D23.02A)
 
 Export the bundled content template to a new directory (parent must exist):
 
@@ -67,4 +67,6 @@ Start with that complete directory (path is relative to the application's workin
 
 `./gradlew :launcher-desktop:run --args="--content-dir=game-content"`
 
-Omit the option to use bundled content. An explicitly selected invalid directory is rejected, never silently mixed with bundled files. Close the game before editing or replacing content. See [content pack design](docs/design/external-content-pack.md) for compatibility and current limitations (temporary art still procedural; desktop distribution integration pending).
+Omit the option to use bundled content. An explicitly selected invalid directory is rejected, never silently mixed with bundled files. Close the game before editing or replacing content. See [content pack design](docs/design/external-content-pack.md) for compatibility and current limitations (normal-game map tiles now use the actual TMJ/TSJ/PNG atlas; actor images and pose art remain temporary/procedural; desktop distribution integration pending).
+
+Latest verified code baseline: `72d0be46f11f4c9ba5922fabd5c0ab4abafcefa2`, [CI #179 / 49852502545 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49852502545). Build/tests only; packaging and desktop smoke skipped. Next D23.02B external actor sprites and animation frames, then D23.03 distribution/rollback and D24 consolidated Chapter 01 acceptance. See the [current handoff](docs/design/chapter-01-engine-handoff.md).

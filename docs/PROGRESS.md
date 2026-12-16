@@ -372,3 +372,8 @@ D22.03.05 最终基线 7c7868d305f51c795952b6492b65474f7b86c295，[CI 4985099733
 
 
 D23.01 基线 2b112ce9db6c903169305f44fdd75ffd6cfbdac3，[CI 49851749697 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49851749697)。D23.02A：正常游戏改用真实 TMJ/TSJ/PNG 图集，清单约束、路径边界、尺寸/PNG/GID 校验及源字节快照、共享 GPU 纹理和生命周期；自动测试替换外置 PNG 后读取新像素、内置资源不变、碰撞独立、非法引用与图片拒绝。诊断预览不变，人物仍临时程序图片，D23.02B 继续人物独立资源。新 CI 待核验，不宣称桌面视觉验收。
+
+
+## Current handoff — D23.02A verified
+
+Code baseline `72d0be46f11f4c9ba5922fabd5c0ab4abafcefa2`, [CI #179 / 49852502545 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49852502545). Build and test, test-report upload succeeded; portable Windows candidate and actual desktop smoke skipped. D17–D22, D23.01 and D23.02A automated verification complete. Normal game renders validated Tiled atlas bytes via GPU texture regions; the PNG substitution test verifies the data feeding the renderer, not a real desktop screenshot. Current actor art remains procedural and temporary; no final character designs. Next D23.02B actor-specific external PNG and animation-frame mapping, D23.03 independent distribution/version rollback, D24 integrated Chapter 01 acceptance. Updated [handoff](design/chapter-01-engine-handoff.md), AGENTS.md, README and [content-pack specification](design/external-content-pack.md). Documentation-only checkpoint; no Java, game content, map or image change, no RC2 or Chapter 02. The verified code commit above is the baseline, not the SHA of this documentation commit.

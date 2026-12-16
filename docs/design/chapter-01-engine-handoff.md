@@ -1,81 +1,82 @@
 # 第一章引擎完善交接与后续实施计划
 
-- 日期：2026-12-16
-- 仓库： https://github.com/valuetodays/rpg-next
-- 已验证代码基线：`89bc249168dcf043ac425a1ee95f2aa0078649cc`
-- 最新代码 CI：[49826382708](https://github.com/valuetodays/rpg-next/actions/runs/49826382708)，completed / success，2026-12-16 22:59:45（北京时间）
-- 本文为交接索引；新对话以实际 main HEAD、现行代码、正式设计和 CI 为准，不把本文当成未来状态。
+## 1. 当前恢复点
 
-## 1. 用户已确认的长期目标
+- 仓库：https://github.com/valuetodays/rpg-next
+- 已验证代码基线：`72d0be46f11f4c9ba5922fabd5c0ab4abafcefa2`（D23.02A）。
+- 最新代码 CI：[49852502545 / #179](https://github.com/valuetodays/rpg-next/actions/runs/49852502545)，completed / success。Build and test 与测试报告上传成功，Windows candidate packaging 与 actual desktop smoke 均 skipped。
+- 本次交接只更新文档，故实际 main HEAD 可以晚于上述代码基线。新对话必须查询实际 main HEAD、提交及 CI；若失败先修复，不直接叠加新功能。
+- **下一步 D23.02B：外置人物图片与动画帧。** 不重复已完成的 D17–D22、D23.01、D23.02A。
 
-第一章《青溪异闻》既是完整可玩章节，也是通用 RPG 引擎能力的验证基线。第二章及后续普通内容应主要编辑地图、事件、动画、武学、技能、物品、人物和资源，不为每个剧情改 Java。最终使版本化外置内容包与 EXE、Java 类文件分离，内容更新不必重新打包 Java。当前资源仍随程序打包，外置加载尚未实现。原则不意味着禁止未来修复真实引擎缺陷或增加必要能力。
+## 2. 已确认的产品及工程原则
 
-继续沿用 Java 25 / Gradle 9.9.4 / libGDX 1.14.2 / LWJGL3，Windows x64。engine-core 不依赖 libGDX；engine-gdx 管理呈现、输入、音频。复用现有严格 UTF-8 properties 事件配置及 Tiled，不引入新脚本语言、ECS 或大型框架。Java if / else 必须使用多行大括号。
+第一章《青溪异闻》是完整可玩章节及通用 RPG 引擎验证基线。第二章及后续普通剧情应主要编辑地图、事件、动画、武学、技能、物品、人物和资源，不为每个剧情修改 Java；最终版本化外置内容与 EXE/Java 类分离。当前已经实现外置逻辑配置与地图图集加载，人物资源和完整发行布局仍待实施。该原则不禁止修复真实引擎缺陷。
 
-人物创作总原则：每个人都在做自己认为最好的选择；其行为来自自身认知、处境、责任、利益和性格。普通 NPC 与支线人物同样适用。主题包括命运、身不由己、责任、权衡、背叛、愧疚和救赎。
+Java 25 / Gradle 9.9.4 / libGDX 1.14.2 / LWJGL3 / Windows x64；engine-core 不依赖 libGDX，engine-gdx 负责表现、输入、音频。继续使用严格 UTF-8 properties 与 Tiled，不引入新脚本语言、ECS 或大型框架。Java if/else 统一多行大括号。
 
-用户要求由 AI 直接编写、测试、提交 main 并核查 CI，不把工作转交 Codex，不让用户逐条验收小功能。仅在重大产品决策或真正阻塞时询问。最后集中试玩验收第一章。不开发第二章、不生成 RC2，除非用户另行要求。
+人物创作原则：每个人都在做自己认为最好的选择，行为来自自身认知、处境、责任、利益和性格；普通 NPC 与支线同样适用。主题包括命运、身不由己、责任、权衡、背叛、愧疚与救赎。
 
-## 2. 已验证的实现
+**全部现有人物图片都是临时占位资源。** 正式人物造型、四方向行走图、动作、头像、立绘等在专门人物设计阶段制作，不在当前阶段冻结外观。不开展第二章、不生成 RC2，除非用户另行要求。
 
-| 能力 | 成果 | 证据 |
+AI 直接实施、编写测试、提交 main、核查 CI；不转交 Codex，不要求用户逐项验收小功能。用户只参与重大产品决策、真实阻塞和集中产品验收。不承诺后台工作。
+
+## 3. 已通过的工程阶段
+
+| 阶段 | 主要内容 | CI 证据 |
 |---|---|---|
-| 五张 Tiled 地图 | M01–M05、实际碰撞与命名出生点，固定 690×337 跟随视野；不一屏显示全部地图 | [CI 49815231804](https://github.com/valuetodays/rpg-next/actions/runs/49815231804) |
-| 触碰式地图切换 | 8 个单格转场、青色旋转六芒星及独立金色章节结束点；每秒 45°；不按 E，出生点避免反复转场 | [CI 49818989227](https://github.com/valuetodays/rpg-next/actions/runs/49818989227) |
-| NPC 对话 D17 | 一次交互选一个符合条件的最高优先级分支，18 个静态锚点有默认对白、15 个状态对白，ONCE 与 REPEATABLE 分离；状态变更后下次交互重新选择 | [CI 49824693190](https://github.com/valuetodays/rpg-next/actions/runs/49824693190) |
-| NPC 生命周期 D18 | Flag 控制场景存在，实际占用/朝向/交互/存档一致；柳清禾入队后不重复出现，受雇者战后移除，支持符合原格式的静态 NPC 存档清理 | [CI 49825867435](https://github.com/valuetodays/rpg-next/actions/runs/49825867435) |
-| 剧情演出 D19 | FACE/MOVE/CONFIRM 及原有 SAY/WAIT/SET_FLAG 等；走位按实际格移与碰撞，确认取消不消费 ONCE；章节结束点可取消 | [CI 49826382708](https://github.com/valuetodays/rpg-next/actions/runs/49826382708) |
+| D17 | NPC 优先级对话、默认重复对白 | [49824693190](https://github.com/valuetodays/rpg-next/actions/runs/49824693190) |
+| D18 | Flag 控制人物生命周期、占用、存档 | [49825867435](https://github.com/valuetodays/rpg-next/actions/runs/49825867435) |
+| D19 | FACE/MOVE/CONFIRM、独立金色章节出口、取消不消费 ONCE | [49826382708](https://github.com/valuetodays/rpg-next/actions/runs/49826382708) |
+| D20 | 剧情物品、补偿托管、任务日志、COMMIT_FLAGS、存档迁移 | [49830186083](https://github.com/valuetodays/rpg-next/actions/runs/49830186083) |
+| D21 | 正式剧本 V1.1、四种调查组合、临时演员、POSE/SHOW_PROP | [49835043250](https://github.com/valuetodays/rpg-next/actions/runs/49835043250) |
+| D22.01–02 | 逻辑时间动画 clip、镜头跟随、雨天/昼夜环境 | [49838330552](https://github.com/valuetodays/rpg-next/actions/runs/49838330552) |
+| D22.03.01 | 独立雨声音轨、室内衰减、静音 | [49842185451](https://github.com/valuetodays/rpg-next/actions/runs/49842185451) |
+| D22.03.02 | S03 夜袭动画恢复，真实流程观察动画 | [49842962896](https://github.com/valuetodays/rpg-next/actions/runs/49842962896) |
+| D22.03.03 | SCENE_TRANSFER/CONTINUATION 显式跨图接续 | [49843738414](https://github.com/valuetodays/rpg-next/actions/runs/49843738414) |
+| D22.03.04 | 次日实际回访、入队及调查开放；修复六芒星分类 | [49847022881](https://github.com/valuetodays/rpg-next/actions/runs/49847022881) |
+| D22.03.05 | 确认离村、真实格移、停雨、FOCUS_TILE、fromAction、结尾 | [49850997331](https://github.com/valuetodays/rpg-next/actions/runs/49850997331) |
+| D23.01 | 外置目录/清单/导出/校验/地图路径 | [49851749697](https://github.com/valuetodays/rpg-next/actions/runs/49851749697) |
+| D23.02A | 实际 Tiled TSJ/PNG 图集、资源校验、GPU 渲染接入 | [49852502545](https://github.com/valuetodays/rpg-next/actions/runs/49852502545) |
 
-现有完整流程测试使用真实 GameSession.update 输入、实际地图、确定性战斗和磁盘存档，覆盖四种战前旁证组合、失败、支线、商店、装备、结束门槛及取消；尚不能视为完整正式剧本验收。CI 通过不代表真实桌面视觉/操作已确认。
+上述 CI 均为已观测的成功记录。历史失败和修正详见 PROGRESS.md，不能抹去。五张 Tiled 地图、八处普通六芒星和一处独立章节结束标记已建立；镜头不是整图显示。真实 GameSession.update 流程测试覆盖四种战前旁证组合、战斗失败、存档、支线、交易装备、回访及离村取消。自动化通过不代表完整真实桌面或美术验收。
 
-## 3. 必须先读的正式资料
+S03 的动画曾因测试推进次数不足而隔离，已恢复；S04 回访完成才入队且不自动取得药铺旁证；SCENE_TRANSFER 不生成地面传送标记；S09 在现有 M01 边缘收束，不进入第二章地图。
 
-- [项目 AI 工程指令](../../AGENTS.md)、[研发进度](../PROGRESS.md)、[设计总纲](README.md)。
-- [人物创作总原则](character-creation-principles.md)。
-- [第一章正式剧本 V1.1](first-installment-chapter-01-script-v1.md)、[逻辑审查](first-installment-chapter-01-script-review.md)。
-- [人物名册](first-installment-chapter-01-character-registry.md)、[真实因果时间线](first-installment-chapter-01-causal-timeline.md)、[玩家调查流程](first-installment-chapter-01-player-investigation.md)。
-- [地图布局](first-installment-chapter-01-map-layout.md)、[Tiled Blockout](first-installment-chapter-01-tiled-blockout-v0.1.md)；最新六芒星单格触发位置覆盖早期门口按 E 的设计。
-- [NPC 对话分派 D17](npc-dialogue-dispatch.md)、[NPC 生命周期 D18](npc-lifecycle.md)、[剧情演出指令 D19](scene-actions.md)。
+## 4. 当前外置内容实现
 
-## 4. 下一阶段：剧情物品与任务状态
+正式规范：[external-content-pack.md](external-content-pack.md)。
 
-先检查现有 Inventory、GameSession、GameSave/SaveFile、ContentLoader、EventDefinition、EventScheduler 与 ChapterOneMapContent 的真实实现，避免重复建设。选择最小可复用配置方案，保留已有存档边界和旧序章回归，不为具体第一章物品硬编码引擎分支。
+- 清单 `engine-gdx/src/main/resources/content-pack.properties`，format=1 / engineApi=1 / packId=rpg-next / revision；base/chapter/art、maps/map.ID、assets。启动选择一份内容源，不混入 JAR 文件。严格检查版本、路径、引用、资源存在及新游戏边界。
+- `StoryContentBundle` 负责清单、Source、导出和验证；`ChapterOneTiledMaps` 从清单读取地图；`StoryGame` 使用同一 bundle 进行正常启动和 headless check。
+- `TiledAtlasAssets` 解析 TMJ→TSJ→PNG，验证根目录边界、声明、图集尺寸、GID、PNG 完整解码，缓存验证后字节。`TiledAtlasArt` 用这些字节创建共享 GPU 纹理、按格生成 TextureRegion、退出释放。正常游戏使用真实 PNG；旧诊断预览仍是程序色块。当前仅支持规则单图集/地图、方格、无 margin/spacing、无特殊 tile 元数据或翻转 GID。
+- `--export-content=PATH`：导出到不存在的新目录；`--content-dir=PATH`：使用完整外置目录；省略时使用内置默认。关闭后更新并重启，不支持热加载。
+- 现有 `StoryArtPlan` 是角色 ID 到 Role 的映射；`StoryArt` 仍按 Role/Direction/frame 生成临时图片，POSE 使用变换，尚未接入外置人物图片。合成音频也未全面外置。发行包布局还未修改。
 
-必须支持的需求：
+## 5. 后续研发顺序
 
-- 剧情物品（信件、铜牌、纸鸢、药包）的独立身份、持有与交接；能查询持有条件，防止重复获得/交付，明确是否可见、不可交易或消费，区别于普通战斗药品。
-- 医药补偿是剧情托管，不计入玩家可消费银两、不当作战斗奖励；只可按剧情交给许砚，交接后清除托管状态。
-- 主线与支线独立、任务阶段可从配置及 Flag 判断；未完成支线和旁证不得阻断主线。
-- 按剧情状态生成当前目标提示，不再仅返回“探索某地图”；不提前暴露玩家尚不知道的信息。
-- 在稳定存档边界持久化并验证所有状态；失败、取消、读档、重复交互和重返地图均有自动化覆盖。
-- 将通用内容格式、动作/条件、验证规则及版本兼容策略正式归档，实际 CI 通过后记录证据。
+### D23.02B — 人物外置图像及动画帧
 
-本节是下一阶段验收目标，不是已完成的功能或锁定的 API 设计。先实现并验证通用能力，再依照剧本配置。
+先阅读真实 StoryArtPlan、StoryArt、StoryGame、SceneAnimation、EventDefinition、StoryContentBundle、TiledAtlasAssets 和相关测试。核对地图、战斗、人物菜单、临时演员的所有绘制入口。最小可验证增量应：
 
-## 5. 后续完整剧本落地
+- 分离稳定人物 ID、资源 ID、方向/帧及姿态映射；可以共享临时模板，同时支持单独替换沈舟、柳清禾等任一人物而不影响同 Role 的其他人物。
+- 支持外置 PNG 的方向/帧矩形及必要姿态资源引用，保持现有脚底锚点、两格高临时规格、逻辑动画时间、碰撞与存档独立。明确缺少可选姿态与必需帧的处理，不将临时造型作为最终规格。
+- 复用单一 Source、manifest assets、PNG 校验与生命周期约束；缺失/无效文件及越界帧在启动阶段拒绝。验证源数据确实进入绘制路径、替换某人物不影响其他角色，且不改变游戏逻辑。默认内容可运行、旧测试保留。
+- 仅做临时占位图片与资源加载能力，不制作正式角色美术。代码、测试、文档一起提交，检查 CI。
 
-以下为已发现的差距，不能因为当前通关测试绿色就视为完成：
+### D23.03 — 独立发行与版本回退
 
-| 场景 | 待补齐 |
-|---|---|
-| S01–S02 | 村民正常生活、柳清禾实际救治及药费、次日回访；不要提前泄露调查信息 |
-| S03–S04 | 夜袭演出、沈舟主张追击与柳清禾先救人的性格分歧；老板提供仓房地点，完成回访后正式入队 |
-| S05–S06 | 渡口与药铺为独立可选旁证，可在仓房之前或之后调查；仓房战斗不依赖旁证，补齐两受雇者各自动机、非致死处置、铜牌和补偿交接 |
-| S07–S08 | 许砚自愿拆阅信件，完整正文和托付；报信弟子身份核验、实际出示铜牌、只确认形制相似、门内意见分歧；不提前揭露真相 |
-| S09 | 许砚后续照料、主线条件完整、独立章节结束六芒星，确认才显示“敬请期待第二章”；取消可继续探索 |
-| Q01 | 找回纸鸢→交还梁婶→梁婶托药→送周师傅→回报梁婶；恢复责任与愧疚主题，收药不代表原谅，支线完成标记独立 |
+引擎与 game-content 独立发布布局；关闭游戏后替换内容并重启，明确版本兼容、错误诊断、完整性验证、发布及回退。验证同一 Java 二进制加载两版内容而不重新编译，错误版本拒绝，稳定 ID 与旧存档兼容。不要为热加载扩大范围，不发布 RC2。
 
-保持正式 V1.1 对人物和事件的约束。第一章不展开 C 或第二章。当前场景出现/离开只是状态切换；实际入场、离场走位、镜头、天气及连续队友表现仍需按制作需求逐步完善。不要为了引擎功能而无故扩大剧情或增添复杂玩法。
+### D24 — 第一章集中验收
 
-## 6. 外置内容包与产品验收
+自动化完整流程、桌面实际渲染/操作/声音、独立内容更新验证、存档及失败恢复。把尚缺真实桌面证据的各项统一验收；CI 不是最终视觉与用户接受证据。后续专门人物/美术制作与第一章工程验收区分。
 
-完成剧情所需通用能力后，设计并实施独立版本化内容包：地图/TMJ/TSJ/贴图、事件、人物、物品、武学、技能、动画及相应资源引用；明确根路径、兼容版本、启动时校验、错误信息、资源生命周期、原子发布及回退。优先验证关闭游戏后替换内容并重新启动即可生效，不把运行中热加载当成已确认要求。保留可运行默认内容和测试夹具。验收应包含不重新编译 Java 的内容变更演示以及无效内容拒绝。最终集中桌面试玩、视觉及操作检查，不用 CI 替代。
+## 6. 恢复工作必须读取
 
-## 7. 恢复工作方法
+- [AGENTS.md](../../AGENTS.md)、[README.md](../../README.md)、[PROGRESS.md](../PROGRESS.md)、[设计总纲](README.md)。
+- [外置内容包](external-content-pack.md)、[人物美术制作政策](character-art-production-policy.md)、[第一章剧情实现](chapter-01-script-implementation.md)、[剧情演出指令](scene-actions.md)、[连续场景](scene-continuation.md)、[任务日志](story-journal.md)。
+- [正式剧本 V1.1](first-installment-chapter-01-script-v1.md)、[人物创作总原则](character-creation-principles.md)、[剧本审查](first-installment-chapter-01-script-review.md)、[人物名册](first-installment-chapter-01-character-registry.md)、[因果时间线](first-installment-chapter-01-causal-timeline.md)、[调查流程](first-installment-chapter-01-player-investigation.md)、[地图布局](first-installment-chapter-01-map-layout.md)、[Tiled Blockout](first-installment-chapter-01-tiled-blockout-v0.1.md)、[NPC 对话](npc-dialogue-dispatch.md)、[NPC 生命周期](npc-lifecycle.md)。
 
-1. 查询实际 main HEAD、最近 CI 以及失败日志（如果有），读取 AGENTS.md 和上述当前文档。
-2. 检查已有实现，选择下一阶段的最小可验证增量。
-3. 直接修改仓库、配套测试及规范，提交 main，核实提交和实际 CI 状态；明确待验证事项。
-4. 下一步先完成剧情物品、医药补偿托管、任务阶段及动态目标提示。不要重复做已完成的 D17–D19，也不要开始第二章。
+恢复顺序：查询实际 main HEAD 和 CI → 读取以上文档及实际代码 → 核对最小增量及验收条件 → 直接实施并提交 → 检查真实 CI → 更新证据。若 CI 尚未完成如实说明，若失败先修复。不重复历史已完成任务。
 
-当前交接不修改游戏代码、地图或资源，不打包 RC2。
+本次仅文档交接，不修改 Java、剧情、地图或美术，不创建 RC2 或第二章内容。
