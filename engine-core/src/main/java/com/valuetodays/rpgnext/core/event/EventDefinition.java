@@ -54,7 +54,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty,
-        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor {}
+        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -112,6 +112,29 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     /** Introduce an absent authored NPC at a walkable scene tile. */
+    public enum Pose { STANDING, WOUNDED, COLLAPSED, RESTING, TREATING, OFFERING }
+    public enum PropStyle { PAPER, TOKEN, PARCEL, KITE }
+
+    /** Presentation-only, scoped to this event; no change to occupancy or party health. */
+    public record PoseActor(String actorId, Pose pose) implements Action {
+        public PoseActor {
+            requireId(actorId);
+            Objects.requireNonNull(pose);
+        }
+    }
+
+    /** Read-only prop panel; confirmation advances the event without granting an item. */
+    public record ShowProp(PropStyle style, String title, String text) implements Action {
+        public ShowProp {
+            Objects.requireNonNull(style);
+            requireId(title);
+            requireId(text);
+            if (title.length() > 48 || text.length() > 180) {
+                throw new IllegalArgumentException("Prop panel text exceeds layout budget");
+            }
+        }
+    }
+
     public record SpawnActor(String actorId, TilePosition tile, Direction direction) implements Action {
         public SpawnActor {
             requireId(actorId);
@@ -215,7 +238,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             }
             if ((actions.get(i) instanceof FaceActor || actions.get(i) instanceof MoveActor
                 || actions.get(i) instanceof ConfirmChoice || actions.get(i) instanceof SpawnActor
-                || actions.get(i) instanceof DespawnActor)
+                || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
+                || actions.get(i) instanceof ShowProp)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }

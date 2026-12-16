@@ -332,6 +332,8 @@ public final class RuntimeCoordinator {
     public GameProgress progress() { return progress; }
     public EventScheduler.ExecutionView activeEvent() { return current.scheduler.active(); }
     public EventDefinition.Say dialogue() { return current.scheduler.dialogue(); }
+    public EventDefinition.Pose pose(String actorId) { return current.scheduler.pose(actorId); }
+    public EventDefinition.ShowProp prop() { return current.scheduler.prop(); }
     public EventDefinition.ConfirmChoice choicePrompt() { return current.scheduler.choicePrompt(); }
     public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }
     public void completeBattle(boolean victory) {

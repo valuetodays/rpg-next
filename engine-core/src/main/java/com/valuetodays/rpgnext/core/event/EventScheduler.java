@@ -36,6 +36,7 @@ public final class EventScheduler {
         double remaining;
         boolean confirmed;
         int sceneStepsRemaining;
+        final java.util.Map<String, Pose> poses = new java.util.HashMap<>();
         Set<String> locks = Set.of();
 
         Execution(long id, EventDefinition definition, TriggerFact fact) {
@@ -85,6 +86,18 @@ public final class EventScheduler {
         if (active != null && active.phase == Phase.CONFIRM_WAIT
             && active.definition.actions().get(active.index) instanceof Say line) {
             return line;
+        }
+        return null;
+    }
+
+    public Pose pose(String actorId) {
+        return active == null ? Pose.STANDING : active.poses.getOrDefault(actorId, Pose.STANDING);
+    }
+
+    public ShowProp prop() {
+        if (active != null && active.phase == Phase.CONFIRM_WAIT
+            && active.definition.actions().get(active.index) instanceof ShowProp prop) {
+            return prop;
         }
         return null;
     }
@@ -362,6 +375,18 @@ public final class EventScheduler {
                         e.phase = Phase.CONFIRM_WAIT;
                         log(e, Outcome.RUNNING, "dialogue awaiting confirmation");
                     }
+                    case ShowProp ignored -> {
+                        e.phase = Phase.CONFIRM_WAIT;
+                        log(e, Outcome.RUNNING, "prop awaiting confirmation");
+                    }
+                    case PoseActor pose -> {
+                        if (!e.locks.contains(pose.actorId()) || !context.positions().containsKey(pose.actorId())
+                            || !context.idle(pose.actorId())) {
+                            throw new IllegalStateException("Pose actor must exist, be locked and idle: " + pose.actorId());
+                        }
+                        e.poses.put(pose.actorId(), pose.pose());
+                        actionSucceeded(e, "pose " + pose.actorId() + " " + pose.pose());
+                    }
                     case SpawnActor spawn -> {
                         context.spawnSceneActor(spawn);
                         var expanded = new java.util.HashSet<>(e.locks);
@@ -371,6 +396,7 @@ public final class EventScheduler {
                     }
                     case DespawnActor despawn -> {
                         context.despawnSceneActor(despawn);
+                        e.poses.remove(despawn.actorId());
                         actionSucceeded(e, "despawned " + despawn.actorId());
                     }
                     case FaceActor face -> {
@@ -379,6 +405,7 @@ public final class EventScheduler {
                     }
                     case MoveActor move -> {
                         context.startSceneStep(move);
+                        e.poses.remove(move.actorId());
                         e.sceneStepsRemaining = move.steps();
                         e.phase = Phase.MOVE_WAIT;
                         log(e, Outcome.RUNNING, "scene movement started");
@@ -513,6 +540,8 @@ public final class EventScheduler {
         return switch (action) {
             case ShowMessage ignored -> "SHOW_MESSAGE";
             case Say ignored -> "SAY";
+            case PoseActor ignored -> "POSE";
+            case ShowProp ignored -> "SHOW_PROP";
             case StartBattle ignored -> "START_BATTLE";
             case OpenShop ignored -> "OPEN_SHOP";
             case GrantLoot ignored -> "GRANT_LOOT";

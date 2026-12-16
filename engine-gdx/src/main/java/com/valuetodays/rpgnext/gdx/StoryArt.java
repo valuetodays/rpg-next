@@ -5,6 +5,8 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.event.EventDefinition.Pose;
+import com.valuetodays.rpgnext.core.event.EventDefinition.PropStyle;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -14,6 +16,7 @@ import static com.valuetodays.rpgnext.gdx.StoryArtPlan.*;
 final class StoryArt implements AutoCloseable {
     private final Map<Theme, Texture[]> tiles = new EnumMap<>(Theme.class);
     private final Map<SpriteKey, Texture> sprites = new HashMap<>();
+    private final Map<PropStyle, Texture> props = new EnumMap<>(PropStyle.class);
     private Texture chest;
     private Texture portal;
 
@@ -34,6 +37,9 @@ final class StoryArt implements AutoCloseable {
                         sprites.put(key, create(32, 64, p -> person(p, key)));
                     }
                 }
+            }
+            for (var style : PropStyle.values()) {
+                props.put(style, create(64, 64, p -> paintProp(p, style)));
             }
             chest = create(32, 32, StoryArt::chest);
             portal = create(64, 64, StoryArt::portal);
@@ -221,6 +227,65 @@ final class StoryArt implements AutoCloseable {
         batch.draw(sprites.get(new SpriteKey(role, facing, frame)), x - size / 2, y, size, size * 2);
     }
 
+    /** Interim visual poses using the existing sprite; no collision or animation clock change. */
+    void drawPerson(SpriteBatch batch, Role role, Direction facing, int frame, float x, float y, float size, Pose pose) {
+        var texture = sprites.get(new SpriteKey(role, facing, frame));
+        switch (pose) {
+            case STANDING -> drawPerson(batch, role, facing, frame, x, y, size);
+            case WOUNDED -> batch.draw(texture, x - size / 2, y, size / 2, 0, size, size * 2,
+                1, .9f, -10, 0, 0, texture.getWidth(), texture.getHeight(), false, false);
+            case COLLAPSED -> batch.draw(texture, x - size / 2, y, size / 2, size / 2,
+                size, size * 2, .8f, .8f, -90, 0, 0, texture.getWidth(), texture.getHeight(), false, false);
+            case RESTING -> batch.draw(texture, x - size / 2, y, size, size * 1.25f);
+            case TREATING, OFFERING -> {
+                batch.draw(texture, x - size / 2, y, size / 2, 0, size, size * 1.65f,
+                    1, 1, pose == Pose.TREATING ? -14 : 10, 0, 0,
+                    texture.getWidth(), texture.getHeight(), false, false);
+            }
+        }
+    }
+
+    private static void paintProp(Pixmap p, PropStyle style) {
+        switch (style) {
+            case PAPER -> {
+                fill(p, 0x8c6944ff, 10, 5, 44, 54);
+                fill(p, 0xe8d6a4ff, 12, 7, 40, 50);
+                for (int y = 15; y < 44; y += 7) {
+                    fill(p, 0x76634fff, 18, y, 26, 2);
+                }
+                fill(p, 0x9b443aff, 38, 44, 8, 8);
+            }
+            case TOKEN -> {
+                oval(p, 0x79512eff, 32, 32, 24);
+                oval(p, 0xc18a4eff, 32, 32, 20);
+                oval(p, 0x79512eff, 32, 32, 14);
+                fill(p, 0xd4a168ff, 28, 23, 8, 18);
+                fill(p, 0xd4a168ff, 23, 28, 18, 8);
+            }
+            case PARCEL -> {
+                fill(p, 0x725334ff, 9, 15, 46, 38);
+                fill(p, 0xba985dff, 11, 17, 42, 34);
+                fill(p, 0xe4c693ff, 29, 17, 6, 34);
+                fill(p, 0xe4c693ff, 11, 31, 42, 6);
+            }
+            case KITE -> {
+                p.setColor(0xc48652ff);
+                p.fillTriangle(32, 5, 9, 28, 32, 49);
+                p.setColor(0x4d8585ff);
+                p.fillTriangle(32, 5, 55, 28, 32, 49);
+                p.setColor(0xe8d8aaff);
+                p.drawLine(32, 5, 32, 49);
+                p.drawLine(9, 28, 55, 28);
+                p.drawLine(32, 49, 38, 57);
+                p.drawLine(38, 57, 29, 62);
+            }
+        }
+    }
+
+    void drawProp(SpriteBatch batch, PropStyle style, float x, float y, float size) {
+        batch.draw(props.get(style), x, y, size, size);
+    }
+
     void drawChest(SpriteBatch batch, float x, float y, float size) {
         batch.draw(chest, x, y, size, size);
     }
@@ -243,6 +308,8 @@ final class StoryArt implements AutoCloseable {
         tiles.clear();
         sprites.values().forEach(Texture::dispose);
         sprites.clear();
+        props.values().forEach(Texture::dispose);
+        props.clear();
         if (chest != null) {
             chest.dispose();
             chest = null;

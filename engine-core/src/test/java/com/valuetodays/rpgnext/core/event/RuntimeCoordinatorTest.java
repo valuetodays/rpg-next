@@ -109,6 +109,44 @@ class RuntimeCoordinatorTest {
         assertTrue(r.canSnapshot());
     }
 
+    @Test void poseAndPropAreExecutionScopedAndConfirmationDoesNotGrantItems() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new PoseActor("npc", Pose.WOUNDED),
+            new ShowProp(PropStyle.PAPER, "Letter", "Message"),
+            new ConfirmChoice("Continue?"), new SetFlag("done", true));
+        var r = runtime(scene);
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(Pose.WOUNDED, r.pose("npc"));
+        assertEquals("Letter", r.prop().title());
+        assertFalse(r.canSnapshot());
+        assertFalse(r.progress().flag("done"));
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertNotNull(r.prop());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertNull(r.prop());
+        assertNotNull(r.choicePrompt());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertEquals(Pose.STANDING, r.pose("npc"));
+        assertNull(r.prop());
+        assertFalse(r.progress().flag("done"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertTrue(r.canSnapshot());
+    }
+
+    @Test void poseRejectsAbsentActorWithoutStateLeak() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new PoseActor("guest", Pose.RESTING), new SetFlag("done", true));
+        var m = new EventMap("a", new CollisionMap(new TileMap(6, 6, 32), Set.of()),
+            t(0, 1), Map.of("guest", t(2, 2)), Map.of("gate", GridRegion.tile("gate", t(1, 1))),
+            List.of(scene), Map.of(), Set.of("guest"));
+        var r = new RuntimeCoordinator(new EventCatalog(Map.of("a", m)), "a");
+        r.advanceFrame(.2, held(RIGHT));
+        assertNull(r.activeEvent());
+        assertEquals(Pose.STANDING, r.pose("guest"));
+        assertFalse(r.progress().flag("done"));
+        assertTrue(r.canSnapshot());
+    }
+
     @Test void temporaryActorCanEnterWalkAndLeaveWithoutLeakingIntoSave() {
         var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
             new SpawnActor("guest", t(2, 2), UP), new MoveActor("guest", RIGHT, 2),

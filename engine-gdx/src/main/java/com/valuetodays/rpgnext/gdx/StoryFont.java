@@ -8,6 +8,7 @@ import com.valuetodays.rpgnext.core.content.ContentPack;
 import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
 import com.valuetodays.rpgnext.core.event.EventDefinition.Say;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ConfirmChoice;
+import com.valuetodays.rpgnext.core.event.EventDefinition.ShowProp;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
 
@@ -61,6 +62,9 @@ final class StoryFont {
                     if (action instanceof Say line) {
                         add(chars, line.speaker());
                         add(chars, line.text());
+                    } else if (action instanceof ShowProp prop) {
+                        add(chars, prop.title());
+                        add(chars, prop.text());
                     } else if (action instanceof ConfirmChoice choice) {
                         add(chars, choice.prompt());
                     }
@@ -80,6 +84,9 @@ final class StoryFont {
                         if (action instanceof Say line) {
                             add(chars, line.speaker());
                             add(chars, line.text());
+                        } else if (action instanceof ShowProp prop) {
+                            add(chars, prop.title());
+                            add(chars, prop.text());
                         } else if (action instanceof ConfirmChoice choice) {
                             add(chars, choice.prompt());
                         }

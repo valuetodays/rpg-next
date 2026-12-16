@@ -236,7 +236,17 @@ class ChapterOnePlaythroughTest {
         if (checkpoints) {
             p.roundTrip(directory.resolve("compensation-delivered.sav"));
         }
-        p.talkActor("xuyan", "package_transfer");
+        p.interactActor("xuyan");
+        p.expectEvent("package_transfer");
+        for (int i = 0; i < 32 && p.game.runtime().prop() == null; i++) {
+            assertNotNull(p.game.runtime().dialogue());
+            p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        }
+        assertNotNull(p.game.runtime().prop());
+        assertEquals("信件", p.game.runtime().prop().title());
+        assertFalse(p.game.runtime().progress().flag("package_transferred"));
+        assertFalse(p.game.canSave());
+        p.drain();
         p.flag("package_transferred");
         assertEquals(Set.of("copper_token", "letter"), p.game.storyItems().stream()
             .map(item -> item.id()).collect(java.util.stream.Collectors.toSet()));
@@ -541,7 +551,7 @@ class ChapterOnePlaythroughTest {
             for (int i = 0; i < 256 && game.mode() == GameSession.Mode.EXPLORING
                 && game.runtime().activeEvent() != null; i++) {
                 var runtime = game.runtime();
-                if (runtime.dialogue() != null || runtime.choicePrompt() != null) {
+                if (runtime.dialogue() != null || runtime.choicePrompt() != null || runtime.prop() != null) {
                     game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
                 } else {
                     assertTrue(runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.MOVE_WAIT

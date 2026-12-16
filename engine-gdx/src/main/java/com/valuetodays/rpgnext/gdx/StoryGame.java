@@ -272,7 +272,7 @@ public final class StoryGame extends ApplicationAdapter {
                     saveMessage = "";
                     return;
                 }
-                boolean inDialogue = session.runtime().dialogue() != null;
+                boolean inDialogue = session.runtime().dialogue() != null || session.runtime().prop() != null;
                 boolean confirm = (inDialogue || choosing) && (edge(Keys.SPACE) || edge(Keys.ENTER) || edge(Keys.E));
                 boolean cancel = choosing && edge(Keys.ESCAPE);
                 boolean interact = !inDialogue && !choosing && edge(Keys.E);
@@ -942,7 +942,7 @@ public final class StoryGame extends ApplicationAdapter {
             boolean player = id.equals("player");
             var movement = r.movement().process(id);
             int frame = StoryArtPlan.walkFrame(movement != null, movement == null ? 0 : movement.progress());
-            art.drawPerson(batch, artPlan.role(id), r.facing(id), frame, x, y, size);
+            art.drawPerson(batch, artPlan.role(id), r.facing(id), frame, x, y, size, r.pose(id));
             text(player ? session.playerName() : view.npcNames().get(id),
                 x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
         }
@@ -964,7 +964,14 @@ public final class StoryGame extends ApplicationAdapter {
         batch.begin();
         var line = r.dialogue();
         rect(24, 16, WIDTH - 48, 113, Color.valueOf("172c30"));
-        if (r.choicePrompt() != null) {
+        if (r.prop() != null) {
+            var prop = r.prop();
+            rect(148, 168, WIDTH - 296, 320, Color.valueOf("172c30"));
+            art.drawProp(batch, prop.style(), WIDTH / 2f - 52, 342, 104);
+            text(prop.title(), 172, 328, WIDTH - 344, Align.center, Color.valueOf("eacb92"));
+            text(prop.text(), 188, 282, WIDTH - 376, Align.center, Color.WHITE);
+            text("Space / Enter / E  继续", 44, 60, 872, Align.center, Color.LIGHT_GRAY);
+        } else if (r.choicePrompt() != null) {
             text(r.choicePrompt().prompt(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  确认     Esc  取消", 44, 60, 872, Align.left, Color.WHITE);
         } else if (line != null) {

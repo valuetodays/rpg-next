@@ -394,6 +394,9 @@ public final class ContentLoader {
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
                 case "COMMIT_FLAGS" -> new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
+                case "POSE" -> new PoseActor(take(key + "actor"), Pose.valueOf(take(key + "pose")));
+                case "SHOW_PROP" -> new ShowProp(PropStyle.valueOf(take(key + "style")),
+                    take(key + "title"), take(key + "text"));
                 case "SPAWN_ACTOR" -> new SpawnActor(take(key + "actor"), tile(take(key + "at")),
                     com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")));
                 case "DESPAWN_ACTOR" -> new DespawnActor(take(key + "actor"));
