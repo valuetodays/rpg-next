@@ -5316,7 +5316,27 @@
       "draworder": "topdown",
       "id": 8,
       "name": "Actors",
-      "objects": [],
+      "objects": [
+        {
+          "id": 16,
+          "name": "liuqinghe",
+          "type": "",
+          "x": 480,
+          "y": 432,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "柳清禾"
+            }
+          ]
+        }
+      ],
       "opacity": 1,
       "type": "objectgroup",
       "visible": true,

@@ -1756,6 +1756,24 @@
               "value": "INTERACT"
             }
           ]
+        },
+        {
+          "id": 20,
+          "name": "warehouse-battle",
+          "type": "",
+          "x": 192,
+          "y": 128,
+          "width": 320,
+          "height": 224,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "warehouse_battle"
+            }
+          ]
         }
       ],
       "opacity": 1,

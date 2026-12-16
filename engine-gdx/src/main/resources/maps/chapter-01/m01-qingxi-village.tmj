@@ -7332,6 +7332,29 @@
               "value": "INTERACT"
             }
           ]
+        },
+        {
+          "id": 30,
+          "name": "chapter-exit",
+          "type": "",
+          "x": 1408,
+          "y": 512,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "chapter_exit"
+            },
+            {
+              "name": "interaction",
+              "type": "string",
+              "value": "INTERACT"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -7507,6 +7530,44 @@
               "name": "displayName",
               "type": "string",
               "value": "提及纸鸢的孩子"
+            }
+          ]
+        },
+        {
+          "id": 28,
+          "name": "aunt",
+          "type": "",
+          "x": 640,
+          "y": 704,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "梁婶"
+            }
+          ]
+        },
+        {
+          "id": 29,
+          "name": "zhou",
+          "type": "",
+          "x": 736,
+          "y": 704,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "周师傅"
             }
           ]
         }
