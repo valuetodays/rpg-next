@@ -73,12 +73,14 @@ class ChapterOneMapRuntimeTest {
         runtime.setConfig(new MovementConfig(0.01));
 
         runtime.resetMap("M01", new TilePosition(43, 17));
+        runtime.progress().setFlag("investigation_open", true);
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
             Direction.RIGHT, Direction.RIGHT, false, false, List.of()));
         assertMapAndPlayer(runtime, "M04", new TilePosition(4, 14));
 
         runtime.resetMap("M04", new TilePosition(3, 14));
+        runtime.progress().setFlag("investigation_open", true);
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
             Direction.LEFT, Direction.LEFT, false, false, List.of()));
@@ -97,6 +99,9 @@ class ChapterOneMapRuntimeTest {
     private static void interact(RuntimeCoordinator runtime, String mapId,
                                  TilePosition playerPosition, Direction facing) {
         runtime.resetMap(mapId, playerPosition);
+        if (mapId.equals("M04")) {
+            runtime.progress().setFlag("investigation_open", true);
+        }
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         runtime.advanceFrame(0, new RuntimeCoordinator.Input(
             facing, null, false, false, List.of()));

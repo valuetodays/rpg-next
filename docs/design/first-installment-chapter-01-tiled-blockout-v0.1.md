@@ -2,7 +2,7 @@
 
 - 日期：2026-12-16
 - 版本：Tiled Blockout V0.1
-- 状态：五张 TMJ/TSJ/PNG 资源已生成；用户已完成五张地图的桌面预览检查并确认布局正常；实际探索画面已改为玩家跟随摄像机；Tiled 空间数据尚未接入第一章剧情运行时
+- 状态：五张 TMJ/TSJ/PNG 资源已生成并完成预览；MapSpatialData、GameSession、RuntimeCoordinator 与 StoryGame 已接入；第一章主要剧情事件正在自动化回归验证
 - 逻辑布局：[第一章室外地图格子级 Blockout](first-installment-chapter-01-outdoor-blockout-v0.1.md)、[第一章室内地图格子级 Blockout](first-installment-chapter-01-indoor-blockout-v0.1.md)
 
 ## 1. 地图资源
@@ -162,4 +162,6 @@
 
 - 2026-12-16：新增 M01–M05 五张 TMJ、共享 TSJ/PNG Tileset、严格 Tiled Blockout 解析器、独立桌面预览器和自动路径检查。当前使用 32×32 临时 Blockout Tile，不冻结最终美术规格。
 - 2026-12-16：实际探索画面改为 690×337 固定世界视口，摄像机跟随玩家、夹紧地图边界、地图切换时重置位置，并按可视范围绘制 Tile。整图预览仍仅用于编辑检查；Tiled 资源尚未接入剧情运行时。
-- 2026-12-16：新增纯 Java MapSpatialData / MapSpatialCatalog 与五地图统一加载器，解析命名出生点、人物锚点、触发区域及 POSITION / INTERACT 语义；补齐 M02、M03、M05 室内出口的主动交互元数据。剧情 EventCatalog 和 GameSession 尚未接入。
+- 2026-12-16：新增纯 Java MapSpatialData / MapSpatialCatalog 与五地图统一加载器，解析命名出生点、人物锚点、触发区域及 POSITION / INTERACT 语义；补齐 M02、M03、M05 室内出口的主动交互元数据。
+- 2026-12-16：第一章 Java 地图内容构建 EventCatalog，GameSession 与 StoryGame 使用 M01–M05；正式绘制 Tiled 图层并保留固定玩家跟随摄像机。
+- 2026-12-16：接入第一章主要剧情事件、可选调查、仓房四种证据分支、独立受雇者遭遇、章节出口和纸鸢支线；新增 M01 chapter_exit、M05 warehouse_battle 触发区域。自动化回归仍在进行。

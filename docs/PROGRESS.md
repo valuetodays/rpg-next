@@ -256,3 +256,22 @@ Prior main CI 49581579038 success. User approved separating backpack and equippe
 新增[第一章场景空间与地图布局设计](design/first-installment-chapter-01-map-layout.md)。提出五张局部地图：青溪村街巷、临溪客栈、药铺、东岸旧渡口与仓房外场、旧仓房内部。旧渡口与仓房外场共用一张连续近郊地图，纸鸢树位于仓房外场；客栈、药铺独立室内地图；村中普通民居只做外观。同步明确局部地图连接、返回入口、免费休整点、地图候选尺寸、相机估算、天气状态复用，以及地图空间与剧情内容的职责边界。
 
 本轮仅完成设计文档，不创建 Tiled 地图，不修改 Java 代码、正式资源、静态内容数据或运行时状态；不讨论脚本，不设计第二章，不生成 RC2。地图尺寸和相机视野仍待样板验证。
+
+
+## 第一章 Tiled 运行时整合 — 2026-12-16
+
+阶段一至三已完成：
+- 五张 Tiled 地图通过 MapSpatialData / MapSpatialCatalog 进入统一空间目录；碰撞、触发区域、命名出生点和 Actors 锚点由 Tiled 提供。
+- Java 地图内容构建第一章 EventCatalog；地图入口、出口和返回出生点由命名 SpawnPoints 解析，RuntimeCoordinator 集成测试覆盖双向转场。
+- GameSession 支持第一章地图目录；StoryGame 正式绘制 Tiled GID 图层，Ground / Ground Decoration / Entities 在人物之前，Foreground 在人物之后；保留固定 690×337 玩家跟随摄像机。
+
+阶段四已接入第一章主要剧情事件：
+- 药铺救治、客栈夜袭与问询、柳清禾加入队伍；
+- 渡口和药铺可选调查；
+- 旧仓房四种证据组合下的对峙与战斗；
+- 战后信件交托、客栈急报、第一章结尾；
+- 《纸鸢不归》支线及梁婶、周师傅互动。
+- M01 新增章节出口交互区域，M05 新增仓房对峙位置触发区域；M01/M04/M05 补充相应角色锚点。
+- 第一章使用独立 chapter_hired 战斗遭遇，保留原 thieves 遭遇奖励，避免污染旧战斗回归测试。
+
+当前状态：自动化回归正在修正地图访问门槛测试和旧遭遇数据隔离；未生成 RC2，未执行发行打包或桌面候选发布。
