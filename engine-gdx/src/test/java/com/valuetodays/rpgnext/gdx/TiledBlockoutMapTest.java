@@ -109,10 +109,11 @@ class TiledBlockoutMapTest {
         var map = load("m02-linxi-inn.tmj");
         assertFalse(map.collision().isWalkable(new TilePosition(10, 0)));
         assertTrue(map.collision().isWalkable(new TilePosition(10, 2)));
-        assertTrue(map.collision().isWalkable(new TilePosition(5, 13)));
+        assertTrue(map.collision().isWalkable(new TilePosition(3, 12)));
+        assertFalse(map.collision().isWalkable(new TilePosition(3, 13)));
         assertFalse(map.collision().isWalkable(new TilePosition(17, 11)));
         assertTrue(map.collision().isWalkable(new TilePosition(17, 10)));
-        assertReachable(map, new TilePosition(10, 2), new TilePosition(5, 13));
+        assertReachable(map, new TilePosition(10, 2), new TilePosition(3, 12));
         assertReachable(map, new TilePosition(10, 2), new TilePosition(17, 10));
         assertReachable(map, new TilePosition(10, 2), new TilePosition(10, 8));
     }

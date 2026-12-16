@@ -4606,6 +4606,7 @@
         0,
         0,
         0,
+        13,
         0,
         0,
         0,
@@ -4643,6 +4644,7 @@
         0,
         0,
         0,
+        13,
         0,
         0,
         0,
@@ -4676,9 +4678,7 @@
         0,
         0,
         0,
-        0,
-        0,
-        0,
+        13,
         0,
         0,
         0,
@@ -7187,6 +7187,60 @@
               "value": "true"
             }
           ]
+        },
+        {
+          "id": 25,
+          "name": "village-tree-west",
+          "type": "collision",
+          "x": 160,
+          "y": 768,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 26,
+          "name": "village-tree-east",
+          "type": "collision",
+          "x": 1248,
+          "y": 768,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 27,
+          "name": "village-tree-square",
+          "type": "collision",
+          "x": 480,
+          "y": 736,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -7465,7 +7519,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 25,
+  "nextobjectid": 28,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",
