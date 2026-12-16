@@ -394,3 +394,6 @@ D23.03B 首次实验 [CI #184 / 49856142337 FAILURE](https://github.com/valuetod
 
 
 D23.03B 修复基线 c1f19b615ede0cfe35cfe5dd0922b049829ad793，[CI #185 / 49857536421 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49857536421)。普通构建、同 JAR 实验及原生 EXE 工程实验完整通过；missing 诊断/exit=2、指针不变、回退、EXE/app SHA-256 一致，native-content-evidence 17026504907。D23 工程闭环，未构建发行 ZIP，桌面 smoke skipped。进入 D24：[集中验收规范](release/chapter-01-acceptance.md)。D24.01 复用生产 StoryContentBundle 运行已有通关/支线测试，新增从实际安装版本完整通关及磁盘存档检查，待新 CI；D24.02 桌面证据和 D24.03 集中玩家体验后续。不新增非必要功能、不制作正式人物或第二章、不发布 RC2。
+
+
+D24.01 已核验：836137873e03a417dc4f08d78b7e78b8cdeb45f6，[CI #186 / 49858739556 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49858739556)。Build and test（含生产 StoryContentBundle 通关、已安装外置版本完整通关及结局存档恢复）、同 JAR 更新回退、原生 EXE 工程实验和证据上传均通过；发行 ZIP 与实际 desktop smoke 跳过。D24.01 完成，下一步 D24.02 桌面工程验证（隔离存档、真实窗口渲染、纹理、字体、输入、音频及中文路径证据），再 D24.03 集中试玩。当前仅更新文档，无生产代码/剧情/美术变动，不生成 RC2 或第二章。测试使用确定性战斗与加速格移，不代表实际玩家时长或难度。

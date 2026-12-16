@@ -15,11 +15,11 @@
 | A03 | 支线、NPC 默认对白/状态变化、商店/装备、战败 | ChapterOnePlaythroughTest、GameSessionTest、领域测试；#185 已通过 |
 | A04 | 稳定边界存档、旧问询迁移、剧情物品/补偿、读档继续 | ChapterOnePlaythroughTest、SaveScenarioTest、StoryJournalTest；#185 已通过 |
 | A05 | 外置地图/人物帧、资源无效拒绝、更新与回退 | StoryContentBundleTest、TiledAtlasAssetsTest、ActorSpriteAssetsTest、ContentInstallationTest、两个独立更新脚本；#185 已通过 |
-| A06 | 通过生产 StoryContentBundle 读取内置与已安装外置版本并完整通关、结局存档 | 本增量新增/改造 ChapterOnePlaythroughTest；新 CI 待验证 |
+| A06 | 通过生产 StoryContentBundle 读取内置与已安装外置版本并完整通关、结局存档 | ChapterOnePlaythroughTest；#186 已通过 |
 | A07 | 真实 desktop 渲染、窗口、输入、声音后端、无副作用 smoke | D24.02 待实施；旧 RC1 结果不可代替当前版本 |
 | A08 | 实际 Unicode/空格安装路径与真实玩家窗口体验 | D24.02/03 待验证；#185 只覆盖含空格原生 app-image，不声称完整中文路径通过 |
 
-D24.01 不重新造一套测试驱动；既有四条主线和支线等测试全部使用正式生产加载器，而非直接读固定内置 properties。新增已安装内容源完整通关、多个真实磁盘存档检查点和结局存档恢复。新 CI 实际通过前不将 A06 记为 PASS。
+D24.01 不重新造一套测试驱动；既有四条主线和支线等测试全部使用正式生产加载器，而非直接读固定内置 properties。新增已安装内容源完整通关、多个真实磁盘存档检查点和结局存档恢复。CI #186 已确认 Build and test 成功，A06 记为 PASS；同 JAR 与原生 EXE 更新回退回归亦通过。当前测试基线 `836137873e03a417dc4f08d78b7e78b8cdeb45f6`，[CI #186 / 49858739556](https://github.com/valuetodays/rpg-next/actions/runs/49858739556)。真实桌面 smoke 与发行 ZIP 仍未执行。
 
 ## D24.02 桌面工程证据（待实施）
 
