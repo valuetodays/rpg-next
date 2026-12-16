@@ -1680,6 +1680,11 @@
               "name": "targetMap",
               "type": "string",
               "value": "M04"
+            },
+            {
+              "name": "interaction",
+              "type": "string",
+              "value": "INTERACT"
             }
           ]
         },

@@ -39,6 +39,14 @@
 
 ### 2.2 Object Layers
 
+| Tiled Trigger 属性 | 空间语义 |
+|---|---|
+| interaction=INTERACT | 玩家站在相邻可通行格，面向触发区域按交互键；由 Java 内容事件决定具体动作 |
+| 未设置 interaction | 进入区域时产生 ENTER 候选；由 Java 内容事件决定是否执行 |
+| targetMap | 预期目标地图 ID，仅用于地图连接校验；实际转场动作和目标出生点仍由 Java 内容系统定义 |
+
+室内南门位于静态墙体上，必须标记 interaction=INTERACT；不得要求玩家走入墙体触发传送。M01 东侧出口和 M04 西侧村口是地图边缘出口，使用进入区域触发。
+
 | 图层 | 职责 |
 |---|---|
 | Collision | 矩形静态碰撞；矩形边界必须与 Tile 网格对齐 |
@@ -107,7 +115,8 @@
 1. **Tiled 资源已存在：** 五张 TMJ、共享 TSJ/PNG 已加入仓库。
 2. **独立预览已实现：** `--map-preview` 读取并完整显示当前选中的一张地图；Collision、Triggers、SpawnPoints、Actors 均由 TMJ 对象层解析。
 3. **实际探索镜头已实现：** P01 `StoryGame` 不再把当前整张地图缩小到一屏，而是使用独立玩家跟随摄像机；摄像机只显示当前地图的一部分并在地图边界夹紧。该镜头目前仍渲染 properties 驱动的旧 `EventMap`。
-4. **Tiled 剧情运行时尚未接入：** 第一章五张 TMJ 尚未替换旧地图几何，也尚未由 GameSession 驱动。下一阶段需将 TMJ 空间数据转换为 engine-core 地图定义，并复用现有摄像机。
+4. **纯 Java 空间适配已实现：** `MapSpatialData` 保存地图几何、命名出生点、人物锚点、逻辑区域和触发元数据；`MapSpatialCatalog` 校验地图 ID 与跨地图目标引用。`ChapterOneTiledMaps` 统一加载 M01–M05，并通过目录校验所有 Tiled `targetMap`。
+5. **Tiled 剧情运行时尚未接入：** 第一章五张 TMJ 尚未替换旧地图几何，也尚未由 GameSession 驱动。后续需把 Java 剧情事件与 `MapSpatialCatalog` 组合成 `EventCatalog`，再接入现有 GameSession 和 RuntimeCoordinator。
 
 后续整合时，Tiled 空间数据应转换为 engine-core 的纯 Java 地图几何对象；engine-core 不应依赖 libGDX。剧情 EventDefinition、条件、动作、人物身份和战斗数据继续由内容系统管理。避免把地图碰撞、出生点和区域再次复制进另一份 properties 文件。
 
@@ -118,6 +127,10 @@
 - 五张地图的尺寸、Tile 图层和 Object Layer 名称；
 - 共享 TSJ 与 PNG 是否打包；
 - Tileset GID 范围；
+- MapSpatialData 对出生点、人物锚点、区域边界和触发元数据的纯 Java 校验；
+- MapSpatialCatalog 对全部地图 ID 和 targetMap 引用的交叉校验；
+- 室内出口必须为 INTERACT，地图边缘出口必须为 ENTER；
+- 命名返回出生点与目标地图连接关系；
 - 玩家出生点和人物锚点合法性；
 - Collision 与 Trigger 区域坐标；
 - M01 村庄道路、溪流、石桥和建筑门口；
@@ -146,3 +159,4 @@
 
 - 2026-12-16：新增 M01–M05 五张 TMJ、共享 TSJ/PNG Tileset、严格 Tiled Blockout 解析器、独立桌面预览器和自动路径检查。当前使用 32×32 临时 Blockout Tile，不冻结最终美术规格。
 - 2026-12-16：实际探索画面改为 690×337 固定世界视口，摄像机跟随玩家、夹紧地图边界、地图切换时重置位置，并按可视范围绘制 Tile。整图预览仍仅用于编辑检查；Tiled 资源尚未接入剧情运行时。
+- 2026-12-16：新增纯 Java MapSpatialData / MapSpatialCatalog 与五地图统一加载器，解析命名出生点、人物锚点、触发区域及 ENTER / INTERACT 语义；补齐 M02、M03、M05 室内出口的主动交互元数据。剧情 EventCatalog 和 GameSession 尚未接入。

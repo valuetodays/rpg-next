@@ -8,6 +8,8 @@ Updated: 2026-12-16
 
 新增 `TiledBlockoutMapTest`，检查五张地图尺寸、图层、Tileset 资源、出生点、人物站位、碰撞和关键路线。自动测试覆盖 16 条关键可达路径；用户已检查五张地图预览并确认布局正常。
 
+阶段一空间适配已实现：新增 engine-core 纯 Java MapSpatialData / MapSpatialCatalog，统一表达 Tiled 碰撞、命名出生点、人物锚点、逻辑区域与触发语义；新增 ChapterOneTiledMaps 一次加载 M01–M05 并校验全部 targetMap 引用。M02/M03/M05 室内出口补充 interaction=INTERACT，避免将墙体出口误作可步入区域。新增核心模型单元测试和五地图触发/返回点集成测试；本次提交后由 GitHub Actions 验证，尚未把这些空间数据接入 GameSession / RuntimeCoordinator。
+
 实际探索画面已新增 `ExplorationCamera`：固定 690×337 世界视口，约 21.5×10.5 个 32 单位 Tile；摄像机平滑跟随玩家、夹紧地图边界、小地图在较短轴向居中，地图切换时直接定位新出生点；按视口范围裁剪 Tile 绘制。整图预览器仍用于检查单张地图，不代表实际游戏镜头。当前摄像机已接入 P01 旧 properties 地图；五张 TMJ 尚未接入剧情运行时。
 
 ## 第一章室内地图格子级 Blockout — 2026-12-16

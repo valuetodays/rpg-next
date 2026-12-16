@@ -5,6 +5,7 @@ import com.badlogic.gdx.utils.JsonValue;
 import com.valuetodays.rpgnext.core.CollisionMap;
 import com.valuetodays.rpgnext.core.TileMap;
 import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.MapSpatialData;
 import com.valuetodays.rpgnext.core.event.GridRegion;
 import java.io.IOException;
 import java.io.InputStream;
@@ -51,12 +52,13 @@ final class TiledBlockoutMap {
     private final Map<String, TilePosition> spawns;
     private final Map<String, TilePosition> actors;
     private final Map<String, GridRegion> regions;
+    private final List<MapSpatialData.TriggerRegion> triggers;
 
     private TiledBlockoutMap(String id, String displayName, int width, int height, int tileWidth,
                              int firstGid, String tilesetSource, List<TileLayer> tileLayers,
                              Map<String, List<MapObject>> objectLayers, CollisionMap collision,
                              Map<String, TilePosition> spawns, Map<String, TilePosition> actors,
-                             Map<String, GridRegion> regions) {
+                             Map<String, GridRegion> regions, List<MapSpatialData.TriggerRegion> triggers) {
         this.id = id;
         this.displayName = displayName;
         this.width = width;
@@ -72,6 +74,7 @@ final class TiledBlockoutMap {
         this.spawns = Map.copyOf(spawns);
         this.actors = Map.copyOf(actors);
         this.regions = Map.copyOf(regions);
+        this.triggers = List.copyOf(triggers);
     }
 
     static TiledBlockoutMap load(InputStream input) throws IOException {
@@ -112,6 +115,7 @@ final class TiledBlockoutMap {
         var objectLayers = new LinkedHashMap<String, List<MapObject>>();
         var blocked = new HashSet<TilePosition>();
         var regionTiles = new HashMap<String, Set<TilePosition>>();
+        var triggers = new ArrayList<MapSpatialData.TriggerRegion>();
         var spawns = new HashMap<String, TilePosition>();
         var actors = new HashMap<String, TilePosition>();
         var layerNames = new HashSet<String>();
@@ -164,6 +168,18 @@ final class TiledBlockoutMap {
                             }
                             regionTiles.computeIfAbsent(regionId, ignored -> new HashSet<>())
                                 .addAll(rectangleTiles(object, width, height, tileWidth));
+                            String interaction = object.properties().get("interaction");
+                            MapSpatialData.TriggerMode mode;
+                            if (interaction == null) {
+                                mode = MapSpatialData.TriggerMode.ENTER;
+                            } else if ("INTERACT".equals(interaction)) {
+                                mode = MapSpatialData.TriggerMode.INTERACT;
+                            } else {
+                                throw new IllegalArgumentException("Unsupported trigger interaction: "
+                                    + object.name() + "/" + interaction);
+                            }
+                            triggers.add(new MapSpatialData.TriggerRegion(object.name(), regionId, mode,
+                                object.properties().get("targetMap")));
                         }
                     }
                     case "SpawnPoints" -> {
@@ -215,7 +231,7 @@ final class TiledBlockoutMap {
         var regions = new HashMap<String, GridRegion>();
         regionTiles.forEach((regionId, tiles) -> regions.put(regionId, new GridRegion(regionId, tiles)));
         return new TiledBlockoutMap(id, displayName, width, height, tileWidth, firstGid, tilesetSource,
-            tileLayers, objectLayers, collision, spawns, actors, regions);
+            tileLayers, objectLayers, collision, spawns, actors, regions, triggers);
     }
 
     private static MapObject readObject(JsonValue object) {
@@ -313,4 +329,9 @@ final class TiledBlockoutMap {
     Map<String, TilePosition> spawns() { return spawns; }
     Map<String, TilePosition> actors() { return actors; }
     Map<String, GridRegion> regions() { return regions; }
+    List<MapSpatialData.TriggerRegion> triggers() { return triggers; }
+
+    MapSpatialData spatialData() {
+        return new MapSpatialData(id, collision, spawns, actors, regions, triggers);
+    }
 }

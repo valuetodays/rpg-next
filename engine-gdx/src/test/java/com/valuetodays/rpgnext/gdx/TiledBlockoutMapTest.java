@@ -1,6 +1,8 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.MapSpatialCatalog;
+import com.valuetodays.rpgnext.core.MapSpatialData;
 import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -142,6 +144,47 @@ class TiledBlockoutMapTest {
         assertReachable(map, new TilePosition(10, 2), new TilePosition(8, 10));
         assertReachable(map, new TilePosition(10, 2), new TilePosition(15, 5));
         assertReachable(map, new TilePosition(10, 2), new TilePosition(8, 9));
+    }
+
+
+    @Test
+    void chapterOneCatalogLoadsAllMapsAndValidatesNamedReturnSpawns() throws Exception {
+        var maps = ChapterOneTiledMaps.load(TiledBlockoutMapTest.class.getClassLoader());
+        MapSpatialCatalog catalog = maps.spatialCatalog();
+
+        assertEquals(Set.of("M01", "M02", "M03", "M04", "M05"), catalog.maps().keySet());
+        assertEquals(new TilePosition(9, 17), catalog.map("M01").defaultSpawn());
+        assertEquals(new TilePosition(33, 20), catalog.map("M01").spawnPoint("from_inn"));
+        assertEquals(new TilePosition(18, 20), catalog.map("M01").spawnPoint("from_pharmacy"));
+        assertEquals(new TilePosition(42, 17), catalog.map("M01").spawnPoint("from_m04"));
+        assertEquals(new TilePosition(26, 16), catalog.map("M04").spawnPoint("from_warehouse"));
+        assertTrue(catalog.map("M05").actorAnchors().containsKey("shen"));
+        assertFalse(catalog.map("M05").spawnPoints().containsKey("shen"));
+    }
+
+    @Test
+    void triggerMetadataDistinguishesInteractiveDoorsFromAutomaticMapEdges() throws Exception {
+        var catalog = ChapterOneTiledMaps.load(TiledBlockoutMapTest.class.getClassLoader()).spatialCatalog();
+
+        assertTrigger(catalog.map("M01"), "east-exit", MapSpatialData.TriggerMode.ENTER, "M04");
+        assertTrigger(catalog.map("M01"), "inn-door", MapSpatialData.TriggerMode.INTERACT, "M02");
+        assertTrigger(catalog.map("M01"), "pharmacy-door", MapSpatialData.TriggerMode.INTERACT, "M03");
+        assertTrigger(catalog.map("M02"), "inn-exit", MapSpatialData.TriggerMode.INTERACT, "M01");
+        assertTrigger(catalog.map("M03"), "pharmacy-exit", MapSpatialData.TriggerMode.INTERACT, "M01");
+        assertTrigger(catalog.map("M04"), "west-village-exit", MapSpatialData.TriggerMode.ENTER, "M01");
+        assertTrigger(catalog.map("M04"), "warehouse-door", MapSpatialData.TriggerMode.INTERACT, "M05");
+        assertTrigger(catalog.map("M05"), "warehouse-exit", MapSpatialData.TriggerMode.INTERACT, "M04");
+    }
+
+    private static void assertTrigger(MapSpatialData map, String objectName,
+                                      MapSpatialData.TriggerMode mode, String targetMapId) {
+        var trigger = map.triggers().stream()
+            .filter(candidate -> candidate.objectName().equals(objectName))
+            .findFirst()
+            .orElseThrow();
+        assertEquals(mode, trigger.mode(), map.id() + "/" + objectName);
+        assertEquals(targetMapId, trigger.targetMapId(), map.id() + "/" + objectName);
+        assertTrue(map.regions().containsKey(trigger.regionId()), map.id() + "/" + objectName);
     }
 
     private static void assertReachable(TiledBlockoutMap map, TilePosition start, TilePosition target) {
