@@ -115,7 +115,8 @@ public final class GameSession {
         }
         var active = runtime.activeEvent();
         return chapterMapContent.environment().resolve(runtime.map().id(),
-            active == null ? null : active.eventId(), runtime.progress().flags());
+            active == null ? null : active.eventId(), active == null ? 0 : active.actionIndex() + 1,
+            runtime.progress().flags());
     }
     public Entry hero() { return heroState() == null ? null : heroState().battleEntry(); }
     public CharacterState heroState() { return characters.get(content.battle().heroGrowth().id()); }

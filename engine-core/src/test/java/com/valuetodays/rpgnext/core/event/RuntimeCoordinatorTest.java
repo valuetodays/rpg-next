@@ -138,6 +138,30 @@ class RuntimeCoordinatorTest {
         assertTrue(r.canSnapshot());
     }
 
+    @Test void staticCameraTargetsSceneryThenReturnsToActorAndSaveBoundary() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new FocusTile(t(0, 3)), new Wait(.2), new FocusCamera("npc"), new Wait(.2));
+        var r = runtime(scene);
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(t(0, 3), r.cameraTile()); // Wall is a valid camera target.
+        assertEquals(com.valuetodays.rpgnext.core.GroundAnchor.atTile(r.map().collision().grid(), 0, 3),
+            r.cameraAnchor());
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(.2, NONE);
+        assertNull(r.cameraTile());
+        assertEquals("npc", r.cameraActor());
+        assertEquals(r.movement().renderAnchor("npc"), r.cameraAnchor());
+        r.advanceFrame(.2, NONE);
+        assertNull(r.cameraTile());
+        assertEquals("player", r.cameraActor());
+        assertTrue(r.canSnapshot());
+        var invalid = event("invalid", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new FocusTile(t(12, 0)));
+        assertThrows(IllegalArgumentException.class, () -> runtime(invalid));
+        assertThrows(IllegalArgumentException.class, () -> event("unlocked", "gate", LockScope.NONE,
+            Repeat.ONCE, Eligibility.PLAYER, new FocusTile(t(1, 1))));
+    }
+
     @Test void invalidClipsAndMissingCameraTargetsAreRejected() {
         var frame = new SceneAnimation.Frame(Pose.STANDING, 0);
         assertThrows(IllegalArgumentException.class, () ->

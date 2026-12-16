@@ -363,3 +363,6 @@ D22.03 第三增量：df6fc1b7f28d5e497f5f28f8e13e6d651632d554，[CI 49843738414
 
 
 D22.03.04 首轮 [CI 49844866320 FAILURE](https://github.com/valuetodays/rpg-next/actions/runs/49844866320)：engine-gdx 72 项测试中 1 项失败，ChapterPortalsTest。六芒星标记收集将 SCENE_TRANSFER 当作普通地面传送点并要求 ENTER。修复仅收集 nextEvent 为空的普通 TRANSFER，新增断言实际回访链存在且原八处普通传送点、一处章节出口保持不变；新 CI 待验证。暂停离村演出增量直至恢复绿色基线。
+
+
+D22.03.04 修复基线 e4adbc454bd522fafd59d9624cd67f9f274f2e1e，[CI 49847022881 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49847022881)。D22.03.05：新增通用 FOCUS_TILE 与环境规则 fromAction，现有 S09 确认后临时柳清禾出场、沈舟和柳清禾走到现有地图东侧边缘、停止降雨、镜头回望客栈再转向道路、最终原子提交 story_finished。取消时不改天气、不生成临时演员、不消耗 ONCE。新增核心/真实流程回归。没有开发第二章地图或制作正式人物图片；新 CI 待验证，视觉/音效待 D24 集中验收。

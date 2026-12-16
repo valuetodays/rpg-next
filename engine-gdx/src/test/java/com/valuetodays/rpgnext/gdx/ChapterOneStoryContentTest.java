@@ -31,6 +31,11 @@ class ChapterOneStoryContentTest {
         var visiting = env.resolve("M03", null, java.util.Map.of("night_scene_done", true, "interview_discussed", true));
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.DAY, visiting.light());
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN, visiting.weather());
+        var departureFlags = java.util.Map.of("investigation_open", true);
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN,
+            env.resolve("M01", "chapter_finish", 14, departureFlags).weather());
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR,
+            env.resolve("M01", "chapter_finish", 15, departureFlags).weather());
         var next = env.resolve("M04", null, java.util.Map.of("night_scene_done", true, "investigation_open", true));
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN, next.visibleWeather());
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR,
@@ -62,7 +67,12 @@ class ChapterOneStoryContentTest {
         var chapter = loadChapter(ChapterOneTiledMaps.load());
         var finish = chapter.catalog().map("M01").events().stream()
             .filter(event -> event.id().equals("chapter_finish")).findFirst().orElseThrow();
-        assertInstanceOf(EventDefinition.ConfirmChoice.class, finish.actions().get(finish.actions().size() - 2));
+        int confirmation = java.util.stream.IntStream.range(0, finish.actions().size())
+            .filter(i -> finish.actions().get(i) instanceof EventDefinition.ConfirmChoice).findFirst().orElseThrow();
+        assertEquals(13, confirmation);
+        assertTrue(finish.actions().subList(0, confirmation).stream().allMatch(EventDefinition.Say.class::isInstance));
+        assertTrue(finish.actions().subList(confirmation + 1, finish.actions().size()).stream()
+            .anyMatch(EventDefinition.FocusTile.class::isInstance));
         assertInstanceOf(EventDefinition.CommitFlags.class, finish.actions().getLast());
         var treatment = chapter.catalog().map("M03").events().stream()
             .filter(event -> event.id().equals("patient_scene")).findFirst().orElseThrow();
@@ -103,7 +113,7 @@ class ChapterOneStoryContentTest {
                     map.id() + "/" + npc);
             }
         }
-        assertEquals(19, actors);
+        assertEquals(20, actors);
     }
 
     @Test

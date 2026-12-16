@@ -323,8 +323,30 @@ class ChapterOnePlaythroughTest {
             assertFalse(p.game.completed());
             assertTrue(p.game.canSave());
             assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "chapter_finish")));
+            assertEquals(new TilePosition(44, 14), p.player());
+            assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+            assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN,
+                p.game.environment().weather());
         }
-        p.touchEvent("chapter_exit", "chapter_finish");
+        p.enter("chapter_exit");
+        p.expectEvent("chapter_finish");
+        var shots = new ArrayList<TilePosition>();
+        p.drain(runtime -> {
+            assertFalse(p.game.canSave());
+            assertFalse(p.game.completed());
+            var tile = runtime.cameraTile();
+            if (tile != null && (shots.isEmpty() || !shots.getLast().equals(tile))) {
+                shots.add(tile);
+                assertEquals(new TilePosition(46, 14), p.player());
+                assertEquals(new TilePosition(45, 14), runtime.movement().position("liuqinghe"));
+                assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR,
+                    p.game.environment().weather());
+            }
+        });
+        assertEquals(List.of(new TilePosition(36, 24), new TilePosition(46, 14)), shots);
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+        assertNull(p.game.runtime().cameraTile());
+        assertTrue(p.game.canSave());
         assertEquals(GameSession.Mode.ENDING, p.game.mode());
         assertTrue(p.game.completed());
         p.flag("story_finished");

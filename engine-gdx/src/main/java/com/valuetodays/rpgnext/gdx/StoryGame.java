@@ -904,7 +904,7 @@ public final class StoryGame extends ApplicationAdapter {
 
         batch.end();
         applyExplorationViewport();
-        explorationCamera.update(grid, r.movement().renderAnchor(r.cameraActor()), map.id(), r.mapLoadId(),
+        explorationCamera.update(grid, r.cameraAnchor(), map.id(), r.mapLoadId(),
             Gdx.graphics.getDeltaTime());
         mapCamera.position.set(explorationCamera.x(), explorationCamera.y(), 0f);
         mapCamera.update();

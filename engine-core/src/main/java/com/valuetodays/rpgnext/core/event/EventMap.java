@@ -124,6 +124,10 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                 if (action instanceof DespawnActor despawn && spawned.remove(despawn.actorId()) == null) {
                     throw new IllegalArgumentException("Scene despawn requires earlier spawn: " + despawn.actorId());
                 }
+                if (action instanceof FocusTile focus
+                    && !collision.grid().contains(focus.tile().x(), focus.tile().y())) {
+                    throw new IllegalArgumentException("Camera tile outside map: " + id + "/" + event.id());
+                }
                 String actorId = switch (action) {
                     case FaceActor face -> face.actorId();
                     case MoveActor move -> move.actorId();

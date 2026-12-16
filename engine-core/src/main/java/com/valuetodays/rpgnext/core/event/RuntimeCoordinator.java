@@ -338,6 +338,15 @@ public final class RuntimeCoordinator {
     public EventDefinition.Pose pose(String actorId) { return current.scheduler.pose(actorId); }
     public SceneAnimation.Frame animationFrame(String actorId) { return current.scheduler.animationFrame(actorId); }
     public String cameraActor() { return current.scheduler.cameraActor(); }
+    public TilePosition cameraTile() { return current.scheduler.cameraTile(); }
+
+    public com.valuetodays.rpgnext.core.GroundAnchor cameraAnchor() {
+        var tile = cameraTile();
+        if (tile != null) {
+            return com.valuetodays.rpgnext.core.GroundAnchor.atTile(map().collision().grid(), tile.x(), tile.y());
+        }
+        return movement().renderAnchor(cameraActor());
+    }
     public EventDefinition.ShowProp prop() { return current.scheduler.prop(); }
     public EventDefinition.ConfirmChoice choicePrompt() { return current.scheduler.choicePrompt(); }
     public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }

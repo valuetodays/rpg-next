@@ -7555,6 +7555,25 @@
               "value": "周师傅"
             }
           ]
+        },
+        {
+          "id": 31,
+          "name": "liuqinghe",
+          "type": "",
+          "x": 1392,
+          "y": 688,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "柳清禾"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -7565,7 +7584,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 28,
+  "nextobjectid": 32,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

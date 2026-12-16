@@ -248,9 +248,11 @@ public final class ContentLoader {
                     default -> throw new IllegalArgumentException("Invalid environment condition: " + value);
                 });
             }
+            String fromAction = data.remove(prefix + "fromAction");
             rules.add(new SceneEnvironment.Rule(id, pair == null ? null : pair[0], pair == null ? null : pair[1],
                 conditions, SceneEnvironment.Weather.valueOf(take(prefix + "weather")),
-                SceneEnvironment.Light.valueOf(take(prefix + "light"))));
+                SceneEnvironment.Light.valueOf(take(prefix + "light")),
+                fromAction == null ? 1 : Integer.parseInt(fromAction)));
         }
         return new SceneEnvironment(outdoors, rules);
     }
@@ -460,6 +462,7 @@ public final class ContentLoader {
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
                 case "PLAY_ANIMATION" -> new PlayAnimation(take(key + "actor"), animation(take(key + "clip")));
                 case "FOCUS_CAMERA" -> new FocusCamera(take(key + "actor"));
+                case "FOCUS_TILE" -> new FocusTile(tile(take(key + "at")));
                 case "POSE" -> new PoseActor(take(key + "actor"), Pose.valueOf(take(key + "pose")));
                 case "SHOW_PROP" -> new ShowProp(PropStyle.valueOf(take(key + "style")),
                     take(key + "title"), take(key + "text"));

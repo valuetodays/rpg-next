@@ -60,7 +60,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty,
-        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera {}
+        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -133,6 +133,13 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     public record FocusCamera(String actorId) implements Action {
         public FocusCamera {
             requireId(actorId);
+        }
+    }
+
+    /** Focus a static map tile, including non-walkable scenery. */
+    public record FocusTile(TilePosition tile) implements Action {
+        public FocusTile {
+            Objects.requireNonNull(tile);
         }
     }
 
@@ -272,7 +279,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 || actions.get(i) instanceof ConfirmChoice || actions.get(i) instanceof SpawnActor
                 || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
                 || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation
-                || actions.get(i) instanceof FocusCamera)
+                || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }

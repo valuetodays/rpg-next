@@ -1,5 +1,6 @@
 package com.valuetodays.rpgnext.core.event;
 
+import com.valuetodays.rpgnext.core.TilePosition;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -37,6 +38,7 @@ public final class EventScheduler {
         boolean confirmed;
         int sceneStepsRemaining;
         String cameraActor = EventMap.PLAYER_ID;
+        TilePosition cameraTile;
         double timedDuration;
         final java.util.Map<String, Pose> poses = new java.util.HashMap<>();
         Set<String> locks = Set.of();
@@ -103,6 +105,10 @@ public final class EventScheduler {
 
     public String cameraActor() {
         return active == null ? EventMap.PLAYER_ID : active.cameraActor;
+    }
+
+    public TilePosition cameraTile() {
+        return active == null ? null : active.cameraTile;
     }
 
     public Pose pose(String actorId) {
@@ -422,7 +428,13 @@ public final class EventScheduler {
                             throw new IllegalStateException("Camera target must be present and locked: " + focus.actorId());
                         }
                         e.cameraActor = focus.actorId();
+                        e.cameraTile = null;
                         actionSucceeded(e, "camera follows " + focus.actorId());
+                    }
+                    case FocusTile focus -> {
+                        e.cameraTile = focus.tile();
+                        e.cameraActor = EventMap.PLAYER_ID;
+                        actionSucceeded(e, "camera focuses tile " + focus.tile());
                     }
                     case PlayAnimation play -> {
                         if (!e.locks.contains(play.actorId()) || !context.positions().containsKey(play.actorId())
@@ -600,6 +612,7 @@ public final class EventScheduler {
             case Say ignored -> "SAY";
             case PlayAnimation ignored -> "PLAY_ANIMATION";
             case FocusCamera ignored -> "FOCUS_CAMERA";
+            case FocusTile ignored -> "FOCUS_TILE";
             case PoseActor ignored -> "POSE";
             case ShowProp ignored -> "SHOW_PROP";
             case StartBattle ignored -> "START_BATTLE";
