@@ -385,3 +385,6 @@ D23.02B 实施：前置文档 CI [49853268618 SUCCESS](https://github.com/valuet
 D23.02B 基线 6e448a8b5adeaa7978cf98cff016fdbfeea12f41，[CI 49854173506 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49854173506)。D23.03A：版本目录、安装 staging/校验/原子发布、active.txt 原子激活及回退、失败保留旧版、打包默认内容目录接入、同 JAR 多进程 SHA-256 验证实验及磁盘存档往返测试。push CI 不生成 RC2；新 CI 待核验，真实 EXE 打包及桌面体验尚待 D24。离线单写者、已安装目录不可变约定，不支持运行中热加载/签名自动更新。
 
 D23.03A 自检证据补强：receipt 同时记录 content.source=external/bundled；普通同 JAR 实验与后续 native 打包自检均断言 external，避免默认内置内容 revision 相同造成误判。新 CI 待核验。
+
+
+D23.03A 已核验：becbc8c23a80e314ddb2839b8165faa4cbf37800 / [CI 49855269979 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49855269979)；自检补强 81448ab1187b1e945fd6338e86f0ec4b83a8a2bd / [CI 49855373504 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49855373504)。Build and test、同 JAR 更新/拒绝/回退 SHA-256 对比、回执与报告上传均成功；最新 content-update-evidence artifact 17027575033。native candidate 与 desktop smoke 跳过。D23.03B 新增工程专用临时 jpackage app-image 实验：空格路径、无外部 JAVA_HOME/PATH、无显式 content-home、不同 cwd 下实际 EXE 初始化/导出/安装/激活/拒绝/回退及 EXE/app 文件 SHA-256 校验，只上传证据并清理临时程序，不创建发行 ZIP 或 RC2。新 CI 待核验；实际窗口、中文路径完整验收和正式发行仍待 D24。

@@ -37,3 +37,8 @@
 ## D23.03A — 版本目录、独立更新与回退
 
 D23.02B CI [49854173506 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49854173506)。发行目录新增 game-content/active.txt 与 game-content/versions/<revision>/。每个 revision 是完整内容包，不覆盖已安装版本；安装只复制清单声明的文件到同文件系统临时目录、完整校验后原子移动到新版本目录，不自动激活。--content-home=PATH 指定版本仓库；--init-content 初始化内置版本，--install-content=PATH 安装新版本，--activate-content=REV 验证并原子替换 active.txt，回退只需再次激活旧版本。安装与激活仅在游戏关闭时进行，约定单写者，不支持并发发布或运行中热更新；失败不覆盖旧指针或旧版本。已安装目录按不可变约定管理，不提供防篡改签名或自动下载；不支持原子移动的文件系统拒绝操作。revision 目录名使用小写安全字符，拒绝 Windows 设备名和尾点；指针/版本根链接及根外目标拒绝。显式 --content-dir 仍支持直接编辑测试，不与显式 --content-home 混用。jpackage 启动器从自身路径定位相邻 game-content，缺失/非法内容不静默回退；非打包开发默认内置，诊断模式保持内置。Windows 打包脚本初始化外置目录并验证自检回执 revision，实际 jpackage/EXE 及 Unicode 路径验证仍待后续授权的发行验收，不在 push CI 打包 RC2。普通 CI 新增 installDist 后同一套 JAR 多进程初始化/更新/失败/回退实验，保存 SHA-256 前后比对及回执；JUnit 使用真实二进制 SaveFile 验证兼容内容往返读档。内容更新应保留稳定 ID 与可读存档；不是对任意不兼容版本的存档保证，更新前备份存档。新 CI 待核验。现有合成音频、道具和部分 UI 仍为程序占位，不等于所有资源已完全外置。
+
+
+## D23.03B — 原生启动器工程验证
+
+D23.03A 的两次 CI 均已成功：[49855269979](https://github.com/valuetodays/rpg-next/actions/runs/49855269979)、[49855373504](https://github.com/valuetodays/rpg-next/actions/runs/49855373504)。后者同时断言 content.source=external，内容更新/拒绝/回退及 JAR 哈希不变，磁盘存档兼容测试通过。新增 tools/verify-native-content.ps1，使用已构建 installDist 的同一套 JAR 生成临时 Windows jpackage app-image，实际 EXE 通过自身路径定位相邻 game-content，在不同工作目录、含空格安装路径、无系统 JDK 环境下验证内容初始化/安装/激活/非法目标拒绝/回退。每次自检断言外置来源、revision、amd64 与内置 runtime；比较 EXE 及 app 文件 SHA-256 前后一致，上传独立证据，不上传程序、不制作 RC2/发行 ZIP。新 CI 尚待验证；不等于图形窗口、完整 Unicode 路径、发行 ZIP 或用户验收通过。

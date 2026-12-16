@@ -1,0 +1,122 @@
+# Engineering-only native launcher test. No release ZIP, RC2 or game window.
+[CmdletBinding()]
+param()
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+Set-StrictMode -Version Latest
+$repo = Split-Path -Parent $PSScriptRoot
+$lib = Join-Path $repo 'launcher-desktop/build/install/launcher-desktop/lib'
+$root = Join-Path $repo 'launcher-desktop/build/native-content-evidence'
+$dest = Join-Path $root 'native app image'
+$image = Join-Path $dest 'RpgNext'
+$source = Join-Path $root 'updated content source'
+$work = Join-Path $root 'unrelated working directory'
+$exe = Join-Path $image 'RpgNext.exe'
+$homeDir = Join-Path $image 'game-content'
+$receipt = Join-Path $root 'receipt.txt'
+$oldReceipt = $env:RPG_NEXT_SMOKE_RECEIPT
+$oldPath = $env:Path
+$oldJava = $env:JAVA_HOME
+if (Test-Path $root) { Remove-Item $root -Recurse -Force }
+New-Item $root,$dest,$work -ItemType Directory | Out-Null
+$jars = @(Get-ChildItem $lib -Filter 'launcher-desktop-*.jar')
+if ($jars.Count -ne 1) { throw 'Expected exactly one launcher JAR' }
+$jpackage = Join-Path $env:JAVA_HOME 'bin/jpackage.exe'
+
+function Engine-Hashes {
+    $files = @((Get-Item $exe)) + @(Get-ChildItem (Join-Path $image 'app') -File -Recurse | Sort-Object FullName)
+    foreach ($file in $files) {
+        "$($file.FullName.Substring($image.Length + 1)) $((Get-FileHash $file.FullName -Algorithm SHA256).Hash)"
+    }
+}
+
+function Invoke-Native([string]$Label, [string[]]$GameArgs, [bool]$ExpectSuccess = $true) {
+    $stdout = Join-Path $root "$Label.stdout.log"
+    $stderr = Join-Path $root "$Label.stderr.log"
+    # Start-Process joins ArgumentList; quote each complete argument to preserve spaces.
+    $quoted = @($GameArgs | ForEach-Object { '"' + $_ + '"' })
+    $process = Start-Process -FilePath $exe -ArgumentList $quoted -WorkingDirectory $work -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
+    try {
+        if (!$process.WaitForExit(90000)) {
+            $process.Kill()
+            throw "Native launcher timed out: $Label"
+        }
+        $code = $process.ExitCode
+        "$Label exit=$code" | Add-Content (Join-Path $root 'process-results.txt')
+        if ($ExpectSuccess -and $code -ne 0) { throw "Native launcher failed: $Label exit=$code" }
+        if (!$ExpectSuccess -and $code -eq 0) { throw "Unexpected native success: $Label" }
+    } finally {
+        $process.Dispose()
+        foreach ($log in @($stdout,$stderr)) {
+            if (Test-Path $log) { Get-Content $log -Tail 20 }
+        }
+    }
+}
+
+function Check-Revision([string]$Label, [string]$Revision) {
+    Remove-Item $receipt -Force -ErrorAction SilentlyContinue
+    Invoke-Native $Label @('--self-check')
+    if (!(Test-Path $receipt)) { throw "Missing receipt: $Label" }
+    $lines = @(Get-Content $receipt)
+    if ($lines[0] -ne 'SELF_CHECK_PASS' -or $lines -notcontains 'content.source=external' -or
+        $lines -notcontains "content.revision=$Revision" -or $lines -notcontains 'os.arch=amd64') {
+        throw "Wrong native content: $Label"
+    }
+    $runtimeLine = @($lines | Where-Object { $_ -like 'java.home=*' })
+    if ($runtimeLine.Count -ne 1) { throw 'Missing native runtime evidence' }
+    if ([IO.Path]::GetFullPath($runtimeLine[0].Substring('java.home='.Length)) -ne
+        [IO.Path]::GetFullPath((Join-Path $image 'runtime'))) {
+        throw 'Native launcher used external Java'
+    }
+    Copy-Item $receipt (Join-Path $root "$Label-check.txt")
+}
+
+try {
+    $packageArgs = @('--type','app-image','--name','RpgNext','--app-version','1.0.0',
+        '--input',$lib,'--main-jar',$jars[0].Name,
+        '--main-class','com.valuetodays.rpgnext.desktop.Lwjgl3Launcher',
+        '--dest',$dest,'--java-options','--enable-native-access=ALL-UNNAMED',
+        '--add-modules','java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets')
+    & $jpackage @packageArgs
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path $exe)) { throw 'Engineering jpackage failed' }
+    $before = @(Engine-Hashes)
+    $before | Set-Content (Join-Path $root 'engine-before.txt')
+    # No installed JDK available to the child process.
+    $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+    Remove-Item Env:JAVA_HOME -ErrorAction SilentlyContinue
+    $env:RPG_NEXT_SMOKE_RECEIPT = $receipt
+    Invoke-Native 'init' @('--init-content')
+    $first = (Get-Content (Join-Path $homeDir 'active.txt') -Raw).Trim()
+    Check-Revision 'initial' $first
+    Invoke-Native 'export' @("--export-content=$source")
+    $manifest = Join-Path $source 'content-pack.properties'
+    $raw = Get-Content $manifest -Raw
+    $changed = $raw.Replace("revision=$first", 'revision=native-update-test')
+    if ($changed -eq $raw) { throw 'Missing source revision' }
+    $changed | Set-Content $manifest -Encoding utf8NoBOM -NoNewline
+    $chapter = Join-Path $source 'content/chapter-01-map-content.properties'
+    $raw = Get-Content $chapter -Raw
+    $changed = $raw.Replace('map.M01.name=青溪村', 'map.M01.name=Native Update Test')
+    if ($changed -eq $raw) { throw 'Missing initial map name' }
+    $changed | Set-Content $chapter -Encoding utf8NoBOM -NoNewline
+    Invoke-Native 'install' @("--install-content=$source")
+    Check-Revision 'before-activation' $first
+    Invoke-Native 'activate' @('--activate-content=native-update-test')
+    Check-Revision 'updated' 'native-update-test'
+    Invoke-Native 'reject' @('--activate-content=missing') $false
+    Check-Revision 'after-rejection' 'native-update-test'
+    Invoke-Native 'rollback' @("--activate-content=$first")
+    Check-Revision 'rolled-back' $first
+    $after = @(Engine-Hashes)
+    $after | Set-Content (Join-Path $root 'engine-after.txt')
+    if (Compare-Object $before $after) { throw 'Native executable or app files changed' }
+    'NATIVE_CONTENT_UPDATE_ROLLBACK_PASS' | Set-Content (Join-Path $root 'result.txt')
+} finally {
+    $env:Path = $oldPath
+    $env:JAVA_HOME = $oldJava
+    $env:RPG_NEXT_SMOKE_RECEIPT = $oldReceipt
+    # Keep only evidence, never upload or distribute the test app-image.
+    if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+    if (Test-Path $source) { Remove-Item $source -Recurse -Force }
+    if (Test-Path $work) { Remove-Item $work -Recurse -Force }
+}

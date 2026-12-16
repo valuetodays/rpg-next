@@ -53,7 +53,7 @@ The canonical baseline is docs/design/README.md; research details are in docs/re
 - Never claim tests, builds, performance, or visual behavior passed without executing and observing them.
 
 ## Current Chapter 01 continuation
-Read `docs/design/chapter-01-engine-handoff.md` and `docs/PROGRESS.md` before resuming Chapter 01 work. Verify actual main HEAD and CI; the handoff is a baseline, not a substitute for current repository evidence. Next: D23.02B external actor images and animation frames; D23.01 content source and D23.02A Tiled atlas loading are verified. Then D23.03 independent distribution/rollback and D24 consolidated Chapter 01 acceptance. Do not repeat completed D17–D22 or D23.01/02A. Read docs/design/external-content-pack.md and docs/design/character-art-production-policy.md. Current character images remain temporary, not final character design. Do not start Chapter 02 content or package RC2 unless requested.
+Read `docs/design/chapter-01-engine-handoff.md` and `docs/PROGRESS.md` before resuming Chapter 01 work. Verify actual main HEAD and CI; the handoff is a baseline, not a substitute for current repository evidence. Next: verify D23.03B native launcher engineering experiment (check actual CI); D23.01, D23.02A/B and D23.03A JAR update/rollback are verified. Then D24 consolidated Chapter 01 acceptance. Do not repeat completed stages. Temporary native app-image experiments are engineering evidence only, not RC2 releases. Read docs/design/external-content-pack.md and docs/design/character-art-production-policy.md. Current character images remain temporary, not final character design. Do not start Chapter 02 content or package RC2 unless requested.
 
 ## Workflow
 1. Inspect repository and relevant docs.

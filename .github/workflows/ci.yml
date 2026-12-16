@@ -38,6 +38,19 @@ jobs:
           path: launcher-desktop/build/content-update-evidence/*.txt
           if-no-files-found: warn
           retention-days: 14
+      - name: Verify native launcher content update and rollback (engineering only)
+        shell: pwsh
+        run: ./tools/verify-native-content.ps1
+      - name: Upload native content evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-content-evidence
+          path: |
+            launcher-desktop/build/native-content-evidence/*.txt
+            launcher-desktop/build/native-content-evidence/*.log
+          if-no-files-found: warn
+          retention-days: 14
       - name: Build and verify portable Windows candidate
         if: github.event_name == 'workflow_dispatch'
         shell: pwsh

@@ -75,3 +75,5 @@ Latest verified code baseline: `72d0be46f11f4c9ba5922fabd5c0ab4abafcefa2`, [CI #
 ### Versioned content installation (D23.03A)
 
 The normal packaged launcher selects `game-content/active.txt` beside the executable, pointing to a complete `versions/<revision>/` directory. During development, explicitly pass `--content-home=PATH` with `--init-content`, `--install-content=PATH`, or `--activate-content=REV`. Close the game before publishing, retain old versions, back up saves, then restart. See [external content pack design](docs/design/external-content-pack.md). Ordinary CI exercises content update/rollback using identical built JARs; native package validation remains separate and is not triggered by a push.
+
+D23.03A verified: [CI #183](https://github.com/valuetodays/rpg-next/actions/runs/49855373504). A separate engineering-only native launcher experiment now checks content update/rollback with an unchanged EXE/app image and an unrelated working directory. It creates no player ZIP or RC2. Native experiment CI and actual desktop acceptance remain separate evidence.
