@@ -6,7 +6,6 @@ import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
 import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
-import com.valuetodays.rpgnext.core.content.ContentLoader;
 import com.valuetodays.rpgnext.core.content.ContentPack;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.content.SaveFile;
@@ -15,8 +14,7 @@ import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
 import com.valuetodays.rpgnext.core.event.SceneAnimation;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -159,8 +157,28 @@ class ChapterOnePlaythroughTest {
         assertTrue(p.game.canSave());
     }
 
+    @Test void installedContentCompletesFullChapterWithDiskCheckpoints() throws Exception {
+        Path home = directory.resolve("安装内容 pack");
+        String revision = ContentInstallation.initialize(home);
+        Path active = ContentInstallation.resolve(home);
+        assertEquals(revision, active.getFileName().toString());
+        var bundle = StoryContentBundle.load(active);
+        assertFalse(bundle.actorSprites().images().isEmpty());
+        var playthrough = new Playthrough(bundle);
+        run(playthrough, true, true, true);
+        assertEquals(GameSession.Mode.ENDING, playthrough.game.mode());
+        Path endingSave = directory.resolve("ending.sav");
+        playthrough.roundTrip(endingSave);
+        assertEquals(GameSession.Mode.ENDING, playthrough.game.mode());
+        assertTrue(playthrough.game.completed());
+        assertEquals(revision, Files.readString(home.resolve("active.txt")).strip());
+    }
+
     private void run(boolean dock, boolean pharmacy, boolean checkpoints) throws Exception {
-        var p = new Playthrough();
+        run(new Playthrough(), dock, pharmacy, checkpoints);
+    }
+
+    private void run(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints) throws Exception {
         assertEquals("在青溪村落脚，去药铺看看。", p.game.objective());
         assertTrue(p.game.storyItems().isEmpty());
         if (checkpoints) {
@@ -368,15 +386,13 @@ class ChapterOnePlaythroughTest {
         private record Previous(Pose pose, Direction input) {}
 
         Playthrough() throws Exception {
-            maps = ChapterOneTiledMaps.load();
-            try (var source = ChapterOnePlaythroughTest.class.getResourceAsStream("/content/prologue.properties");
-                 var chapterSource = ChapterOnePlaythroughTest.class.getResourceAsStream("/content/chapter-01-map-content.properties")) {
-                assertNotNull(source);
-                assertNotNull(chapterSource);
-                base = ContentLoader.load(new InputStreamReader(source, StandardCharsets.UTF_8));
-                chapter = ContentLoader.loadChapterMaps(new InputStreamReader(chapterSource, StandardCharsets.UTF_8),
-                    maps.spatialCatalog());
-            }
+            this(StoryContentBundle.load((Path) null));
+        }
+
+        Playthrough(StoryContentBundle bundle) {
+            maps = bundle.maps();
+            base = bundle.base();
+            chapter = bundle.chapter();
             game = newSession();
             game.newGame();
             speed();

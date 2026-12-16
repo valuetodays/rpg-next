@@ -391,3 +391,6 @@ D23.03A 已核验：becbc8c23a80e314ddb2839b8165faa4cbf37800 / [CI 49855269979 S
 
 
 D23.03B 首次实验 [CI #184 / 49856142337 FAILURE](https://github.com/valuetodays/rpg-next/actions/runs/49856142337)：Build and test、同 JAR 更新实验通过；jpackage 原生 EXE 初始化、导出、安装、V2 激活及自检成功。故意激活 missing 时日志为 IOException: Missing or linked content revision: missing / Failed to launch JVM，随后 WaitForExit(90000) 超时，推测 Windows GUI launcher 对逃逸 main 的异常弹窗阻塞（未直接观察弹窗）。回退、最终 EXE/app 哈希比较未执行。保留负面用例及超时门槛；修复 headless CLI 入口捕获 IOException/RuntimeException，stderr CONTENT_COMMAND_FAILED、显式 System.exit(2)，不改正常游戏窗口模式。JAR 与 EXE 实验要求退出码 2，EXE 进一步检查错误诊断、active.txt 保持 V2、无成功回执，再继续回退。新 CI 待核验；暂不进入 D24。
+
+
+D23.03B 修复基线 c1f19b615ede0cfe35cfe5dd0922b049829ad793，[CI #185 / 49857536421 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49857536421)。普通构建、同 JAR 实验及原生 EXE 工程实验完整通过；missing 诊断/exit=2、指针不变、回退、EXE/app SHA-256 一致，native-content-evidence 17026504907。D23 工程闭环，未构建发行 ZIP，桌面 smoke skipped。进入 D24：[集中验收规范](release/chapter-01-acceptance.md)。D24.01 复用生产 StoryContentBundle 运行已有通关/支线测试，新增从实际安装版本完整通关及磁盘存档检查，待新 CI；D24.02 桌面证据和 D24.03 集中玩家体验后续。不新增非必要功能、不制作正式人物或第二章、不发布 RC2。

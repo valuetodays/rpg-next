@@ -1,6 +1,11 @@
 # 第一章引擎完善交接与后续实施计划
 
-## 当前增量交接（D23.03B）
+## 当前增量交接（D24.01）
+
+- D23.03B 修复基线 `c1f19b615ede0cfe35cfe5dd0922b049829ad793`，[CI #185 / 49857536421 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49857536421)。原生 EXE 外置更新、明确拒绝、回退及程序哈希一致均通过；真实桌面 smoke 与发行 ZIP 未执行。D23 工程闭环。
+- 当前 D24.01：复用生产内容加载器运行四条主线等通关测试，新增已安装外置内容完整通关和结局存档；新 CI 待核验。后续按 [D24 集中验收规范](../release/chapter-01-acceptance.md) 完成真实桌面工程证据及玩家体验。只修真实缺陷，不扩大引擎范围。全部人物仍为占位，不发布 RC2、不开发第二章。
+
+## 历史增量交接（D23.03B）
 
 - 已核验 D23.02B：[CI 49854173506](https://github.com/valuetodays/rpg-next/actions/runs/49854173506)；D23.03A 最新代码 `81448ab1187b1e945fd6338e86f0ec4b83a8a2bd`，[CI 49855373504 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49855373504)，同 JAR 外置更新/拒绝/回退、SHA-256、兼容存档验证通过。
 - D23.03B 首次原生实验 [CI #184 FAILURE](https://github.com/valuetodays/rpg-next/actions/runs/49856142337)：正常更新成功，故意激活 missing 时未捕获异常与 Failed to launch JVM 后超时，尚未执行回退/最终哈希。已提交 headless 命令明确退出码 2 与诊断修复，下一步核查修复 CI；通过后进入 D24。未生成 RC2，未发布游戏 ZIP。真实桌面窗口及最终验收仍缺。

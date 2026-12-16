@@ -45,3 +45,6 @@ D23.03A 的两次 CI 均已成功：[49855269979](https://github.com/valuetodays
 
 
 D23.03B 错误路径修正：CI 49856142337 首次原生实验在 missing 激活时正确抛出 IOException，但 GUI 启动器 Failed to launch JVM 后 90 秒超时；可能为原生错误弹窗（尚未实际观测）。headless 管理命令及 self-check 的预期 IO/运行时错误由 Java 主入口处理，写 stderr（CONTENT_COMMAND_FAILED 和堆栈）并明确退出 2，正常图形启动仍保持原行为。保留完整拒绝/指针不变/回退/哈希断言，不把超时算通过。新 CI 待核验。
+
+
+D23.03B 修复 CI [49857536421 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49857536421)，headless CLI 拒绝退出 2、原生 EXE 更新/回退及程序 SHA-256 比对已验证；native-content-evidence artifact 17026504907。D23 工程完成，桌面实际窗口、中文安装路径及玩家体验仍需 D24。参阅 [集中验收规范](../release/chapter-01-acceptance.md)。

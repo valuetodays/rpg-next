@@ -1,0 +1,34 @@
+# D24 — 第一章《青溪异闻》集中验收
+
+## 范围与基线
+
+第一章是可玩剧情与可复用引擎的共同验证。正式人物、美术和音乐制作另设阶段；现有占位资源的可用性须验证，但不把它们当成最终审美成果。第二章、RC2 及正式对外发行不在本次范围。停止非必要引擎扩展，优先修复影响通关、存档、资源加载、操作的真实缺陷。
+
+已验证代码基线 `c1f19b615ede0cfe35cfe5dd0922b049829ad793`，[CI #185 / 49857536421 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49857536421)。Build and test、同 JAR 更新、原生 Windows EXE 更新/回退、异常退出码、EXE/app 哈希一致均通过；产物 native-content-evidence 17026504907、content-update-evidence 17029165031、test-reports 17029130173。未构建玩家发行 ZIP，实际 desktop smoke 跳过。先前 #184 原生拒绝超时保留记录。
+
+## D24.01 自动化覆盖与证据
+
+| 编号 | 验收目标 | 现有证据及状态 |
+|---|---|---|
+| A01 | 真实地图、碰撞、八处普通转场、结束出口 | TiledBlockoutMapTest、ChapterPortalsTest、ChapterOnePlaythroughTest；#185 已通过 |
+| A02 | 四种旁证组合、S01–S09 主线、结局门槛与取消 | ChapterOnePlaythroughTest；#185 已通过；测试以确定性战斗及加速逻辑格移执行，不代表正常玩家难度与耗时 |
+| A03 | 支线、NPC 默认对白/状态变化、商店/装备、战败 | ChapterOnePlaythroughTest、GameSessionTest、领域测试；#185 已通过 |
+| A04 | 稳定边界存档、旧问询迁移、剧情物品/补偿、读档继续 | ChapterOnePlaythroughTest、SaveScenarioTest、StoryJournalTest；#185 已通过 |
+| A05 | 外置地图/人物帧、资源无效拒绝、更新与回退 | StoryContentBundleTest、TiledAtlasAssetsTest、ActorSpriteAssetsTest、ContentInstallationTest、两个独立更新脚本；#185 已通过 |
+| A06 | 通过生产 StoryContentBundle 读取内置与已安装外置版本并完整通关、结局存档 | 本增量新增/改造 ChapterOnePlaythroughTest；新 CI 待验证 |
+| A07 | 真实 desktop 渲染、窗口、输入、声音后端、无副作用 smoke | D24.02 待实施；旧 RC1 结果不可代替当前版本 |
+| A08 | 实际 Unicode/空格安装路径与真实玩家窗口体验 | D24.02/03 待验证；#185 只覆盖含空格原生 app-image，不声称完整中文路径通过 |
+
+D24.01 不重新造一套测试驱动；既有四条主线和支线等测试全部使用正式生产加载器，而非直接读固定内置 properties。新增已安装内容源完整通关、多个真实磁盘存档检查点和结局存档恢复。新 CI 实际通过前不将 A06 记为 PASS。
+
+## D24.02 桌面工程证据（待实施）
+
+核对当前 StoryGame.desktopSmoke，确保不触碰真实用户存档。在独立临时目录执行正常游戏窗口渲染，捕获启动、进入探索、GPU 纹理上传及退出的真实证据；若 CI 无可用图形/音频会话，明确失败或未验证，不以 headless self-check 替代。评估中文路径、DPI、窗口尺寸与字体；保留有限超时、异常诊断和资源释放记录。不发布 RC2。
+
+## D24.03 集中玩家体验（待实施）
+
+在当前 main 的可玩版本，从新游戏开始正常游玩第一章：青溪村→药铺救治→客栈夜袭与次日问询/回访→调查（旁证可选）→旧仓房战斗→补偿、信件、急报、照料→离村确认→“敬请期待第二章”。可按喜好完成纸鸢支线、购物和装备。在适当地点保存、退出并重新启动读档，再继续通关。备份真实存档，不要求玩家逐项验证每个技术功能。
+
+集中记录：能否启动/通关/存读档/退出；卡死、闪退、无法继续或状态丢失；剧情连贯性、人物动机、探索路线与有效游戏时长；战斗难度、节奏、界面/文字/声音、地图及演员遮挡与镜头。记录环境与提交号，问题尽量附地图/操作/截图。将阻断性缺陷与正式美术制作需求分开，不能因占位素材未最终设计而误判引擎缺陷，也不能用 CI 代替玩家判断。
+
+工程通过、桌面 smoke、玩家接受分别记录；未经实际证据不得标为通过。最终只有用户认可集中体验后才记为第一章产品验收通过。
