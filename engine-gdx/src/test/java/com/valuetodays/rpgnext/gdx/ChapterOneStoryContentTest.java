@@ -109,6 +109,48 @@ class ChapterOneStoryContentTest {
     }
 
     @Test
+    void requiredNarrativeFactsAndEvidenceBoundariesAreAuthored() throws Exception {
+        var chapter = loadChapter(ChapterOneTiledMaps.load());
+        var warehouse = chapter.catalog().map("M05").events();
+        for (String variant : List.of("both", "dock", "pharmacy", "none")) {
+            var event = warehouse.stream().filter(e -> e.id().equals("warehouse_battle_" + variant))
+                .findFirst().orElseThrow();
+            var actions = event.actions();
+            int battle = java.util.stream.IntStream.range(0, actions.size())
+                .filter(i -> actions.get(i) instanceof StartBattle).findFirst().orElseThrow();
+            String pre = dialogueText(actions.subList(0, battle));
+            String post = dialogueText(actions.subList(battle + 1, actions.size()));
+            assertEquals(variant.equals("dock") || variant.equals("both"), pre.contains("缆绳被人割断"));
+            assertEquals(variant.equals("pharmacy") || variant.equals("both"), pre.contains("药铺的红印"));
+            assertTrue(post.contains("没见过。我们只按交代办事"));
+            assertTrue(post.contains("拦住那封信可能是在保护别人"));
+            assertTrue(post.contains("像，不等于就是"));
+            assertTrue(post.contains("原不原谅，由他自己决定"));
+            assertInstanceOf(EventDefinition.CommitFlags.class, actions.getLast());
+        }
+        String interview = dialogueText(chapter.catalog().map("M02").events().stream()
+            .filter(e -> e.id().equals("xuyan_interview")).findFirst().orElseThrow().actions());
+        assertTrue(interview.contains("信是他亲手交给你的"));
+        assertTrue(interview.contains("我没见过他的脸"));
+        assertTrue(interview.contains("东边岔路有座旧仓房"));
+        String report = dialogueText(chapter.catalog().map("M02").events().stream()
+            .filter(e -> e.id().equals("urgent_report")).findFirst().orElseThrow().actions());
+        assertTrue(report.contains("封缄没问题"));
+        assertTrue(report.contains("是不是同一件，我说不准"));
+        assertTrue(report.contains("不能凭一件东西就定罪"));
+        String side = dialogueText(chapter.catalog().map("M01").events().stream()
+            .filter(e -> e.id().equals("zhou_medicine")).findFirst().orElseThrow().actions());
+        assertTrue(side.contains("确实救了人"));
+        assertTrue(side.contains("不是原谅"));
+    }
+
+    private static String dialogueText(List<EventDefinition.Action> actions) {
+        return actions.stream().filter(EventDefinition.Say.class::isInstance)
+            .map(EventDefinition.Say.class::cast).map(EventDefinition.Say::text)
+            .collect(java.util.stream.Collectors.joining("\n"));
+    }
+
+    @Test
     void chapterEndingAndBattleRewardsMatchTheFirstChapterStory() throws Exception {
         try (InputStream input = ChapterOneStoryContentTest.class
             .getResourceAsStream("/content/prologue.properties")) {
