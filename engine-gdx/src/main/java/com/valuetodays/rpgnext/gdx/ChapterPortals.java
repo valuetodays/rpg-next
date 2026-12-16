@@ -29,8 +29,10 @@ final class ChapterPortals {
         for (var map : chapter.catalog().maps().values()) {
             var markers = new TreeMap<String, Marker>();
             for (var event : map.events()) {
+                // Scene transfers are explicit scripted continuations, not walkable floor portals.
                 var transfer = event.actions().stream().filter(TransferMap.class::isInstance)
-                    .map(TransferMap.class::cast).findFirst().orElse(null);
+                    .map(TransferMap.class::cast).filter(action -> action.nextEvent() == null)
+                    .findFirst().orElse(null);
                 boolean ending = event.actions().stream().anyMatch(action ->
                     (action instanceof SetFlag flag && flag.flagId().equals(endingFlag) && flag.value())
                         || (action instanceof CommitFlags commit && Boolean.TRUE.equals(commit.updates().get(endingFlag))));

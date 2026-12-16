@@ -63,3 +63,6 @@ S03 恢复 CI 49842962896 SUCCESS，原始两段动画及镜头的流程断言�
 ## D22.03 第四增量：次日回访实际演出
 
 连续调度基线 CI 49843738414 SUCCESS。按照 V1.1，S04 问询结束后记录 interview_discussed，SCENE_TRANSFER 自动前往 M03 药铺并接续 next_day_visit；不要求玩家额外跑腿。柳清禾从临时站位走至孩子旁，镜头跟随、治疗 clip、孩子/家人/经营者对白实际执行，最终 COMMIT_FLAGS 原子提交 child_revisited、xuyan_interviewed、healer_joined、investigation_open，清理临时演员、交还控制，玩家留在药铺入口。旁证仍需主动询问，不因回访获得。已完成旧问询的存档迁移两项新标记，不重播回访。若目标演出异常退出而尚未完成，在客栈与许砚或药铺与孩子家人交谈可重试同一接续事件；正常流程不会出现重试分支。新增真实输入断言、旧存档迁移及内容链路测试，未修改 Java 引擎生产代码、地图或美术。新 CI 待验证，实际画面待集中验收。
+
+
+D22.03.04 首轮 CI 49844866320 FAILURE：engine-gdx 72 项测试中仅 ChapterPortalsTest 失败；真实回访链被旧标记生成器误判为地面传送事件。修复 ChapterPortals 对普通/剧情转移的分类及真实内容回归断言，未改回访对白、剧情状态或地图。新 CI 待核验。

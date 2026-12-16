@@ -2,6 +2,7 @@ package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.ContentLoader;
+import com.valuetodays.rpgnext.core.event.EventDefinition.TransferMap;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,13 @@ class ChapterPortalsTest {
             assertNotNull(input);
             var chapter = ContentLoader.loadChapterMaps(new InputStreamReader(input, StandardCharsets.UTF_8),
                 maps.spatialCatalog());
+            // Real content contains scripted transfers as well as eight physical portals.
+            // The former must never be interpreted as floor markers or require ENTER triggers.
+            var transfers = chapter.catalog().maps().values().stream()
+                .flatMap(map -> map.events().stream()).flatMap(event -> event.actions().stream())
+                .filter(TransferMap.class::isInstance).map(TransferMap.class::cast).toList();
+            assertEquals(8, transfers.stream().filter(action -> action.nextEvent() == null).count());
+            assertTrue(transfers.stream().anyMatch(action -> "next_day_visit".equals(action.nextEvent())));
             var markers = ChapterPortals.collect(chapter, maps.spatialCatalog(), "story_finished");
             assertEquals(9, markers.values().stream().mapToInt(java.util.List::size).sum());
             var village = markers.get("M01");

@@ -360,3 +360,6 @@ D22.03 第二增量：f4131293a9a04178abb758cb6c84cbf2e38a196e，[CI 49842962896
 
 
 D22.03 第三增量：df6fc1b7f28d5e497f5f28f8e13e6d651632d554，[CI 49843738414 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49843738414)。第四增量：S04 问询后自动接续药铺回访，实际临时演员入场、走位、治疗 clip、家人/经营者照料对白，最终原子提交回访、入队与调查开放；药铺旁证保持可选。增加阶段提示、次日环境规则、旧存档标记迁移和异常重试入口，更新四条真实通关路线及专项断言。新 CI 待核验；离村镜头及桌面验收待办。
+
+
+D22.03.04 首轮 [CI 49844866320 FAILURE](https://github.com/valuetodays/rpg-next/actions/runs/49844866320)：engine-gdx 72 项测试中 1 项失败，ChapterPortalsTest。六芒星标记收集将 SCENE_TRANSFER 当作普通地面传送点并要求 ENTER。修复仅收集 nextEvent 为空的普通 TRANSFER，新增断言实际回访链存在且原八处普通传送点、一处章节出口保持不变；新 CI 待验证。暂停离村演出增量直至恢复绿色基线。
