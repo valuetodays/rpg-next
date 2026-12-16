@@ -74,6 +74,7 @@ class ChapterOneMapRuntimeTest {
 
         runtime.resetMap("M01", new TilePosition(43, 17));
         runtime = withFlag(content.catalog(), runtime, "investigation_open");
+        runtime.setConfig(new MovementConfig(0.01));
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
             Direction.RIGHT, Direction.RIGHT, false, false, List.of()));
@@ -81,6 +82,7 @@ class ChapterOneMapRuntimeTest {
 
         runtime.resetMap("M04", new TilePosition(3, 14));
         runtime = withFlag(content.catalog(), runtime, "investigation_open");
+        runtime.setConfig(new MovementConfig(0.01));
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
             Direction.LEFT, Direction.LEFT, false, false, List.of()));
