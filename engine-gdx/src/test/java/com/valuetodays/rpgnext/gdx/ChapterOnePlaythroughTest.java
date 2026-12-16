@@ -51,6 +51,7 @@ class ChapterOnePlaythroughTest {
     @Test void genuineDefeatAbandonsWarehouseEvent() throws Exception {
         var p = new Playthrough();
         p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_inn");
         p.enter("east_exit");
         p.door("warehouse_door", "M05", "player");
         p.enter("warehouse_battle");
@@ -81,6 +82,7 @@ class ChapterOnePlaythroughTest {
         p.game.closeShop();
         p.door("exit_to_m01", "M01", "from_pharmacy");
         p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_inn");
         p.talkActor("kite_child", "kite_child_request");
         p.flag("paper_kite_requested");
         p.enter("east_exit");
@@ -293,6 +295,8 @@ class ChapterOnePlaythroughTest {
         }
 
         void interactActor(String actor) {
+            assertTrue(game.runtime().movement().positions().containsKey(actor),
+                "Actor " + actor + " is not present on " + map());
             approach(Set.of(game.runtime().movement().position(actor)), false, true);
             interact();
         }
