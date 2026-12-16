@@ -154,26 +154,42 @@ class TiledBlockoutMapTest {
 
         assertEquals(Set.of("M01", "M02", "M03", "M04", "M05"), catalog.maps().keySet());
         assertEquals(new TilePosition(9, 17), catalog.map("M01").defaultSpawn());
-        assertEquals(new TilePosition(33, 20), catalog.map("M01").spawnPoint("from_inn"));
-        assertEquals(new TilePosition(18, 20), catalog.map("M01").spawnPoint("from_pharmacy"));
+        assertEquals(new TilePosition(33, 19), catalog.map("M01").spawnPoint("from_inn"));
+        assertEquals(new TilePosition(18, 19), catalog.map("M01").spawnPoint("from_pharmacy"));
         assertEquals(new TilePosition(42, 17), catalog.map("M01").spawnPoint("from_m04"));
-        assertEquals(new TilePosition(26, 16), catalog.map("M04").spawnPoint("from_warehouse"));
+        assertEquals(new TilePosition(26, 15), catalog.map("M04").spawnPoint("from_warehouse"));
         assertTrue(catalog.map("M05").actorAnchors().containsKey("shen"));
         assertFalse(catalog.map("M05").spawnPoints().containsKey("shen"));
     }
 
     @Test
-    void triggerMetadataDistinguishesInteractiveDoorsFromAutomaticMapEdges() throws Exception {
+    void allMapTransferPointsAndChapterExitUsePositionTriggers() throws Exception {
         var catalog = ChapterOneTiledMaps.load(TiledBlockoutMapTest.class.getClassLoader()).spatialCatalog();
 
         assertTrigger(catalog.map("M01"), "east-exit", MapSpatialData.TriggerMode.POSITION, "M04");
-        assertTrigger(catalog.map("M01"), "inn-door", MapSpatialData.TriggerMode.INTERACT, "M02");
-        assertTrigger(catalog.map("M01"), "pharmacy-door", MapSpatialData.TriggerMode.INTERACT, "M03");
-        assertTrigger(catalog.map("M02"), "inn-exit", MapSpatialData.TriggerMode.INTERACT, "M01");
-        assertTrigger(catalog.map("M03"), "pharmacy-exit", MapSpatialData.TriggerMode.INTERACT, "M01");
+        assertTrigger(catalog.map("M01"), "inn-door", MapSpatialData.TriggerMode.POSITION, "M02");
+        assertTrigger(catalog.map("M01"), "pharmacy-door", MapSpatialData.TriggerMode.POSITION, "M03");
+        assertTrigger(catalog.map("M02"), "inn-exit", MapSpatialData.TriggerMode.POSITION, "M01");
+        assertTrigger(catalog.map("M03"), "pharmacy-exit", MapSpatialData.TriggerMode.POSITION, "M01");
         assertTrigger(catalog.map("M04"), "west-village-exit", MapSpatialData.TriggerMode.POSITION, "M01");
-        assertTrigger(catalog.map("M04"), "warehouse-door", MapSpatialData.TriggerMode.INTERACT, "M05");
-        assertTrigger(catalog.map("M05"), "warehouse-exit", MapSpatialData.TriggerMode.INTERACT, "M04");
+        assertTrigger(catalog.map("M04"), "warehouse-door", MapSpatialData.TriggerMode.POSITION, "M05");
+        assertTrigger(catalog.map("M05"), "warehouse-exit", MapSpatialData.TriggerMode.POSITION, "M04");
+        assertTrigger(catalog.map("M01"), "chapter-exit", MapSpatialData.TriggerMode.POSITION, null);
+        for (var map : catalog.maps().values()) {
+            var marked = new HashSet<TilePosition>();
+            for (var trigger : map.triggers()) {
+                if (trigger.targetMapId() == null && !trigger.regionId().equals("chapter_exit")) {
+                    continue;
+                }
+                var tiles = map.regions().get(trigger.regionId()).tiles();
+                assertEquals(1, tiles.size());
+                var tile = tiles.iterator().next();
+                assertTrue(map.collision().isWalkable(tile));
+                assertFalse(map.spawnPoints().containsValue(tile));
+                assertFalse(map.actorAnchors().containsValue(tile));
+                assertTrue(marked.add(tile));
+            }
+        }
     }
 
     private static void assertTrigger(MapSpatialData map, String objectName,

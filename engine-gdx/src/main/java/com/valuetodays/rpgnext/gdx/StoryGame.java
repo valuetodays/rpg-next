@@ -25,8 +25,6 @@ import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
-import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
-import com.valuetodays.rpgnext.core.event.EventDefinition.TransferMap;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -34,6 +32,7 @@ import java.nio.file.Path;
 import com.valuetodays.rpgnext.core.content.SaveFile;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
 
@@ -53,6 +52,8 @@ public final class StoryGame extends ApplicationAdapter {
     private StoryArt art;
     private BlockoutArt blockoutArt;
     private ChapterOneTiledMaps chapterMaps;
+    private Map<String, List<ChapterPortals.Marker>> portals = Map.of();
+    private float portalAngle;
     private StoryAudio audio;
     private BattlePlayback playback;
     private float sceneFade;
@@ -108,6 +109,7 @@ public final class StoryGame extends ApplicationAdapter {
                     new InputStreamReader(chapterSource, StandardCharsets.UTF_8), maps.spatialCatalog());
             }
             StoryArtPlan.load(pack, chapter, new InputStreamReader(artSource, StandardCharsets.UTF_8));
+            ChapterPortals.collect(chapter, maps.spatialCatalog(), pack.ending().flag());
             var game = GameSession.forChapter(pack, chapter);
             game.newGame();
             if (game.mode() != GameSession.Mode.EXPLORING || !game.canSave()
@@ -154,6 +156,7 @@ public final class StoryGame extends ApplicationAdapter {
                 }
             }
             session = GameSession.forChapter(baseContent, chapterContent);
+            portals = ChapterPortals.collect(chapterContent, chapterMaps.spatialCatalog(), baseContent.ending().flag());
 
             try (var artSource = StoryGame.class
                 .getResourceAsStream("/content/chapter-01-story-art.properties")) {
@@ -715,7 +718,7 @@ public final class StoryGame extends ApplicationAdapter {
         rect(90, 70, 780, 400, Color.valueOf("1c3435"));
         text(session.content().ending().title(), 120, 420, 720, Align.center, Color.valueOf("eacb92"));
         text(session.content().ending().text(), 150, 340, 660, Align.center, Color.WHITE);
-        text("主线完成", 120, 200, 720, Align.center, Color.valueOf("eacb92"));
+        text("主线完成 · " + ChapterPortals.ENDING_MESSAGE, 120, 200, 720, Align.center, Color.valueOf("eacb92"));
         text("Enter / Esc  返回菜单", 120, 130, 720, Align.center, Color.LIGHT_GRAY);
     }
 
@@ -888,17 +891,6 @@ public final class StoryGame extends ApplicationAdapter {
         float size = grid.tileSize();
         drawTiledLayers(tiledMap, grid, Set.of("Ground", "Ground Decoration", "Entities"));
 
-        // Only transfer regions get a persistent floor marker. Encounter markers follow repeat eligibility.
-        var exits = map.events().stream()
-            .filter(event -> event.actions().stream().anyMatch(TransferMap.class::isInstance))
-            .flatMap(event -> event.triggers().stream())
-            .filter(PositionTrigger.class::isInstance).map(PositionTrigger.class::cast)
-            .map(PositionTrigger::regionId).distinct().toList();
-        for (String regionId : exits) {
-            for (var pos : map.regions().get(regionId).tiles()) {
-                art.drawPortal(batch, pos.x() * size, pos.y() * size, size);
-            }
-        }
         for (var marker : session.investigationMarkers()) {
             for (var pos : marker.tiles()) {
                 float x = pos.x() * size;
@@ -952,6 +944,16 @@ public final class StoryGame extends ApplicationAdapter {
         }
         drawTiledLayers(tiledMap, grid, Set.of("Foreground"));
 
+        // Draw the actual activation tile above the environment so door art cannot obscure it.
+        portalAngle = ChapterPortals.advanceAngle(portalAngle, Gdx.graphics.getDeltaTime());
+        for (var marker : portals.getOrDefault(map.id(), List.of())) {
+            float x = marker.tile().x() * size;
+            float y = marker.tile().y() * size;
+            art.drawPortal(batch, x, y, size, portalAngle, marker.ending());
+            text(marker.label(), x + size / 2 - 90, y + size * 1.4f, 180, Align.center,
+                marker.ending() ? Color.GOLD : Color.CYAN);
+        }
+
         batch.end();
         viewport.apply();
         batch.setProjectionMatrix(viewport.getCamera().combined);
@@ -964,7 +966,7 @@ public final class StoryGame extends ApplicationAdapter {
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
         } else {
             text(session.objective(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
-            text(session.notice().isEmpty() ? "E  交互    Esc  游戏菜单" : session.notice(),
+            text(session.notice().isEmpty() ? "触碰六芒星切换地图    E  交互    Esc  游戏菜单" : session.notice(),
                 44, 60, 872, Align.left, Color.LIGHT_GRAY);
         }
     }

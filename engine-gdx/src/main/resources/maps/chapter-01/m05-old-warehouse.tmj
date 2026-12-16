@@ -1665,8 +1665,8 @@
           "name": "warehouse-exit",
           "type": "trigger",
           "x": 320,
-          "y": 480,
-          "width": 64,
+          "y": 448,
+          "width": 32,
           "height": 32,
           "rotation": 0,
           "visible": true,
@@ -1680,11 +1680,6 @@
               "name": "targetMap",
               "type": "string",
               "value": "M04"
-            },
-            {
-              "name": "interaction",
-              "type": "string",
-              "value": "INTERACT"
             }
           ]
         },

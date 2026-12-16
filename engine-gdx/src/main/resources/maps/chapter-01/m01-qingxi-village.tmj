@@ -7259,9 +7259,9 @@
           "name": "east-exit",
           "type": "trigger",
           "x": 1408,
-          "y": 512,
-          "width": 128,
-          "height": 128,
+          "y": 576,
+          "width": 32,
+          "height": 32,
           "rotation": 0,
           "visible": true,
           "properties": [
@@ -7282,8 +7282,8 @@
           "name": "pharmacy-door",
           "type": "trigger",
           "x": 576,
-          "y": 448,
-          "width": 64,
+          "y": 480,
+          "width": 32,
           "height": 32,
           "rotation": 0,
           "visible": true,
@@ -7297,11 +7297,6 @@
               "name": "targetMap",
               "type": "string",
               "value": "M03"
-            },
-            {
-              "name": "interaction",
-              "type": "string",
-              "value": "INTERACT"
             }
           ]
         },
@@ -7310,8 +7305,8 @@
           "name": "inn-door",
           "type": "trigger",
           "x": 1056,
-          "y": 448,
-          "width": 64,
+          "y": 480,
+          "width": 32,
           "height": 32,
           "rotation": 0,
           "visible": true,
@@ -7325,11 +7320,6 @@
               "name": "targetMap",
               "type": "string",
               "value": "M02"
-            },
-            {
-              "name": "interaction",
-              "type": "string",
-              "value": "INTERACT"
             }
           ]
         },
@@ -7338,9 +7328,9 @@
           "name": "chapter-exit",
           "type": "",
           "x": 1408,
-          "y": 512,
-          "width": 128,
-          "height": 128,
+          "y": 672,
+          "width": 32,
+          "height": 32,
           "rotation": 0,
           "visible": true,
           "properties": [
@@ -7348,11 +7338,6 @@
               "name": "regionId",
               "type": "string",
               "value": "chapter_exit"
-            },
-            {
-              "name": "interaction",
-              "type": "string",
-              "value": "INTERACT"
             }
           ]
         }
@@ -7407,7 +7392,7 @@
           "name": "from_pharmacy",
           "type": "point",
           "x": 592,
-          "y": 496,
+          "y": 528,
           "point": true,
           "rotation": 0,
           "visible": true,
@@ -7424,7 +7409,7 @@
           "name": "from_inn",
           "type": "point",
           "x": 1072,
-          "y": 496,
+          "y": 528,
           "point": true,
           "rotation": 0,
           "visible": true,

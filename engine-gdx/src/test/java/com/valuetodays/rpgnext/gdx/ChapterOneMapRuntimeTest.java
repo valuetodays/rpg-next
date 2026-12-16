@@ -39,31 +39,31 @@ class ChapterOneMapRuntimeTest {
         assertEquals(new TilePosition(10, 2),
             content.catalog().map("M02").defaultSpawn());
         assertFalse(content.catalog().map("M05").npcSpawns().containsKey("shen"));
-        assertEquals(new TilePosition(26, 16), transferSpawn(content, "M05", "exit_warehouse"));
+        assertEquals(new TilePosition(26, 15), transferSpawn(content, "M05", "exit_warehouse"));
     }
 
     @Test
-    void allInteractiveDoorsTransferAndReturnUsingNamedTiledSpawnPoints() throws Exception {
+    void allTouchDoorsTransferAndReturnUsingNamedTiledSpawnPoints() throws Exception {
         var content = loadContent();
         var runtime = new RuntimeCoordinator(content.catalog(), content.initialMap());
 
-        runtime = interact(content, runtime, "M01", new TilePosition(33, 20), Direction.UP);
+        runtime = touch(content, runtime, "M01", new TilePosition(33, 19), Direction.UP);
         assertMapAndPlayer(runtime, "M02", new TilePosition(10, 2));
 
-        runtime = interact(content, runtime, "M02", new TilePosition(10, 1), Direction.DOWN);
-        assertMapAndPlayer(runtime, "M01", new TilePosition(33, 20));
+        runtime = touch(content, runtime, "M02", new TilePosition(10, 2), Direction.DOWN);
+        assertMapAndPlayer(runtime, "M01", new TilePosition(33, 19));
 
-        runtime = interact(content, runtime, "M01", new TilePosition(18, 20), Direction.UP);
+        runtime = touch(content, runtime, "M01", new TilePosition(18, 19), Direction.UP);
         assertMapAndPlayer(runtime, "M03", new TilePosition(8, 2));
 
-        runtime = interact(content, runtime, "M03", new TilePosition(8, 1), Direction.DOWN);
-        assertMapAndPlayer(runtime, "M01", new TilePosition(18, 20));
+        runtime = touch(content, runtime, "M03", new TilePosition(8, 2), Direction.DOWN);
+        assertMapAndPlayer(runtime, "M01", new TilePosition(18, 19));
 
-        runtime = interact(content, runtime, "M04", new TilePosition(26, 16), Direction.UP);
+        runtime = touch(content, runtime, "M04", new TilePosition(26, 15), Direction.UP);
         assertMapAndPlayer(runtime, "M05", new TilePosition(10, 2));
 
-        runtime = interact(content, runtime, "M05", new TilePosition(10, 1), Direction.DOWN);
-        assertMapAndPlayer(runtime, "M04", new TilePosition(26, 16));
+        runtime = touch(content, runtime, "M05", new TilePosition(10, 2), Direction.DOWN);
+        assertMapAndPlayer(runtime, "M04", new TilePosition(26, 15));
     }
 
     @Test
@@ -98,18 +98,23 @@ class ChapterOneMapRuntimeTest {
         return ((TransferMap) event.actions().getFirst()).spawn();
     }
 
-    private static RuntimeCoordinator interact(ChapterOneMapContent content,
+    private static RuntimeCoordinator touch(ChapterOneMapContent content,
                                                 RuntimeCoordinator runtime, String mapId,
                                                 TilePosition playerPosition, Direction facing) {
         runtime.resetMap(mapId, playerPosition);
         if (mapId.equals("M04")) {
             runtime = withFlag(content.catalog(), runtime, "investigation_open");
         }
+        runtime.setConfig(new MovementConfig(0.01));
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
-        runtime.advanceFrame(0, new RuntimeCoordinator.Input(
-            facing, null, false, false, List.of()));
-        runtime.advanceFrame(0, new RuntimeCoordinator.Input(
-            null, null, true, false, List.of()));
+        runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
+            facing, facing, false, false, List.of()));
+        long arrived = runtime.mapLoadId();
+        var arrival = runtime.movement().position("player");
+        runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
+            null, facing, false, false, List.of()));
+        assertEquals(arrived, runtime.mapLoadId(), "Held key cannot bounce between portals");
+        assertEquals(arrival, runtime.movement().position("player"));
         return runtime;
     }
 

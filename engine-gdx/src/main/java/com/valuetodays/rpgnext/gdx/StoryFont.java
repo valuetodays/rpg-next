@@ -23,7 +23,8 @@ final class StoryFont {
         + "宝箱领取整理满交易购买出售成功持有上限数量不足或已达离开一件超限"
         + "读取手自动存档失败成功当前无法重新开始主线完成倒下行动演出休整状态良好无需音频不可用静音声音开启"
         + "人物物品设置游戏菜单取消确认退出未保存进度可能丢失切换声音当前无法使用物品武器防具鞋履饰品部位最大适用类型永久仅可复活普通任务不可出售价格更换无左右请当前无法更换装备没有可用装备查看可用装备"
-        + "Enter Space Esc E N Q / ·：，。！？（）0123456789";
+        + "Enter Space Esc E N Q / ·：，。！？（）0123456789触碰六芒星切换地图"
+        + ChapterPortals.ENDING_LABEL + ChapterPortals.ENDING_MESSAGE;
 
     static BitmapFont create(ContentPack pack, float scale) {
         return create(pack, null, scale);

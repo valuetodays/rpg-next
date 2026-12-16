@@ -105,7 +105,11 @@ class ChapterOnePlaythroughTest {
     private void run(boolean dock, boolean pharmacy, boolean checkpoints) throws Exception {
         var p = new Playthrough();
         if (checkpoints) {
-            p.talkRegion("chapter_exit", "chapter_exit_locked_warehouse");
+            p.touchEvent("chapter_exit", "chapter_exit_locked_warehouse");
+            assertFalse(p.game.completed());
+            p.game.update(1, RuntimeCoordinator.Input.NONE);
+            assertNull(p.game.runtime().activeEvent(), "Standing on ending tile must not retrigger");
+            p.touchEvent("chapter_exit", "chapter_exit_locked_warehouse");
             assertFalse(p.game.completed());
             p.enter("east_exit");
             p.expectEvent("east_exit_locked");
@@ -180,7 +184,7 @@ class ChapterOnePlaythroughTest {
         p.enter("west_exit");
         p.assertSpawn("M01", "from_m04");
         if (checkpoints) {
-            p.talkRegion("chapter_exit", "chapter_exit_locked_package");
+            p.touchEvent("chapter_exit", "chapter_exit_locked_package");
             assertFalse(p.game.completed());
         }
         p.door("inn_door", "M02", "player");
@@ -188,14 +192,14 @@ class ChapterOnePlaythroughTest {
         p.flag("package_transferred");
         if (checkpoints) {
             p.door("exit_to_m01", "M01", "from_inn");
-            p.talkRegion("chapter_exit", "chapter_exit_locked_report");
+            p.touchEvent("chapter_exit", "chapter_exit_locked_report");
             assertFalse(p.game.completed());
             p.door("inn_door", "M02", "player");
         }
         p.talkRegion("inquiry_table", "urgent_report");
         p.flag("urgent_report_received");
         p.door("exit_to_m01", "M01", "from_inn");
-        p.talkRegion("chapter_exit", "chapter_finish");
+        p.touchEvent("chapter_exit", "chapter_finish");
         assertEquals(GameSession.Mode.ENDING, p.game.mode());
         assertTrue(p.game.completed());
         p.flag("story_finished");
@@ -277,9 +281,15 @@ class ChapterOnePlaythroughTest {
         }
 
         void door(String region, String destination, String spawn) {
-            interactRegion(region);
+            enter(region);
             assertSpawn(destination, spawn);
             assertTrue(game.canSave(), "Unstable door transfer " + region);
+        }
+
+        void touchEvent(String region, String event) {
+            enter(region);
+            expectEvent(event);
+            drain();
         }
 
         void talkRegion(String region, String event) {
