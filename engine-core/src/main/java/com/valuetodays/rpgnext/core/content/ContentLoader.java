@@ -193,6 +193,7 @@ public final class ContentLoader {
             views.put(id, new ContentPack.MapView(name, names));
         }
         var journal = storyJournal();
+        var environment = environment();
         if (!data.isEmpty()) {
             throw new IllegalArgumentException("Unknown chapter map content keys: " + data.keySet());
         }
@@ -215,6 +216,7 @@ public final class ContentLoader {
             }
         }
         journal.validateReferences(declaredFlags);
+        environment.validateReferences(maps, declaredFlags);
         for (var map : maps.values()) {
             for (var event : map.events()) {
                 for (var action : event.actions()) {
@@ -224,7 +226,33 @@ public final class ContentLoader {
                 }
             }
         }
-        return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal);
+        return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal, environment);
+    }
+
+    private SceneEnvironment environment() {
+        if (!data.containsKey("environment.rules") && !data.containsKey("environment.outdoors")) {
+            return SceneEnvironment.empty();
+        }
+        var outdoors = new HashSet<>(ids("environment.outdoors"));
+        var rules = new ArrayList<SceneEnvironment.Rule>();
+        for (String id : ids("environment.rules")) {
+            String prefix = "environment.rule." + id + ".";
+            String scope = take(prefix + "event");
+            String[] pair = scope.isEmpty() ? null : parts(scope, ":", 2);
+            var conditions = new ArrayList<FlagCondition>();
+            for (String value : list(take(prefix + "conditions"), ";")) {
+                var condition = parts(value, ":", 2);
+                conditions.add(switch (condition[0]) {
+                    case "FLAG_TRUE" -> new FlagCondition(condition[1], true);
+                    case "FLAG_FALSE" -> new FlagCondition(condition[1], false);
+                    default -> throw new IllegalArgumentException("Invalid environment condition: " + value);
+                });
+            }
+            rules.add(new SceneEnvironment.Rule(id, pair == null ? null : pair[0], pair == null ? null : pair[1],
+                conditions, SceneEnvironment.Weather.valueOf(take(prefix + "weather")),
+                SceneEnvironment.Light.valueOf(take(prefix + "light"))));
+        }
+        return new SceneEnvironment(outdoors, rules);
     }
 
     private void readAnimations() {

@@ -108,6 +108,15 @@ public final class GameSession {
     }
     public Mode mode() { return mode; }
     public RuntimeCoordinator runtime() { return runtime; }
+
+    public SceneEnvironment.State environment() {
+        if (runtime == null || chapterMapContent == null) {
+            return new SceneEnvironment.State(SceneEnvironment.Weather.CLEAR, SceneEnvironment.Light.DAY, false);
+        }
+        var active = runtime.activeEvent();
+        return chapterMapContent.environment().resolve(runtime.map().id(),
+            active == null ? null : active.eventId(), runtime.progress().flags());
+    }
     public Entry hero() { return heroState() == null ? null : heroState().battleEntry(); }
     public CharacterState heroState() { return characters.get(content.battle().heroGrowth().id()); }
     public long experience() { return heroState() == null ? 0 : heroState().experience(); }

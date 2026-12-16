@@ -17,6 +17,24 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ChapterOneStoryContentTest {
     @Test
+    void storyEnvironmentFollowsSceneAndCommittedFlagsWithoutIndoorRain() throws Exception {
+        var env = loadChapter(ChapterOneTiledMaps.load()).environment();
+        var arrival = env.resolve("M01", null, java.util.Map.of());
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.RAIN, arrival.visibleWeather());
+        var night = env.resolve("M02", "night_scene", java.util.Map.of());
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.NIGHT, night.light());
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR, night.visibleWeather());
+        var after = java.util.Map.of("night_scene_done", true);
+        assertEquals(night.light(), env.resolve("M01", null, after).light());
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.DAY,
+            env.resolve("M02", "xuyan_interview", after).light());
+        var next = env.resolve("M04", null, java.util.Map.of("night_scene_done", true, "investigation_open", true));
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN, next.visibleWeather());
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR,
+            env.resolve("M01", null, java.util.Map.of("story_finished", true, "investigation_open", true)).visibleWeather());
+    }
+
+    @Test
     void chapterStoryLoadsAllRequiredScenesOptionalEvidenceAndSideQuest() throws Exception {
         var maps = ChapterOneTiledMaps.load();
         var chapter = loadChapter(maps);

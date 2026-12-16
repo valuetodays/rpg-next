@@ -54,6 +54,7 @@ public final class StoryGame extends ApplicationAdapter {
     private ChapterOneTiledMaps chapterMaps;
     private Map<String, List<ChapterPortals.Marker>> portals = Map.of();
     private float portalAngle;
+    private double weatherElapsed;
     private StoryAudio audio;
     private BattlePlayback playback;
     private float sceneFade;
@@ -873,6 +874,23 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    private void drawWeather() {
+        var state = session.environment();
+        weatherElapsed = (weatherElapsed + Math.max(0, Gdx.graphics.getDeltaTime())) % 10;
+        float left = ExplorationCamera.VIEW_LEFT;
+        float bottom = ExplorationCamera.VIEW_BOTTOM;
+        float width = ExplorationCamera.VIEW_WIDTH;
+        float height = ExplorationCamera.VIEW_HEIGHT;
+        float alpha = WeatherOverlay.nightAlpha(state);
+        if (alpha > 0) {
+            rect(left, bottom, width, height, new Color(.04f, .07f, .16f, alpha));
+        }
+        var rain = new Color(.72f, .84f, .92f, .40f);
+        for (var drop : WeatherOverlay.drops(state, weatherElapsed)) {
+            rect(left + drop.x() * width, bottom + drop.y() * height, 1.4f, drop.length() * height, rain);
+        }
+    }
+
     private void exploration() {
         var r = session.runtime();
         var map = r.map();
@@ -964,6 +982,7 @@ public final class StoryGame extends ApplicationAdapter {
         viewport.apply();
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
+        drawWeather();
         var line = r.dialogue();
         rect(24, 16, WIDTH - 48, 113, Color.valueOf("172c30"));
         if (r.prop() != null) {

@@ -372,6 +372,8 @@ class ChapterOnePlaythroughTest {
             assertFalse(game.runtime().movement().positions().containsKey("xuyan"));
             interactActor("innkeeper");
             expectEvent("night_scene");
+            assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.NIGHT, game.environment().light());
+            assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR, game.environment().visibleWeather());
             assertTrue(game.runtime().movement().positions().containsKey("xuyan"));
             assertTrue(game.runtime().locked("xuyan"));
             assertFalse(game.runtime().progress().flag("night_scene_done"));
@@ -384,6 +386,8 @@ class ChapterOnePlaythroughTest {
             assertFalse(game.runtime().movement().positions().containsKey("liuqinghe"));
             flag("xuyan_interviewed");
             flag("investigation_open");
+            assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.DAY, game.environment().light());
+            assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN, game.environment().weather());
             assertEquals(List.of("player", "healer"), game.party().stream().map(c -> c.growth().id()).toList());
         }
 
