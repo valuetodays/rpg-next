@@ -47,22 +47,22 @@ class ChapterOneMapRuntimeTest {
         var content = loadContent();
         var runtime = new RuntimeCoordinator(content.catalog(), content.initialMap());
 
-        interact(runtime, "M01", new TilePosition(33, 20), Direction.UP);
+        runtime = interact(content, runtime, "M01", new TilePosition(33, 20), Direction.UP);
         assertMapAndPlayer(runtime, "M02", new TilePosition(10, 2));
 
-        interact(runtime, "M02", new TilePosition(10, 1), Direction.DOWN);
+        runtime = interact(content, runtime, "M02", new TilePosition(10, 1), Direction.DOWN);
         assertMapAndPlayer(runtime, "M01", new TilePosition(33, 20));
 
-        interact(runtime, "M01", new TilePosition(18, 20), Direction.UP);
+        runtime = interact(content, runtime, "M01", new TilePosition(18, 20), Direction.UP);
         assertMapAndPlayer(runtime, "M03", new TilePosition(8, 2));
 
-        interact(runtime, "M03", new TilePosition(8, 1), Direction.DOWN);
+        runtime = interact(content, runtime, "M03", new TilePosition(8, 1), Direction.DOWN);
         assertMapAndPlayer(runtime, "M01", new TilePosition(18, 20));
 
-        interact(runtime, "M04", new TilePosition(26, 16), Direction.UP);
+        runtime = interact(content, runtime, "M04", new TilePosition(26, 16), Direction.UP);
         assertMapAndPlayer(runtime, "M05", new TilePosition(10, 2));
 
-        interact(runtime, "M05", new TilePosition(10, 1), Direction.DOWN);
+        runtime = interact(content, runtime, "M05", new TilePosition(10, 1), Direction.DOWN);
         assertMapAndPlayer(runtime, "M04", new TilePosition(26, 16));
     }
 
@@ -73,14 +73,14 @@ class ChapterOneMapRuntimeTest {
         runtime.setConfig(new MovementConfig(0.01));
 
         runtime.resetMap("M01", new TilePosition(43, 17));
-        runtime.progress().setFlag("investigation_open", true);
+        runtime = withFlag(content.catalog(), runtime, "investigation_open");
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
             Direction.RIGHT, Direction.RIGHT, false, false, List.of()));
         assertMapAndPlayer(runtime, "M04", new TilePosition(4, 14));
 
         runtime.resetMap("M04", new TilePosition(3, 14));
-        runtime.progress().setFlag("investigation_open", true);
+        runtime = withFlag(content.catalog(), runtime, "investigation_open");
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
             Direction.LEFT, Direction.LEFT, false, false, List.of()));
@@ -96,17 +96,30 @@ class ChapterOneMapRuntimeTest {
         return ((TransferMap) event.actions().getFirst()).spawn();
     }
 
-    private static void interact(RuntimeCoordinator runtime, String mapId,
-                                 TilePosition playerPosition, Direction facing) {
+    private static RuntimeCoordinator interact(ChapterOneMapContent content,
+                                                RuntimeCoordinator runtime, String mapId,
+                                                TilePosition playerPosition, Direction facing) {
         runtime.resetMap(mapId, playerPosition);
         if (mapId.equals("M04")) {
-            runtime.progress().setFlag("investigation_open", true);
+            runtime = withFlag(content.catalog(), runtime, "investigation_open");
         }
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         runtime.advanceFrame(0, new RuntimeCoordinator.Input(
             facing, null, false, false, List.of()));
         runtime.advanceFrame(0, new RuntimeCoordinator.Input(
             null, null, true, false, List.of()));
+        return runtime;
+    }
+
+    private static RuntimeCoordinator withFlag(
+        com.valuetodays.rpgnext.core.event.EventCatalog catalog,
+        RuntimeCoordinator runtime, String flagId) {
+        var snapshot = runtime.snapshot();
+        var flags = new java.util.HashMap<>(snapshot.flags());
+        flags.put(flagId, true);
+        var seeded = new RuntimeCoordinator.Snapshot(snapshot.mapId(), snapshot.positions(),
+            snapshot.facing(), flags, snapshot.completedOnce(), snapshot.completedPerLoad());
+        return RuntimeCoordinator.restore(catalog, seeded);
     }
 
     private static void assertMapAndPlayer(RuntimeCoordinator runtime, String mapId,
