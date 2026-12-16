@@ -17,6 +17,20 @@ class TiledBlockoutMapTest {
     }
 
     @Test
+    void sharedTilesetAndAtlasArePackaged() throws Exception {
+        try (InputStream tileset = TiledBlockoutMapTest.class.getResourceAsStream("/tilesets/chapter-01-blockout.tsj");
+             InputStream image = TiledBlockoutMapTest.class.getResourceAsStream("/tilesets/chapter-01-blockout.png")) {
+            assertNotNull(tileset);
+            assertNotNull(image);
+            var root = new com.badlogic.gdx.utils.JsonReader().parse(new java.io.InputStreamReader(tileset, java.nio.charset.StandardCharsets.UTF_8));
+            assertEquals(16, root.getInt("tilecount"));
+            assertEquals(32, root.getInt("tilewidth"));
+            assertEquals(32, root.getInt("tileheight"));
+            assertEquals("chapter-01-blockout.png", root.getString("image"));
+        }
+    }
+
+    @Test
     void allFiveChapterMapsLoadWithExpectedDimensionsAndLayers() throws Exception {
         var cases = new Object[][] {
             {"m01-qingxi-village.tmj", "M01", 48, 36},

@@ -24,6 +24,11 @@ public final class BlockoutMapPreviewGame extends ApplicationAdapter {
         "/maps/chapter-01/m05-old-warehouse.tmj"
     );
 
+    private static final Color COLLISION_TINT = new Color(0.8f, 0.12f, 0.08f, 0.42f);
+    private static final Color SPAWN_TINT = new Color(0.15f, 0.82f, 0.92f, 0.9f);
+    private static final Color ACTOR_TINT = new Color(0.95f, 0.78f, 0.18f, 0.9f);
+    private static final Color TRIGGER_TINT = new Color(0.95f, 0.45f, 0.12f, 0.82f);
+
     private final List<TiledBlockoutMap> maps = new ArrayList<>();
     private SpriteBatch batch;
     private BitmapFont font;
@@ -34,6 +39,12 @@ public final class BlockoutMapPreviewGame extends ApplicationAdapter {
     private boolean showMarkers = true;
 
     public static void verifyPackagedMaps() throws IOException {
+        try (InputStream tileset = BlockoutMapPreviewGame.class.getResourceAsStream("/tilesets/chapter-01-blockout.tsj");
+             InputStream image = BlockoutMapPreviewGame.class.getResourceAsStream("/tilesets/chapter-01-blockout.png")) {
+            if (tileset == null || image == null) {
+                throw new IOException("Missing shared Tiled blockout tileset or atlas image");
+            }
+        }
         for (String path : MAP_PATHS) {
             try (InputStream input = BlockoutMapPreviewGame.class.getResourceAsStream(path)) {
                 if (input == null) {
@@ -128,14 +139,14 @@ public final class BlockoutMapPreviewGame extends ApplicationAdapter {
         if (showCollision) {
             for (TilePosition blocked : map.collision().blocked()) {
                 art.drawOverlay(batch, blocked.x() * tile, blocked.y() * tile, tile, tile,
-                    new Color(0.8f, 0.12f, 0.08f, 0.42f));
+                    COLLISION_TINT);
             }
         }
         if (showMarkers) {
             drawMarkers(map, tile);
         }
         font.setColor(Color.WHITE);
-        font.draw(batch, map.id() + " / " + map.displayName() + " / " + map.width() + "x" + map.height(),
+        font.draw(batch, map.id() + " / " + map.width() + "x" + map.height(),
             8, worldHeight - 10);
         font.draw(batch, "1-5 maps | C collision | O markers | Esc exit", 8, 18);
         batch.end();
@@ -145,17 +156,17 @@ public final class BlockoutMapPreviewGame extends ApplicationAdapter {
         for (var entry : map.spawns().entrySet()) {
             TilePosition position = entry.getValue();
             art.drawOverlay(batch, position.x() * tile + tile * 0.25f, position.y() * tile + tile * 0.25f,
-                tile * 0.5f, tile * 0.5f, new Color(0.15f, 0.82f, 0.92f, 0.9f));
+                tile * 0.5f, tile * 0.5f, SPAWN_TINT);
         }
         for (var entry : map.actors().entrySet()) {
             TilePosition position = entry.getValue();
             art.drawOverlay(batch, position.x() * tile + tile * 0.3f, position.y() * tile + tile * 0.3f,
-                tile * 0.4f, tile * 0.4f, new Color(0.95f, 0.78f, 0.18f, 0.9f));
+                tile * 0.4f, tile * 0.4f, ACTOR_TINT);
         }
         for (var region : map.regions().values()) {
             for (TilePosition position : region.tiles()) {
                 art.drawOverlay(batch, position.x() * tile + tile * 0.35f, position.y() * tile + tile * 0.35f,
-                    tile * 0.3f, tile * 0.3f, new Color(0.95f, 0.45f, 0.12f, 0.82f));
+                    tile * 0.3f, tile * 0.3f, TRIGGER_TINT);
             }
         }
     }
