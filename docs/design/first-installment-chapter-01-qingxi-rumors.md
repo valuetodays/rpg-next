@@ -1,5 +1,7 @@
 # 第一章《青溪异闻》剧情设计
 
+第一章地图拆分、场景连接和空间规划见[第一章《青溪异闻》场景空间与地图布局](first-installment-chapter-01-map-layout.md)。地图布局提案不改变本剧情文档中已定义的调查顺序与主线/支线关系。
+
 - 日期：2026-12-16
 - 版本：章节设计草案 V0.1
 - 执行细节以[剧本 V1.1](first-installment-chapter-01-script-v1.md)与[逻辑审查记录](first-installment-chapter-01-script-review.md)为准；下列早期对白草案保留作设计历史，不作为相冲突的执行依据。

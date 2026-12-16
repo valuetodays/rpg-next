@@ -4,6 +4,8 @@
 状态：历史前期设计记录与技术基线；项目当前研发进度见 [docs/PROGRESS.md](../PROGRESS.md)。RPG Next 全项目的人物创作约束见 [人物创作总原则](character-creation-principles.md)；当前第一部作品的世界观、人物群像与悬疑叙事方向见 [第一部作品设计规范](first-installment-world-and-narrative.md)；故事总纲见 [第一部故事总纲《寒山旧影》（暂定）](first-installment-story-outline.md)，第一章见 [第一章《青溪异闻》](first-installment-chapter-01-qingxi-rumors.md)。wuxia-rpg 为历史临时目录名，不是正式游戏名称。
 
 ## 1. 项目愿景
+
+第一章地图空间设计见[第一章《青溪异闻》场景空间与地图布局](first-installment-chapter-01-map-layout.md)。
 借助 AI 制作一款完整的传统 2D 中国武侠 RPG，参考《伏魔记》的简单玩法。以剧情、探索、队伍成长、回合制战斗为核心，最终击败 Boss。固定线性主线、少量可选支线、单一结局。不追求复杂玩法。美术一致性是高优先级要求，不能混用突兀的西方奇幻资产。
 
 ## 2. 地图与探索
