@@ -18,6 +18,9 @@ public final class Lwjgl3Launcher {
         boolean selfCheck = arguments.contains("--self-check");
         boolean desktopSmoke = arguments.contains("--desktop-smoke");
         boolean mapPreview = arguments.contains("--map-preview");
+        if (mapPreview && (selfCheck || desktopSmoke || arguments.contains("--diagnostics"))) {
+            throw new IllegalArgumentException("Map preview cannot be combined with another launch mode");
+        }
         if (selfCheck && desktopSmoke) {
             throw new IllegalArgumentException("Choose one smoke mode");
         }
@@ -32,9 +35,6 @@ public final class Lwjgl3Launcher {
             }
             receipt("SELF_CHECK_PASS");
             return;
-        }
-        if (mapPreview && (selfCheck || desktopSmoke || arguments.contains("--diagnostics"))) {
-            throw new IllegalArgumentException("Map preview cannot be combined with another launch mode");
         }
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("RPG Next");

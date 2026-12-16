@@ -37,7 +37,11 @@ class TiledBlockoutMapTest {
                 map.tileLayers().stream().map(TiledBlockoutMap.TileLayer::name).collect(java.util.stream.Collectors.toSet()));
             assertEquals(Set.of("Collision", "Triggers", "SpawnPoints", "Actors"), map.objectLayers().keySet());
             assertTrue(map.collision().isWalkable(map.spawns().get("player")));
-            assertFalse(map.actors().isEmpty() && map.id().equals("M04"));
+            if (map.id().equals("M04")) {
+                assertTrue(map.actors().isEmpty());
+            } else {
+                assertFalse(map.actors().isEmpty());
+            }
             for (var actor : map.actors().entrySet()) {
                 assertTrue(map.collision().isWalkable(actor.getValue()), map.id() + "/" + actor.getKey());
             }
