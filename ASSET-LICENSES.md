@@ -17,3 +17,8 @@ Future imported assets must have verified use/modification/redistribution rights
 - AI-assisted original note sequences and synthesized waveforms, 2026-12-15. No third-party composition, recording, sample pack or copied soundtrack used.
 - Six short looping motifs and eleven synthesized effects; mono 22,050 Hz signed 16-bit PCM. Generated in a temporary directory at startup, disposed and cleaned on normal exit; no audio files imported. Distributed with project source on applicable terms.
 - No external asset license required by this implementation. Actual listening quality and Windows audio device behavior remain unverified.
+
+
+## D23.02B temporary actor atlas
+
+- Source: `engine-gdx/src/main/resources/actors/temporary-roles.png`; AI-assisted original pixel rasterization of the existing RPG Next StoryArt procedural palette/geometry (nine role templates, four directions, three frames each). No external or extracted assets. Distributed with project on applicable project terms. Placeholder only; rasterization may differ slightly from earlier runtime-generated sprites. No formal character design or redistribution of third-party art.

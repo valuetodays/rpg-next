@@ -18,10 +18,12 @@ final class StoryArtPlan {
 
     private final Map<String, Theme> themes;
     private final Map<String, Role> roles;
+    private final ActorSpriteAssets.Plan spritePlan;
 
-    private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles) {
+    private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles, ActorSpriteAssets.Plan spritePlan) {
         this.themes = Map.copyOf(themes);
         this.roles = Map.copyOf(roles);
+        this.spritePlan = spritePlan;
     }
 
     static StoryArtPlan load(ContentPack pack, Reader reader) throws IOException {
@@ -35,7 +37,14 @@ final class StoryArtPlan {
 
     private static StoryArtPlan load(ContentPack pack, EventCatalog catalog, Reader reader)
         throws IOException {
-        var p = new Properties();
+        var p = new Properties() {
+            @Override public synchronized Object put(Object key, Object value) {
+                if (containsKey(key)) {
+                    throw new IllegalArgumentException("Duplicate art key: " + key);
+                }
+                return super.put(key, value);
+            }
+        };
         p.load(reader);
         if (!"1".equals(p.remove("format"))) {
             throw new IllegalArgumentException("Unsupported art plan");
@@ -58,10 +67,11 @@ final class StoryArtPlan {
                 readRole(p, roles, enemy.definition().id());
             }
         }
+        var spritePlan = ActorSpriteAssets.Plan.parse(p, roles);
         if (!p.isEmpty()) {
             throw new IllegalArgumentException("Unreferenced art keys: " + p.keySet());
         }
-        return new StoryArtPlan(themes, roles);
+        return new StoryArtPlan(themes, roles, spritePlan);
     }
 
     private static void readRole(Properties p, Map<String, Role> roles, String id) {
@@ -77,6 +87,8 @@ final class StoryArtPlan {
         }
         return value.toString();
     }
+
+    ActorSpriteAssets.Plan spritePlan() { return spritePlan; }
 
     Theme theme(String id) { return Objects.requireNonNull(themes.get(id), id); }
     Role role(String id) { return Objects.requireNonNull(roles.get(id), id); }

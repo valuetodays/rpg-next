@@ -1,0 +1,112 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.event.EventDefinition.Pose;
+import com.valuetodays.rpgnext.core.content.GameSession;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.*;
+
+class ActorSpriteAssetsTest {
+    @TempDir Path directory;
+
+    @Test void bundledTemplatesProvideFourDirectionsThreeFramesAndShareAtlas() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var sprites = bundle.actorSprites();
+        assertEquals(1, sprites.images().size());
+        for (var role : StoryArtPlan.Role.values()) {
+            for (var direction : Direction.values()) {
+                for (int frame = 0; frame < 3; frame++) {
+                    var selected = sprites.frame("test", role, direction, frame, Pose.STANDING);
+                    assertNotNull(selected);
+                    assertEquals(32, selected.rect().width());
+                    assertEquals(64, selected.rect().height());
+                }
+            }
+        }
+        var selected = sprites.frame("player", bundle.art().role("player"), Direction.RIGHT, 2, Pose.WOUNDED);
+        assertEquals(new ActorSpriteAssets.Rect(64, 128, 32, 64), selected.rect());
+        assertEquals(Pose.WOUNDED, selected.transform());
+        var png = ImageIO.read(new ByteArrayInputStream(sprites.images().get(selected.image()).png()));
+        assertTrue(png.getColorModel().hasAlpha());
+        assertEquals(0, png.getRGB(0, 0) >>> 24);
+    }
+
+    @Test void externalActorCanReplaceOneTemplateUserAndProvideOwnPoseFrames() throws Exception {
+        Path root = directory.resolve("content");
+        StoryContentBundle.exportBundled(root);
+        var original = StoryContentBundle.load(root);
+        Path manifest = root.resolve(StoryContentBundle.MANIFEST);
+        Files.writeString(manifest, Files.readString(manifest).replace("actors/temporary-roles.png",
+            "actors/temporary-roles.png,actors/hero.png"));
+        Path art = root.resolve(original.manifest().art());
+        Files.writeString(art, Files.readString(art).replace("sprites=sword", "sprites=hero,sword")
+            + "\nactorSprite.player=hero\nsprite.hero.image=actors/hero.png\nsprite.hero.size=96,512"
+            + "\nsprite.hero.standing=0,0,32,64\nsprite.hero.pose.TREATING=0,256,32,64\n");
+        var image = new BufferedImage(96, 512, BufferedImage.TYPE_INT_ARGB);
+        image.setRGB(32, 256 + 192, 0xff123456);
+        assertTrue(ImageIO.write(image, "png", root.resolve("actors/hero.png").toFile()));
+        var updated = StoryContentBundle.load(root);
+        var sprites = updated.actorSprites();
+        var frame = sprites.frame("player", updated.art().role("player"), Direction.UP, 1, Pose.TREATING);
+        assertEquals("actors/hero.png", frame.image());
+        assertEquals(new ActorSpriteAssets.Rect(32, 448, 32, 64), frame.rect());
+        assertEquals(Pose.STANDING, frame.transform());
+        assertEquals(0xff123456, ImageIO.read(new ByteArrayInputStream(sprites.images().get(frame.image()).png()))
+            .getRGB(frame.rect().x(), frame.rect().y()));
+        var fallback = sprites.frame("player", updated.art().role("player"), Direction.UP, 1, Pose.RESTING);
+        assertEquals("actors/hero.png", fallback.image());
+        assertEquals(new ActorSpriteAssets.Rect(32, 192, 32, 64), fallback.rect());
+        assertEquals(Pose.RESTING, fallback.transform());
+        assertEquals("actors/temporary-roles.png",
+            sprites.frame("other", StoryArtPlan.Role.SWORD, Direction.UP, 1, Pose.TREATING).image());
+        var before = GameSession.forChapter(original.base(), original.chapter());
+        var after = GameSession.forChapter(updated.base(), updated.chapter());
+        before.newGame();
+        after.newGame();
+        assertEquals(before.runtime().map().id(), after.runtime().map().id());
+        assertEquals(before.runtime().movement().position("player"), after.runtime().movement().position("player"));
+        assertEquals(before.canSave(), after.canSave());
+        assertEquals(before.hero().hp(), after.hero().hp());
+    }
+
+    @Test void invalidMappingsAndPngAreRejectedBeforeRendering() throws Exception {
+        Path root = directory.resolve("content");
+        StoryContentBundle.exportBundled(root);
+        var original = StoryContentBundle.load(root);
+        Path art = root.resolve(original.manifest().art());
+        String valid = Files.readString(art);
+        for (String invalid : new String[]{
+            valid + "\nactorSprite.player=unknown\n",
+            valid + "\nactorSprite.unknown=sword\n",
+            valid + "\nroleSprite.SWORD=sword\n",
+            valid.replace("sprite.sword.standing=0,0,32,64", "sprite.sword.standing=0,2304,32,64"),
+            valid.replace("sprite.sword.image=actors/temporary-roles.png", "sprite.sword.image=actors/unknown.png")}) {
+            Files.writeString(art, invalid);
+            assertThrows(IOException.class, () -> StoryContentBundle.load(root));
+        }
+        Files.writeString(art, valid);
+        Path png = root.resolve("actors/temporary-roles.png");
+        assertTrue(ImageIO.write(new BufferedImage(96, 2304, BufferedImage.TYPE_INT_RGB), "png", png.toFile()));
+        assertThrows(IOException.class, () -> StoryContentBundle.load(root));
+    }
+
+    @Test void oldArtWithoutSpriteKeysStillUsesProceduralFallback() throws Exception {
+        var original = StoryContentBundle.load((Path) null);
+        try (var input = ActorSpriteAssetsTest.class.getResourceAsStream("/content/chapter-01-story-art.properties")) {
+            String text = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            String old = text.substring(0, text.indexOf("# Shared placeholder atlas."));
+            var plan = StoryArtPlan.load(original.base(), original.chapter(), new java.io.StringReader(old));
+            var sprites = ActorSpriteAssets.load(plan.spritePlan(), original.manifest(),
+                path -> { throw new IOException("No PNG required for old art"); });
+            assertTrue(sprites.images().isEmpty());
+            assertNull(sprites.frame("player", plan.role("player"), Direction.DOWN, 0, Pose.STANDING));
+        }
+    }
+}

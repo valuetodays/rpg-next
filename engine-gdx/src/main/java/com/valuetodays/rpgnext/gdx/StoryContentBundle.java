@@ -22,7 +22,7 @@ import java.util.Objects;
 
 /** One explicitly selected content source; never mixes external and bundled files. */
 record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapContent chapter,
-                          ChapterOneTiledMaps maps, StoryArtPlan art, TiledAtlasAssets atlases,
+                          ChapterOneTiledMaps maps, StoryArtPlan art, TiledAtlasAssets atlases, ActorSpriteAssets actorSprites,
                           Map<String, List<ChapterPortals.Marker>> portals) {
     static final String MANIFEST = "content-pack.properties";
 
@@ -181,6 +181,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             }
         }
         var atlases = TiledAtlasAssets.load(manifest, source, maps);
+        var actorSprites = ActorSpriteAssets.load(art.spritePlan(), manifest, source);
         validateReferences(base, chapter);
         var portals = ChapterPortals.collect(chapter, maps.spatialCatalog(), base.ending().flag());
         var session = GameSession.forChapter(base, chapter);
@@ -189,7 +190,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             || !chapter.initialMap().equals(session.runtime().map().id())) {
             throw new IllegalArgumentException("Content failed new-game check");
         }
-        return new StoryContentBundle(manifest, base, chapter, maps, art, atlases, portals);
+        return new StoryContentBundle(manifest, base, chapter, maps, art, atlases, actorSprites, portals);
     }
 
     private static void validateReferences(ContentPack base, ChapterOneMapContent chapter) {

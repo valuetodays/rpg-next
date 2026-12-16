@@ -230,17 +230,22 @@ final class StoryArt implements AutoCloseable {
     /** Interim visual poses using the existing sprite; no collision or animation clock change. */
     void drawPerson(SpriteBatch batch, Role role, Direction facing, int frame, float x, float y, float size, Pose pose) {
         var texture = sprites.get(new SpriteKey(role, facing, frame));
+        drawPose(batch, texture, 0, 0, texture.getWidth(), texture.getHeight(), x, y, size, pose);
+    }
+
+    /** Same foot anchor and pose transforms for a standalone image or an atlas region. */
+    static void drawPose(SpriteBatch batch, Texture texture, int sx, int sy, int sw, int sh,
+                         float x, float y, float size, Pose pose) {
         switch (pose) {
-            case STANDING -> drawPerson(batch, role, facing, frame, x, y, size);
+            case STANDING -> batch.draw(texture, x - size / 2, y, size, size * 2, sx, sy, sw, sh, false, false);
             case WOUNDED -> batch.draw(texture, x - size / 2, y, size / 2, 0, size, size * 2,
-                1, .9f, -10, 0, 0, texture.getWidth(), texture.getHeight(), false, false);
+                1, .9f, -10, sx, sy, sw, sh, false, false);
             case COLLAPSED -> batch.draw(texture, x - size / 2, y, size / 2, size / 2,
-                size, size * 2, .8f, .8f, -90, 0, 0, texture.getWidth(), texture.getHeight(), false, false);
-            case RESTING -> batch.draw(texture, x - size / 2, y, size, size * 1.25f);
+                size, size * 2, .8f, .8f, -90, sx, sy, sw, sh, false, false);
+            case RESTING -> batch.draw(texture, x - size / 2, y, size, size * 1.25f, sx, sy, sw, sh, false, false);
             case TREATING, OFFERING -> {
                 batch.draw(texture, x - size / 2, y, size / 2, 0, size, size * 1.65f,
-                    1, 1, pose == Pose.TREATING ? -14 : 10, 0, 0,
-                    texture.getWidth(), texture.getHeight(), false, false);
+                    1, 1, pose == Pose.TREATING ? -14 : 10, sx, sy, sw, sh, false, false);
             }
         }
     }

@@ -45,6 +45,7 @@ public final class StoryGame extends ApplicationAdapter {
     private BitmapFont font;
     private StoryArtPlan artPlan;
     private StoryArt art;
+    private ActorSpriteArt actorArt;
     private TiledAtlasArt tiledArt;
     private ChapterOneTiledMaps chapterMaps;
     private Map<String, List<ChapterPortals.Marker>> portals = Map.of();
@@ -128,6 +129,7 @@ public final class StoryGame extends ApplicationAdapter {
             portals = content.portals();
             artPlan = content.art();
             art = new StoryArt();
+            actorArt = new ActorSpriteArt(content.actorSprites(), artPlan, art);
             tiledArt = new TiledAtlasArt(content.atlases());
             refreshFont();
             audio = new StoryAudio();
@@ -743,7 +745,7 @@ public final class StoryGame extends ApplicationAdapter {
             24, 511, 912, Align.center, Color.valueOf("eacb92"));
         rect(24, 80, 410, 398, Color.valueOf("172c30"));
         rect(450, 80, 486, 398, Color.valueOf("172c30"));
-        art.drawPerson(batch, artPlan.role(member.growth().id()), Direction.DOWN, 0, 77, 363, 43);
+        actorArt.drawPerson(batch, member.growth().id(), Direction.DOWN, 0, 77, 363, 43);
         text(member.growth().name() + "  Lv." + member.level(), 130, 452, 292, Align.left, Color.WHITE);
         text("经验 " + member.experience(), 130, 424, 292, Align.left, Color.LIGHT_GRAY);
         text("HP " + member.hp() + "/" + stats.maxHp() + "  MP " + member.mp() + "/" + stats.maxMp(),
@@ -904,8 +906,7 @@ public final class StoryGame extends ApplicationAdapter {
             for (var pos : marker.tiles()) {
                 float x = (pos.x() + .5f) * size;
                 float y = (pos.y() + .5f) * size;
-                var role = artPlan.role("encounter." + marker.id());
-                art.drawPerson(batch, role, Direction.DOWN, 0, x, y, size);
+                actorArt.drawPerson(batch, "encounter." + marker.id(), Direction.DOWN, 0, x, y, size);
                 text(marker.name(), x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
             }
         }
@@ -920,7 +921,7 @@ public final class StoryGame extends ApplicationAdapter {
             var movement = r.movement().process(id);
             int frame = StoryArtPlan.walkFrame(movement != null, movement == null ? 0 : movement.progress());
             var animation = r.animationFrame(id);
-            art.drawPerson(batch, artPlan.role(id), r.facing(id), animation == null ? frame : animation.spriteFrame(),
+            actorArt.drawPerson(batch, id, r.facing(id), animation == null ? frame : animation.spriteFrame(),
                 x, y, size, animation == null ? r.pose(id) : animation.pose());
             text(player ? session.playerName() : view.npcNames().get(id),
                 x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
@@ -1033,7 +1034,7 @@ public final class StoryGame extends ApplicationAdapter {
             if (v.hp() == 0) {
                 batch.setColor(.47f, .47f, .47f, .7f);
             }
-            art.drawPerson(batch, artPlan.role(id), ally ? Direction.RIGHT : Direction.LEFT,
+            actorArt.drawPerson(batch, id, ally ? Direction.RIGHT : Direction.LEFT,
                 acting ? 1 : 0, x + 31 + lunge, y - 42, 31);
             batch.setColor(Color.WHITE);
             String status = statusText(v);
@@ -1104,6 +1105,9 @@ public final class StoryGame extends ApplicationAdapter {
     @Override public void dispose() {
         if (audio != null) {
             audio.close();
+        }
+        if (actorArt != null) {
+            actorArt.close();
         }
         if (art != null) {
             art.close();
