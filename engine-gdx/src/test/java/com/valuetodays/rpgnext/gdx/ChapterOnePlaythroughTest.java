@@ -10,7 +10,9 @@ import com.valuetodays.rpgnext.core.content.ContentLoader;
 import com.valuetodays.rpgnext.core.content.ContentPack;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.content.SaveFile;
+import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
+import com.valuetodays.rpgnext.core.event.SceneAnimation;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.io.InputStreamReader;
@@ -23,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -303,6 +306,8 @@ class ChapterOnePlaythroughTest {
 
     private static final class Playthrough {
         private static final double STEP = 0.01;
+        // 0.01 s logical frames: a 120 s legal clip alone can require 12,000 updates.
+        private static final int MAX_SCENE_UPDATES = 16_384;
         private final ChapterOneTiledMaps maps;
         private final ContentPack base;
         private final ChapterOneMapContent chapter;
@@ -377,7 +382,39 @@ class ChapterOnePlaythroughTest {
             assertTrue(game.runtime().movement().positions().containsKey("xuyan"));
             assertTrue(game.runtime().locked("xuyan"));
             assertFalse(game.runtime().progress().flag("night_scene_done"));
-            drain();
+            var collapseFrames = new HashSet<SceneAnimation.Frame>();
+            var careFrames = new HashSet<SceneAnimation.Frame>();
+            drain(runtime -> {
+                var collapse = runtime.animationFrame("xuyan");
+                if (collapse != null) {
+                    collapseFrames.add(collapse);
+                    assertEquals("xuyan", runtime.cameraActor());
+                    assertFalse(game.canSave());
+                }
+                var care = runtime.animationFrame("liuqinghe");
+                if (care != null) {
+                    careFrames.add(care);
+                    assertEquals("liuqinghe", runtime.cameraActor());
+                    assertFalse(game.canSave());
+                }
+            });
+            assertEquals(Set.of(
+                new SceneAnimation.Frame(
+                    EventDefinition.Pose.WOUNDED, 0),
+                new SceneAnimation.Frame(
+                    EventDefinition.Pose.WOUNDED, 1),
+                new SceneAnimation.Frame(
+                    EventDefinition.Pose.COLLAPSED, 0)), collapseFrames);
+            assertEquals(Set.of(
+                new SceneAnimation.Frame(
+                    EventDefinition.Pose.TREATING, 0),
+                new SceneAnimation.Frame(
+                    EventDefinition.Pose.TREATING, 1),
+                new SceneAnimation.Frame(
+                    EventDefinition.Pose.TREATING, 2)), careFrames);
+            assertEquals("player", game.runtime().cameraActor());
+            assertNull(game.runtime().animationFrame("xuyan"));
+            assertNull(game.runtime().animationFrame("liuqinghe"));
             flag("night_scene_done");
             assertEquals(new TilePosition(6, 12), game.runtime().movement().position("xuyan"));
             assertFalse(game.runtime().locked("xuyan"));
@@ -552,9 +589,14 @@ class ChapterOnePlaythroughTest {
         }
 
         void drain() {
-            for (int i = 0; i < 256 && game.mode() == GameSession.Mode.EXPLORING
+            drain(runtime -> {});
+        }
+
+        void drain(Consumer<RuntimeCoordinator> observe) {
+            for (int i = 0; i < MAX_SCENE_UPDATES && game.mode() == GameSession.Mode.EXPLORING
                 && game.runtime().activeEvent() != null; i++) {
                 var runtime = game.runtime();
+                observe.accept(runtime);
                 if (runtime.dialogue() != null || runtime.choicePrompt() != null || runtime.prop() != null) {
                     game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
                 } else {
@@ -565,7 +607,7 @@ class ChapterOnePlaythroughTest {
                 }
             }
             if (game.mode() == GameSession.Mode.EXPLORING) {
-                assertTrue(game.canSave(), () -> "Dialogue did not settle: map=" + map()
+                assertTrue(game.canSave(), () -> "Scene did not settle within " + MAX_SCENE_UPDATES + " updates: map=" + map()
                     + ", active=" + game.runtime().activeEvent()
                     + ", pending=" + game.runtime().pendingEvents()
                     + ", actors=" + game.runtime().movement().positions()
