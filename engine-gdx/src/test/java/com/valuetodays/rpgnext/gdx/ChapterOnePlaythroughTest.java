@@ -57,6 +57,8 @@ class ChapterOnePlaythroughTest {
         p.talkActor("net_mender", "npc_net_mender_default");
         p.talkActor("net_mender", "npc_net_mender_default");
         p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.door("inn_door", "M02", "player");
         p.talkActor("xuyan", "npc_xuyan_investigation");
         p.talkActor("xuyan", "npc_xuyan_investigation");
         p.roundTrip(directory.resolve("npc-dialogue.sav"));
@@ -68,10 +70,34 @@ class ChapterOnePlaythroughTest {
         assertTrue(p.game.canSave());
     }
 
+    @Test void preVisitSaveMigrationPreservesJoinedPartyWithoutReplayingVisit() throws Exception {
+        var p = new Playthrough();
+        p.openInvestigation();
+        var save = p.game.snapshot();
+        var world = save.world();
+        var flags = new HashMap<>(world.flags());
+        flags.remove("interview_discussed");
+        flags.remove("child_revisited");
+        var completed = new HashSet<>(world.completedOnce());
+        completed.remove(new EventKey("M03", "next_day_visit"));
+        var legacy = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
+            flags, completed, world.completedPerLoad());
+        p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(
+            legacy, save.characters(), save.bag(), save.silver()));
+        p.flag("interview_discussed");
+        p.flag("child_revisited");
+        p.flag("investigation_open");
+        assertEquals(List.of("player", "healer"), p.game.party().stream().map(c -> c.growth().id()).toList());
+        assertNull(p.game.runtime().activeEvent());
+        assertTrue(p.game.runtime().pendingEvents().isEmpty());
+        assertTrue(p.game.canSave());
+        assertFalse(p.game.runtime().progress().flag("pharmacy_investigated"));
+    }
+
     @Test void genuineDefeatAbandonsWarehouseEvent() throws Exception {
         var p = new Playthrough();
         p.openInvestigation();
-        p.door("exit_to_m01", "M01", "from_inn");
+        p.door("exit_to_m01", "M01", "from_pharmacy");
         p.enter("east_exit");
         p.door("warehouse_door", "M05", "player");
         p.enter("warehouse_battle");
@@ -102,7 +128,7 @@ class ChapterOnePlaythroughTest {
         p.game.closeShop();
         p.door("exit_to_m01", "M01", "from_pharmacy");
         p.openInvestigation();
-        p.door("exit_to_m01", "M01", "from_inn");
+        p.door("exit_to_m01", "M01", "from_pharmacy");
         p.talkActor("kite_child", "kite_child_request");
         p.flag("paper_kite_requested");
         p.enter("east_exit");
@@ -161,16 +187,18 @@ class ChapterOnePlaythroughTest {
             p.flag("healer_joined");
             p.flag("investigation_open");
             assertEquals(List.of("player", "healer"), p.game.party().stream().map(c -> c.growth().id()).toList());
+            p.door("exit_to_m01", "M01", "from_pharmacy");
+            p.door("inn_door", "M02", "player");
             p.talkActor("innkeeper", "npc_innkeeper_after_interview");
             p.talkActor("xuyan", "npc_xuyan_investigation");
-        }
-        p.door("exit_to_m01", "M01", "from_inn");
-        if (pharmacy) {
+            p.door("exit_to_m01", "M01", "from_inn");
             p.door("pharmacy_door", "M03", "player");
+        }
+        if (pharmacy) {
             p.talkRegion("pharmacy_counter", "pharmacy_evidence_before");
             p.flag("pharmacy_investigated");
-            p.door("exit_to_m01", "M01", "from_pharmacy");
         }
+        p.door("exit_to_m01", "M01", "from_pharmacy");
         p.enter("east_exit");
         p.assertSpawn("M04", "player");
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
@@ -419,7 +447,43 @@ class ChapterOnePlaythroughTest {
             assertEquals(new TilePosition(6, 12), game.runtime().movement().position("xuyan"));
             assertFalse(game.runtime().locked("xuyan"));
             assertTrue(game.runtime().movement().positions().containsKey("xuyan"));
-            talkActor("xuyan", "xuyan_interview");
+            interactActor("xuyan");
+            expectEvent("xuyan_interview");
+            var visitFrames = new HashSet<SceneAnimation.Frame>();
+            var visitDialogue = new HashSet<String>();
+            var sawPending = new boolean[1];
+            drain(runtime -> {
+                assertFalse(game.canSave());
+                assertFalse(runtime.progress().flag("investigation_open"));
+                assertFalse(runtime.progress().flag("healer_joined"));
+                assertFalse(runtime.progress().flag("pharmacy_investigated"));
+                if (map().equals("M03")) {
+                    assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.DAY, game.environment().light());
+                    if (runtime.activeEvent() == null) {
+                        sawPending[0] = true;
+                        assertEquals("next_day_visit", runtime.pendingEvents().getFirst().eventId());
+                    } else {
+                        assertEquals("next_day_visit", runtime.activeEvent().eventId());
+                        var frame = runtime.animationFrame("liuqinghe");
+                        if (frame != null) {
+                            visitFrames.add(frame);
+                            assertEquals("liuqinghe", runtime.cameraActor());
+                            assertEquals(new TilePosition(5, 8), runtime.movement().position("liuqinghe"));
+                        }
+                        if (runtime.dialogue() != null) {
+                            visitDialogue.add(runtime.dialogue().speaker());
+                        }
+                    }
+                }
+            });
+            assertTrue(sawPending[0]);
+            assertEquals(3, visitFrames.size());
+            assertTrue(visitDialogue.containsAll(Set.of("发烧的孩子", "孩子家人", "药铺经营者", "柳清禾")));
+            assertSpawn("M03", "player");
+            flag("interview_discussed");
+            flag("child_revisited");
+            assertFalse(game.runtime().progress().flag("pharmacy_investigated"));
+            assertTrue(game.runtime().progress().completedOnce().contains(new EventKey("M03", "next_day_visit")));
             assertFalse(game.runtime().movement().positions().containsKey("liuqinghe"));
             flag("xuyan_interviewed");
             flag("investigation_open");
@@ -594,10 +658,12 @@ class ChapterOnePlaythroughTest {
 
         void drain(Consumer<RuntimeCoordinator> observe) {
             for (int i = 0; i < MAX_SCENE_UPDATES && game.mode() == GameSession.Mode.EXPLORING
-                && game.runtime().activeEvent() != null; i++) {
+                && (game.runtime().activeEvent() != null || !game.runtime().pendingEvents().isEmpty()); i++) {
                 var runtime = game.runtime();
                 observe.accept(runtime);
-                if (runtime.dialogue() != null || runtime.choicePrompt() != null || runtime.prop() != null) {
+                if (runtime.activeEvent() == null) {
+                    game.update(0, RuntimeCoordinator.Input.NONE);
+                } else if (runtime.dialogue() != null || runtime.choicePrompt() != null || runtime.prop() != null) {
                     game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
                 } else {
                     assertTrue(runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.MOVE_WAIT

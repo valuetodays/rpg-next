@@ -28,6 +28,9 @@ class ChapterOneStoryContentTest {
         assertEquals(night.light(), env.resolve("M01", null, after).light());
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.DAY,
             env.resolve("M02", "xuyan_interview", after).light());
+        var visiting = env.resolve("M03", null, java.util.Map.of("night_scene_done", true, "interview_discussed", true));
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.DAY, visiting.light());
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN, visiting.weather());
         var next = env.resolve("M04", null, java.util.Map.of("night_scene_done", true, "investigation_open", true));
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN, next.visibleWeather());
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR,
@@ -64,6 +67,23 @@ class ChapterOneStoryContentTest {
         var treatment = chapter.catalog().map("M03").events().stream()
             .filter(event -> event.id().equals("patient_scene")).findFirst().orElseThrow();
         assertInstanceOf(EventDefinition.FaceActor.class, treatment.actions().getFirst());
+    }
+
+    @Test
+    void nextDayVisitIsExplicitContinuationAndCommitsBeforeInvestigation() throws Exception {
+        var chapter = loadChapter(ChapterOneTiledMaps.load());
+        var interview = chapter.catalog().map("M02").events().stream()
+            .filter(e -> e.id().equals("xuyan_interview")).findFirst().orElseThrow();
+        var transfer = assertInstanceOf(EventDefinition.TransferMap.class, interview.actions().getLast());
+        assertEquals("M03", transfer.mapId());
+        assertEquals("next_day_visit", transfer.nextEvent());
+        var visit = chapter.catalog().map("M03").events().stream()
+            .filter(e -> e.id().equals("next_day_visit")).findFirst().orElseThrow();
+        assertEquals(List.of(new EventDefinition.SceneContinuation("next_day_visit")), visit.triggers());
+        var commit = assertInstanceOf(EventDefinition.CommitFlags.class, visit.actions().getLast());
+        assertEquals(java.util.Map.of("child_revisited", true, "xuyan_interviewed", true,
+            "healer_joined", true, "investigation_open", true), commit.updates());
+        assertFalse(commit.updates().containsKey("pharmacy_investigated"));
     }
 
     @Test
