@@ -117,7 +117,8 @@ try {
     Invoke-Checked $java @('-cp', (Join-Path $lib '*'),
         'com.valuetodays.rpgnext.desktop.Lwjgl3Launcher', "--content-home=$(Join-Path $image 'game-content')", '--init-content')
     Invoke-Smoke 'self-check' 'SELF_CHECK_PASS'
-    if ((Get-Content (Join-Path $out 'self-check.txt')) -notcontains "content.revision=$((Get-Content (Join-Path $image 'game-content/active.txt') -Raw).Trim())") {
+    $receiptLines = @(Get-Content (Join-Path $out 'self-check.txt'))
+    if ($receiptLines -notcontains 'content.source=external' -or $receiptLines -notcontains "content.revision=$((Get-Content (Join-Path $image 'game-content/active.txt') -Raw).Trim())") {
         throw 'Packaged launcher did not select installed content'
     }
     [IO.Compression.ZipFile]::CreateFromDirectory($image, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
@@ -145,7 +146,8 @@ try {
             }
             Invoke-Smoke 'self-check' 'SELF_CHECK_PASS' $extractedImage "archive-$($case.Key)-self-check.txt" | Out-Host
             $active = (Get-Content (Join-Path $extractedImage 'game-content/active.txt') -Raw).Trim()
-            if ((Get-Content (Join-Path $out "archive-$($case.Key)-self-check.txt")) -notcontains "content.revision=$active") {
+            $receiptLines = @(Get-Content (Join-Path $out "archive-$($case.Key)-self-check.txt"))
+            if ($receiptLines -notcontains 'content.source=external' -or $receiptLines -notcontains "content.revision=$active") {
                 throw 'Relocated launcher did not select installed content'
             }
             "$($case.Key)=PASS"

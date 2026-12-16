@@ -383,3 +383,5 @@ D23.02B 实施：前置文档 CI [49853268618 SUCCESS](https://github.com/valuet
 
 
 D23.02B 基线 6e448a8b5adeaa7978cf98cff016fdbfeea12f41，[CI 49854173506 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49854173506)。D23.03A：版本目录、安装 staging/校验/原子发布、active.txt 原子激活及回退、失败保留旧版、打包默认内容目录接入、同 JAR 多进程 SHA-256 验证实验及磁盘存档往返测试。push CI 不生成 RC2；新 CI 待核验，真实 EXE 打包及桌面体验尚待 D24。离线单写者、已安装目录不可变约定，不支持运行中热加载/签名自动更新。
+
+D23.03A 自检证据补强：receipt 同时记录 content.source=external/bundled；普通同 JAR 实验与后续 native 打包自检均断言 external，避免默认内置内容 revision 相同造成误判。新 CI 待核验。

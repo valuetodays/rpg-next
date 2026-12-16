@@ -25,7 +25,7 @@ function Check-Revision([string]$Revision) {
     Remove-Item $receipt -Force -ErrorAction SilentlyContinue
     Invoke-Game @("--content-home=$homeDir", '--self-check')
     $lines = @(Get-Content $receipt)
-    if ($lines[0] -ne 'SELF_CHECK_PASS' -or $lines -notcontains "content.revision=$Revision") {
+    if ($lines[0] -ne 'SELF_CHECK_PASS' -or $lines -notcontains 'content.source=external' -or $lines -notcontains "content.revision=$Revision") {
         throw "Wrong active content: $Revision"
     }
     Copy-Item $receipt (Join-Path $root "$Revision-check.txt") -Force

@@ -83,7 +83,7 @@ public final class Lwjgl3Launcher {
             if (glfw == null || glfw.isBlank()) {
                 throw new IllegalStateException("Missing GLFW native library");
             }
-            receipt("SELF_CHECK_PASS", revision);
+            receipt("SELF_CHECK_PASS", revision, contentDirectory != null);
             return;
         }
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
@@ -107,7 +107,7 @@ public final class Lwjgl3Launcher {
                 if (!game.smokePassed()) {
                     throw new IllegalStateException("Desktop smoke did not reach and render exploration");
                 }
-                receipt("DESKTOP_SMOKE_PASS", null);
+                receipt("DESKTOP_SMOKE_PASS", null, contentDirectory != null);
             }
         }
     }
@@ -132,7 +132,7 @@ public final class Lwjgl3Launcher {
         return path;
     }
 
-    private static void receipt(String result, String revision) throws java.io.IOException {
+    private static void receipt(String result, String revision, boolean external) throws java.io.IOException {
         String path = System.getenv("RPG_NEXT_SMOKE_RECEIPT");
         if (path == null || path.isBlank()) {
             throw new IllegalArgumentException("RPG_NEXT_SMOKE_RECEIPT must be set for smoke mode");
@@ -141,6 +141,7 @@ public final class Lwjgl3Launcher {
             + "java.version=" + System.getProperty("java.version") + "\n"
             + "java.home=" + System.getProperty("java.home") + "\n"
             + "os.arch=" + System.getProperty("os.arch") + "\n"
+            + "content.source=" + (external ? "external" : "bundled") + "\n"
             + (revision == null ? "" : "content.revision=" + revision + "\n"));
     }
     /** GLFW content scale, not framebuffer/window ratio or physical monitor PPI. */
