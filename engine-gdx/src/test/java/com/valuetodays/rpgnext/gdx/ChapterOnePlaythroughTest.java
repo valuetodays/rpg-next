@@ -1,0 +1,474 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.MovementConfig;
+import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.battle.BattleEngine;
+import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
+import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
+import com.valuetodays.rpgnext.core.content.ContentLoader;
+import com.valuetodays.rpgnext.core.content.ContentPack;
+import com.valuetodays.rpgnext.core.content.GameSession;
+import com.valuetodays.rpgnext.core.content.SaveFile;
+import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
+import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
+import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Real chapter input, authored maps, scheduler, combat and on-disk saves; no seeded plot state. */
+class ChapterOnePlaythroughTest {
+    @TempDir Path directory;
+
+    @Test void bothCluesAndSaveRestoreAndAllEndingGates() throws Exception {
+        run(true, true, true);
+    }
+
+    @Test void dockOnly() throws Exception {
+        run(true, false, false);
+    }
+
+    @Test void pharmacyOnly() throws Exception {
+        run(false, true, false);
+    }
+
+    @Test void noCluesAndNoSideQuest() throws Exception {
+        run(false, false, false);
+    }
+
+    @Test void genuineDefeatAbandonsWarehouseEvent() throws Exception {
+        var p = new Playthrough();
+        p.openInvestigation();
+        p.enter("east_exit");
+        p.door("warehouse_door", "M05", "player");
+        p.enter("warehouse_battle");
+        p.expectEvent("warehouse_battle_none");
+        p.drain();
+        assertEquals(GameSession.Mode.BATTLE, p.game.mode());
+        var runtime = p.game.runtime();
+        p.fight(false);
+        assertEquals(GameSession.Mode.TITLE, p.game.mode());
+        assertFalse(runtime.progress().flag("warehouse_resolved"));
+        assertFalse(runtime.progress().flag("story_finished"));
+        assertFalse(runtime.progress().completedOnce().contains(new EventKey("M05", "warehouse_battle_none")));
+    }
+
+    @Test void paperKiteAndAccessibleShopAndEquipment() throws Exception {
+        var p = new Playthrough();
+        p.game.openInventory();
+        p.game.equip("sword", "player");
+        p.game.closeInventory();
+        assertEquals(13, p.game.hero().definition().attack());
+        p.door("pharmacy_door", "M03", "player");
+        p.interactRegion("pharmacy_shop");
+        assertEquals(GameSession.Mode.SHOP, p.game.mode());
+        assertEquals("青溪药铺", p.game.shop().name());
+        p.game.trade("herb", false, 1);
+        assertEquals(2, p.game.silver());
+        assertEquals(1, p.game.bag().count("herb"));
+        p.game.closeShop();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.openInvestigation();
+        p.talkActor("kite_child", "kite_child_request");
+        p.flag("paper_kite_requested");
+        p.enter("east_exit");
+        p.talkRegion("kite_tree", "kite_tree");
+        p.flag("paper_kite_taken");
+        p.enter("west_exit");
+        p.talkActor("kite_child", "kite_child_return");
+        p.flag("paper_kite_returned");
+        p.talkActor("aunt", "aunt_kite");
+        p.flag("medicine_package_available");
+        p.talkActor("zhou", "zhou_medicine");
+        p.flag("medicine_delivered");
+        p.roundTrip(directory.resolve("side.sav"));
+        p.flag("medicine_delivered");
+        p.interactActor("zhou");
+        assertNull(p.game.runtime().dialogue());
+        assertTrue(p.game.canSave());
+    }
+
+    private void run(boolean dock, boolean pharmacy, boolean checkpoints) throws Exception {
+        var p = new Playthrough();
+        if (checkpoints) {
+            p.talkRegion("chapter_exit", "chapter_exit_locked_warehouse");
+            assertFalse(p.game.completed());
+            p.enter("east_exit");
+            p.expectEvent("east_exit_locked");
+            p.drain();
+            assertEquals("M01", p.map());
+            p.door("inn_door", "M02", "player");
+            p.talkActor("innkeeper", "night_scene_locked");
+            p.door("exit_to_m01", "M01", "from_inn");
+        }
+        p.openInvestigation();
+        if (checkpoints) {
+            p.roundTrip(directory.resolve("interview.sav"));
+            p.flag("night_scene_done");
+            p.flag("xuyan_interviewed");
+            p.flag("healer_joined");
+            p.flag("investigation_open");
+            assertEquals(List.of("player", "healer"), p.game.party().stream().map(c -> c.growth().id()).toList());
+            p.interactActor("innkeeper");
+            assertNull(p.game.runtime().dialogue());
+            p.interactActor("xuyan");
+            assertNull(p.game.runtime().dialogue());
+        }
+        p.door("exit_to_m01", "M01", "from_inn");
+        if (pharmacy) {
+            p.door("pharmacy_door", "M03", "player");
+            p.talkRegion("pharmacy_counter", "pharmacy_evidence_before");
+            p.flag("pharmacy_investigated");
+            p.door("exit_to_m01", "M01", "from_pharmacy");
+        }
+        p.enter("east_exit");
+        p.assertSpawn("M04", "player");
+        if (dock) {
+            p.talkRegion("dock_investigation", "dock_evidence_before");
+            p.flag("dock_investigated");
+        }
+        p.door("warehouse_door", "M05", "player");
+        assertEquals(dock, p.game.runtime().progress().flag("dock_investigated"));
+        assertEquals(pharmacy, p.game.runtime().progress().flag("pharmacy_investigated"));
+        String branch = "warehouse_battle_" + (dock ? (pharmacy ? "both" : "dock") : (pharmacy ? "pharmacy" : "none"));
+        p.enter("warehouse_battle");
+        p.expectEvent(branch);
+        p.drain();
+        assertEquals(GameSession.Mode.BATTLE, p.game.mode());
+        assertEquals("chapter_hired", p.game.runtime().battleRequest().encounterId());
+        assertFalse(p.game.runtime().progress().flag("warehouse_resolved"));
+        assertFalse(p.game.canSave());
+        long silver = p.game.silver();
+        var bag = p.game.bag();
+        p.fight(true);
+        p.drain();
+        p.flag("warehouse_resolved");
+        p.flag("copper_token_acquired");
+        p.flag("compensation_held");
+        assertEquals(silver, p.game.silver());
+        assertEquals(bag, p.game.bag());
+        assertEquals(12, p.game.experience());
+        assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M05", branch)));
+        assertEquals(1, p.game.runtime().progress().completedOnce().stream()
+            .filter(e -> e.mapId().equals("M05") && e.eventId().startsWith("warehouse_battle_")).count());
+        if (checkpoints) {
+            p.roundTrip(directory.resolve("warehouse.sav"));
+            p.flag("warehouse_resolved");
+            p.door("exit_to_m04", "M04", "from_warehouse");
+            p.door("warehouse_door", "M05", "player");
+            p.enter("warehouse_battle");
+            assertEquals(GameSession.Mode.EXPLORING, p.game.mode());
+            assertNull(p.game.runtime().activeEvent());
+            p.talkRegion("red_stamp_paper", "packaging_paper");
+            p.flag("warehouse_packaging_investigated");
+        }
+        p.door("exit_to_m04", "M04", "from_warehouse");
+        p.enter("west_exit");
+        p.assertSpawn("M01", "from_m04");
+        if (checkpoints) {
+            p.talkRegion("chapter_exit", "chapter_exit_locked_package");
+            assertFalse(p.game.completed());
+        }
+        p.door("inn_door", "M02", "player");
+        p.talkActor("xuyan", "package_transfer");
+        p.flag("package_transferred");
+        if (checkpoints) {
+            p.door("exit_to_m01", "M01", "from_inn");
+            p.talkRegion("chapter_exit", "chapter_exit_locked_report");
+            assertFalse(p.game.completed());
+            p.door("inn_door", "M02", "player");
+        }
+        p.talkRegion("inquiry_table", "urgent_report");
+        p.flag("urgent_report_received");
+        p.door("exit_to_m01", "M01", "from_inn");
+        p.talkRegion("chapter_exit", "chapter_finish");
+        assertEquals(GameSession.Mode.ENDING, p.game.mode());
+        assertTrue(p.game.completed());
+        p.flag("story_finished");
+        assertFalse(p.game.runtime().progress().flag("paper_kite_requested"));
+        assertEquals(Set.of("M01", "M02", "M03", "M04", "M05"), p.visited);
+    }
+
+    private static final class Playthrough {
+        private static final double STEP = 0.01;
+        private final ChapterOneTiledMaps maps;
+        private final ContentPack base;
+        private final ChapterOneMapContent chapter;
+        private final Set<String> visited = new HashSet<>();
+        private GameSession game;
+
+        private record Pose(TilePosition tile, Direction facing) {}
+        private record Previous(Pose pose, Direction input) {}
+
+        Playthrough() throws Exception {
+            maps = ChapterOneTiledMaps.load();
+            try (var source = ChapterOnePlaythroughTest.class.getResourceAsStream("/content/prologue.properties");
+                 var chapterSource = ChapterOnePlaythroughTest.class.getResourceAsStream("/content/chapter-01-map-content.properties")) {
+                assertNotNull(source);
+                assertNotNull(chapterSource);
+                base = ContentLoader.load(new InputStreamReader(source, StandardCharsets.UTF_8));
+                chapter = ContentLoader.loadChapterMaps(new InputStreamReader(chapterSource, StandardCharsets.UTF_8),
+                    maps.spatialCatalog());
+            }
+            game = newSession();
+            game.newGame();
+            speed();
+            visited.add(map());
+            assertSpawn("M01", "player");
+        }
+
+        private GameSession newSession() {
+            return GameSession.forChapter(base, chapter, bound -> 0);
+        }
+
+        private void speed() {
+            game.runtime().setConfig(new MovementConfig(STEP));
+        }
+
+        String map() {
+            return game.runtime().map().id();
+        }
+
+        TilePosition player() {
+            return game.runtime().movement().position("player");
+        }
+
+        void assertSpawn(String map, String spawn) {
+            assertEquals(map, map());
+            assertEquals(maps.spatialCatalog().map(map).spawnPoint(spawn), player());
+            visited.add(map);
+        }
+
+        void flag(String flag) {
+            assertTrue(game.runtime().progress().flag(flag), flag + " in " + map());
+        }
+
+        void expectEvent(String event) {
+            assertNotNull(game.runtime().activeEvent(), event + " in " + map() + " at " + player());
+            assertEquals(event, game.runtime().activeEvent().eventId());
+        }
+
+        void openInvestigation() {
+            door("pharmacy_door", "M03", "player");
+            talkRegion("patient_area", "patient_scene");
+            flag("child_helped");
+            door("exit_to_m01", "M01", "from_pharmacy");
+            door("inn_door", "M02", "player");
+            talkActor("innkeeper", "night_scene");
+            flag("night_scene_done");
+            talkActor("xuyan", "xuyan_interview");
+            flag("xuyan_interviewed");
+            flag("investigation_open");
+            assertEquals(List.of("player", "healer"), game.party().stream().map(c -> c.growth().id()).toList());
+        }
+
+        void door(String region, String destination, String spawn) {
+            interactRegion(region);
+            assertSpawn(destination, spawn);
+            assertTrue(game.canSave(), "Unstable door transfer " + region);
+        }
+
+        void talkRegion(String region, String event) {
+            interactRegion(region);
+            expectEvent(event);
+            drain();
+        }
+
+        void talkActor(String actor, String event) {
+            interactActor(actor);
+            expectEvent(event);
+            drain();
+        }
+
+        void interactActor(String actor) {
+            approach(Set.of(game.runtime().movement().position(actor)), false, true);
+            interact();
+        }
+
+        void interactRegion(String region) {
+            approach(tiles(region), false, false);
+            interact();
+        }
+
+        void enter(String region) {
+            approach(tiles(region), true, false);
+            var direction = game.runtime().facing("player");
+            press(direction);
+            if (game.mode() == GameSession.Mode.EXPLORING) {
+                visited.add(map());
+            }
+        }
+
+        private Set<TilePosition> tiles(String region) {
+            var value = game.runtime().map().regions().get(region);
+            assertNotNull(value, region);
+            return value.tiles();
+        }
+
+        private void interact() {
+            release();
+            game.update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
+        }
+
+        private void release() {
+            game.update(0, RuntimeCoordinator.Input.NONE);
+        }
+
+        private void press(Direction direction) {
+            release();
+            game.update(STEP, new RuntimeCoordinator.Input(direction, null, false, false, List.of()));
+        }
+
+        private static TilePosition front(TilePosition tile, Direction facing) {
+            return switch (facing) {
+                case LEFT -> new TilePosition(tile.x() - 1, tile.y());
+                case RIGHT -> new TilePosition(tile.x() + 1, tile.y());
+                case UP -> new TilePosition(tile.x(), tile.y() + 1);
+                case DOWN -> new TilePosition(tile.x(), tile.y() - 1);
+            };
+        }
+
+        private boolean free(TilePosition tile) {
+            var runtime = game.runtime();
+            String occupant = runtime.movement().occupantAt(tile);
+            return runtime.map().collision().isWalkable(tile)
+                && (occupant == null || occupant.equals("player"));
+        }
+
+        /** Find an actual reachable facing/position, avoiding incidental automatic transitions. */
+        private void approach(Set<TilePosition> targets, boolean entering, boolean actorTarget) {
+            assertEquals(GameSession.Mode.EXPLORING, game.mode());
+            assertTrue(game.canSave(), "Cannot plan while an event is active");
+            var runtime = game.runtime();
+            var avoid = new HashSet<TilePosition>();
+            for (var event : runtime.map().events()) {
+                for (var trigger : event.triggers()) {
+                    if (trigger instanceof PositionTrigger position) {
+                        if (position.regionId().equals("warehouse_battle")
+                            && runtime.progress().flag("warehouse_resolved")) {
+                            continue;
+                        }
+                        avoid.addAll(tiles(position.regionId()));
+                    }
+                }
+            }
+            if (entering) {
+                avoid.addAll(targets);
+            }
+            var start = new Pose(player(), runtime.facing("player"));
+            Predicate<Pose> goal = pose -> {
+                var target = front(pose.tile(), pose.facing());
+                if (!targets.contains(target) || entering && (targets.contains(pose.tile()) || !free(target))) {
+                    return false;
+                }
+                // Region interaction should not accidentally target an unrelated NPC's event.
+                if (!entering && !actorTarget) {
+                    String occupant = runtime.movement().occupantAt(target);
+                    return occupant == null || occupant.equals("player");
+                }
+                return true;
+            };
+            var queue = new ArrayDeque<Pose>();
+            var previous = new HashMap<Pose, Previous>();
+            queue.add(start);
+            previous.put(start, null);
+            Pose found = null;
+            while (!queue.isEmpty()) {
+                var pose = queue.removeFirst();
+                if (goal.test(pose)) {
+                    found = pose;
+                    break;
+                }
+                for (var direction : Direction.values()) {
+                    var target = front(pose.tile(), direction);
+                    boolean walk = free(target);
+                    if (walk && avoid.contains(target) && !avoid.contains(pose.tile())) {
+                        continue;
+                    }
+                    // A blocked movement still changes the real player's facing.
+                    var next = new Pose(walk ? target : pose.tile(), direction);
+                    if (!previous.containsKey(next)) {
+                        previous.put(next, new Previous(pose, direction));
+                        queue.addLast(next);
+                    }
+                }
+            }
+            assertNotNull(found, "No reachable approach in " + map() + " from " + player() + " to " + targets);
+            var route = new ArrayDeque<Direction>();
+            for (Pose pose = found; !pose.equals(start); ) {
+                var entry = previous.get(pose);
+                route.addFirst(entry.input());
+                pose = entry.pose();
+            }
+            String originalMap = map();
+            for (var direction : route) {
+                var target = front(player(), direction);
+                var expected = free(target) ? target : player();
+                press(direction);
+                assertEquals(originalMap, map(), "Unexpected transfer during route");
+                assertEquals(expected, player(), "Movement did not reach planned tile");
+                assertEquals(direction, game.runtime().facing("player"));
+                assertTrue(game.canSave(), "Unexpected event during route to " + targets);
+            }
+            assertEquals(found.tile(), player());
+            assertEquals(found.facing(), game.runtime().facing("player"));
+        }
+
+        void drain() {
+            for (int i = 0; i < 256 && game.mode() == GameSession.Mode.EXPLORING
+                && game.runtime().activeEvent() != null; i++) {
+                assertNotNull(game.runtime().dialogue(), "Unexpected non-dialogue event wait: " + game.runtime().activeEvent());
+                game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+            }
+            if (game.mode() == GameSession.Mode.EXPLORING) {
+                assertTrue(game.canSave(), "Dialogue did not settle");
+            }
+        }
+
+        void fight(boolean win) {
+            for (int i = 0; i < 128 && game.battle().result() == BattleEngine.Result.ONGOING; i++) {
+                var battle = game.battle();
+                var enemy = battle.combatants().stream()
+                    .filter(c -> c.definition().side() == CombatantDefinition.Side.ENEMY && c.hp() > 0)
+                    .findFirst().orElseThrow().definition().id();
+                var commands = new ArrayList<BattleEngine.Command>();
+                for (String actor : battle.awaitingCommands()) {
+                    if (!win) {
+                        commands.add(BattleEngine.Command.defend(actor));
+                    } else if (actor.equals("player") && battle.combatant(actor).mp() >= 3) {
+                        commands.add(BattleEngine.Command.skill(actor, enemy, "slash"));
+                    } else {
+                        commands.add(BattleEngine.Command.attack(actor, enemy));
+                    }
+                }
+                game.resolveRound(commands);
+            }
+            assertEquals(win ? BattleEngine.Result.VICTORY : BattleEngine.Result.DEFEAT, game.battle().result());
+            game.acknowledgeBattle();
+        }
+
+        void roundTrip(Path path) throws Exception {
+            assertTrue(game.canSave());
+            var before = game.snapshot();
+            SaveFile.write(path, before);
+            assertEquals(before, SaveFile.read(path));
+            var restored = newSession();
+            restored.restore(SaveFile.read(path));
+            assertEquals(before, restored.snapshot());
+            game = restored;
+            speed();
+        }
+    }
+}

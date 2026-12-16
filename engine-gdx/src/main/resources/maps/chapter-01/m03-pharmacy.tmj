@@ -1317,7 +1317,7 @@
           "type": "trigger",
           "x": 384,
           "y": 128,
-          "width": 160,
+          "width": 128,
           "height": 64,
           "rotation": 0,
           "visible": true,
@@ -1326,6 +1326,29 @@
               "name": "regionId",
               "type": "string",
               "value": "pharmacy_counter"
+            },
+            {
+              "name": "interaction",
+              "type": "string",
+              "value": "INTERACT"
+            }
+          ]
+        },
+        {
+          "id": 19,
+          "name": "pharmacy-shop",
+          "type": "trigger",
+          "x": 512,
+          "y": 128,
+          "width": 32,
+          "height": 64,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "pharmacy_shop"
             },
             {
               "name": "interaction",
@@ -1452,7 +1475,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 19,
+  "nextobjectid": 20,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

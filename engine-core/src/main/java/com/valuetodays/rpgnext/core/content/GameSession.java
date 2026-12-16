@@ -58,8 +58,14 @@ public final class GameSession {
     }
 
     public static GameSession forChapter(ContentPack content, ChapterOneMapContent chapterMapContent) {
-        return new GameSession(content, Objects.requireNonNull(chapterMapContent),
+        return forChapter(content, chapterMapContent,
             bound -> java.util.concurrent.ThreadLocalRandom.current().nextInt(bound));
+    }
+
+    /** Uses the same chapter runtime with an explicit battle random source. */
+    public static GameSession forChapter(ContentPack content, ChapterOneMapContent chapterMapContent,
+                                         BattleEngine.Choice choice) {
+        return new GameSession(content, Objects.requireNonNull(chapterMapContent), choice);
     }
 
     private GameSession(ContentPack content, ChapterOneMapContent chapterMapContent,

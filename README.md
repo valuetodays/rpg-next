@@ -16,7 +16,7 @@ AI-driven 2D RPG engine and game development experiment.
 
 Build and test: `./gradlew clean test build`
 
-Run playable P01 prologue (temporary art): `./gradlew :launcher-desktop:run`
+Run playable Chapter 01 (temporary blockout art): `./gradlew :launcher-desktop:run`
 
 Run engineering diagnostics (V03.05): `./gradlew :launcher-desktop:run --args=--diagnostics`
 
@@ -30,7 +30,7 @@ Debug HUD uses Windows DPI-aware logical layout; PgUp/PgDn pages diagnostics whe
 
 Product direction: [V1.0 product roadmap (proposed)](docs/design/V1.0-product-roadmap.md). Internal engineering milestones prioritize an integrated playable game, with user acceptance at product level.
 
-P01 normal-mode story and objective text are defined in `engine-core/src/main/resources/content/prologue.properties` (strict UTF-8 key=value, not Java Properties escape syntax). The current content is a provisional two-map prologue; no battle or save/load yet.
+P01 normal-mode story and objective text are defined in `engine-core/src/main/resources/content/prologue.properties` (strict UTF-8 key=value, not Java Properties escape syntax). The legacy prologue remains a regression fixture; the normal game now uses the five Chapter 01 Tiled maps and chapter-01-map-content.properties.
 
 P02 candidate encounter: after the trail NPC conversation, contact the visible opponent. Battle keys: 1 attack, 2 damage skill (if affordable), 3 defend, Enter/Space acknowledge the result. Victory retains hero HP/MP and records experience/silver; defeat returns to title. Initial single-hero battle and placeholder art; full party, leveling and save/load are later milestones.
 
