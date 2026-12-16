@@ -22,7 +22,13 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     public enum LockScope { NONE, PARTICIPANTS, ALL }
     public enum Transition { ENTER, LEAVE }
 
-    public sealed interface Trigger permits PositionTrigger, RegionInteraction, ActorInteraction {}
+    public sealed interface Trigger permits PositionTrigger, RegionInteraction, ActorInteraction, SceneContinuation {}
+    /** Only an explicitly linked scene transfer may emit this trigger. */
+    public record SceneContinuation(String eventId) implements Trigger {
+        public SceneContinuation {
+            requireId(eventId);
+        }
+    }
     public record PositionTrigger(Transition transition, String regionId) implements Trigger {
         public PositionTrigger {
             Objects.requireNonNull(transition);
@@ -219,10 +225,17 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public record TransferMap(String mapId, TilePosition spawn) implements Action {
+    public record TransferMap(String mapId, TilePosition spawn, String nextEvent) implements Action {
+        public TransferMap(String mapId, TilePosition spawn) {
+            this(mapId, spawn, null);
+        }
+
         public TransferMap {
             requireId(mapId);
             Objects.requireNonNull(spawn);
+            if (nextEvent != null) {
+                requireId(nextEvent);
+            }
         }
     }
 
@@ -236,6 +249,11 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         Objects.requireNonNull(lockScope);
         if (triggers.isEmpty() || actions.isEmpty()) {
             throw new IllegalArgumentException("Event requires triggers and actions: " + id);
+        }
+        if (triggers.stream().anyMatch(SceneContinuation.class::isInstance)
+            && (triggers.size() != 1 || !(triggers.getFirst() instanceof SceneContinuation scene)
+                || !id.equals(scene.eventId()) || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
+            throw new IllegalArgumentException("Continuation must be exclusive, named, player-only and ALL locked: " + id);
         }
         if (actions.stream().filter(StartBattle.class::isInstance).count() > 1) {
             throw new IllegalArgumentException("Only one battle per event: " + id);
@@ -271,9 +289,9 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                     || actions.stream().anyMatch(SetFlag.class::isInstance))) {
                 throw new IllegalArgumentException("Commit flags must be final, player-only, ALL locked and exclusive: " + id);
             }
-            if (actions.get(i) instanceof TransferMap) {
+            if (actions.get(i) instanceof TransferMap transfer) {
                 if (i != actions.size() - 1 || eligibility != Eligibility.PLAYER
-                    || lockScope == LockScope.NONE) {
+                    || lockScope == LockScope.NONE || (transfer.nextEvent() != null && lockScope != LockScope.ALL)) {
                     throw new IllegalArgumentException("Transfer must be final, player-only and locking: " + id);
                 }
             }

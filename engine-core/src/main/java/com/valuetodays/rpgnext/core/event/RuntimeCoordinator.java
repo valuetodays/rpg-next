@@ -219,6 +219,9 @@ public final class RuntimeCoordinator {
         @Override
         public PreparedTransfer prepareTransfer(EventDefinition.TransferMap action) {
             var next = prepare(action.mapId(), action.spawn());
+            if (action.nextEvent() != null) {
+                next.scheduler.prepareContinuation(action.nextEvent());
+            }
             return () -> publish(this, next);
         }
     }
@@ -427,6 +430,11 @@ public final class RuntimeCoordinator {
         Objects.requireNonNull(input);
         var r = current;
         if ((r.scheduler.battleRequest() != null || r.scheduler.sessionRequest() != null) || r.scheduler.closed()) {
+            return;
+        }
+        // Do not replay source-map input or accept a new input edge on the continuation's first frame.
+        if (r.scheduler.continuationPending()) {
+            r.scheduler.drain();
             return;
         }
         // Observe a real all-up sample before accepting any future press.

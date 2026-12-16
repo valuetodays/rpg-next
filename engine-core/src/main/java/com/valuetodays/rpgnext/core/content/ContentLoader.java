@@ -355,15 +355,18 @@ public final class ContentLoader {
                         spatialMap.id(), interaction.regionId(), MapSpatialData.TriggerMode.INTERACT);
                     case ActorInteraction ignored -> {
                     }
+                    case SceneContinuation ignored -> {
+                    }
                 }
             }
             for (var action : event.actions()) {
-                if (action instanceof TransferMap transfer) {
+                if (action instanceof TransferMap transfer && transfer.nextEvent() == null) {
                     boolean mapped = event.triggers().stream().anyMatch(eventTrigger -> {
                         String regionId = switch (eventTrigger) {
                             case PositionTrigger position -> position.regionId();
                             case RegionInteraction interaction -> interaction.regionId();
                             case ActorInteraction ignored -> null;
+                            case SceneContinuation ignored -> null;
                         };
                         if (regionId == null) {
                             return false;
@@ -411,6 +414,7 @@ public final class ContentLoader {
             case PositionTrigger position -> position.regionId().equals(regionId);
             case RegionInteraction interaction -> interaction.regionId().equals(regionId);
             case ActorInteraction ignored -> false;
+            case SceneContinuation ignored -> false;
         };
     }
 
@@ -427,6 +431,7 @@ public final class ContentLoader {
                 case "LEAVE" -> new PositionTrigger(Transition.LEAVE, pair[1]);
                 case "REGION" -> new RegionInteraction(pair[1]);
                 case "ACTOR" -> new ActorInteraction(pair[1]);
+                case "CONTINUATION" -> new SceneContinuation(pair[1]);
                 default -> throw new IllegalArgumentException("Unknown trigger: " + value);
             });
         }
@@ -471,7 +476,7 @@ public final class ContentLoader {
                 case "SHOP" -> new OpenShop(take(key + "shop"));
                 case "REST" -> new RestParty(Long.parseLong(take(key + "price")));
                 case "LOOT" -> new GrantLoot(quantities(key + "items"), Long.parseLong(take(key + "silver")));
-                case "TRANSFER" -> {
+                case "TRANSFER", "SCENE_TRANSFER" -> {
                     String mapId = take(key + "map");
                     String spawnName = take(key + "spawn");
                     TilePosition spawn;
@@ -480,7 +485,8 @@ public final class ContentLoader {
                     } else {
                         spawn = spatialCatalog.map(mapId).spawnPoint(spawnName);
                     }
-                    yield new TransferMap(mapId, spawn);
+                    String nextEvent = type.equals("SCENE_TRANSFER") ? take(key + "nextEvent") : null;
+                    yield new TransferMap(mapId, spawn, nextEvent);
                 }
                 default -> throw new IllegalArgumentException("Unknown action type: " + type);
             });

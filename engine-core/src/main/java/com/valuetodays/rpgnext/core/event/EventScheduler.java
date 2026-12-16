@@ -221,6 +221,25 @@ public final class EventScheduler {
         }
     }
 
+    /** Prepare a destination queue without executing any actions or changing story state. */
+    void prepareContinuation(String eventId) {
+        var fact = new TriggerFact.Continuation(mapLoadId, eventId);
+        var candidates = EventMatcher.candidates(map, fact);
+        if (closed || active != null || !queue.isEmpty() || candidates.size() != 1) {
+            throw new IllegalStateException("Invalid scene continuation: " + eventId);
+        }
+        var target = candidates.getFirst();
+        if (!eligibleRepeat(target) || !EventMatcher.conditionsHold(map, target, fact.actorId(),
+            context.positions(), progress.flags())) {
+            throw new IllegalStateException("Ineligible scene continuation: " + eventId);
+        }
+        enqueue(target, fact);
+    }
+
+    boolean continuationPending() {
+        return active == null && !queue.isEmpty() && queue.peekFirst().fact instanceof TriggerFact.Continuation;
+    }
+
     private void enqueue(EventDefinition event, TriggerFact fact) {
         if (!occupiedIds.add(event.id())) {
             return;

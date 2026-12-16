@@ -319,7 +319,7 @@ public final class GameSession {
 
     public void openInventory() {
         if ((mode == Mode.EXPLORING || mode == Mode.PAUSED) && runtime.activeEvent() == null
-            && runtime.movement().state("player") == MovementState.IDLE) {
+            && runtime.pendingEvents().isEmpty() && runtime.movement().state("player") == MovementState.IDLE) {
             inventoryReturn = mode;
             mode = Mode.INVENTORY;
         }
@@ -353,7 +353,7 @@ public final class GameSession {
     /** Character equipment can be edited from the paused menu at a stable exploration boundary. */
     public boolean canManageEquipment() {
         return mode == Mode.INVENTORY || mode == Mode.PAUSED && runtime.activeEvent() == null
-            && runtime.movement().state("player") == MovementState.IDLE;
+            && runtime.pendingEvents().isEmpty() && runtime.movement().state("player") == MovementState.IDLE;
     }
 
     private CharacterState equipmentMember(String id) {

@@ -457,6 +457,86 @@ class RuntimeCoordinatorTest {
         assertNull(r.activeEvent());
     }
 
+    private static EventDefinition continuation(String id, List<Condition> conditions, Action... actions) {
+        return new EventDefinition(id, List.of(new SceneContinuation(id)), conditions, List.of(actions),
+            Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.ALL);
+    }
+
+    @Test void linkedSceneStartsOnNextFrameAndDoesNotReuseInputOrSaveBetweenSegments() {
+        var start = event("start", "gate", LockScope.ALL, Repeat.REPEATABLE, Eligibility.PLAYER,
+            new SetFlag("ready", true), new TransferMap("b", t(1, 1), "arrival"));
+        var arrival = continuation("arrival", List.of(new FlagCondition("ready", true)),
+            new Say("NPC", "Arrived"), new MoveActor("npc", RIGHT, 1),
+            new TransferMap("c", t(0, 1), "finish"));
+        var finish = continuation("finish", List.of(), new Say("NPC", "Next day"),
+            new CommitFlags(Map.of("finished", false), Map.of("finished", true)));
+        var catalog = new EventCatalog(Map.of("a", map("a", start), "b", map("b", arrival),
+            "c", map("c", finish)));
+        var r = new RuntimeCoordinator(catalog, "a");
+        r.advanceFrame(2, held(RIGHT));
+        assertEquals("b", r.map().id());
+        assertNull(r.activeEvent());
+        assertEquals("arrival", r.pendingEvents().getFirst().eventId());
+        assertFalse(r.canSnapshot());
+        assertThrows(IllegalStateException.class, r::snapshot);
+        var confirmAndMove = new RuntimeCoordinator.Input(RIGHT, RIGHT, true, true, List.of());
+        r.advanceFrame(2, confirmAndMove);
+        assertEquals("Arrived", r.dialogue().text());
+        assertEquals(t(1, 1), r.movement().position("player"));
+        assertTrue(r.locked("player"));
+        r.advanceFrame(1, confirmAndMove);
+        assertEquals("c", r.map().id());
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(1, confirmAndMove);
+        assertEquals("Next day", r.dialogue().text());
+        assertFalse(r.progress().flag("finished"));
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertTrue(r.progress().flag("finished"));
+        assertTrue(r.canSnapshot());
+        var saved = r.snapshot();
+        var restored = RuntimeCoordinator.restore(catalog, saved);
+        assertEquals(saved, restored.snapshot());
+        assertNull(restored.activeEvent());
+        assertTrue(restored.pendingEvents().isEmpty());
+        r.resetMap("b", t(0, 1));
+        r.advanceFrame(.2, NONE);
+        assertNull(r.activeEvent());
+        assertTrue(r.pendingEvents().isEmpty());
+    }
+
+    @Test void ineligibleContinuationFailsBeforePublishingDestination() {
+        var start = event("start", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new TransferMap("b", t(0, 1), "arrival"));
+        var arrival = continuation("arrival", List.of(new FlagCondition("ready", true)),
+            new Say("NPC", "Arrived"));
+        var r = new RuntimeCoordinator(new EventCatalog(Map.of("a", map("a", start),
+            "b", map("b", arrival))), "a");
+        long load = r.mapLoadId();
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(load, r.mapLoadId());
+        assertEquals("a", r.map().id());
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertTrue(r.history().stream().anyMatch(x -> x.state() == State.FAILED));
+        assertTrue(r.canSnapshot());
+    }
+
+    @Test void invalidAndCyclicContinuationReferencesAreRejected() {
+        var missing = event("start", "gate", LockScope.ALL, Repeat.REPEATABLE, Eligibility.PLAYER,
+            new TransferMap("b", t(0, 1), "missing"));
+        assertThrows(IllegalArgumentException.class, () -> new EventCatalog(Map.of("a", map("a", missing),
+            "b", map("b"))));
+        var a = continuation("a_scene", List.of(), new TransferMap("b", t(0, 1), "b_scene"));
+        var b = continuation("b_scene", List.of(), new TransferMap("a", t(0, 1), "a_scene"));
+        assertThrows(IllegalArgumentException.class, () -> new EventCatalog(Map.of("a", map("a", a),
+            "b", map("b", b))));
+        var normal = event("normal", "gate", LockScope.ALL, Repeat.REPEATABLE, Eligibility.PLAYER,
+            new Say("NPC", "Normal"));
+        var start = event("start", "gate", LockScope.ALL, Repeat.REPEATABLE, Eligibility.PLAYER,
+            new TransferMap("b", t(0, 1), "normal"));
+        assertThrows(IllegalArgumentException.class, () -> new EventCatalog(Map.of("a", map("a", start),
+            "b", map("b", normal))));
+    }
+
     @Test void transferCompletesThenDiscardsOldRemainderAndResetPreservesProgress() {
         var toB = event("toB", "gate", LockScope.PARTICIPANTS, Repeat.ONCE,
             Eligibility.PLAYER, new SetFlag("visited", true), new TransferMap("b", t(1, 1)));

@@ -87,6 +87,7 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
             }
             for (var trigger : event.triggers()) {
                 switch (trigger) {
+                    case SceneContinuation ignored -> {}
                     case PositionTrigger t -> requireRegion(regions, t.regionId());
                     case RegionInteraction t -> requireRegion(regions, t.regionId());
                     case ActorInteraction t -> {

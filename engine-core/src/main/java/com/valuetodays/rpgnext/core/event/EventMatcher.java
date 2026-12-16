@@ -43,6 +43,8 @@ public final class EventMatcher {
                 && map.regions().get(t.regionId()).contains(i.target());
             case ActorInteraction t -> fact instanceof TriggerFact.Interaction i
                 && t.actorId().equals(i.targetActorId());
+            case SceneContinuation t -> fact instanceof TriggerFact.Continuation c
+                && t.eventId().equals(c.eventId());
         };
     }
 

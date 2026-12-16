@@ -61,6 +61,7 @@ class ContentReachabilityTest {
                                 .stream().anyMatch(reachable::contains);
                             case RegionInteraction region -> map.regions().get(region.regionId()).tiles().stream()
                                 .flatMap(tile -> neighbors(tile).stream()).anyMatch(reachable::contains);
+                            case SceneContinuation ignored -> true; // Cross-map references validated by EventCatalog.
                             case PositionTrigger position -> map.regions().get(position.regionId()).tiles().stream()
                                 .anyMatch(reachable::contains);
                         };

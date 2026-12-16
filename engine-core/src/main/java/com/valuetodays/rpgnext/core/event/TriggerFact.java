@@ -4,9 +4,17 @@ import com.valuetodays.rpgnext.core.TilePosition;
 import java.util.Objects;
 
 /** Immutable committed movement or discrete interaction fact in one map load. */
-public sealed interface TriggerFact permits TriggerFact.Step, TriggerFact.Interaction {
+public sealed interface TriggerFact permits TriggerFact.Step, TriggerFact.Interaction, TriggerFact.Continuation {
     long mapLoadId();
     String actorId();
+
+    record Continuation(long mapLoadId, String eventId) implements TriggerFact {
+        public Continuation {
+            EventDefinition.requireId(eventId);
+        }
+
+        @Override public String actorId() { return EventMap.PLAYER_ID; }
+    }
 
     record Step(long mapLoadId, String actorId, TilePosition from, TilePosition to) implements TriggerFact {
         public Step {
