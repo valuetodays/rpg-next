@@ -16,6 +16,32 @@ public final class Lwjgl3Launcher {
     private Lwjgl3Launcher() {}
 
     public static void main(String[] args) throws java.io.IOException {
+        if (isHeadlessCommand(args)) {
+            // A Windows GUI jpackage launcher may display a blocking "Failed to launch JVM"
+            // dialog for an exception escaping main. Expected command failures must exit
+            // explicitly and leave a diagnostic, without requiring a GUI interaction.
+            try {
+                launch(args);
+            } catch (java.io.IOException | RuntimeException failure) {
+                System.err.println("CONTENT_COMMAND_FAILED: " + failure.getMessage());
+                failure.printStackTrace(System.err);
+                System.err.flush();
+                System.exit(2);
+            }
+        } else {
+            launch(args);
+        }
+    }
+
+    private static boolean isHeadlessCommand(String[] args) {
+        return java.util.Arrays.stream(args).anyMatch(arg ->
+            arg.equals("--self-check") || arg.equals("--init-content")
+                || arg.equals("--export-content") || arg.startsWith("--export-content=")
+                || arg.equals("--install-content") || arg.startsWith("--install-content=")
+                || arg.equals("--activate-content") || arg.startsWith("--activate-content="));
+    }
+
+    private static void launch(String[] args) throws java.io.IOException {
         var arguments = java.util.Arrays.asList(args);
         boolean selfCheck = arguments.contains("--self-check");
         boolean desktopSmoke = arguments.contains("--desktop-smoke");

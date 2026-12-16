@@ -42,3 +42,6 @@ D23.02B CI [49854173506 SUCCESS](https://github.com/valuetodays/rpg-next/actions
 ## D23.03B — 原生启动器工程验证
 
 D23.03A 的两次 CI 均已成功：[49855269979](https://github.com/valuetodays/rpg-next/actions/runs/49855269979)、[49855373504](https://github.com/valuetodays/rpg-next/actions/runs/49855373504)。后者同时断言 content.source=external，内容更新/拒绝/回退及 JAR 哈希不变，磁盘存档兼容测试通过。新增 tools/verify-native-content.ps1，使用已构建 installDist 的同一套 JAR 生成临时 Windows jpackage app-image，实际 EXE 通过自身路径定位相邻 game-content，在不同工作目录、含空格安装路径、无系统 JDK 环境下验证内容初始化/安装/激活/非法目标拒绝/回退。每次自检断言外置来源、revision、amd64 与内置 runtime；比较 EXE 及 app 文件 SHA-256 前后一致，上传独立证据，不上传程序、不制作 RC2/发行 ZIP。新 CI 尚待验证；不等于图形窗口、完整 Unicode 路径、发行 ZIP 或用户验收通过。
+
+
+D23.03B 错误路径修正：CI 49856142337 首次原生实验在 missing 激活时正确抛出 IOException，但 GUI 启动器 Failed to launch JVM 后 90 秒超时；可能为原生错误弹窗（尚未实际观测）。headless 管理命令及 self-check 的预期 IO/运行时错误由 Java 主入口处理，写 stderr（CONTENT_COMMAND_FAILED 和堆栈）并明确退出 2，正常图形启动仍保持原行为。保留完整拒绝/指针不变/回退/哈希断言，不把超时算通过。新 CI 待核验。

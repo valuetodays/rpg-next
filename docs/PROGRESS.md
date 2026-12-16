@@ -388,3 +388,6 @@ D23.03A 自检证据补强：receipt 同时记录 content.source=external/bundle
 
 
 D23.03A 已核验：becbc8c23a80e314ddb2839b8165faa4cbf37800 / [CI 49855269979 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49855269979)；自检补强 81448ab1187b1e945fd6338e86f0ec4b83a8a2bd / [CI 49855373504 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49855373504)。Build and test、同 JAR 更新/拒绝/回退 SHA-256 对比、回执与报告上传均成功；最新 content-update-evidence artifact 17027575033。native candidate 与 desktop smoke 跳过。D23.03B 新增工程专用临时 jpackage app-image 实验：空格路径、无外部 JAVA_HOME/PATH、无显式 content-home、不同 cwd 下实际 EXE 初始化/导出/安装/激活/拒绝/回退及 EXE/app 文件 SHA-256 校验，只上传证据并清理临时程序，不创建发行 ZIP 或 RC2。新 CI 待核验；实际窗口、中文路径完整验收和正式发行仍待 D24。
+
+
+D23.03B 首次实验 [CI #184 / 49856142337 FAILURE](https://github.com/valuetodays/rpg-next/actions/runs/49856142337)：Build and test、同 JAR 更新实验通过；jpackage 原生 EXE 初始化、导出、安装、V2 激活及自检成功。故意激活 missing 时日志为 IOException: Missing or linked content revision: missing / Failed to launch JVM，随后 WaitForExit(90000) 超时，推测 Windows GUI launcher 对逃逸 main 的异常弹窗阻塞（未直接观察弹窗）。回退、最终 EXE/app 哈希比较未执行。保留负面用例及超时门槛；修复 headless CLI 入口捕获 IOException/RuntimeException，stderr CONTENT_COMMAND_FAILED、显式 System.exit(2)，不改正常游戏窗口模式。JAR 与 EXE 实验要求退出码 2，EXE 进一步检查错误诊断、active.txt 保持 V2、无成功回执，再继续回退。新 CI 待核验；暂不进入 D24。

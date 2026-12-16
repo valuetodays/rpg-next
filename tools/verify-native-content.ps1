@@ -44,7 +44,13 @@ function Invoke-Native([string]$Label, [string[]]$GameArgs, [bool]$ExpectSuccess
         $code = $process.ExitCode
         "$Label exit=$code" | Add-Content (Join-Path $root 'process-results.txt')
         if ($ExpectSuccess -and $code -ne 0) { throw "Native launcher failed: $Label exit=$code" }
-        if (!$ExpectSuccess -and $code -eq 0) { throw "Unexpected native success: $Label" }
+        if (!$ExpectSuccess) {
+            if ($code -ne 2) { throw "Wrong native rejection status: $Label exit=$code" }
+            $diagnostic = Get-Content $stderr -Raw
+            if ($diagnostic -notmatch 'CONTENT_COMMAND_FAILED: Missing or linked content revision: missing') {
+                throw "Missing expected native rejection diagnostic: $Label"
+            }
+        }
     } finally {
         $process.Dispose()
         foreach ($log in @($stdout,$stderr)) {
@@ -103,7 +109,12 @@ try {
     Check-Revision 'before-activation' $first
     Invoke-Native 'activate' @('--activate-content=native-update-test')
     Check-Revision 'updated' 'native-update-test'
+    Remove-Item $receipt -Force -ErrorAction SilentlyContinue
     Invoke-Native 'reject' @('--activate-content=missing') $false
+    if (Test-Path $receipt) { throw 'Rejected command produced a success receipt' }
+    if ((Get-Content (Join-Path $homeDir 'active.txt') -Raw).Trim() -ne 'native-update-test') {
+        throw 'Rejected activation changed active pointer'
+    }
     Check-Revision 'after-rejection' 'native-update-test'
     Invoke-Native 'rollback' @("--activate-content=$first")
     Check-Revision 'rolled-back' $first

@@ -3,7 +3,7 @@
 ## 当前增量交接（D23.03B）
 
 - 已核验 D23.02B：[CI 49854173506](https://github.com/valuetodays/rpg-next/actions/runs/49854173506)；D23.03A 最新代码 `81448ab1187b1e945fd6338e86f0ec4b83a8a2bd`，[CI 49855373504 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49855373504)，同 JAR 外置更新/拒绝/回退、SHA-256、兼容存档验证通过。
-- 本增量 D23.03B 为临时原生 EXE 工程实验，实际 CI 待核验。下一步检查该 CI，失败先修复；成功后进入 D24。未生成 RC2，未发布游戏 ZIP。真实桌面窗口及最终验收仍缺。
+- D23.03B 首次原生实验 [CI #184 FAILURE](https://github.com/valuetodays/rpg-next/actions/runs/49856142337)：正常更新成功，故意激活 missing 时未捕获异常与 Failed to launch JVM 后超时，尚未执行回退/最终哈希。已提交 headless 命令明确退出码 2 与诊断修复，下一步核查修复 CI；通过后进入 D24。未生成 RC2，未发布游戏 ZIP。真实桌面窗口及最终验收仍缺。
 - 本节覆盖下方历史交接中的旧基线及下一步。必须先查询实际 main HEAD 和 CI，参阅 [外置内容包](external-content-pack.md) 与 PROGRESS.md。
 
 ## 1. 历史恢复点（D23.02A）

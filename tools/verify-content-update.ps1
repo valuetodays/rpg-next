@@ -19,7 +19,7 @@ function Invoke-Game([string[]]$GameArgs, [bool]$ExpectSuccess = $true) {
     & $java '--enable-native-access=ALL-UNNAMED' '-cp' (Join-Path $lib '*') $main @GameArgs
     $code = $LASTEXITCODE
     if ($ExpectSuccess -and $code -ne 0) { throw "Launcher failed: $code" }
-    if (!$ExpectSuccess -and $code -eq 0) { throw 'Expected rejection but launcher succeeded' }
+    if (!$ExpectSuccess -and $code -ne 2) { throw "Expected command rejection exit=2, got $code" }
 }
 function Check-Revision([string]$Revision) {
     Remove-Item $receipt -Force -ErrorAction SilentlyContinue
