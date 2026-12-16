@@ -45,7 +45,7 @@ public final class StoryGame extends ApplicationAdapter {
     private BitmapFont font;
     private StoryArtPlan artPlan;
     private StoryArt art;
-    private BlockoutArt blockoutArt;
+    private TiledAtlasArt tiledArt;
     private ChapterOneTiledMaps chapterMaps;
     private Map<String, List<ChapterPortals.Marker>> portals = Map.of();
     private float portalAngle;
@@ -128,7 +128,7 @@ public final class StoryGame extends ApplicationAdapter {
             portals = content.portals();
             artPlan = content.art();
             art = new StoryArt();
-            blockoutArt = new BlockoutArt();
+            tiledArt = new TiledAtlasArt(content.atlases());
             refreshFont();
             audio = new StoryAudio();
         } catch (IOException | RuntimeException failure) {
@@ -826,8 +826,7 @@ public final class StoryGame extends ApplicationAdapter {
                 for (int x = firstX; x < endX; x++) {
                     int gid = layer.gidAt(row * grid.columns() + x);
                     if (gid > 0) {
-                        blockoutArt.drawTile(batch, gid, tiledMap.firstGid(),
-                            x * size, y * size, size, size);
+                        tiledArt.drawTile(batch, tiledMap, gid, x * size, y * size, size);
                     }
                 }
             }
@@ -1109,8 +1108,8 @@ public final class StoryGame extends ApplicationAdapter {
         if (art != null) {
             art.close();
         }
-        if (blockoutArt != null) {
-            blockoutArt.close();
+        if (tiledArt != null) {
+            tiledArt.close();
         }
         if (font != null) {
             font.dispose();

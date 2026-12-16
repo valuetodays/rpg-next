@@ -369,3 +369,6 @@ D22.03.04 修复基线 e4adbc454bd522fafd59d9624cd67f9f274f2e1e，[CI 4984702288
 
 
 D22.03.05 最终基线 7c7868d305f51c795952b6492b65474f7b86c295，[CI 49850997331 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49850997331)，构建与测试通过，未运行桌面 smoke/发行构建。D23.01 开始：[外置内容包规范](design/external-content-pack.md)。新增版本化清单、严格单一内容源、外部目录启动与同源自检、模板导出、动态地图路径、跨内容引用检查和修改外部文件不重新编译的测试。TSJ/PNG 仍仅导出/存在检查，正式外部贴图渲染和发行布局待后续增量。新 CI 待核验；不开发第二章、不打包 RC2。
+
+
+D23.01 基线 2b112ce9db6c903169305f44fdd75ffd6cfbdac3，[CI 49851749697 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49851749697)。D23.02A：正常游戏改用真实 TMJ/TSJ/PNG 图集，清单约束、路径边界、尺寸/PNG/GID 校验及源字节快照、共享 GPU 纹理和生命周期；自动测试替换外置 PNG 后读取新像素、内置资源不变、碰撞独立、非法引用与图片拒绝。诊断预览不变，人物仍临时程序图片，D23.02B 继续人物独立资源。新 CI 待核验，不宣称桌面视觉验收。
