@@ -1,6 +1,6 @@
 # RPG Next Progress
 
-Updated: 2026-12-15
+Updated: 2026-12-16
 
 V01 functional baseline accepted; resize defect closed by V02.05. [Report](experiments/V01-desktop-runtime.md).
 
@@ -113,3 +113,16 @@ User explicitly requested no RC2 package at this stage; evaluate the latest main
 ### Main feedback increment 2 — backpack and character equipment separation
 
 Prior main CI 49581579038 success. User approved separating backpack and equipped gear and centralizing equip/replace/remove in character UI. Backpack rows reflect bag only, use action medicine-only; paused character screen selects party member and slot, lists compatible available gear/removal, previews effective stats. Core equipment operations allow stable paused boundary; prior inventory API retained for scenarios. Tests cover single/spare copy, removal and save/restore ownership. Shop detail shows bag rather than total owned. Main only; no package. New CI pending and desktop layout unverified.
+
+
+## 第一部故事与第一章设计归档 — 2026-12-16
+
+已将近期剧情讨论整理为独立设计文档，当前仅进行产品与内容设计，没有修改 Java 代码、地图、游戏数据或美术资源，也没有生成 RC2 发行包。
+
+- [第一部作品设计规范](design/first-installment-world-and-narrative.md)：补充人物观、职业与选择逻辑、短篇人物完整支线原则；修正 C 与柳清禾为同门，不预设血缘关系。
+- [第一部故事总纲《寒山旧影》（暂定）](design/first-installment-story-outline.md)：以两个主要门派为核心，整理十五年前寒山驿火案、《寒山录》、十五年后青岚门变故、人物动机和七章结构。
+- [第一章《青溪异闻》](design/first-installment-chapter-01-qingxi-rumors.md)：整理沈舟主张追击、柳清禾主张先救人的开场，信使遇袭、文字歧义、调查地点、首次战斗和可选支线《纸鸢不归》。
+
+用户明确认可的叙事原则：没有非黑即白的简单人物评价；每个人都是自己故事的主角；玩家应看到人物做了什么、为什么做、影响了谁以及承担什么后果。人物选择必须符合其职业、经历和处境。沈舟与柳清禾可以逐渐理解彼此，但不被写成同一种性格。
+
+剧情名称、旧案细节、人物身世、线索因果和章节对白仍属于草案，后续需进行逻辑审查。C 已明确为柳清禾同门、阶段性队伍角色，不预设血缘关系；其个人利益高于门派利益的具体表现仍待细化。无代码实施授权，不生成 RC2。
