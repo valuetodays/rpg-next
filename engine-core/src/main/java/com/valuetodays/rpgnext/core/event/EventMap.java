@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 
@@ -14,13 +15,19 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 public record EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
                        Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
                        List<EventDefinition> events,
-                       Map<String, List<FlagCondition>> npcPresence) {
+                       Map<String, List<FlagCondition>> npcPresence, Set<String> sceneOnly) {
     public static final String PLAYER_ID = "player";
 
     public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
                     Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
                     List<EventDefinition> events) {
-        this(id, collision, defaultSpawn, npcSpawns, regions, events, Map.of());
+        this(id, collision, defaultSpawn, npcSpawns, regions, events, Map.of(), Set.of());
+    }
+
+    public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
+                    Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
+                    List<EventDefinition> events, Map<String, List<FlagCondition>> npcPresence) {
+        this(id, collision, defaultSpawn, npcSpawns, regions, events, npcPresence, Set.of());
     }
 
     public EventMap {
@@ -46,6 +53,11 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
             presence.put(entry.getKey(), conditions);
         }
         npcPresence = Map.copyOf(presence);
+        sceneOnly = Set.copyOf(sceneOnly);
+        if (!npcSpawns.keySet().containsAll(sceneOnly)
+            || !java.util.Collections.disjoint(sceneOnly, npcPresence.keySet())) {
+            throw new IllegalArgumentException("Scene-only NPC cannot have ordinary presence rules");
+        }
         var occupied = new HashSet<TilePosition>();
         if (!collision.isWalkable(defaultSpawn)) {
             throw new IllegalArgumentException("Invalid default spawn");
@@ -84,10 +96,22 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     }
                 }
             }
+            var spawned = new HashSet<String>();
             for (var action : event.actions()) {
+                if (action instanceof SpawnActor spawn) {
+                    if ((!sceneOnly.contains(spawn.actorId()) && !npcPresence.containsKey(spawn.actorId()))
+                        || !collision.isWalkable(spawn.tile()) || !spawned.add(spawn.actorId())) {
+                        throw new IllegalArgumentException("Invalid scene spawn: " + spawn.actorId());
+                    }
+                }
+                if (action instanceof DespawnActor despawn && !spawned.remove(despawn.actorId())) {
+                    throw new IllegalArgumentException("Scene despawn requires earlier spawn: " + despawn.actorId());
+                }
                 String actorId = switch (action) {
                     case FaceActor face -> face.actorId();
                     case MoveActor move -> move.actorId();
+                    case SpawnActor spawn -> spawn.actorId();
+                    case DespawnActor despawn -> despawn.actorId();
                     default -> null;
                 };
                 if (actorId != null && !PLAYER_ID.equals(actorId) && !npcSpawns.containsKey(actorId)) {
@@ -112,7 +136,8 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
     public Map<String, TilePosition> activeNpcSpawns(Map<String, Boolean> flags) {
         var active = new HashMap<String, TilePosition>();
         for (var entry : npcSpawns.entrySet()) {
-            if (npcPresence.getOrDefault(entry.getKey(), List.of()).stream().allMatch(condition ->
+            if (!sceneOnly.contains(entry.getKey())
+                && npcPresence.getOrDefault(entry.getKey(), List.of()).stream().allMatch(condition ->
                 flags.getOrDefault(condition.flagId(), false) == condition.expected())) {
                 active.put(entry.getKey(), entry.getValue());
             }

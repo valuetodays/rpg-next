@@ -336,3 +336,5 @@ NPC 对话修复 CI 49824693190 已成功。NPC 生命周期 CI 49825160053 在�
 D20 第一增量：main b97276195ac12bdac0473fc66d4ed96e6ad0fcd8，[CI 49828264220 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49828264220)。第二增量加入 COMMIT_FLAGS、独立补偿交付、照料结束门槛和历史存档迁移，配套单元与真实输入流程回归，待新 CI 核验。未打包 RC2。
 
 D20 第二增量：main 5ded3282adcbda4b5469c1f771636f337d9e5314，[CI 49830186083 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49830186083)。D21 第一增量按正式剧本 V1.1 补齐各场景对白及四条仓房调查路径核心事实，仍有实际场景演出缺口；详见 [D21 内容落地](design/chapter-01-script-implementation.md)。新 CI 待核验。
+
+D21 第一增量：main 68c7a7cb8ab3d3a64e952ff830f9a3273983d45f，[CI 49831284148 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49831284148)。第二增量新增场景临时演员生命周期及 S03/S08 实际入退场，自动化测试待新 CI 核验；暂不打包 RC2。

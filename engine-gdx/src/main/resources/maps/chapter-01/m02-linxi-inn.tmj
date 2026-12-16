@@ -1897,6 +1897,23 @@
               "value": "许砚"
             }
           ]
+        },
+        {
+          "id": 22,
+          "name": "messenger",
+          "type": "point",
+          "x": 304,
+          "y": 432,
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "报信弟子"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -1907,7 +1924,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 22,
+  "nextobjectid": 23,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

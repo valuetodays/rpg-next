@@ -54,7 +54,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty,
-        FaceActor, MoveActor, ConfirmChoice, CommitFlags {}
+        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -108,6 +108,28 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         public FaceActor {
             requireId(actorId);
             Objects.requireNonNull(direction);
+        }
+    }
+
+    /** Introduce an absent authored NPC at a walkable scene tile. */
+    public record SpawnActor(String actorId, TilePosition tile, Direction direction) implements Action {
+        public SpawnActor {
+            requireId(actorId);
+            Objects.requireNonNull(tile);
+            Objects.requireNonNull(direction);
+            if (EventMap.PLAYER_ID.equals(actorId)) {
+                throw new IllegalArgumentException("Cannot spawn player in scene");
+            }
+        }
+    }
+
+    /** Remove a temporary NPC introduced by this execution, once idle. */
+    public record DespawnActor(String actorId) implements Action {
+        public DespawnActor {
+            requireId(actorId);
+            if (EventMap.PLAYER_ID.equals(actorId)) {
+                throw new IllegalArgumentException("Cannot despawn player in scene");
+            }
         }
     }
 
@@ -192,7 +214,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 }
             }
             if ((actions.get(i) instanceof FaceActor || actions.get(i) instanceof MoveActor
-                || actions.get(i) instanceof ConfirmChoice)
+                || actions.get(i) instanceof ConfirmChoice || actions.get(i) instanceof SpawnActor
+                || actions.get(i) instanceof DespawnActor)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }

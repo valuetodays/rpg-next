@@ -247,8 +247,15 @@ class ChapterOnePlaythroughTest {
             assertFalse(p.game.completed());
             p.door("inn_door", "M02", "player");
         }
-        p.talkRegion("inquiry_table", "urgent_report");
+        assertFalse(p.game.runtime().movement().positions().containsKey("messenger"));
+        p.interactRegion("inquiry_table");
+        p.expectEvent("urgent_report");
+        assertTrue(p.game.runtime().movement().positions().containsKey("messenger"));
+        assertTrue(p.game.runtime().locked("messenger"));
+        p.drain();
         p.flag("urgent_report_received");
+        assertFalse(p.game.runtime().movement().positions().containsKey("messenger"));
+        assertFalse(p.game.runtime().locked("messenger"));
         if (checkpoints) {
             p.door("exit_to_m01", "M01", "from_inn");
             p.touchEvent("chapter_exit", "chapter_exit_locked_care");
@@ -353,8 +360,15 @@ class ChapterOnePlaythroughTest {
             door("inn_door", "M02", "player");
             assertTrue(game.runtime().movement().positions().containsKey("liuqinghe"));
             assertFalse(game.runtime().movement().positions().containsKey("xuyan"));
-            talkActor("innkeeper", "night_scene");
+            interactActor("innkeeper");
+            expectEvent("night_scene");
+            assertTrue(game.runtime().movement().positions().containsKey("xuyan"));
+            assertTrue(game.runtime().locked("xuyan"));
+            assertFalse(game.runtime().progress().flag("night_scene_done"));
+            drain();
             flag("night_scene_done");
+            assertEquals(new TilePosition(6, 12), game.runtime().movement().position("xuyan"));
+            assertFalse(game.runtime().locked("xuyan"));
             assertTrue(game.runtime().movement().positions().containsKey("xuyan"));
             talkActor("xuyan", "xuyan_interview");
             assertFalse(game.runtime().movement().positions().containsKey("liuqinghe"));

@@ -66,6 +66,7 @@ public final class RuntimeCoordinator {
         final Map<String, Attempt> completions = new HashMap<>();
         final Set<String> locks = new HashSet<>();
         final Set<String> sceneSteps = new HashSet<>();
+        final Set<String> sceneSpawned = new HashSet<>();
         Direction buffered;
         boolean suppressArrows;
 
@@ -86,7 +87,7 @@ public final class RuntimeCoordinator {
 
         /** Reconcile only outside an event, never erase a participating actor mid-scene. */
         void reconcileNpcPresence() {
-            if (map.npcPresence().isEmpty() || scheduler.closed()
+            if ((map.npcPresence().isEmpty() && map.sceneOnly().isEmpty()) || scheduler.closed()
                 || scheduler.active() != null || !scheduler.pending().isEmpty()) {
                 return;
             }
@@ -107,7 +108,7 @@ public final class RuntimeCoordinator {
         }
 
         boolean npcPresenceSettled() {
-            if (map.npcPresence().isEmpty()) {
+            if (map.npcPresence().isEmpty() && map.sceneOnly().isEmpty()) {
                 return true;
             }
             var desired = new HashSet<>(map.activeNpcSpawns(progress.flags()).keySet());
@@ -149,7 +150,45 @@ public final class RuntimeCoordinator {
 
         @Override
         public void releaseLocks(Set<String> actorIds) {
+            var desired = map.activeNpcSpawns(progress.flags());
+            for (String id : Set.copyOf(sceneSpawned)) {
+                if (!desired.containsKey(id) && idle(id)) {
+                    removeSceneActor(id);
+                }
+            }
+            sceneSpawned.clear();
             locks.removeAll(actorIds);
+        }
+
+        private void removeSceneActor(String id) {
+            movement.removeIdleActor(id);
+            facing.remove(id);
+            requests.remove(id);
+            completions.remove(id);
+            sceneSteps.remove(id);
+            sceneSpawned.remove(id);
+        }
+
+        @Override
+        public void spawnSceneActor(EventDefinition.SpawnActor action) {
+            String id = action.actorId();
+            if (!locks.contains(PLAYER_ID) || !map.npcSpawns().containsKey(id)
+                || facing.containsKey(id) || !movement.tryAddIdleActor(id, action.tile())) {
+                throw new IllegalStateException("Scene spawn blocked or actor already present: " + id);
+            }
+            facing.put(id, action.direction());
+            locks.add(id);
+            sceneSpawned.add(id);
+        }
+
+        @Override
+        public void despawnSceneActor(EventDefinition.DespawnActor action) {
+            String id = action.actorId();
+            requireSceneActor(id);
+            if (!sceneSpawned.contains(id) || map.activeNpcSpawns(progress.flags()).containsKey(id)) {
+                throw new IllegalStateException("Scene despawn requires temporary actor: " + id);
+            }
+            removeSceneActor(id);
         }
 
         private void requireSceneActor(String id) {
@@ -227,6 +266,7 @@ public final class RuntimeCoordinator {
         var actors = new HashSet<>(map.activeNpcSpawns(saved.flags()).keySet());
         actors.add(PLAYER_ID);
         var authoredActors = new HashSet<>(map.npcSpawns().keySet());
+        authoredActors.removeAll(map.sceneOnly());
         authoredActors.add(PLAYER_ID);
         var savedActors = saved.positions().keySet();
         // Older format-1 saves contained every static anchor. Accept that exact legacy

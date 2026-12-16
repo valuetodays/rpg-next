@@ -161,9 +161,14 @@ public final class ContentLoader {
                 events.add(event(eventId, prefix + "event." + eventId + ".", spatialCatalog));
             }
             var presence = new HashMap<String, List<FlagCondition>>();
+            var sceneOnly = new HashSet<String>();
             for (String npc : npcs.keySet()) {
                 String raw = data.remove(prefix + "actor." + npc + ".presence");
                 if (raw == null) {
+                    continue;
+                }
+                if (raw.equals("SCENE_ONLY")) {
+                    sceneOnly.add(npc);
                     continue;
                 }
                 var conditions = new ArrayList<FlagCondition>();
@@ -180,7 +185,7 @@ public final class ContentLoader {
             validateSpatialEvents(spatial, events);
             validateNpcDialogues(id, npcs.keySet(), events);
             maps.put(id, new EventMap(id, spatial.collision(), spatial.defaultSpawn(),
-                npcs, spatial.regions(), events, presence));
+                npcs, spatial.regions(), events, presence, sceneOnly));
             views.put(id, new ContentPack.MapView(name, names));
         }
         var journal = storyJournal();
@@ -389,6 +394,9 @@ public final class ContentLoader {
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
                 case "COMMIT_FLAGS" -> new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
+                case "SPAWN_ACTOR" -> new SpawnActor(take(key + "actor"), tile(take(key + "at")),
+                    com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")));
+                case "DESPAWN_ACTOR" -> new DespawnActor(take(key + "actor"));
                 case "FACE" -> new FaceActor(take(key + "actor"),
                     com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")));
                 case "MOVE" -> new MoveActor(take(key + "actor"),

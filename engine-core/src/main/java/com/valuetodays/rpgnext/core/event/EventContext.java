@@ -26,6 +26,15 @@ public interface EventContext {
         throw new UnsupportedOperationException("Scene movement unavailable");
     }
 
+    /** Spawn an absent authored actor and acquire its scene lock atomically. */
+    default void spawnSceneActor(EventDefinition.SpawnActor action) {
+        throw new UnsupportedOperationException("Scene spawn unavailable");
+    }
+
+    default void despawnSceneActor(EventDefinition.DespawnActor action) {
+        throw new UnsupportedOperationException("Scene despawn unavailable");
+    }
+
     /** Prepare and validate without mutating the active map; failures throw RuntimeException.
      * A successful preparation returns a non-failing commit operation. */
     PreparedTransfer prepareTransfer(EventDefinition.TransferMap action);

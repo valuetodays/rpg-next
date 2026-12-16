@@ -109,6 +109,55 @@ class RuntimeCoordinatorTest {
         assertTrue(r.canSnapshot());
     }
 
+    @Test void temporaryActorCanEnterWalkAndLeaveWithoutLeakingIntoSave() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new SpawnActor("guest", t(2, 2), UP), new MoveActor("guest", RIGHT, 2),
+            new Say("Guest", "Arrived"), new DespawnActor("guest"), new SetFlag("done", true));
+        var m = new EventMap("a", new CollisionMap(new TileMap(6, 6, 32), Set.of()),
+            t(0, 1), Map.of("guest", t(2, 2)), Map.of("gate", GridRegion.tile("gate", t(1, 1))),
+            List.of(scene), Map.of(), Set.of("guest"));
+        var catalog = new EventCatalog(Map.of("a", m));
+        var r = new RuntimeCoordinator(catalog, "a");
+        assertFalse(r.movement().positions().containsKey("guest"));
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(t(2, 2), r.movement().position("guest"));
+        assertTrue(r.locked("guest"));
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(.4, NONE);
+        assertEquals(t(4, 2), r.movement().position("guest"));
+        assertNotNull(r.dialogue());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertTrue(r.progress().flag("done"));
+        assertFalse(r.movement().positions().containsKey("guest"));
+        assertFalse(r.locked("guest"));
+        assertTrue(r.movement().reservations().isEmpty());
+        assertTrue(r.canSnapshot());
+        assertEquals(r.snapshot(), RuntimeCoordinator.restore(catalog, r.snapshot()).snapshot());
+    }
+
+    @Test void temporaryActorIsCleanedAfterBlockedMoveOrCancelAndOnceRemainsEligible() {
+        for (Action next : List.of(new MoveActor("guest", UP, 1), new ConfirmChoice("Continue?"))) {
+            var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+                new SpawnActor("guest", t(2, 2), UP), next, new SetFlag("done", true));
+            var m = new EventMap("a", new CollisionMap(new TileMap(6, 6, 32), Set.of(t(2, 3))),
+                t(0, 1), Map.of("guest", t(2, 2)), Map.of("gate", GridRegion.tile("gate", t(1, 1))),
+                List.of(scene), Map.of(), Set.of("guest"));
+            var r = new RuntimeCoordinator(new EventCatalog(Map.of("a", m)), "a");
+            r.advanceFrame(.2, held(RIGHT));
+            if (next instanceof ConfirmChoice) {
+                assertNotNull(r.choicePrompt());
+                r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+            }
+            assertNull(r.activeEvent());
+            assertFalse(r.movement().positions().containsKey("guest"));
+            assertFalse(r.locked("guest"));
+            assertFalse(r.progress().flag("done"));
+            assertTrue(r.progress().completedOnce().isEmpty());
+            assertTrue(r.canSnapshot());
+            assertTrue(r.movement().reservations().isEmpty());
+        }
+    }
+
     @Test void sceneMoveUsesCommittedGridStepsAndDoesNotFireExplorationTriggers() {
         var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
             new FaceActor("npc", UP), new MoveActor("npc", RIGHT, 2), new Wait(.1),

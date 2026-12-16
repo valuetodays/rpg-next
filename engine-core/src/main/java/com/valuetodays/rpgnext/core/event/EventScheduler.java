@@ -362,6 +362,17 @@ public final class EventScheduler {
                         e.phase = Phase.CONFIRM_WAIT;
                         log(e, Outcome.RUNNING, "dialogue awaiting confirmation");
                     }
+                    case SpawnActor spawn -> {
+                        context.spawnSceneActor(spawn);
+                        var expanded = new java.util.HashSet<>(e.locks);
+                        expanded.add(spawn.actorId());
+                        e.locks = Set.copyOf(expanded);
+                        actionSucceeded(e, "spawned " + spawn.actorId());
+                    }
+                    case DespawnActor despawn -> {
+                        context.despawnSceneActor(despawn);
+                        actionSucceeded(e, "despawned " + despawn.actorId());
+                    }
                     case FaceActor face -> {
                         context.faceActor(face);
                         actionSucceeded(e, "faced " + face.actorId() + " " + face.direction());
@@ -510,6 +521,8 @@ public final class EventScheduler {
             case CommitFlags ignored -> "COMMIT_FLAGS";
             case Wait ignored -> "WAIT";
             case WaitForConfirm ignored -> "WAIT_FOR_CONFIRM";
+            case SpawnActor ignored -> "SPAWN_ACTOR";
+            case DespawnActor ignored -> "DESPAWN_ACTOR";
             case FaceActor ignored -> "FACE";
             case MoveActor ignored -> "MOVE";
             case ConfirmChoice ignored -> "CONFIRM";
