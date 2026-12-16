@@ -151,21 +151,47 @@ public final class EventScheduler {
         if (closed || fact.mapLoadId() != mapLoadId) {
             return;
         }
-        for (var event : EventMatcher.candidates(map, fact)) {
-            if (!eligibleRepeat(event) || !occupiedIds.add(event.id())) {
-                continue;
+        var candidates = EventMatcher.candidates(map, fact);
+        // Talking to an NPC chooses one branch from the state at admission.
+        // Never queue the other branches: their conditions may change during this conversation.
+        if (fact instanceof TriggerFact.Interaction interaction && interaction.targetActorId() != null) {
+            var actorBranches = candidates.stream().filter(event -> targetsActor(event, interaction)).toList();
+            if (!actorBranches.isEmpty()) {
+                for (var branch : actorBranches) {
+                    if (eligibleRepeat(branch) && EventMatcher.conditionsHold(map, branch, fact.actorId(),
+                        context.positions(), progress.flags())) {
+                        enqueue(branch, fact);
+                        return;
+                    }
+                }
+                return;
             }
-            var execution = new Execution(nextId++, event, scopedFact(event, fact));
-            queue.addLast(execution);
-            log(execution, null, "queued");
         }
+        // Keep the existing FIFO/priority semantics for position and ordinary region facts.
+        for (var event : candidates) {
+            if (eligibleRepeat(event)) {
+                enqueue(event, fact);
+            }
+        }
+    }
+
+    private void enqueue(EventDefinition event, TriggerFact fact) {
+        if (!occupiedIds.add(event.id())) {
+            return;
+        }
+        var execution = new Execution(nextId++, event, scopedFact(event, fact));
+        queue.addLast(execution);
+        log(execution, null, "queued");
+    }
+
+    private static boolean targetsActor(EventDefinition event, TriggerFact.Interaction fact) {
+        return event.triggers().stream().anyMatch(trigger ->
+            trigger instanceof ActorInteraction actor && actor.actorId().equals(fact.targetActorId()));
     }
 
     private TriggerFact scopedFact(EventDefinition event, TriggerFact fact) {
         if (fact instanceof TriggerFact.Interaction i && i.targetActorId() != null) {
-            boolean actorTarget = event.triggers().stream().anyMatch(t ->
-                t instanceof ActorInteraction a && a.actorId().equals(i.targetActorId()));
-            if (!actorTarget) {
+            if (!targetsActor(event, i)) {
                 return new TriggerFact.Interaction(i.mapLoadId(), i.actorId(), i.origin(), i.target(), null);
             }
         }

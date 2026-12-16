@@ -13,6 +13,8 @@ Build a small, complete 2D Chinese wuxia RPG and reusable core RPG engine as an 
 - engine-gdx owns rendering, input integration, audio, maps, animation, particles, and presentation.
 - launcher-desktop owns LWJGL3 startup and packaging.
 - Keep game content separate from reusable engine rules.
+- Chapter 01 must establish reusable engine capabilities; Chapter 02 and later should be authorable by changing maps, events, animation, martial arts, skills and other data/assets, without new Java code for ordinary content. Plan external versioned content packages independent of the executable/classes, so content-only updates do not require rebuilding Java. This is a product goal, not a claim that external loading already exists.
+- NPC interaction selects exactly one eligible priority branch; each authored chapter NPC must have an unconditional repeatable, side-effect-free daily dialogue. Completed plot events must never make an NPC permanently silent. See docs/design/npc-dialogue-dispatch.md.
 - Separate static definitions from runtime state.
 - Prefer composition/interfaces for variable behavior; inheritance for stable type relationships.
 - Do not add ECS, Spring, databases, scripting VMs, or large frameworks without a concrete need.

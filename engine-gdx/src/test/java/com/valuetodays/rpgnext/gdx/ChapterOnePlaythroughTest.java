@@ -48,6 +48,23 @@ class ChapterOnePlaythroughTest {
         run(false, false, false);
     }
 
+    @Test void npcDialogueRemainsAvailableAndChangesAfterStoryAndSaveRestore() throws Exception {
+        var p = new Playthrough();
+        p.talkActor("net_mender", "net_mender_chat");
+        p.talkActor("net_mender", "npc_net_mender_default");
+        p.talkActor("net_mender", "npc_net_mender_default");
+        p.openInvestigation();
+        p.talkActor("xuyan", "npc_xuyan_investigation");
+        p.talkActor("xuyan", "npc_xuyan_investigation");
+        p.roundTrip(directory.resolve("npc-dialogue.sav"));
+        p.talkActor("xuyan", "npc_xuyan_investigation");
+        p.door("exit_to_m01", "M01", "from_inn");
+        p.talkActor("net_mender", "npc_net_mender_default");
+        p.talkActor("kite_child", "kite_child_request");
+        p.talkActor("kite_child", "npc_kite_child_waiting");
+        assertTrue(p.game.canSave());
+    }
+
     @Test void genuineDefeatAbandonsWarehouseEvent() throws Exception {
         var p = new Playthrough();
         p.openInvestigation();
@@ -97,8 +114,8 @@ class ChapterOnePlaythroughTest {
         p.flag("medicine_delivered");
         p.roundTrip(directory.resolve("side.sav"));
         p.flag("medicine_delivered");
-        p.interactActor("zhou");
-        assertNull(p.game.runtime().dialogue());
+        p.talkActor("zhou", "npc_zhou_medicine_received");
+        p.talkActor("zhou", "npc_zhou_medicine_received");
         assertTrue(p.game.canSave());
     }
 

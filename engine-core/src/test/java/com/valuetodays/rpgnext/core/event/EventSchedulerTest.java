@@ -161,6 +161,71 @@ class EventSchedulerTest {
         assertEquals(List.of("once"), completed(other));
     }
 
+    private static EventDefinition conversation(String id, int priority, Repeat repeat,
+                                                List<Condition> conditions, Action... actions) {
+        return new EventDefinition(id, List.of(new ActorInteraction("npc")), conditions,
+            List.of(actions), Eligibility.PLAYER, repeat, priority, LockScope.PARTICIPANTS);
+    }
+
+    @Test void npcConversationSelectsOneBranchAndReevaluatesOnlyOnNewInteraction() {
+        var first = conversation("first", 100, Repeat.ONCE, List.of(new FlagCondition("ready", false)),
+            new Say("NPC", "First"), new SetFlag("ready", true));
+        var second = conversation("second", 100, Repeat.ONCE, List.of(new FlagCondition("ready", true)),
+            new Say("NPC", "Second"));
+        var state = conversation("state", 50, Repeat.REPEATABLE, List.of(new FlagCondition("ready", true)),
+            new Say("NPC", "State"));
+        var fallback = conversation("default", 0, Repeat.REPEATABLE, List.of(), new Say("NPC", "Default"));
+        var overlappingRegion = new EventDefinition("region", List.of(new RegionInteraction("b")),
+            List.of(), List.of(new ShowMessage("region")), Eligibility.PLAYER, Repeat.REPEATABLE, 999, LockScope.NONE);
+        var ctx = new Context();
+        ctx.positions.put("player", t(2, 0));
+        ctx.positions.put("npc", t(3, 0));
+        var progress = new GameProgress();
+        var s = new EventScheduler(map("map", fallback, state, second, first, overlappingRegion), 1, progress, ctx);
+        var fact = new TriggerFact.Interaction(1, "player", t(2, 0), t(3, 0), "npc");
+        for (String expected : List.of("first", "second", "state", "state")) {
+            s.admit(fact);
+            s.drain();
+            assertEquals(expected, s.active().eventId());
+            assertTrue(s.pending().isEmpty());
+            assertNotNull(s.dialogue());
+            assertTrue(s.confirm());
+            s.drain();
+            assertNull(s.active(), "One input must not chain into a second branch");
+            assertTrue(s.pending().isEmpty());
+        }
+        assertEquals(List.of("first", "second", "state", "state"), completed(s));
+        assertTrue(progress.flag("ready"));
+        assertEquals(2, progress.completedOnce().size());
+        assertTrue(ctx.locks.isEmpty());
+    }
+
+    @Test void npcFallbackIsRepeatableAndTiesAreStable() {
+        var unavailable = conversation("unavailable", 100, Repeat.ONCE,
+            List.of(new FlagCondition("ready", true)), new Say("NPC", "Not yet"));
+        var alpha = conversation("alpha", 50, Repeat.ONCE, List.of(), new Say("NPC", "Alpha"));
+        var beta = conversation("beta", 50, Repeat.ONCE, List.of(), new Say("NPC", "Beta"));
+        var fallback = conversation("default", 0, Repeat.REPEATABLE, List.of(), new Say("NPC", "Default"));
+        var progress = new GameProgress();
+        var s = new EventScheduler(map("map", fallback, beta, unavailable, alpha), 1, progress, new Context());
+        var fact = new TriggerFact.Interaction(1, "player", t(1, 0), t(2, 0), "npc");
+        for (String expected : List.of("alpha", "beta", "default", "default")) {
+            s.admit(fact);
+            s.drain();
+            assertEquals(expected, s.active().eventId());
+            assertTrue(s.confirm());
+            s.drain();
+            assertNull(s.active());
+        }
+        assertEquals(List.of("alpha", "beta", "default", "default"), completed(s));
+        assertEquals(2, progress.completedOnce().size());
+        assertTrue(progress.flags().isEmpty());
+        var reloaded = new EventScheduler(map("map", fallback, beta, unavailable, alpha), 2, progress, new Context());
+        reloaded.admit(new TriggerFact.Interaction(2, "player", t(1, 0), t(2, 0), "npc"));
+        reloaded.drain();
+        assertEquals("default", reloaded.active().eventId());
+    }
+
     @Test void settlingRevalidatesInteractionAndReleasesLocksOnCancellation() {
         var e = new EventDefinition("talk", List.of(new ActorInteraction("npc")), List.of(),
             List.of(new WaitForConfirm()), Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.PARTICIPANTS);

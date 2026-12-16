@@ -161,6 +161,7 @@ public final class ContentLoader {
                 events.add(event(eventId, prefix + "event." + eventId + ".", spatialCatalog));
             }
             validateSpatialEvents(spatial, events);
+            validateNpcDialogues(id, npcs.keySet(), events);
             maps.put(id, new EventMap(id, spatial.collision(), spatial.defaultSpawn(),
                 npcs, spatial.regions(), events));
             views.put(id, new ContentPack.MapView(name, names));
@@ -169,6 +170,28 @@ public final class ContentLoader {
             throw new IllegalArgumentException("Unknown chapter map content keys: " + data.keySet());
         }
         return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views);
+    }
+
+    /** All authored chapter NPCs need one side-effect-free unconditional fallback. */
+    private static void validateNpcDialogues(String mapId, Set<String> npcs, List<EventDefinition> events) {
+        for (String npc : npcs) {
+            var branches = events.stream().filter(event -> event.triggers().stream().anyMatch(trigger ->
+                trigger instanceof ActorInteraction actor && actor.actorId().equals(npc))).toList();
+            var defaults = branches.stream().filter(event -> event.priority() == 0
+                && event.conditions().isEmpty() && event.repeat() == Repeat.REPEATABLE
+                && event.eligibility() == Eligibility.PLAYER
+                && event.lockScope() == LockScope.PARTICIPANTS
+                && event.triggers().size() == 1
+                && event.actions().stream().allMatch(Say.class::isInstance)).toList();
+            if (defaults.size() != 1) {
+                throw new IllegalArgumentException("NPC requires exactly one default dialogue: " + mapId + "/" + npc);
+            }
+            for (var branch : branches) {
+                if (branch != defaults.getFirst() && branch.priority() <= 0) {
+                    throw new IllegalArgumentException("NPC dialogue must outrank default: " + mapId + "/" + branch.id());
+                }
+            }
+        }
     }
 
     private static void validateSpatialEvents(MapSpatialData spatialMap,

@@ -37,6 +37,41 @@ class ChapterOneStoryContentTest {
     }
 
     @Test
+    void everyChapterNpcHasExactlyOneUnconditionalRepeatableDialogue() throws Exception {
+        var chapter = loadChapter(ChapterOneTiledMaps.load());
+        int actors = 0;
+        for (var map : chapter.catalog().maps().values()) {
+            for (String npc : map.npcSpawns().keySet()) {
+                actors++;
+                assertEquals(1, map.events().stream().filter(event ->
+                    event.priority() == 0 && event.conditions().isEmpty()
+                        && event.repeat() == EventDefinition.Repeat.REPEATABLE
+                        && event.triggers().size() == 1
+                        && event.triggers().getFirst() instanceof EventDefinition.ActorInteraction actor
+                        && actor.actorId().equals(npc)
+                        && event.actions().stream().allMatch(EventDefinition.Say.class::isInstance)).count(),
+                    map.id() + "/" + npc);
+            }
+        }
+        assertEquals(18, actors);
+    }
+
+    @Test
+    void chapterLoaderRejectsMissingNpcFallback() throws Exception {
+        var maps = ChapterOneTiledMaps.load();
+        try (InputStream input = ChapterOneStoryContentTest.class
+            .getResourceAsStream("/content/chapter-01-map-content.properties")) {
+            assertNotNull(input);
+            String source = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            String invalid = source.replace(",npc_net_mender_default,", ",")
+                .replaceAll("(?m)^map\\.M01\\.event\\.npc_net_mender_default\\..*\\R", "");
+            var failure = assertThrows(IllegalArgumentException.class, () ->
+                ContentLoader.loadChapterMaps(new java.io.StringReader(invalid), maps.spatialCatalog()));
+            assertTrue(failure.getMessage().contains("M01/net_mender"), failure.getMessage());
+        }
+    }
+
+    @Test
     void warehouseBattleHasFourExclusiveEvidenceVariantsAndLocksTheWholeScene() throws Exception {
         var maps = ChapterOneTiledMaps.load();
         var chapter = loadChapter(maps);
