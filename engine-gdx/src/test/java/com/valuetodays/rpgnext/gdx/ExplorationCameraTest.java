@@ -14,8 +14,8 @@ class ExplorationCameraTest {
 
         camera.update(grid, player, "M01", 1, 0.016f);
 
-        assertEquals(ExplorationCamera.VIEW_WIDTH, ExplorationCamera.VIEW_WIDTH);
-        assertEquals(ExplorationCamera.VIEW_HEIGHT, ExplorationCamera.VIEW_HEIGHT);
+        assertEquals(690f, ExplorationCamera.VIEW_WIDTH);
+        assertEquals(337f, ExplorationCamera.VIEW_HEIGHT);
         assertEquals(player.x(), camera.x(), 0.001f);
         assertEquals(player.y() + grid.tileSize(), camera.y(), 0.001f);
         assertTrue(camera.endTileX(grid) - camera.firstTileX(grid) < grid.columns());
