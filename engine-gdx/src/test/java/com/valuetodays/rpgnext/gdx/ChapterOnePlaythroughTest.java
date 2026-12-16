@@ -144,10 +144,8 @@ class ChapterOnePlaythroughTest {
             p.flag("healer_joined");
             p.flag("investigation_open");
             assertEquals(List.of("player", "healer"), p.game.party().stream().map(c -> c.growth().id()).toList());
-            p.interactActor("innkeeper");
-            assertNull(p.game.runtime().dialogue());
-            p.interactActor("xuyan");
-            assertNull(p.game.runtime().dialogue());
+            p.talkActor("innkeeper", "npc_innkeeper_after_interview");
+            p.talkActor("xuyan", "npc_xuyan_investigation");
         }
         p.door("exit_to_m01", "M01", "from_inn");
         if (pharmacy) {
