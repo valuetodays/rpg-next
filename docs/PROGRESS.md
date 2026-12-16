@@ -6,7 +6,9 @@ Updated: 2026-12-16
 
 新增五张 Tiled JSON 地图（M01–M05）、共享 16 Tile TSJ/PNG Tileset、严格 TMJ 读取器和独立桌面预览模式。视觉层为 Ground、Ground Decoration、Entities、Foreground；逻辑对象层为 Collision、Triggers、SpawnPoints、Actors。预览启动命令：`./gradlew :launcher-desktop:run --args="--map-preview"`；按 1–5 切换地图，C 显示碰撞，O 显示出生点/人物/触发区域。32×32 像素仅是当前 Blockout 临时格子尺寸，不是最终美术规格。当前预览器独立于 P01 StoryGame；第一章地图尚未接入剧情运行时。
 
-新增 `TiledBlockoutMapTest`，检查五张地图尺寸、图层、Tileset 资源、出生点、人物站位、碰撞和关键路线。自动测试覆盖 16 条关键可达路径；实际桌面视觉检查仍待运行预览器。
+新增 `TiledBlockoutMapTest`，检查五张地图尺寸、图层、Tileset 资源、出生点、人物站位、碰撞和关键路线。自动测试覆盖 16 条关键可达路径；用户已检查五张地图预览并确认布局正常。
+
+实际探索画面已新增 `ExplorationCamera`：固定 690×337 世界视口，约 21.5×10.5 个 32 单位 Tile；摄像机平滑跟随玩家、夹紧地图边界、小地图在较短轴向居中，地图切换时直接定位新出生点；按视口范围裁剪 Tile 绘制。整图预览器仍用于检查单张地图，不代表实际游戏镜头。当前摄像机已接入 P01 旧 properties 地图；五张 TMJ 尚未接入剧情运行时。
 
 ## 第一章室内地图格子级 Blockout — 2026-12-16
 
