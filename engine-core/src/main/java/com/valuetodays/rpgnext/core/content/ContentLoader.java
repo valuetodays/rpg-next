@@ -343,6 +343,12 @@ public final class ContentLoader {
                 case "SAY" -> new Say(take(key + "speaker"), take(key + "text"));
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
+                case "FACE" -> new FaceActor(take(key + "actor"),
+                    com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")));
+                case "MOVE" -> new MoveActor(take(key + "actor"),
+                    com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")),
+                    Integer.parseInt(take(key + "steps")));
+                case "CONFIRM" -> new ConfirmChoice(take(key + "prompt"));
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));
                 case "SHOP" -> new OpenShop(take(key + "shop"));
                 case "REST" -> new RestParty(Long.parseLong(take(key + "price")));

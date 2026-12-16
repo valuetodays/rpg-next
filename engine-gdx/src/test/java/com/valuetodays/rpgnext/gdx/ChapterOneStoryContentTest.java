@@ -37,6 +37,18 @@ class ChapterOneStoryContentTest {
     }
 
     @Test
+    void authoredSceneActionsLoadAndEndingRequiresConfirmationBeforeCompletion() throws Exception {
+        var chapter = loadChapter(ChapterOneTiledMaps.load());
+        var finish = chapter.catalog().map("M01").events().stream()
+            .filter(event -> event.id().equals("chapter_finish")).findFirst().orElseThrow();
+        assertInstanceOf(EventDefinition.ConfirmChoice.class, finish.actions().get(finish.actions().size() - 2));
+        assertInstanceOf(EventDefinition.SetFlag.class, finish.actions().getLast());
+        var treatment = chapter.catalog().map("M03").events().stream()
+            .filter(event -> event.id().equals("patient_scene")).findFirst().orElseThrow();
+        assertInstanceOf(EventDefinition.FaceActor.class, treatment.actions().getFirst());
+    }
+
+    @Test
     void everyChapterNpcHasExactlyOneUnconditionalRepeatableDialogue() throws Exception {
         var chapter = loadChapter(ChapterOneTiledMaps.load());
         int actors = 0;

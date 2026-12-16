@@ -264,7 +264,8 @@ public final class StoryGame extends ApplicationAdapter {
                 }
             }
             case EXPLORING -> {
-                if (edge(Keys.ESCAPE)) {
+                boolean choosing = session.runtime().choicePrompt() != null;
+                if (edge(Keys.ESCAPE) && !choosing) {
                     session.pause();
                     menuPage = MenuPage.MAIN;
                     menuCursor = 0;
@@ -272,11 +273,12 @@ public final class StoryGame extends ApplicationAdapter {
                     return;
                 }
                 boolean inDialogue = session.runtime().dialogue() != null;
-                boolean confirm = inDialogue && (edge(Keys.SPACE) || edge(Keys.ENTER) || edge(Keys.E));
-                boolean interact = !inDialogue && edge(Keys.E);
+                boolean confirm = (inDialogue || choosing) && (edge(Keys.SPACE) || edge(Keys.ENTER) || edge(Keys.E));
+                boolean cancel = choosing && edge(Keys.ESCAPE);
+                boolean interact = !inDialogue && !choosing && edge(Keys.E);
                 long beforeLoad = session.runtime().mapLoadId();
                 session.update(Gdx.graphics.getDeltaTime(), new RuntimeCoordinator.Input(
-                    arrow(true), arrow(false), interact, confirm, List.of()));
+                    arrow(true), arrow(false), interact, confirm, List.of(), cancel));
                 if (session.runtime().mapLoadId() != beforeLoad || session.mode() == GameSession.Mode.ENDING) {
                     autoPending = true;
                 }
@@ -960,7 +962,10 @@ public final class StoryGame extends ApplicationAdapter {
         batch.begin();
         var line = r.dialogue();
         rect(24, 16, WIDTH - 48, 113, Color.valueOf("172c30"));
-        if (line != null) {
+        if (r.choicePrompt() != null) {
+            text(r.choicePrompt().prompt(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
+            text("Enter / Space  确认     Esc  取消", 44, 60, 872, Align.left, Color.WHITE);
+        } else if (line != null) {
             text(line.speaker(), 44, 112, 220, Align.left, Color.valueOf("eacb92"));
             text(line.text(), 44, 81, 872, Align.left, Color.WHITE);
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);

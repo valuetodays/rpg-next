@@ -223,6 +223,20 @@ class ChapterOnePlaythroughTest {
         p.talkRegion("inquiry_table", "urgent_report");
         p.flag("urgent_report_received");
         p.door("exit_to_m01", "M01", "from_inn");
+        if (checkpoints) {
+            p.enter("chapter_exit");
+            p.expectEvent("chapter_finish");
+            for (int i = 0; i < 32 && p.game.runtime().choicePrompt() == null; i++) {
+                assertNotNull(p.game.runtime().dialogue());
+                p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+            }
+            assertNotNull(p.game.runtime().choicePrompt());
+            p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+            assertEquals(GameSession.Mode.EXPLORING, p.game.mode());
+            assertFalse(p.game.completed());
+            assertTrue(p.game.canSave());
+            assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "chapter_finish")));
+        }
         p.touchEvent("chapter_exit", "chapter_finish");
         assertEquals(GameSession.Mode.ENDING, p.game.mode());
         assertTrue(p.game.completed());
@@ -473,8 +487,15 @@ class ChapterOnePlaythroughTest {
         void drain() {
             for (int i = 0; i < 256 && game.mode() == GameSession.Mode.EXPLORING
                 && game.runtime().activeEvent() != null; i++) {
-                assertNotNull(game.runtime().dialogue(), "Unexpected non-dialogue event wait: " + game.runtime().activeEvent());
-                game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+                var runtime = game.runtime();
+                if (runtime.dialogue() != null || runtime.choicePrompt() != null) {
+                    game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+                } else {
+                    assertTrue(runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.MOVE_WAIT
+                        || runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.TIMED_WAIT,
+                        "Unexpected event wait: " + runtime.activeEvent());
+                    game.update(STEP, RuntimeCoordinator.Input.NONE);
+                }
             }
             if (game.mode() == GameSession.Mode.EXPLORING) {
                 assertTrue(game.canSave(), "Dialogue did not settle");

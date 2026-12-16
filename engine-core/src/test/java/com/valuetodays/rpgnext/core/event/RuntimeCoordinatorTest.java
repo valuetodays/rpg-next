@@ -109,6 +109,74 @@ class RuntimeCoordinatorTest {
         assertTrue(r.canSnapshot());
     }
 
+    @Test void sceneMoveUsesCommittedGridStepsAndDoesNotFireExplorationTriggers() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new FaceActor("npc", UP), new MoveActor("npc", RIGHT, 2), new Wait(.1),
+            new Say("NPC", "Arrived"), new SetFlag("scene_done", true));
+        var incidental = event("incidental", "npcGate", LockScope.NONE, Repeat.REPEATABLE,
+            Eligibility.ALL, new SetFlag("incidental", true));
+        var r = runtime(scene, incidental);
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        assertEquals(Phase.MOVE_WAIT, r.activeEvent().phase());
+        assertEquals(t(0, 4), r.movement().position("npc"));
+        assertEquals(t(1, 4), r.movement().process("npc").target());
+        assertTrue(r.locked("player"));
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(.1, held(UP));
+        assertEquals(t(0, 4), r.movement().position("npc"));
+        assertNull(r.dialogue());
+        r.advanceFrame(.1, NONE);
+        assertEquals(t(1, 4), r.movement().position("npc"));
+        assertFalse(r.progress().flag("incidental"));
+        r.advanceFrame(.2, NONE);
+        assertEquals(t(2, 4), r.movement().position("npc"));
+        assertEquals(Phase.TIMED_WAIT, r.activeEvent().phase());
+        r.advanceFrame(.1, NONE);
+        assertEquals("Arrived", r.dialogue().text());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertTrue(r.progress().flag("scene_done"));
+        assertEquals(t(1, 1), r.movement().position("player"));
+        assertEquals(RIGHT, r.facing("npc"));
+        assertTrue(r.movement().reservations().isEmpty());
+        assertTrue(r.canSnapshot());
+    }
+
+    @Test void blockedSceneMoveFailsWithoutTeleportOrConsumingOnce() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new MoveActor("npc", DOWN, 1), new SetFlag("done", true));
+        var r = runtime(scene);
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        assertNull(r.activeEvent());
+        assertEquals(t(0, 4), r.movement().position("npc"));
+        assertFalse(r.progress().flag("done"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertTrue(r.history().stream().anyMatch(trace -> trace.state() == State.FAILED));
+        assertFalse(r.locked("npc"));
+        assertTrue(r.movement().reservations().isEmpty());
+    }
+
+    @Test void explicitChoiceCancelPreservesEligibilityAndConfirmCompletes() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new ConfirmChoice("Continue?"), new SetFlag("done", true));
+        var r = runtime(scene);
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        assertEquals("Continue?", r.choicePrompt().prompt());
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of(), true));
+        assertNull(r.activeEvent());
+        assertFalse(r.progress().flag("done"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertTrue(r.canSnapshot());
+        r.advanceFrame(0, NONE);
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(LEFT, null, false, false, List.of()));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        assertNotNull(r.choicePrompt());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertTrue(r.progress().flag("done"));
+        assertEquals(1, r.progress().completedOnce().size());
+        assertTrue(r.canSnapshot());
+    }
+
     @Test void arrivalNotAcceptanceOrIntermediateAnchorTriggersEvent() {
         var r = runtime(event("gate", "gate", LockScope.NONE, Repeat.REPEATABLE,
             Eligibility.PLAYER, new ShowMessage("arrived")));

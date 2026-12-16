@@ -12,7 +12,7 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 /** One active execution per map load. All methods run on the owning update thread. */
 public final class EventScheduler {
     public enum State { PENDING, RUNNING, COMPLETED, FAILED, CANCELLED }
-    public enum Phase { SETTLING, READY, TIMED_WAIT, CONFIRM_WAIT, BATTLE_WAIT, SESSION_WAIT }
+    public enum Phase { SETTLING, READY, TIMED_WAIT, MOVE_WAIT, CONFIRM_WAIT, BATTLE_WAIT, SESSION_WAIT }
     public enum Outcome { RUNNING, SUCCESS, FAILED }
 
     public record ExecutionView(long id, String eventId, TriggerFact fact, State state,
@@ -35,6 +35,7 @@ public final class EventScheduler {
         int index;
         double remaining;
         boolean confirmed;
+        int sceneStepsRemaining;
         Set<String> locks = Set.of();
 
         Execution(long id, EventDefinition definition, TriggerFact fact) {
@@ -86,6 +87,23 @@ public final class EventScheduler {
             return line;
         }
         return null;
+    }
+
+    public ConfirmChoice choicePrompt() {
+        if (active != null && active.phase == Phase.CONFIRM_WAIT
+            && active.definition.actions().get(active.index) instanceof ConfirmChoice choice) {
+            return choice;
+        }
+        return null;
+    }
+
+    /** Cancellation applies only to an explicitly cancellable prompt. */
+    public boolean cancelChoice() {
+        if (choicePrompt() == null || active.confirmed) {
+            return false;
+        }
+        finish(State.CANCELLED, "player declined");
+        return true;
     }
 
     public StartBattle battleRequest() {
@@ -272,6 +290,22 @@ public final class EventScheduler {
                 actionSucceeded(e, "elapsed");
                 continue;
             }
+            if (e.phase == Phase.MOVE_WAIT) {
+                var move = (MoveActor) e.definition.actions().get(e.index);
+                if (!context.idle(move.actorId())) {
+                    return;
+                }
+                if (--e.sceneStepsRemaining == 0) {
+                    actionSucceeded(e, "scene movement completed");
+                } else {
+                    try {
+                        context.startSceneStep(move);
+                    } catch (RuntimeException failure) {
+                        fail(failure);
+                    }
+                }
+                continue;
+            }
             if (e.phase == Phase.CONFIRM_WAIT) {
                 if (!e.confirmed) {
                     return;
@@ -323,6 +357,20 @@ public final class EventScheduler {
                     case Say ignored -> {
                         e.phase = Phase.CONFIRM_WAIT;
                         log(e, Outcome.RUNNING, "dialogue awaiting confirmation");
+                    }
+                    case FaceActor face -> {
+                        context.faceActor(face);
+                        actionSucceeded(e, "faced " + face.actorId() + " " + face.direction());
+                    }
+                    case MoveActor move -> {
+                        context.startSceneStep(move);
+                        e.sceneStepsRemaining = move.steps();
+                        e.phase = Phase.MOVE_WAIT;
+                        log(e, Outcome.RUNNING, "scene movement started");
+                    }
+                    case ConfirmChoice ignored -> {
+                        e.phase = Phase.CONFIRM_WAIT;
+                        log(e, Outcome.RUNNING, "awaiting player choice");
                     }
                     case WaitForConfirm ignored -> {
                         e.phase = Phase.CONFIRM_WAIT;
@@ -457,6 +505,9 @@ public final class EventScheduler {
             case SetFlag ignored -> "SET_FLAG";
             case Wait ignored -> "WAIT";
             case WaitForConfirm ignored -> "WAIT_FOR_CONFIRM";
+            case FaceActor ignored -> "FACE";
+            case MoveActor ignored -> "MOVE";
+            case ConfirmChoice ignored -> "CONFIRM";
             case TransferMap ignored -> "TRANSFER_MAP";
         };
     }

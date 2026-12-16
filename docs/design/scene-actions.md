@@ -1,0 +1,49 @@
+# 剧情演出指令 D19
+
+日期：2026-12-16。第一章建设可复用内容驱动引擎，不引入新脚本语言。
+
+## 1. 指令
+
+沿用严格 UTF-8 properties、按序动作和事件 Flag。三种新增动作均要求 PLAYER + ALL 锁；等待已接受移动结束后开始，执行期间自由方向输入不生效。
+
+| 指令 | 参数 | 语义 |
+|---|---|---|
+| FACE | actor, direction | 已存在、已锁定且空闲的人物转向 |
+| MOVE | actor, direction, steps | 1～64 个格子的直线移动，每格使用真实移动时间、碰撞与占用预留；完成才继续下一动作 |
+| CONFIRM | prompt | 玩家确认继续，Esc 取消当前事件，不消耗 ONCE |
+| WAIT | seconds | 复用已有逻辑时间等待 |
+| SAY | speaker, text | 复用已有逐句对白 |
+
+direction 为 LEFT/RIGHT/UP/DOWN。多个 MOVE 组成折线路径；不自动寻路、不越过墙或人物。配置引用不存在的静态角色立即拒绝加载；运行时未出现的角色或受阻移动使事件失败，不提交后续 Flag，已完成的动作不回滚。演出动作与正常地图移动使用同一格子坐标；脚本主动移动不生成探索 ENTER/LEAVE，防止走位意外触发切图或战斗。事件触发后不能保存至稳定边界。中途退出游戏/读档沿用旧稳定存档。
+
+## 2. 配置示例
+
+```properties
+map.M03.event.patient_scene.action.1.type=FACE
+map.M03.event.patient_scene.action.1.actor=liuqinghe
+map.M03.event.patient_scene.action.1.direction=DOWN
+```
+
+MOVE 示例（仅语法示例，具体场景必须验证路线）：
+
+```properties
+map.M03.event.example.action.1.type=MOVE
+map.M03.event.example.action.1.actor=liuqinghe
+map.M03.event.example.action.1.direction=RIGHT
+map.M03.event.example.action.1.steps=2
+```
+
+CONFIRM 示例：
+
+```properties
+map.M01.event.chapter_finish.action.6.type=CONFIRM
+map.M01.event.chapter_finish.action.6.prompt=离开青溪村，结束第一章吗？
+```
+
+取消优先于同帧确认。取消只停止当前事件，不回滚先前动作，因此不可逆的任务交接、奖励、章节完成 Flag 必须安排在确认之后。普通对白仍然不可取消。已取消的 ONCE 事件可由下一次合法触发重试。
+
+## 3. 本轮应用与边界
+
+药铺初见救治先转向；独立六芒星出口在原有主线门槛满足后，显示明确离村确认，取消留在村内，确认才设置 story_finished。新增测试覆盖时间线、移动占用、普通事件隔离、阻塞失败、确认/取消及完整通关。实际剧情走位还需结合 V1.1 场景布局制作；本轮不宣称完成入场动画、路径编排、镜头、天气、复杂分支选项或外置资源包。
+
+后续阶段需补齐剧情物品与任务状态、完整主线和支线、外置内容加载和集中桌面验收。

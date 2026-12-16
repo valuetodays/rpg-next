@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.core.event;
 
 import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -52,7 +53,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty {}
+    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty,
+        FaceActor, MoveActor, ConfirmChoice {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -79,6 +81,31 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
     public record WaitForConfirm() implements Action {}
+
+    public record FaceActor(String actorId, Direction direction) implements Action {
+        public FaceActor {
+            requireId(actorId);
+            Objects.requireNonNull(direction);
+        }
+    }
+
+    /** A straight sequence of one to 64 ordinary cardinal steps. */
+    public record MoveActor(String actorId, Direction direction, int steps) implements Action {
+        public MoveActor {
+            requireId(actorId);
+            Objects.requireNonNull(direction);
+            if (steps < 1 || steps > 64) {
+                throw new IllegalArgumentException("Scripted move requires 1..64 steps");
+            }
+        }
+    }
+
+    /** Confirm continues the event, cancel stops it without consuming ONCE. */
+    public record ConfirmChoice(String prompt) implements Action {
+        public ConfirmChoice {
+            requireId(prompt);
+        }
+    }
     public record StartBattle(String encounterId) implements Action {
         public StartBattle {
             requireId(encounterId);
@@ -141,6 +168,11 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                         || triggers.getFirst() instanceof RegionInteraction)) {
                     throw new IllegalArgumentException("Shop/loot requires a single locking interaction action: " + id);
                 }
+            }
+            if ((actions.get(i) instanceof FaceActor || actions.get(i) instanceof MoveActor
+                || actions.get(i) instanceof ConfirmChoice)
+                && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
+                throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }
             if (actions.get(i) instanceof StartBattle
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {

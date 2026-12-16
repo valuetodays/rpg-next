@@ -29,8 +29,13 @@ public final class RuntimeCoordinator {
 
     /** Sample once at the frame boundary. NPC requests are discrete, not patrol AI. */
     public record Input(Direction pressed, Direction held, boolean interact, boolean confirm,
-                        List<MoveInput> npcMoves) {
+                        List<MoveInput> npcMoves, boolean cancel) {
         public static final Input NONE = new Input(null, null, false, false, List.of());
+
+        public Input(Direction pressed, Direction held, boolean interact, boolean confirm,
+                     List<MoveInput> npcMoves) {
+            this(pressed, held, interact, confirm, npcMoves, false);
+        }
 
         public Input {
             npcMoves = List.copyOf(npcMoves);
@@ -60,6 +65,7 @@ public final class RuntimeCoordinator {
         final Map<String, Attempt> requests = new HashMap<>();
         final Map<String, Attempt> completions = new HashMap<>();
         final Set<String> locks = new HashSet<>();
+        final Set<String> sceneSteps = new HashSet<>();
         Direction buffered;
         boolean suppressArrows;
 
@@ -144,6 +150,31 @@ public final class RuntimeCoordinator {
         @Override
         public void releaseLocks(Set<String> actorIds) {
             locks.removeAll(actorIds);
+        }
+
+        private void requireSceneActor(String id) {
+            if (!facing.containsKey(id) || !locks.contains(id) || !idle(id)) {
+                throw new IllegalStateException("Scene actor must exist, be locked and idle: " + id);
+            }
+        }
+
+        @Override
+        public void faceActor(EventDefinition.FaceActor action) {
+            requireSceneActor(action.actorId());
+            facing.put(action.actorId(), action.direction());
+        }
+
+        @Override
+        public void startSceneStep(EventDefinition.MoveActor action) {
+            String id = action.actorId();
+            requireSceneActor(id);
+            var result = movement.move(id, action.direction());
+            if (result.result() != com.valuetodays.rpgnext.core.MovementResult.ACCEPTED) {
+                throw new IllegalStateException("Scene step blocked: " + id + "/" + result.result());
+            }
+            facing.put(id, action.direction());
+            sceneSteps.add(id);
+            requests.put(id, result);
         }
 
         @Override
@@ -263,6 +294,7 @@ public final class RuntimeCoordinator {
     public GameProgress progress() { return progress; }
     public EventScheduler.ExecutionView activeEvent() { return current.scheduler.active(); }
     public EventDefinition.Say dialogue() { return current.scheduler.dialogue(); }
+    public EventDefinition.ConfirmChoice choicePrompt() { return current.scheduler.choicePrompt(); }
     public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }
     public void completeBattle(boolean victory) {
         current.scheduler.completeBattle(victory);
@@ -362,7 +394,10 @@ public final class RuntimeCoordinator {
         }
 
         // A confirmation edge applies only to the action already waiting at sampling.
-        if (input.confirm()) {
+        boolean wasChoice = r.scheduler.choicePrompt() != null;
+        if (input.cancel() && wasChoice) {
+            r.scheduler.cancelChoice();
+        } else if (input.confirm()) {
             r.scheduler.confirm();
         }
         r.scheduler.drain();
@@ -370,7 +405,7 @@ public final class RuntimeCoordinator {
             return;
         }
         r.reconcileNpcPresence();
-        if (input.interact()) {
+        if (input.interact() && !wasChoice) {
             interact(r);
             r.scheduler.drain();
         }
@@ -394,10 +429,13 @@ public final class RuntimeCoordinator {
             boolean playerArrived = false;
             for (var completion : advance.completions()) {
                 r.completions.put(completion.entityId(), completion);
-                r.scheduler.admit(new TriggerFact.Step(r.loadId, completion.entityId(),
-                    completion.from(), completion.target()));
-                if (PLAYER_ID.equals(completion.entityId())) {
-                    playerArrived = true;
+                boolean sceneStep = r.sceneSteps.remove(completion.entityId());
+                if (!sceneStep) {
+                    r.scheduler.admit(new TriggerFact.Step(r.loadId, completion.entityId(),
+                        completion.from(), completion.target()));
+                    if (PLAYER_ID.equals(completion.entityId())) {
+                        playerArrived = true;
+                    }
                 }
             }
             // All same-boundary arrivals are already committed; admit the whole batch first.

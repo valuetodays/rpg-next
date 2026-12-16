@@ -17,6 +17,15 @@ public interface EventContext {
     void acquireLocks(Set<String> actorIds);
     void releaseLocks(Set<String> actorIds);
 
+    /** Scene actions use the same movement and occupancy as ordinary exploration. */
+    default void faceActor(EventDefinition.FaceActor action) {
+        throw new UnsupportedOperationException("Scene facing unavailable");
+    }
+
+    default void startSceneStep(EventDefinition.MoveActor action) {
+        throw new UnsupportedOperationException("Scene movement unavailable");
+    }
+
     /** Prepare and validate without mutating the active map; failures throw RuntimeException.
      * A successful preparation returns a non-failing commit operation. */
     PreparedTransfer prepareTransfer(EventDefinition.TransferMap action);

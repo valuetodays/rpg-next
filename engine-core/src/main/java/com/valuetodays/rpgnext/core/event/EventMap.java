@@ -84,6 +84,16 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     }
                 }
             }
+            for (var action : event.actions()) {
+                String actorId = switch (action) {
+                    case FaceActor face -> face.actorId();
+                    case MoveActor move -> move.actorId();
+                    default -> null;
+                };
+                if (actorId != null && !PLAYER_ID.equals(actorId) && !npcSpawns.containsKey(actorId)) {
+                    throw new IllegalArgumentException("Unknown scene actor: " + actorId);
+                }
+            }
             for (var condition : event.conditions()) {
                 if (condition instanceof ActorInRegion c) {
                     requireRegion(regions, c.regionId());
