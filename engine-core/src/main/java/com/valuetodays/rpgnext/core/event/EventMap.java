@@ -96,15 +96,31 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     }
                 }
             }
-            var spawned = new HashSet<String>();
+            var spawned = new HashMap<String, TilePosition>();
             for (var action : event.actions()) {
                 if (action instanceof SpawnActor spawn) {
                     if ((!sceneOnly.contains(spawn.actorId()) && !npcPresence.containsKey(spawn.actorId()))
-                        || !collision.isWalkable(spawn.tile()) || !spawned.add(spawn.actorId())) {
+                        || !collision.isWalkable(spawn.tile()) || spawned.putIfAbsent(spawn.actorId(), spawn.tile()) != null) {
                         throw new IllegalArgumentException("Invalid scene spawn: " + spawn.actorId());
                     }
                 }
-                if (action instanceof DespawnActor despawn && !spawned.remove(despawn.actorId())) {
+                if (action instanceof MoveActor move && spawned.containsKey(move.actorId())) {
+                    var tile = spawned.get(move.actorId());
+                    for (int step = 0; step < move.steps(); step++) {
+                        tile = switch (move.direction()) {
+                            case LEFT -> new TilePosition(tile.x() - 1, tile.y());
+                            case RIGHT -> new TilePosition(tile.x() + 1, tile.y());
+                            case UP -> new TilePosition(tile.x(), tile.y() + 1);
+                            case DOWN -> new TilePosition(tile.x(), tile.y() - 1);
+                        };
+                        if (!collision.isWalkable(tile)) {
+                            throw new IllegalArgumentException("Blocked authored scene path: " + id + "/"
+                                + event.id() + "/" + move.actorId() + " at " + tile);
+                        }
+                    }
+                    spawned.put(move.actorId(), tile);
+                }
+                if (action instanceof DespawnActor despawn && spawned.remove(despawn.actorId()) == null) {
                     throw new IllegalArgumentException("Scene despawn requires earlier spawn: " + despawn.actorId());
                 }
                 String actorId = switch (action) {

@@ -338,3 +338,5 @@ D20 第一增量：main b97276195ac12bdac0473fc66d4ed96e6ad0fcd8，[CI 498282642
 D20 第二增量：main 5ded3282adcbda4b5469c1f771636f337d9e5314，[CI 49830186083 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49830186083)。D21 第一增量按正式剧本 V1.1 补齐各场景对白及四条仓房调查路径核心事实，仍有实际场景演出缺口；详见 [D21 内容落地](design/chapter-01-script-implementation.md)。新 CI 待核验。
 
 D21 第一增量：main 68c7a7cb8ab3d3a64e952ff830f9a3273983d45f，[CI 49831284148 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49831284148)。第二增量新增场景临时演员生命周期及 S03/S08 实际入退场，自动化测试待新 CI 核验；暂不打包 RC2。
+
+D21 第二增量：CI 49832811126 FAILURE（gdx 7 项流程测试失败，core 通过）。修正 S03 许砚路径穿墙配置，加入已知入场坐标的移动路线加载校验与静态/动态阻塞回归。待新 CI 复验；基线恢复前不继续扩展动画功能。

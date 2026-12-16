@@ -135,12 +135,26 @@ class RuntimeCoordinatorTest {
         assertEquals(r.snapshot(), RuntimeCoordinator.restore(catalog, r.snapshot()).snapshot());
     }
 
+    @Test void authoredScenePathRejectsStaticWallsAndOutOfBoundsBeforeRuntime() {
+        var gate = Map.of("gate", GridRegion.tile("gate", t(1, 1)));
+        var anchors = Map.of("guest", t(2, 2));
+        for (var move : List.of(new MoveActor("guest", RIGHT, 2), new MoveActor("guest", UP, 4))) {
+            var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+                new SpawnActor("guest", t(2, 2), UP), move);
+            var failure = assertThrows(IllegalArgumentException.class, () ->
+                new EventMap("a", new CollisionMap(new TileMap(6, 6, 32), Set.of(t(3, 2))),
+                    t(0, 1), anchors, gate, List.of(scene), Map.of(), Set.of("guest")));
+            assertTrue(failure.getMessage().contains("Blocked authored scene path: a/scene/guest"));
+        }
+    }
+
     @Test void temporaryActorIsCleanedAfterBlockedMoveOrCancelAndOnceRemainsEligible() {
         for (Action next : List.of(new MoveActor("guest", UP, 1), new ConfirmChoice("Continue?"))) {
             var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
                 new SpawnActor("guest", t(2, 2), UP), next, new SetFlag("done", true));
-            var m = new EventMap("a", new CollisionMap(new TileMap(6, 6, 32), Set.of(t(2, 3))),
-                t(0, 1), Map.of("guest", t(2, 2)), Map.of("gate", GridRegion.tile("gate", t(1, 1))),
+            var m = new EventMap("a", new CollisionMap(new TileMap(6, 6, 32), Set.of()),
+                t(0, 1), Map.of("guest", t(2, 2), "blocker", t(2, 3)),
+                Map.of("gate", GridRegion.tile("gate", t(1, 1))),
                 List.of(scene), Map.of(), Set.of("guest"));
             var r = new RuntimeCoordinator(new EventCatalog(Map.of("a", m)), "a");
             r.advanceFrame(.2, held(RIGHT));
