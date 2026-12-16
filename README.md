@@ -55,3 +55,16 @@ P05 candidate archive validation additionally extracts the actual ZIP to a path 
 RC2 first feedback increment: item attributes and equipment comparison, unified Esc game menu, removed I exploration shortcut. See [feedback and implementation decisions](docs/design/RC2-feedback.md). Current downloaded RC1 remains unchanged; next build pending.
 
 Current acceptance: use `main` directly (`git pull --ff-only`, then `./gradlew :launcher-desktop:run` with JDK 25). Push/PR CI builds and tests only. Windows candidate packaging is available through manual CI workflow dispatch, deferred until requested. No RC2 package is planned during this feedback round; Chinese path compatibility remains unresolved.
+
+
+### External content (D23.01)
+
+Export the bundled content template to a new directory (parent must exist):
+
+`./gradlew :launcher-desktop:run --args="--export-content=game-content"`
+
+Start with that complete directory (path is relative to the application's working directory, or use an absolute path):
+
+`./gradlew :launcher-desktop:run --args="--content-dir=game-content"`
+
+Omit the option to use bundled content. An explicitly selected invalid directory is rejected, never silently mixed with bundled files. Close the game before editing or replacing content. See [content pack design](docs/design/external-content-pack.md) for compatibility and current limitations (temporary art still procedural; desktop distribution integration pending).

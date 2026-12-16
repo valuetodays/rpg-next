@@ -18,6 +18,19 @@ public final class Lwjgl3Launcher {
         boolean selfCheck = arguments.contains("--self-check");
         boolean desktopSmoke = arguments.contains("--desktop-smoke");
         boolean mapPreview = arguments.contains("--map-preview");
+        var contentDirectory = optionPath(arguments, "--content-dir=");
+        var exportDirectory = optionPath(arguments, "--export-content=");
+        if (exportDirectory != null) {
+            if (arguments.size() != 1) {
+                throw new IllegalArgumentException("Export must be used alone");
+            }
+            StoryGame.exportContent(exportDirectory);
+            System.out.println("CONTENT_EXPORT_PASS " + exportDirectory.toAbsolutePath());
+            return;
+        }
+        if (contentDirectory != null && (mapPreview || arguments.contains("--diagnostics"))) {
+            throw new IllegalArgumentException("External content is supported in normal and smoke modes only");
+        }
         if (mapPreview && (selfCheck || desktopSmoke || arguments.contains("--diagnostics"))) {
             throw new IllegalArgumentException("Map preview cannot be combined with another launch mode");
         }
@@ -27,8 +40,11 @@ public final class Lwjgl3Launcher {
         if (selfCheck) {
             // Verify bundled content and native loading without requiring a window or audio device.
             com.badlogic.gdx.utils.GdxNativesLoader.load();
-            StoryGame.verifyPackagedContent();
-            BlockoutMapPreviewGame.verifyPackagedMaps();
+            if (contentDirectory == null) {
+                StoryGame.verifyPackagedContent();
+            } else {
+                StoryGame.verifyContent(contentDirectory);
+            }
             String glfw = GLFW.glfwGetVersionString();
             if (glfw == null || glfw.isBlank()) {
                 throw new IllegalStateException("Missing GLFW native library");
@@ -51,7 +67,7 @@ public final class Lwjgl3Launcher {
         if (arguments.contains("--diagnostics") && !desktopSmoke) {
             new Lwjgl3Application(new RpgNextGame(Lwjgl3Launcher::contentScale), config);
         } else {
-            var game = new StoryGame(Lwjgl3Launcher::contentScale, desktopSmoke);
+            var game = new StoryGame(Lwjgl3Launcher::contentScale, desktopSmoke, contentDirectory);
             new Lwjgl3Application(game, config);
             if (desktopSmoke) {
                 if (!game.smokePassed()) {
@@ -60,6 +76,21 @@ public final class Lwjgl3Launcher {
                 receipt("DESKTOP_SMOKE_PASS");
             }
         }
+    }
+
+    private static java.nio.file.Path optionPath(java.util.List<String> args, String prefix) {
+        var matches = args.stream().filter(arg -> arg.startsWith(prefix)).toList();
+        if (args.contains(prefix.substring(0, prefix.length() - 1)) || matches.size() > 1) {
+            throw new IllegalArgumentException("Expected exactly one " + prefix + "PATH");
+        }
+        if (matches.isEmpty()) {
+            return null;
+        }
+        String path = matches.getFirst().substring(prefix.length());
+        if (path.isBlank()) {
+            throw new IllegalArgumentException("Missing path for " + prefix);
+        }
+        return java.nio.file.Path.of(path);
     }
 
     private static void receipt(String result) throws java.io.IOException {

@@ -17,17 +17,12 @@ import com.valuetodays.rpgnext.core.TileMap;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 import com.valuetodays.rpgnext.core.content.BattleCommandSelection;
-import com.valuetodays.rpgnext.core.content.ContentLoader;
-import com.valuetodays.rpgnext.core.content.ContentPack;
-import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import com.valuetodays.rpgnext.core.content.SaveFile;
 import java.util.Comparator;
@@ -59,6 +54,7 @@ public final class StoryGame extends ApplicationAdapter {
     private BattlePlayback playback;
     private float sceneFade;
     private final boolean desktopSmoke;
+    private final Path contentDirectory;
     private int smokeFrames;
     private boolean smokePassed;
     private float fontScale;
@@ -85,45 +81,36 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     public StoryGame(DoubleSupplier dpiScale, boolean desktopSmoke) {
+        this(dpiScale, desktopSmoke, null);
+    }
+
+    public StoryGame(DoubleSupplier dpiScale, boolean desktopSmoke, Path contentDirectory) {
         this.dpiScale = java.util.Objects.requireNonNull(dpiScale);
         this.desktopSmoke = desktopSmoke;
+        this.contentDirectory = contentDirectory;
     }
 
     public boolean smokePassed() { return smokePassed; }
 
     /** Headless package check: chapter Tiled data, map content, art mapping and audio. */
     public static void verifyPackagedContent() throws IOException {
-        try (var source = ContentLoader.class.getResourceAsStream("/content/prologue.properties");
-             var artSource = StoryGame.class.getResourceAsStream("/content/chapter-01-story-art.properties")) {
-            if (source == null || artSource == null) {
-                throw new IOException("Missing packaged base content or chapter art mapping");
-            }
-            var pack = ContentLoader.load(new InputStreamReader(source, StandardCharsets.UTF_8));
-            var maps = ChapterOneTiledMaps.load();
-            ChapterOneMapContent chapter;
-            try (var chapterSource = ContentLoader.class
-                .getResourceAsStream("/content/chapter-01-map-content.properties")) {
-                if (chapterSource == null) {
-                    throw new IOException("Missing packaged chapter-one map content");
-                }
-                chapter = ContentLoader.loadChapterMaps(
-                    new InputStreamReader(chapterSource, StandardCharsets.UTF_8), maps.spatialCatalog());
-            }
-            StoryArtPlan.load(pack, chapter, new InputStreamReader(artSource, StandardCharsets.UTF_8));
-            ChapterPortals.collect(chapter, maps.spatialCatalog(), pack.ending().flag());
-            var game = GameSession.forChapter(pack, chapter);
-            game.newGame();
-            if (game.mode() != GameSession.Mode.EXPLORING || !game.canSave()
-                || !"M01".equals(game.runtime().map().id())) {
-                throw new IllegalStateException("Packaged chapter failed new-game check");
-            }
-            for (var track : StoryAudioPlan.Track.values()) {
-                if (StoryWave.music(track).length <= 44) {
-                    throw new IllegalStateException("Empty soundtrack");
-                }
+        verifyContent(null);
+        BlockoutMapPreviewGame.verifyPackagedMaps();
+    }
+
+    /** Same content loader as the real game, without requiring a graphics context. */
+    public static void verifyContent(Path contentDirectory) throws IOException {
+        var content = StoryContentBundle.load(contentDirectory);
+        for (var track : StoryAudioPlan.Track.values()) {
+            if (StoryWave.music(track).length <= 44) {
+                throw new IllegalStateException("Empty soundtrack");
             }
         }
-        BlockoutMapPreviewGame.verifyPackagedMaps();
+        System.out.println("CONTENT_CHECK_PASS revision=" + content.manifest().revision());
+    }
+
+    public static void exportContent(Path destination) throws IOException {
+        StoryContentBundle.exportBundled(destination);
     }
 
     @Override public void create() {
@@ -135,39 +122,11 @@ public final class StoryGame extends ApplicationAdapter {
         pixel = new Texture(p);
         p.dispose();
         try {
-            ContentPack baseContent;
-            try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
-                if (stream == null) {
-                    throw new IllegalStateException("Missing bundled base content");
-                }
-                try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
-                    baseContent = ContentLoader.load(reader);
-                }
-            }
-
-            chapterMaps = ChapterOneTiledMaps.load();
-            ChapterOneMapContent chapterContent;
-            try (var chapterSource = ContentLoader.class
-                .getResourceAsStream("/content/chapter-01-map-content.properties")) {
-                if (chapterSource == null) {
-                    throw new IllegalStateException("Missing chapter-one map content");
-                }
-                try (var reader = new InputStreamReader(chapterSource, StandardCharsets.UTF_8)) {
-                    chapterContent = ContentLoader.loadChapterMaps(reader, chapterMaps.spatialCatalog());
-                }
-            }
-            session = GameSession.forChapter(baseContent, chapterContent);
-            portals = ChapterPortals.collect(chapterContent, chapterMaps.spatialCatalog(), baseContent.ending().flag());
-
-            try (var artSource = StoryGame.class
-                .getResourceAsStream("/content/chapter-01-story-art.properties")) {
-                if (artSource == null) {
-                    throw new IllegalStateException("Missing chapter-one art metadata");
-                }
-                try (var reader = new InputStreamReader(artSource, StandardCharsets.UTF_8)) {
-                    artPlan = StoryArtPlan.load(baseContent, chapterContent, reader);
-                }
-            }
+            var content = StoryContentBundle.load(contentDirectory);
+            chapterMaps = content.maps();
+            session = GameSession.forChapter(content.base(), content.chapter());
+            portals = content.portals();
+            artPlan = content.art();
             art = new StoryArt();
             blockoutArt = new BlockoutArt();
             refreshFont();

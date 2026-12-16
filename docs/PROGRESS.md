@@ -366,3 +366,6 @@ D22.03.04 首轮 [CI 49844866320 FAILURE](https://github.com/valuetodays/rpg-nex
 
 
 D22.03.04 修复基线 e4adbc454bd522fafd59d9624cd67f9f274f2e1e，[CI 49847022881 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49847022881)。D22.03.05：新增通用 FOCUS_TILE 与环境规则 fromAction，现有 S09 确认后临时柳清禾出场、沈舟和柳清禾走到现有地图东侧边缘、停止降雨、镜头回望客栈再转向道路、最终原子提交 story_finished。取消时不改天气、不生成临时演员、不消耗 ONCE。新增核心/真实流程回归。没有开发第二章地图或制作正式人物图片；新 CI 待验证，视觉/音效待 D24 集中验收。
+
+
+D22.03.05 最终基线 7c7868d305f51c795952b6492b65474f7b86c295，[CI 49850997331 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49850997331)，构建与测试通过，未运行桌面 smoke/发行构建。D23.01 开始：[外置内容包规范](design/external-content-pack.md)。新增版本化清单、严格单一内容源、外部目录启动与同源自检、模板导出、动态地图路径、跨内容引用检查和修改外部文件不重新编译的测试。TSJ/PNG 仍仅导出/存在检查，正式外部贴图渲染和发行布局待后续增量。新 CI 待核验；不开发第二章、不打包 RC2。
