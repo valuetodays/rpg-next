@@ -561,7 +561,12 @@ class ChapterOnePlaythroughTest {
                 }
             }
             if (game.mode() == GameSession.Mode.EXPLORING) {
-                assertTrue(game.canSave(), "Dialogue did not settle");
+                assertTrue(game.canSave(), () -> "Dialogue did not settle: map=" + map()
+                    + ", active=" + game.runtime().activeEvent()
+                    + ", pending=" + game.runtime().pendingEvents()
+                    + ", actors=" + game.runtime().movement().positions()
+                    + ", flags=" + game.runtime().progress().flags()
+                    + ", trace=" + game.runtime().history());
             }
         }
 

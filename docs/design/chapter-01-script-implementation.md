@@ -35,3 +35,7 @@ CI 49832811126 FAILURE：core 测试与编译通过；gdx 66 项测试中 7 项�
 ## D22.01 动画与镜头第一增量
 
 动画定义采用独立 clip ID（当前与事件同一 properties 文件中的独立 animations/animation.* 区段，D23 再外置文件）。每帧由 pose 与已有 spriteFrame 0..2 组成，固定 frameSeconds；ONCE 播放一次，LOOP 指定有限 cycles（不支持无限阻塞）。总时长最多 120 秒。PLAY_ANIMATION 必须是被锁定且空闲的在场角色，使用现有逻辑时钟和 TIMED_WAIT，结束保留末帧姿态直至下一条姿态/MOVE/事件结束，不改变碰撞、存档或战斗。FOCUS_CAMERA 选择在场锁定演员，沿用平滑跟随、地图边界和裁剪；演员离场或执行结束后回归玩家。当前应用于 S02/S03/S08/Q01，仍使用临时角色素材，无独立美术帧文件、镜头缩放、路径镜头、天气及跨地图连续调度。待新 CI，未做桌面视觉验收。
+
+### D22.01 回归隔离
+
+CI 49836255452 FAILURE：7 项流程测试在客栈遇袭 drain 未稳定。恢复 night_scene 到 D21.03 已通过动作序列（保留 POSE 和 WAIT），其他场景与通用 PLAY_ANIMATION/FOCUS_CAMERA 不撤销；增强端到端测试诊断，待 CI 确认。根因尚未定位，不能视为完成修复或删除永久动画需求。人物全部为临时占位，正式图片后续独立制作，见 [人物美术制作与临时素材规范](character-art-production-policy.md)。

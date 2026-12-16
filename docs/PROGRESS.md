@@ -344,3 +344,5 @@ D21 第二增量：CI 49832811126 FAILURE（gdx 7 项流程测试失败，core �
 D21.02 修复：c7f6d576d2943b45d109a588d628018a43bf654e，[CI 49833766698 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49833766698)。D21.03 新增事件内 POSE 与 SHOW_PROP、通用临时视觉、回归测试；待新 CI。未打包 RC2，未开展第二章。
 
 D21.03：63209ee87d504be795c7caa95e5313265542403b，[CI 49835043250 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49835043250)。D22.01 增加可复用 clip、有限循环与逻辑时钟等待、事件镜头跟随和回归测试；新 CI 待核验。未打包 RC2、未开发第二章。
+
+D22.01 CI 49836255452 FAILURE：编译、core 测试通过，gdx 66 项中 7 项第一章流程失败；下载 XML 确认均在 night_scene drain 未稳定。暂将该事件动作恢复到 63209ee 已通过版本，保留通用动画与镜头实现及其他场景引用；新增完整事件诊断，待新 CI 复验。原因尚未定位，不宣称已修复。用户确认当前全部人物图像为临时占位，正式制作另设阶段，详见 [人物美术制作与临时素材规范](design/character-art-production-policy.md)。D22.02 暂缓。
