@@ -202,8 +202,8 @@ final class TiledBlockoutMap {
             throw new IllegalArgumentException("Player spawn is missing or blocked: " + id);
         }
         for (var entry : spawns.entrySet()) {
-            if (!grid.contains(entry.getValue().x(), entry.getValue().y())) {
-                throw new IllegalArgumentException("Spawn outside map: " + entry.getKey());
+            if (!collision.isWalkable(entry.getValue())) {
+                throw new IllegalArgumentException("Spawn is blocked or outside map: " + entry.getKey());
             }
         }
         for (var entry : actors.entrySet()) {
