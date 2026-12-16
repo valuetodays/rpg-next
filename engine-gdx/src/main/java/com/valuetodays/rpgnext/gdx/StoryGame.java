@@ -5,6 +5,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -38,6 +39,7 @@ public final class StoryGame extends ApplicationAdapter {
     private static final float HEIGHT = 540;
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final ExplorationCamera explorationCamera = new ExplorationCamera();
+    private OrthographicCamera mapCamera;
     private final DoubleSupplier dpiScale;
     private GameSession session;
     private SpriteBatch batch;
@@ -105,6 +107,7 @@ public final class StoryGame extends ApplicationAdapter {
 
     @Override public void create() {
         batch = new SpriteBatch();
+        mapCamera = new OrthographicCamera(ExplorationCamera.VIEW_WIDTH, ExplorationCamera.VIEW_HEIGHT);
         var p = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         p.setColor(Color.WHITE);
         p.fill();
@@ -814,8 +817,9 @@ public final class StoryGame extends ApplicationAdapter {
         applyExplorationViewport();
         explorationCamera.update(grid, r.movement().renderAnchor("player"), map.id(), r.mapLoadId(),
             Gdx.graphics.getDeltaTime());
-        var camera = explorationCamera.camera();
-        batch.setProjectionMatrix(camera.combined);
+        mapCamera.position.set(explorationCamera.x(), explorationCamera.y(), 0f);
+        mapCamera.update();
+        batch.setProjectionMatrix(mapCamera.combined);
         batch.begin();
 
         float size = grid.tileSize();

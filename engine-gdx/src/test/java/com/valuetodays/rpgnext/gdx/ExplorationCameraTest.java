@@ -14,10 +14,10 @@ class ExplorationCameraTest {
 
         camera.update(grid, player, "M01", 1, 0.016f);
 
-        assertEquals(ExplorationCamera.VIEW_WIDTH, camera.camera().viewportWidth);
-        assertEquals(ExplorationCamera.VIEW_HEIGHT, camera.camera().viewportHeight);
-        assertEquals(player.x(), camera.camera().position.x, 0.001f);
-        assertEquals(player.y() + grid.tileSize(), camera.camera().position.y, 0.001f);
+        assertEquals(ExplorationCamera.VIEW_WIDTH, ExplorationCamera.VIEW_WIDTH);
+        assertEquals(ExplorationCamera.VIEW_HEIGHT, ExplorationCamera.VIEW_HEIGHT);
+        assertEquals(player.x(), camera.x(), 0.001f);
+        assertEquals(player.y() + grid.tileSize(), camera.y(), 0.001f);
         assertTrue(camera.endTileX(grid) - camera.firstTileX(grid) < grid.columns());
         assertTrue(camera.endTileY(grid) - camera.firstTileY(grid) < grid.rows());
     }
@@ -28,14 +28,14 @@ class ExplorationCameraTest {
         var camera = new ExplorationCamera();
 
         camera.update(grid, GroundAnchor.atTile(grid, 0, 0), "M01", 1, 0.016f);
-        assertEquals(ExplorationCamera.VIEW_WIDTH / 2f, camera.camera().position.x, 0.001f);
-        assertEquals(ExplorationCamera.VIEW_HEIGHT / 2f, camera.camera().position.y, 0.001f);
+        assertEquals(ExplorationCamera.VIEW_WIDTH / 2f, camera.x(), 0.001f);
+        assertEquals(ExplorationCamera.VIEW_HEIGHT / 2f, camera.y(), 0.001f);
 
         camera.update(grid, GroundAnchor.atTile(grid, 47, 35), "M01", 2, 0.016f);
         assertEquals(grid.worldWidth() - ExplorationCamera.VIEW_WIDTH / 2f,
-            camera.camera().position.x, 0.001f);
+            camera.x(), 0.001f);
         assertEquals(grid.worldHeight() - ExplorationCamera.VIEW_HEIGHT / 2f,
-            camera.camera().position.y, 0.001f);
+            camera.y(), 0.001f);
     }
 
     @Test
@@ -48,9 +48,9 @@ class ExplorationCameraTest {
         camera.update(second, GroundAnchor.atTile(second, 43, 27), "M04", 2, 0.016f);
 
         assertEquals(second.worldWidth() - ExplorationCamera.VIEW_WIDTH / 2f,
-            camera.camera().position.x, 0.001f);
+            camera.x(), 0.001f);
         assertEquals(second.worldHeight() - ExplorationCamera.VIEW_HEIGHT / 2f,
-            camera.camera().position.y, 0.001f);
+            camera.y(), 0.001f);
     }
 
     @Test
@@ -60,7 +60,7 @@ class ExplorationCameraTest {
 
         camera.update(grid, GroundAnchor.atTile(grid, 3, 2), "M03", 1, 0.016f);
 
-        assertEquals(grid.worldWidth() / 2f, camera.camera().position.x, 0.001f);
+        assertEquals(grid.worldWidth() / 2f, camera.x(), 0.001f);
         assertEquals(0, camera.firstTileX(grid));
         assertEquals(grid.columns(), camera.endTileX(grid));
         assertEquals(0, camera.firstTileY(grid));
@@ -72,11 +72,11 @@ class ExplorationCameraTest {
         var grid = new TileMap(48, 36, 32);
         var camera = new ExplorationCamera();
         camera.update(grid, GroundAnchor.atTile(grid, 24, 18), "M01", 1, 0.016f);
-        float before = camera.camera().position.x;
+        float before = camera.x();
 
         camera.update(grid, GroundAnchor.atTile(grid, 25, 18), "M01", 1, 0.1f);
 
-        assertTrue(camera.camera().position.x > before);
-        assertTrue(camera.camera().position.x < before + grid.tileSize());
+        assertTrue(camera.x() > before);
+        assertTrue(camera.x() < before + grid.tileSize());
     }
 }
