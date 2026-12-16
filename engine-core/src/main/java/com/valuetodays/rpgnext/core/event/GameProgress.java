@@ -40,6 +40,15 @@ public final class GameProgress {
         flags.put(id, value);
     }
 
+    void commitFlags(EventDefinition.CommitFlags commit) {
+        for (var entry : commit.expected().entrySet()) {
+            if (flag(entry.getKey()) != entry.getValue()) {
+                throw new IllegalStateException("Story transition guard rejected: " + entry.getKey());
+            }
+        }
+        flags.putAll(commit.updates());
+    }
+
     boolean completed(EventKey key) {
         return completed.contains(key);
     }

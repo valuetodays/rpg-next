@@ -241,9 +241,7 @@ public final class RuntimeCoordinator {
         for (var definition : catalog.maps().values()) {
             for (var event : definition.events()) {
                 for (var action : event.actions()) {
-                    if (action instanceof EventDefinition.SetFlag flag) {
-                        flags.add(flag.flagId());
-                    }
+                    flags.addAll(EventDefinition.writtenFlags(action));
                 }
                 if (event.repeat() == EventDefinition.Repeat.ONCE) {
                     once.add(new GameProgress.EventKey(definition.id(), event.id()));

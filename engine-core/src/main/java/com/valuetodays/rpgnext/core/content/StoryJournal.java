@@ -8,7 +8,7 @@ import java.util.Set;
 /** Immutable definitions; existing persisted plot flags are the sole runtime source of truth.
  * Story custody never enters the spendable inventory or silver balance.
  */
-public record StoryJournal(List<Item> items, List<Task> tasks) {
+public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> migrations) {
     public enum Kind { ITEM, CUSTODY }
     public enum ItemState { NOT_ACQUIRED, HELD, RELEASED }
     public enum TaskState { NOT_STARTED, ACTIVE, COMPLETE }
@@ -78,9 +78,28 @@ public record StoryJournal(List<Item> items, List<Task> tasks) {
 
     public record TaskView(String id, String name, boolean main, TaskState state, String objective) {}
 
+    /** Only fill a missing flag in an older save, never override an explicit value. */
+    public record Migration(String source, String target) {
+        public Migration {
+            requireText(source);
+            requireText(target);
+            if (source.equals(target)) {
+                throw new IllegalArgumentException("Self migration");
+            }
+        }
+    }
+
+    public StoryJournal(List<Item> items, List<Task> tasks) {
+        this(items, tasks, List.of());
+    }
+
     public StoryJournal {
         items = List.copyOf(items);
         tasks = List.copyOf(tasks);
+        migrations = List.copyOf(migrations);
+        if (migrations.stream().map(Migration::target).distinct().count() != migrations.size()) {
+            throw new IllegalArgumentException("Duplicate migration target");
+        }
         if (items.stream().map(Item::id).distinct().count() != items.size()
             || tasks.stream().map(Task::id).distinct().count() != tasks.size()
             || (!tasks.isEmpty() && tasks.stream().filter(Task::main).count() != 1)) {
@@ -106,10 +125,24 @@ public record StoryJournal(List<Item> items, List<Task> tasks) {
             }
             task.steps().forEach(step -> required.add(step.doneFlag()));
         }
+        for (var migration : migrations) {
+            required.add(migration.source());
+            required.add(migration.target());
+        }
         required.removeAll(declaredFlags);
         if (!required.isEmpty()) {
             throw new IllegalArgumentException("Unknown story flags: " + required);
         }
+    }
+
+    public Map<String, Boolean> migrate(Map<String, Boolean> flags) {
+        var result = new java.util.HashMap<>(flags);
+        for (var migration : migrations) {
+            if (flag(flags, migration.source())) {
+                result.putIfAbsent(migration.target(), true);
+            }
+        }
+        return Map.copyOf(result);
     }
 
     public void validateState(Map<String, Boolean> flags) {

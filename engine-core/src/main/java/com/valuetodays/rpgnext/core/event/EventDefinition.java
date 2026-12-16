@@ -54,7 +54,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty,
-        FaceActor, MoveActor, ConfirmChoice {}
+        FaceActor, MoveActor, ConfirmChoice, CommitFlags {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -73,6 +73,28 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             requireId(flagId);
         }
     }
+    /** Compare every guard, then publish the entire final flag change together. */
+    public record CommitFlags(Map<String, Boolean> expected, Map<String, Boolean> updates) implements Action {
+        public CommitFlags {
+            expected = Map.copyOf(expected);
+            updates = Map.copyOf(updates);
+            expected.keySet().forEach(EventDefinition::requireId);
+            updates.keySet().forEach(EventDefinition::requireId);
+            if (updates.isEmpty() || !expected.keySet().containsAll(updates.keySet())
+                || !java.util.Collections.disjoint(expected.entrySet(), updates.entrySet())) {
+                throw new IllegalArgumentException("Commit requires a distinct guarded transition for every update");
+            }
+        }
+    }
+
+    public static java.util.Set<String> writtenFlags(Action action) {
+        return switch (action) {
+            case SetFlag flag -> java.util.Set.of(flag.flagId());
+            case CommitFlags commit -> commit.updates().keySet();
+            default -> java.util.Set.of();
+        };
+    }
+
     public record Wait(double seconds) implements Action {
         public Wait {
             if (!Double.isFinite(seconds) || seconds < 0) {
@@ -181,6 +203,11 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             if (actions.get(i) instanceof Say
                 && (eligibility != Eligibility.PLAYER || lockScope == LockScope.NONE)) {
                 throw new IllegalArgumentException("Dialogue must be player-only and locking: " + id);
+            }
+            if (actions.get(i) instanceof CommitFlags
+                && (i != actions.size() - 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
+                    || actions.stream().anyMatch(SetFlag.class::isInstance))) {
+                throw new IllegalArgumentException("Commit flags must be final, player-only, ALL locked and exclusive: " + id);
             }
             if (actions.get(i) instanceof TransferMap) {
                 if (i != actions.size() - 1 || eligibility != Eligibility.PLAYER

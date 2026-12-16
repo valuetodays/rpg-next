@@ -75,6 +75,37 @@ class EventSchedulerTest {
             .map(Trace::eventId).toList();
     }
 
+    @Test void terminalCommitIsAtomicAndCancellationDoesNotConsumeOnce() {
+        var commit = new CommitFlags(Map.of("ready", true, "item", false, "task", false),
+            Map.of("item", true, "task", true));
+        var event = event("handoff", "a", 1, Repeat.ONCE, LockScope.ALL, List.of(),
+            new ConfirmChoice("Accept?"), commit);
+        var progress = new GameProgress();
+        var scheduler = new EventScheduler(map("map", event), 1, progress, new Context());
+        scheduler.admit(enter(1, "a"));
+        scheduler.drain();
+        assertTrue(scheduler.cancelChoice());
+        assertTrue(progress.flags().isEmpty());
+        assertTrue(progress.completedOnce().isEmpty());
+        scheduler.admit(enter(1, "a"));
+        scheduler.drain();
+        assertTrue(scheduler.confirm());
+        scheduler.drain();
+        assertTrue(progress.flags().isEmpty());
+        assertTrue(progress.completedOnce().isEmpty());
+        progress.setFlag("ready", true);
+        scheduler.admit(enter(1, "a"));
+        scheduler.drain();
+        assertTrue(scheduler.confirm());
+        scheduler.drain();
+        assertTrue(progress.flag("item"));
+        assertTrue(progress.flag("task"));
+        assertEquals(1, progress.completedOnce().size());
+        assertThrows(IllegalStateException.class, () -> progress.commitFlags(commit));
+        assertTrue(progress.flag("item"));
+        assertTrue(progress.flag("task"));
+    }
+
     @Test void fifoPriorityAndCoalescingWithExecutionTimeCondition() {
         var first = event("first", "a", 100, Repeat.REPEATABLE, LockScope.NONE,
             List.of(), new Wait(1), new SetFlag("ready", true));

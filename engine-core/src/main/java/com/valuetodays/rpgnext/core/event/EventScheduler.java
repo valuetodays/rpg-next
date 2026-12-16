@@ -329,6 +329,10 @@ public final class EventScheduler {
                         progress.setFlag(flag.flagId(), flag.value());
                         actionSucceeded(e, flag.flagId() + "=" + flag.value());
                     }
+                    case CommitFlags commit -> {
+                        progress.commitFlags(commit);
+                        actionSucceeded(e, "committed story flags");
+                    }
                     case Wait wait -> {
                         if (wait.seconds() == 0) {
                             actionSucceeded(e, "zero duration");
@@ -503,6 +507,7 @@ public final class EventScheduler {
             case GrantLoot ignored -> "GRANT_LOOT";
             case RestParty ignored -> "REST_PARTY";
             case SetFlag ignored -> "SET_FLAG";
+            case CommitFlags ignored -> "COMMIT_FLAGS";
             case Wait ignored -> "WAIT";
             case WaitForConfirm ignored -> "WAIT_FOR_CONFIRM";
             case FaceActor ignored -> "FACE";

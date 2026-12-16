@@ -42,7 +42,7 @@ class ChapterOneStoryContentTest {
         var finish = chapter.catalog().map("M01").events().stream()
             .filter(event -> event.id().equals("chapter_finish")).findFirst().orElseThrow();
         assertInstanceOf(EventDefinition.ConfirmChoice.class, finish.actions().get(finish.actions().size() - 2));
-        assertInstanceOf(EventDefinition.SetFlag.class, finish.actions().getLast());
+        assertInstanceOf(EventDefinition.CommitFlags.class, finish.actions().getLast());
         var treatment = chapter.catalog().map("M03").events().stream()
             .filter(event -> event.id().equals("patient_scene")).findFirst().orElseThrow();
         assertInstanceOf(EventDefinition.FaceActor.class, treatment.actions().getFirst());
@@ -104,7 +104,7 @@ class ChapterOneStoryContentTest {
             assertTrue(event.actions().stream().anyMatch(action ->
                 action instanceof StartBattle battle && battle.encounterId().equals("chapter_hired")));
             assertTrue(event.actions().stream().anyMatch(action ->
-                action instanceof SetFlag flag && flag.flagId().equals("warehouse_resolved")));
+                action instanceof EventDefinition.CommitFlags commit && commit.updates().containsKey("warehouse_resolved")));
         }
     }
 

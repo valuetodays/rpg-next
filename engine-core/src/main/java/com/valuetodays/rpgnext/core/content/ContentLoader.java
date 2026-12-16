@@ -191,9 +191,7 @@ public final class ContentLoader {
         for (var map : maps.values()) {
             for (var event : map.events()) {
                 for (var action : event.actions()) {
-                    if (action instanceof SetFlag flag) {
-                        declaredFlags.add(flag.flagId());
-                    }
+                    declaredFlags.addAll(EventDefinition.writtenFlags(action));
                 }
             }
         }
@@ -208,6 +206,15 @@ public final class ContentLoader {
             }
         }
         journal.validateReferences(declaredFlags);
+        for (var map : maps.values()) {
+            for (var event : map.events()) {
+                for (var action : event.actions()) {
+                    if (action instanceof CommitFlags commit && !declaredFlags.containsAll(commit.expected().keySet())) {
+                        throw new IllegalArgumentException("Unknown story transition guard: " + event.id());
+                    }
+                }
+            }
+        }
         return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal);
     }
 
@@ -236,7 +243,15 @@ public final class ContentLoader {
             }
             tasks.add(new StoryJournal.Task(id, name, main, start.isEmpty() ? null : start, steps));
         }
-        return new StoryJournal(items, tasks);
+        var migrations = new ArrayList<StoryJournal.Migration>();
+        String raw = data.remove("story.migrations");
+        if (raw != null) {
+            for (String value : list(raw, ";")) {
+                var pair = parts(value, ":", 2);
+                migrations.add(new StoryJournal.Migration(pair[0], pair[1]));
+            }
+        }
+        return new StoryJournal(items, tasks, migrations);
     }
 
     /** All authored chapter NPCs need one side-effect-free unconditional fallback. */
@@ -372,6 +387,7 @@ public final class ContentLoader {
             actions.add(switch (type) {
                 case "SAY" -> new Say(take(key + "speaker"), take(key + "text"));
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
+                case "COMMIT_FLAGS" -> new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
                 case "FACE" -> new FaceActor(take(key + "actor"),
                     com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")));
@@ -573,6 +589,17 @@ public final class ContentLoader {
             }
         }
         return Set.copyOf(result);
+    }
+
+    private static Map<String, Boolean> flagValues(String value) {
+        var result = new HashMap<String, Boolean>();
+        for (String entry : list(value, ";")) {
+            var pair = parts(entry, ":", 2);
+            if (result.putIfAbsent(pair[0], bool(pair[1])) != null) {
+                throw new IllegalArgumentException("Duplicate transition flag: " + pair[0]);
+            }
+        }
+        return result;
     }
 
     private static boolean bool(String value) {

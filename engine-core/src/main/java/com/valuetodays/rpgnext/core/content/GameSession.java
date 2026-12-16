@@ -223,10 +223,15 @@ public final class GameSession {
         if (mode != Mode.TITLE && mode != Mode.PAUSED && mode != Mode.EXPLORING && mode != Mode.ENDING) {
             throw new IllegalStateException("Cannot load during an active modal scene");
         }
-        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), save.world());
+        var world = save.world();
         if (chapterMapContent != null) {
-            chapterMapContent.journal().validateState(nextRuntime.progress().flags());
+            var journal = chapterMapContent.journal();
+            var flags = journal.migrate(world.flags());
+            journal.validateState(flags);
+            world = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
+                flags, world.completedOnce(), world.completedPerLoad());
         }
+        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world);
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();
         String heroId = content.battle().heroGrowth().id();
         definitions.put(heroId, content.battle().heroGrowth());

@@ -28,6 +28,16 @@ class StoryJournalTest {
         assertEquals(StoryJournal.TaskState.NOT_STARTED, journal.taskViews(delivered).get(1).state());
     }
 
+    @Test void migrationOnlyFillsAbsentFlagsWithoutOverwritingExplicitState() {
+        var migrated = new StoryJournal(journal.items(), journal.tasks(),
+            List.of(new StoryJournal.Migration("delivered", "taken")));
+        assertEquals(Map.of("delivered", true, "taken", true), migrated.migrate(Map.of("delivered", true)));
+        assertEquals(Map.of("delivered", true, "taken", false),
+            migrated.migrate(Map.of("delivered", true, "taken", false)));
+        assertThrows(IllegalArgumentException.class, () ->
+            migrated.validateState(migrated.migrate(Map.of("delivered", true, "taken", false))));
+    }
+
     @Test void rejectUnknownReferencesAndImpossibleRestoredState() {
         journal.validateReferences(Set.of("taken", "delivered", "started", "side_done"));
         assertThrows(IllegalArgumentException.class, () -> journal.validateReferences(Set.of("taken")));

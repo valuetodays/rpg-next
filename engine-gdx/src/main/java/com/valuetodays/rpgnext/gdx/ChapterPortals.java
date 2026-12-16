@@ -5,6 +5,7 @@ import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
 import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
 import com.valuetodays.rpgnext.core.event.EventDefinition.SetFlag;
+import com.valuetodays.rpgnext.core.event.EventDefinition.CommitFlags;
 import com.valuetodays.rpgnext.core.event.EventDefinition.TransferMap;
 import com.valuetodays.rpgnext.core.event.EventDefinition.Transition;
 import java.util.HashMap;
@@ -31,7 +32,8 @@ final class ChapterPortals {
                 var transfer = event.actions().stream().filter(TransferMap.class::isInstance)
                     .map(TransferMap.class::cast).findFirst().orElse(null);
                 boolean ending = event.actions().stream().anyMatch(action ->
-                    action instanceof SetFlag flag && flag.flagId().equals(endingFlag) && flag.value());
+                    (action instanceof SetFlag flag && flag.flagId().equals(endingFlag) && flag.value())
+                        || (action instanceof CommitFlags commit && Boolean.TRUE.equals(commit.updates().get(endingFlag))));
                 if (transfer == null && !ending) {
                     continue;
                 }

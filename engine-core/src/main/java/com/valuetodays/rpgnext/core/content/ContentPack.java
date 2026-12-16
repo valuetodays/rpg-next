@@ -96,9 +96,7 @@ public record ContentPack(String title, String playerName, String initialMap,
                     if (action instanceof com.valuetodays.rpgnext.core.event.EventDefinition.GrantLoot loot) {
                         loot.items().keySet().forEach(inventory::item);
                     }
-                    if (action instanceof SetFlag flag) {
-                        flags.add(flag.flagId());
-                    }
+                    flags.addAll(com.valuetodays.rpgnext.core.event.EventDefinition.writtenFlags(action));
                 }
             }
         }

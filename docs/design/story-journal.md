@@ -10,3 +10,10 @@
 - 后续：完整 V1.1 剧本演出、补偿实际交付时序、独立照料标记、完整纸鸢对话和铜牌辨认；进一步完善通用剧情状态转换及持有条件校验。不得把当前简化剧情当作正式剧本已经完整实现。
 
 测试：StoryJournalTest 及 ChapterOnePlaythroughTest；CI 结果须以实际运行记录为准。
+
+## 第二增量：守卫式终止提交与独立补偿
+
+- COMMIT_FLAGS：expected 和 updates 为分号分隔的 flag:true/false 列表；每个写入必须有相反旧值的守卫，全部验证后一次写入。仅玩家、ALL lock、最后一个动作，禁止同事件中 SET_FLAG。取消、失败和重复执行不得发生部分提交。旧 SET_FLAG 保持兼容。仓房四变体将战后物品及处置状态延迟到对白和交接之后提交。纸鸢及药包交接也使用终止提交。
+- 医药补偿以 compensation_held 表示已获得，以 compensation_delivered 表示已转交；不清除历史获取标记。许砚单独领取补偿后才进入信件交托，收到急报后才进入照料约定。章节出口独立检查 care_arranged。主线依旧不检查支线。
+- 存档格式 1 不变；story.migrations 定义历史 true 标记到缺失新标记的迁移（package_transferred:compensation_delivered、story_finished:care_arranged），显式 false 不覆盖；先迁移再验证阶段顺序和物品状态。迁移不重放历史对白或奖励。
+- 本增量未增加新脚本语言；仍使用现有条件 FLAG_TRUE/FALSE 明确查询持有状态。未完成所有 V1.1 演出、最终美术和桌面验收。CI 结果以实际运行记录为准。

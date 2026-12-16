@@ -228,6 +228,14 @@ class ChapterOnePlaythroughTest {
         }
         p.door("inn_door", "M02", "player");
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+        p.talkActor("xuyan", "compensation_delivery");
+        p.flag("compensation_delivered");
+        assertEquals(Set.of("copper_token"), p.game.storyItems().stream()
+            .map(item -> item.id()).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(silver, p.game.silver());
+        if (checkpoints) {
+            p.roundTrip(directory.resolve("compensation-delivered.sav"));
+        }
         p.talkActor("xuyan", "package_transfer");
         p.flag("package_transferred");
         assertEquals(Set.of("copper_token", "letter"), p.game.storyItems().stream()
@@ -241,6 +249,18 @@ class ChapterOnePlaythroughTest {
         }
         p.talkRegion("inquiry_table", "urgent_report");
         p.flag("urgent_report_received");
+        if (checkpoints) {
+            p.door("exit_to_m01", "M01", "from_inn");
+            p.touchEvent("chapter_exit", "chapter_exit_locked_care");
+            assertFalse(p.game.completed());
+            p.door("inn_door", "M02", "player");
+        }
+        p.talkActor("xuyan", "care_arrangement");
+        p.flag("care_arranged");
+        if (checkpoints) {
+            p.roundTrip(directory.resolve("care-arranged.sav"));
+            p.talkActor("xuyan", "npc_xuyan_letter_entrusted");
+        }
         p.door("exit_to_m01", "M01", "from_inn");
         if (checkpoints) {
             p.enter("chapter_exit");
