@@ -103,7 +103,7 @@ class RuntimeCoordinatorTest {
         assertFalse(r.movement().positions().containsKey("npc"));
         assertFalse(r.canSnapshot(), "Unsettled presence must not be saved");
         r.advanceFrame(0, NONE);
-        r.advanceFrame(.2, held(RIGHT));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
         assertEquals(t(2, 1), r.movement().position("player"));
         assertEquals("npc", r.movement().occupantAt(t(1, 1)));
         assertTrue(r.canSnapshot());
