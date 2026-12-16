@@ -5,6 +5,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -37,6 +38,7 @@ public final class StoryGame extends ApplicationAdapter {
     private static final float WIDTH = 960;
     private static final float HEIGHT = 540;
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
+    private final ExplorationCamera explorationCamera = new ExplorationCamera();
     private final DoubleSupplier dpiScale;
     private GameSession session;
     private SpriteBatch batch;
@@ -790,23 +792,42 @@ public final class StoryGame extends ApplicationAdapter {
             44, 38, 872, Align.left, Color.LIGHT_GRAY);
     }
 
+    private void applyExplorationViewport() {
+        float scaleX = viewport.getScreenWidth() / WIDTH;
+        float scaleY = viewport.getScreenHeight() / HEIGHT;
+        int x = viewport.getScreenX() + Math.round(ExplorationCamera.VIEW_LEFT * scaleX);
+        int y = viewport.getScreenY() + Math.round(ExplorationCamera.VIEW_BOTTOM * scaleY);
+        int width = Math.round(ExplorationCamera.VIEW_WIDTH * scaleX);
+        int height = Math.round(ExplorationCamera.VIEW_HEIGHT * scaleY);
+        Gdx.gl.glViewport(x, y, width, height);
+    }
+
     private void exploration() {
         var r = session.runtime();
         var map = r.map();
         var grid = map.collision().grid();
         var view = session.content().views().get(map.id());
-        float size = Math.min(690f / grid.columns(), 337f / grid.rows());
-        float left = (WIDTH - size * grid.columns()) / 2;
-        float bottom = 139 + (337 - size * grid.rows()) / 2;
-        text(view.name() + "  Lv." + session.heroState().level() + "  HP " + session.hero().hp() + "  MP " + session.hero().mp(), 28, 517, 420, Align.left, Color.valueOf("eacb92"));
+        text(view.name() + "  Lv." + session.heroState().level() + "  HP " + session.hero().hp() + "  MP " + session.hero().mp(),
+            28, 517, 420, Align.left, Color.valueOf("eacb92"));
         text("方向键 移动  E 交互  Esc 菜单", 415, 517, 515, Align.right, Color.LIGHT_GRAY);
-        for (int y = 0; y < grid.rows(); y++) {
-            for (int x = 0; x < grid.columns(); x++) {
+
+        batch.end();
+        applyExplorationViewport();
+        explorationCamera.update(grid, r.movement().renderAnchor("player"), map.id(), r.mapLoadId(),
+            Gdx.graphics.getDeltaTime());
+        var camera = explorationCamera.camera();
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+
+        float size = grid.tileSize();
+        for (int y = explorationCamera.firstTileY(grid); y < explorationCamera.endTileY(grid); y++) {
+            for (int x = explorationCamera.firstTileX(grid); x < explorationCamera.endTileX(grid); x++) {
                 var tile = new com.valuetodays.rpgnext.core.TilePosition(x, y);
                 boolean blocked = !map.collision().isWalkable(tile);
-                art.drawTile(batch, artPlan.theme(map.id()), blocked, x, y, left + x * size, bottom + y * size, size);
+                art.drawTile(batch, artPlan.theme(map.id()), blocked, x, y, x * size, y * size, size);
             }
         }
+
         // Only transfer regions get a persistent floor marker. Encounter markers follow repeat eligibility.
         var exits = map.events().stream()
             .filter(event -> event.actions().stream().anyMatch(TransferMap.class::isInstance))
@@ -815,13 +836,13 @@ public final class StoryGame extends ApplicationAdapter {
             .map(PositionTrigger::regionId).distinct().toList();
         for (String regionId : exits) {
             for (var pos : map.regions().get(regionId).tiles()) {
-                art.drawPortal(batch, left + pos.x() * size, bottom + pos.y() * size, size);
+                art.drawPortal(batch, pos.x() * size, pos.y() * size, size);
             }
         }
         for (var marker : session.investigationMarkers()) {
             for (var pos : marker.tiles()) {
-                float x = left + pos.x() * size;
-                float y = bottom + pos.y() * size;
+                float x = pos.x() * size;
+                float y = pos.y() * size;
                 rect(x + size * .15f, y + size * .15f, size * .7f, size * .7f, Color.valueOf("534c36"));
                 rect(x + size * .26f, y + size * .26f, size * .48f, size * .48f, Color.valueOf("e4ce8e"));
                 text("!", x, y + size * .77f, size, Align.center, Color.valueOf("302c25"));
@@ -830,8 +851,8 @@ public final class StoryGame extends ApplicationAdapter {
         }
         for (var marker : session.restMarkers()) {
             for (var pos : marker.tiles()) {
-                float x = left + pos.x() * size;
-                float y = bottom + pos.y() * size;
+                float x = pos.x() * size;
+                float y = pos.y() * size;
                 rect(x + size * .12f, y + size * .12f, size * .76f, size * .76f, Color.valueOf("365d54"));
                 rect(x + size * .43f, y + size * .23f, size * .14f, size * .54f, Color.valueOf("dfd8a8"));
                 rect(x + size * .23f, y + size * .43f, size * .54f, size * .14f, Color.valueOf("dfd8a8"));
@@ -840,16 +861,16 @@ public final class StoryGame extends ApplicationAdapter {
         }
         for (var marker : session.lootMarkers()) {
             for (var pos : marker.tiles()) {
-                float x = left + pos.x() * size;
-                float y = bottom + pos.y() * size;
+                float x = pos.x() * size;
+                float y = pos.y() * size;
                 art.drawChest(batch, x, y, size);
                 text(marker.name(), x - 60, y + size * 1.2f, 160, Align.center, Color.WHITE);
             }
         }
         for (var marker : session.markers()) {
             for (var pos : marker.tiles()) {
-                float x = left + (pos.x() + .5f) * size;
-                float y = bottom + (pos.y() + .5f) * size;
+                float x = (pos.x() + .5f) * size;
+                float y = (pos.y() + .5f) * size;
                 var role = artPlan.role("encounter." + marker.id());
                 art.drawPerson(batch, role, Direction.DOWN, 0, x, y, size);
                 text(marker.name(), x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
@@ -860,8 +881,8 @@ public final class StoryGame extends ApplicationAdapter {
                 .thenComparing(Comparator.naturalOrder())).toList();
         for (String id : actors) {
             var anchor = r.movement().renderAnchor(id);
-            float x = left + anchor.x() / grid.tileSize() * size;
-            float y = bottom + anchor.y() / grid.tileSize() * size;
+            float x = anchor.x();
+            float y = anchor.y();
             boolean player = id.equals("player");
             var movement = r.movement().process(id);
             int frame = StoryArtPlan.walkFrame(movement != null, movement == null ? 0 : movement.progress());
@@ -869,6 +890,11 @@ public final class StoryGame extends ApplicationAdapter {
             text(player ? session.content().playerName() : view.npcNames().get(id),
                 x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
         }
+
+        batch.end();
+        viewport.apply();
+        batch.setProjectionMatrix(viewport.getCamera().combined);
+        batch.begin();
         var line = r.dialogue();
         rect(24, 16, WIDTH - 48, 113, Color.valueOf("172c30"));
         if (line != null) {
