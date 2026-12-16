@@ -6,6 +6,7 @@ import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
 import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.event.EventDefinition.*;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
+import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +30,7 @@ public final class GameSession {
     public record Reward(int experience, int silver) {}
 
     private final ContentPack content;
+    private final ChapterOneMapContent chapterMapContent;
     private final BattleEngine.Choice choice;
     private Mode mode = Mode.TITLE;
     private RuntimeCoordinator runtime;
@@ -48,15 +50,56 @@ public final class GameSession {
     public record ItemOption(String itemId, String actorId, boolean unequip) {}
 
     public GameSession(ContentPack content) {
-        this(content, bound -> java.util.concurrent.ThreadLocalRandom.current().nextInt(bound));
+        this(content, null, bound -> java.util.concurrent.ThreadLocalRandom.current().nextInt(bound));
     }
 
     public GameSession(ContentPack content, BattleEngine.Choice choice) {
+        this(content, null, choice);
+    }
+
+    public static GameSession forChapter(ContentPack content, ChapterOneMapContent chapterMapContent) {
+        return new GameSession(content, Objects.requireNonNull(chapterMapContent),
+            bound -> java.util.concurrent.ThreadLocalRandom.current().nextInt(bound));
+    }
+
+    private GameSession(ContentPack content, ChapterOneMapContent chapterMapContent,
+                        BattleEngine.Choice choice) {
         this.content = Objects.requireNonNull(content);
+        this.chapterMapContent = chapterMapContent;
         this.choice = Objects.requireNonNull(choice);
     }
 
+    private EventCatalog activeCatalog() {
+        if (chapterMapContent != null) {
+            return chapterMapContent.catalog();
+        }
+        return content.catalog();
+    }
+
+    private String activeInitialMap() {
+        if (chapterMapContent != null) {
+            return chapterMapContent.initialMap();
+        }
+        return content.initialMap();
+    }
+
     public ContentPack content() { return content; }
+    public ChapterOneMapContent chapterMapContent() { return chapterMapContent; }
+    public String playerName() {
+        if (chapterMapContent != null) {
+            return chapterMapContent.playerName();
+        }
+        return content.playerName();
+    }
+    public ContentPack.MapView mapView() {
+        if (runtime == null) {
+            throw new IllegalStateException("No active game");
+        }
+        if (chapterMapContent != null) {
+            return chapterMapContent.views().get(runtime.map().id());
+        }
+        return content.views().get(runtime.map().id());
+    }
     public Mode mode() { return mode; }
     public RuntimeCoordinator runtime() { return runtime; }
     public Entry hero() { return heroState() == null ? null : heroState().battleEntry(); }
@@ -83,6 +126,9 @@ public final class GameSession {
     public String objective() {
         if (runtime == null) {
             throw new IllegalStateException("No active game");
+        }
+        if (chapterMapContent != null) {
+            return "探索" + mapView().name();
         }
         return content.objective(runtime.map().id(), runtime.progress().flags());
     }
@@ -156,7 +202,7 @@ public final class GameSession {
         if (mode != Mode.TITLE && mode != Mode.PAUSED && mode != Mode.EXPLORING && mode != Mode.ENDING) {
             throw new IllegalStateException("Cannot load during an active modal scene");
         }
-        var nextRuntime = RuntimeCoordinator.restore(content.catalog(), save.world());
+        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), save.world());
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();
         String heroId = content.battle().heroGrowth().id();
         definitions.put(heroId, content.battle().heroGrowth());
@@ -206,7 +252,7 @@ public final class GameSession {
     }
 
     public void newGame() {
-        runtime = new RuntimeCoordinator(content.catalog(), content.initialMap());
+        runtime = new RuntimeCoordinator(activeCatalog(), activeInitialMap());
         characters.clear();
         var hero = CharacterState.start(content.battle().heroGrowth(), 1);
         characters.put(hero.growth().id(), hero);

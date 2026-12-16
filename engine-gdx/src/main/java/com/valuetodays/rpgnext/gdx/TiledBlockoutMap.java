@@ -30,6 +30,10 @@ final class TiledBlockoutMap {
         public int[] data() {
             return data.clone();
         }
+
+        int gidAt(int index) {
+            return data[index];
+        }
     }
 
     record MapObject(String name, String type, float x, float y, float width, float height,

@@ -8,7 +8,7 @@ Updated: 2026-12-16
 
 新增 `TiledBlockoutMapTest`，检查五张地图尺寸、图层、Tileset 资源、出生点、人物站位、碰撞和关键路线。自动测试覆盖 16 条关键可达路径；用户已检查五张地图预览并确认布局正常。
 
-阶段一空间适配已实现：新增 engine-core 纯 Java MapSpatialData / MapSpatialCatalog，统一表达 Tiled 碰撞、命名出生点、人物锚点、逻辑区域与触发语义；新增 ChapterOneTiledMaps 一次加载 M01–M05 并校验全部 targetMap 引用。M02/M03/M05 室内出口补充 interaction=INTERACT，避免将墙体出口误作可步入区域。新增核心模型单元测试和五地图触发/返回点集成测试；阶段二地图内容接入已实现：ContentLoader.loadChapterMaps 从独立 Java 地图内容文件读取地图显示名、NPC 身份和事件动作；NPC 坐标从 Tiled Actors 锚点解析，地图碰撞、出生点和区域直接复用 MapSpatialData；TransferMap 的 spawn 使用目标地图命名出生点。加载时校验 POSITION/INTERACT 模式、Tiled targetMap 与 Java TransferMap 一致。新增 RuntimeCoordinator 集成测试覆盖六条室内门转场和两条地图边缘出口转场。当前仍未接入 GameSession 的完整战斗/背包/剧情内容；本次提交后由 GitHub Actions 验证。
+阶段一空间适配已实现：新增 engine-core 纯 Java MapSpatialData / MapSpatialCatalog，统一表达 Tiled 碰撞、命名出生点、人物锚点、逻辑区域与触发语义；新增 ChapterOneTiledMaps 一次加载 M01–M05 并校验全部 targetMap 引用。M02/M03/M05 室内出口补充 interaction=INTERACT，避免将墙体出口误作可步入区域。新增核心模型单元测试和五地图触发/返回点集成测试；阶段二地图内容接入已实现：ContentLoader.loadChapterMaps 从独立 Java 地图内容文件读取地图显示名、NPC 身份和事件动作；NPC 坐标从 Tiled Actors 锚点解析，地图碰撞、出生点和区域直接复用 MapSpatialData；TransferMap 的 spawn 使用目标地图命名出生点。加载时校验 POSITION/INTERACT 模式、Tiled targetMap 与 Java TransferMap 一致。新增 RuntimeCoordinator 集成测试覆盖六条室内门转场和两条地图边缘出口转场。阶段三运行时接入已实现：GameSession 增加第一章地图内容组合入口，newGame、restore 使用第一章 EventCatalog，战斗、背包、角色成长和存档实现继续复用现有 ContentPack。StoryGame 正式读取五张 Tiled 地图并绘制 Ground / Ground Decoration / Entities，角色之后绘制 Foreground；继续使用固定 690×337 ExplorationCamera 和视口裁剪。新增第一章角色美术映射及 GameSession 新游戏/存档恢复测试。本次提交后由 GitHub Actions 验证；对白、调查、战斗剧情仍待后续阶段接入。
 
 实际探索画面已新增 `ExplorationCamera`：固定 690×337 世界视口，约 21.5×10.5 个 32 单位 Tile；摄像机平滑跟随玩家、夹紧地图边界、小地图在较短轴向居中，地图切换时直接定位新出生点；按视口范围裁剪 Tile 绘制。整图预览器仍用于检查单张地图，不代表实际游戏镜头。当前摄像机已接入 P01 旧 properties 地图；五张 TMJ 尚未接入剧情运行时。
 

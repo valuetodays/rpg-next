@@ -13,10 +13,13 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.TileMap;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 import com.valuetodays.rpgnext.core.content.BattleCommandSelection;
 import com.valuetodays.rpgnext.core.content.ContentLoader;
+import com.valuetodays.rpgnext.core.content.ContentPack;
+import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
@@ -31,6 +34,7 @@ import java.nio.file.Path;
 import com.valuetodays.rpgnext.core.content.SaveFile;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.function.DoubleSupplier;
 
 /** P01 playable prologue presentation. Simple original shapes are temporary art, not final assets. */
@@ -47,6 +51,8 @@ public final class StoryGame extends ApplicationAdapter {
     private BitmapFont font;
     private StoryArtPlan artPlan;
     private StoryArt art;
+    private BlockoutArt blockoutArt;
+    private ChapterOneTiledMaps chapterMaps;
     private StoryAudio audio;
     private BattlePlayback playback;
     private float sceneFade;
@@ -83,19 +89,30 @@ public final class StoryGame extends ApplicationAdapter {
 
     public boolean smokePassed() { return smokePassed; }
 
-    /** Headless package check: actual bundled content, art mapping and original PCM generation. */
+    /** Headless package check: chapter Tiled data, map content, art mapping and audio. */
     public static void verifyPackagedContent() throws IOException {
         try (var source = ContentLoader.class.getResourceAsStream("/content/prologue.properties");
-             var artSource = StoryGame.class.getResourceAsStream("/content/story-art.properties")) {
+             var artSource = StoryGame.class.getResourceAsStream("/content/chapter-01-story-art.properties")) {
             if (source == null || artSource == null) {
-                throw new IOException("Missing packaged content or art mapping");
+                throw new IOException("Missing packaged base content or chapter art mapping");
             }
             var pack = ContentLoader.load(new InputStreamReader(source, StandardCharsets.UTF_8));
-            StoryArtPlan.load(pack, new InputStreamReader(artSource, StandardCharsets.UTF_8));
-            var game = new GameSession(pack);
+            var maps = ChapterOneTiledMaps.load();
+            ChapterOneMapContent chapter;
+            try (var chapterSource = ContentLoader.class
+                .getResourceAsStream("/content/chapter-01-map-content.properties")) {
+                if (chapterSource == null) {
+                    throw new IOException("Missing packaged chapter-one map content");
+                }
+                chapter = ContentLoader.loadChapterMaps(
+                    new InputStreamReader(chapterSource, StandardCharsets.UTF_8), maps.spatialCatalog());
+            }
+            StoryArtPlan.load(pack, chapter, new InputStreamReader(artSource, StandardCharsets.UTF_8));
+            var game = GameSession.forChapter(pack, chapter);
             game.newGame();
-            if (game.mode() != GameSession.Mode.EXPLORING || !game.canSave()) {
-                throw new IllegalStateException("Packaged game failed new-game check");
+            if (game.mode() != GameSession.Mode.EXPLORING || !game.canSave()
+                || !"M01".equals(game.runtime().map().id())) {
+                throw new IllegalStateException("Packaged chapter failed new-game check");
             }
             for (var track : StoryAudioPlan.Track.values()) {
                 if (StoryWave.music(track).length <= 44) {
@@ -103,6 +120,7 @@ public final class StoryGame extends ApplicationAdapter {
                 }
             }
         }
+        BlockoutMapPreviewGame.verifyPackagedMaps();
     }
 
     @Override public void create() {
@@ -113,24 +131,45 @@ public final class StoryGame extends ApplicationAdapter {
         p.fill();
         pixel = new Texture(p);
         p.dispose();
-        try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
-            if (stream == null) {
-                throw new IllegalStateException("Missing bundled prologue");
-            }
-            try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
-                session = new GameSession(ContentLoader.load(reader));
-            }
-            try (var artSource = StoryGame.class.getResourceAsStream("/content/story-art.properties")) {
-                if (artSource == null) {
-                    throw new IllegalStateException("Missing art metadata");
+        try {
+            ContentPack baseContent;
+            try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
+                if (stream == null) {
+                    throw new IllegalStateException("Missing bundled base content");
                 }
-                artPlan = StoryArtPlan.load(session.content(), new InputStreamReader(artSource, StandardCharsets.UTF_8));
+                try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                    baseContent = ContentLoader.load(reader);
+                }
+            }
+
+            chapterMaps = ChapterOneTiledMaps.load();
+            ChapterOneMapContent chapterContent;
+            try (var chapterSource = ContentLoader.class
+                .getResourceAsStream("/content/chapter-01-map-content.properties")) {
+                if (chapterSource == null) {
+                    throw new IllegalStateException("Missing chapter-one map content");
+                }
+                try (var reader = new InputStreamReader(chapterSource, StandardCharsets.UTF_8)) {
+                    chapterContent = ContentLoader.loadChapterMaps(reader, chapterMaps.spatialCatalog());
+                }
+            }
+            session = GameSession.forChapter(baseContent, chapterContent);
+
+            try (var artSource = StoryGame.class
+                .getResourceAsStream("/content/chapter-01-story-art.properties")) {
+                if (artSource == null) {
+                    throw new IllegalStateException("Missing chapter-one art metadata");
+                }
+                try (var reader = new InputStreamReader(artSource, StandardCharsets.UTF_8)) {
+                    artPlan = StoryArtPlan.load(baseContent, chapterContent, reader);
+                }
             }
             art = new StoryArt();
+            blockoutArt = new BlockoutArt();
             refreshFont();
             audio = new StoryAudio();
         } catch (IOException | RuntimeException failure) {
-            startupError = "Unable to load game content, art or Chinese font. See application log.";
+            startupError = "Unable to load game content, Tiled maps, art or Chinese font. See application log.";
             Gdx.app.error("StoryGame", startupError, failure);
             font = new BitmapFont();
         }
@@ -140,7 +179,7 @@ public final class StoryGame extends ApplicationAdapter {
     private void refreshFont() {
         float scale = HudLayout.normalizeScale(dpiScale.getAsDouble());
         if (font == null || fontScale != scale) {
-            var next = StoryFont.create(session.content(), scale);
+            var next = StoryFont.create(session.content(), session.chapterMapContent(), scale);
             if (font != null) {
                 font.dispose();
             }
@@ -804,11 +843,35 @@ public final class StoryGame extends ApplicationAdapter {
         Gdx.gl.glViewport(x, y, width, height);
     }
 
+    private void drawTiledLayers(TiledBlockoutMap tiledMap, TileMap grid, Set<String> layerNames) {
+        float size = grid.tileSize();
+        int firstX = explorationCamera.firstTileX(grid);
+        int endX = explorationCamera.endTileX(grid);
+        int firstY = explorationCamera.firstTileY(grid);
+        int endY = explorationCamera.endTileY(grid);
+        for (var layer : tiledMap.tileLayers()) {
+            if (!layerNames.contains(layer.name())) {
+                continue;
+            }
+            for (int y = firstY; y < endY; y++) {
+                int row = grid.rows() - 1 - y;
+                for (int x = firstX; x < endX; x++) {
+                    int gid = layer.gidAt(row * grid.columns() + x);
+                    if (gid > 0) {
+                        blockoutArt.drawTile(batch, gid, tiledMap.firstGid(),
+                            x * size, y * size, size, size);
+                    }
+                }
+            }
+        }
+    }
+
     private void exploration() {
         var r = session.runtime();
         var map = r.map();
         var grid = map.collision().grid();
-        var view = session.content().views().get(map.id());
+        var tiledMap = chapterMaps.map(map.id());
+        var view = session.mapView();
         text(view.name() + "  Lv." + session.heroState().level() + "  HP " + session.hero().hp() + "  MP " + session.hero().mp(),
             28, 517, 420, Align.left, Color.valueOf("eacb92"));
         text("方向键 移动  E 交互  Esc 菜单", 415, 517, 515, Align.right, Color.LIGHT_GRAY);
@@ -823,13 +886,7 @@ public final class StoryGame extends ApplicationAdapter {
         batch.begin();
 
         float size = grid.tileSize();
-        for (int y = explorationCamera.firstTileY(grid); y < explorationCamera.endTileY(grid); y++) {
-            for (int x = explorationCamera.firstTileX(grid); x < explorationCamera.endTileX(grid); x++) {
-                var tile = new com.valuetodays.rpgnext.core.TilePosition(x, y);
-                boolean blocked = !map.collision().isWalkable(tile);
-                art.drawTile(batch, artPlan.theme(map.id()), blocked, x, y, x * size, y * size, size);
-            }
-        }
+        drawTiledLayers(tiledMap, grid, Set.of("Ground", "Ground Decoration", "Entities"));
 
         // Only transfer regions get a persistent floor marker. Encounter markers follow repeat eligibility.
         var exits = map.events().stream()
@@ -890,9 +947,10 @@ public final class StoryGame extends ApplicationAdapter {
             var movement = r.movement().process(id);
             int frame = StoryArtPlan.walkFrame(movement != null, movement == null ? 0 : movement.progress());
             art.drawPerson(batch, artPlan.role(id), r.facing(id), frame, x, y, size);
-            text(player ? session.content().playerName() : view.npcNames().get(id),
+            text(player ? session.playerName() : view.npcNames().get(id),
                 x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
         }
+        drawTiledLayers(tiledMap, grid, Set.of("Foreground"));
 
         batch.end();
         viewport.apply();
@@ -1048,6 +1106,9 @@ public final class StoryGame extends ApplicationAdapter {
         }
         if (art != null) {
             art.close();
+        }
+        if (blockoutArt != null) {
+            blockoutArt.close();
         }
         if (font != null) {
             font.dispose();

@@ -2,6 +2,8 @@ package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.content.ContentPack;
+import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
+import com.valuetodays.rpgnext.core.event.EventCatalog;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.HashMap;
@@ -23,6 +25,16 @@ final class StoryArtPlan {
     }
 
     static StoryArtPlan load(ContentPack pack, Reader reader) throws IOException {
+        return load(pack, pack.catalog(), reader);
+    }
+
+    static StoryArtPlan load(ContentPack pack, ChapterOneMapContent chapter, Reader reader)
+        throws IOException {
+        return load(pack, chapter.catalog(), reader);
+    }
+
+    private static StoryArtPlan load(ContentPack pack, EventCatalog catalog, Reader reader)
+        throws IOException {
         var p = new Properties();
         p.load(reader);
         if (!"1".equals(p.remove("format"))) {
@@ -30,7 +42,7 @@ final class StoryArtPlan {
         }
         var themes = new HashMap<String, Theme>();
         var roles = new HashMap<String, Role>();
-        for (var map : pack.catalog().maps().values()) {
+        for (var map : catalog.maps().values()) {
             themes.put(map.id(), Theme.valueOf(required(p, "map." + map.id())));
             for (String actor : map.npcSpawns().keySet()) {
                 readRole(p, roles, actor);

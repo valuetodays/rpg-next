@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.valuetodays.rpgnext.core.content.ContentPack;
+import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
 import com.valuetodays.rpgnext.core.event.EventDefinition.Say;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
@@ -25,6 +26,10 @@ final class StoryFont {
         + "Enter Space Esc E N Q / ·：，。！？（）0123456789";
 
     static BitmapFont create(ContentPack pack, float scale) {
+        return create(pack, null, scale);
+    }
+
+    static BitmapFont create(ContentPack pack, ChapterOneMapContent chapter, float scale) {
         var chars = new LinkedHashSet<Character>();
         add(chars, FreeTypeFontGenerator.DEFAULT_CHARS);
         add(chars, UI_TEXT);
@@ -54,6 +59,24 @@ final class StoryFont {
                     if (action instanceof Say line) {
                         add(chars, line.speaker());
                         add(chars, line.text());
+                    }
+                }
+            }
+        }
+        if (chapter != null) {
+            add(chars, chapter.title());
+            add(chars, chapter.playerName());
+            chapter.views().values().forEach(map -> {
+                add(chars, map.name());
+                map.npcNames().values().forEach(name -> add(chars, name));
+            });
+            for (var map : chapter.catalog().maps().values()) {
+                for (var event : map.events()) {
+                    for (var action : event.actions()) {
+                        if (action instanceof Say line) {
+                            add(chars, line.speaker());
+                            add(chars, line.text());
+                        }
                     }
                 }
             }
