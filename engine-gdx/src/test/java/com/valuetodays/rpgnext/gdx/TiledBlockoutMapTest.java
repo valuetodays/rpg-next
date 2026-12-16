@@ -1,0 +1,149 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.valuetodays.rpgnext.core.TilePosition;
+import java.io.InputStream;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class TiledBlockoutMapTest {
+    private static TiledBlockoutMap load(String file) throws Exception {
+        try (InputStream input = TiledBlockoutMapTest.class.getResourceAsStream("/maps/chapter-01/" + file)) {
+            assertNotNull(input, file);
+            return TiledBlockoutMap.load(input);
+        }
+    }
+
+    @Test
+    void allFiveChapterMapsLoadWithExpectedDimensionsAndLayers() throws Exception {
+        var cases = new Object[][] {
+            {"m01-qingxi-village.tmj", "M01", 48, 36},
+            {"m02-linxi-inn.tmj", "M02", 22, 16},
+            {"m03-pharmacy.tmj", "M03", 18, 14},
+            {"m04-east-bank.tmj", "M04", 44, 28},
+            {"m05-old-warehouse.tmj", "M05", 22, 16}
+        };
+        for (var entry : cases) {
+            var map = load((String) entry[0]);
+            assertEquals(entry[1], map.id());
+            assertEquals((int) entry[2], map.width());
+            assertEquals((int) entry[3], map.height());
+            assertEquals(32, map.tileWidth());
+            assertEquals(1, map.firstGid());
+            assertTrue(map.tilesetSource().endsWith("chapter-01-blockout.tsj"));
+            assertEquals(Set.of("Ground", "Ground Decoration", "Entities", "Foreground"),
+                map.tileLayers().stream().map(TiledBlockoutMap.TileLayer::name).collect(java.util.stream.Collectors.toSet()));
+            assertEquals(Set.of("Collision", "Triggers", "SpawnPoints", "Actors"), map.objectLayers().keySet());
+            assertTrue(map.collision().isWalkable(map.spawns().get("player")));
+            assertFalse(map.actors().isEmpty() && map.id().equals("M04"));
+            for (var actor : map.actors().entrySet()) {
+                assertTrue(map.collision().isWalkable(actor.getValue()), map.id() + "/" + actor.getKey());
+            }
+            for (var layer : map.tileLayers()) {
+                for (int gid : layer.data()) {
+                    assertTrue(gid >= 0 && gid <= 16, map.id() + "/" + layer.name() + " GID " + gid);
+                }
+            }
+            for (var region : map.regions().values()) {
+                assertFalse(region.tiles().isEmpty());
+                for (var tile : region.tiles()) {
+                    assertTrue(map.collision().grid().contains(tile.x(), tile.y()));
+                }
+            }
+        }
+    }
+
+    @Test
+    void villageCreekIsBlockedExceptAtBridgeAndBuildingDoorsAreOnTheirWalls() throws Exception {
+        var map = load("m01-qingxi-village.tmj");
+        assertFalse(map.collision().isWalkable(new TilePosition(26, 10)));
+        assertTrue(map.collision().isWalkable(new TilePosition(26, 17)));
+        assertFalse(map.collision().isWalkable(new TilePosition(18, 21)));
+        assertTrue(map.collision().isWalkable(new TilePosition(18, 20)));
+        assertFalse(map.collision().isWalkable(new TilePosition(33, 21)));
+        assertTrue(map.collision().isWalkable(new TilePosition(33, 20)));
+        assertReachable(map, new TilePosition(9, 17), new TilePosition(18, 20));
+        assertReachable(map, new TilePosition(9, 17), new TilePosition(33, 20));
+        assertReachable(map, new TilePosition(9, 17), new TilePosition(44, 17));
+    }
+
+    @Test
+    void eastBankDockAndWarehouseDoorAreConnected() throws Exception {
+        var map = load("m04-east-bank.tmj");
+        assertFalse(map.collision().isWalkable(new TilePosition(4, 3)));
+        assertTrue(map.collision().isWalkable(new TilePosition(11, 6)));
+        assertFalse(map.collision().isWalkable(new TilePosition(21, 8)));
+        assertTrue(map.collision().isWalkable(new TilePosition(21, 9)));
+        assertFalse(map.collision().isWalkable(new TilePosition(26, 17)));
+        assertTrue(map.collision().isWalkable(new TilePosition(26, 16)));
+        assertReachable(map, new TilePosition(4, 14), new TilePosition(11, 10));
+        assertReachable(map, new TilePosition(4, 14), new TilePosition(21, 9));
+        assertReachable(map, new TilePosition(4, 14), new TilePosition(26, 16));
+    }
+
+    @Test
+    void innHasWalkableRoutesToRestCounterAndInquiryPositions() throws Exception {
+        var map = load("m02-linxi-inn.tmj");
+        assertFalse(map.collision().isWalkable(new TilePosition(10, 0)));
+        assertTrue(map.collision().isWalkable(new TilePosition(10, 2)));
+        assertTrue(map.collision().isWalkable(new TilePosition(5, 13)));
+        assertFalse(map.collision().isWalkable(new TilePosition(17, 11)));
+        assertTrue(map.collision().isWalkable(new TilePosition(17, 10)));
+        assertReachable(map, new TilePosition(10, 2), new TilePosition(5, 13));
+        assertReachable(map, new TilePosition(10, 2), new TilePosition(17, 10));
+        assertReachable(map, new TilePosition(10, 2), new TilePosition(10, 8));
+    }
+
+    @Test
+    void pharmacyHasWalkableRoutesToPatientAndShopCounter() throws Exception {
+        var map = load("m03-pharmacy.tmj");
+        assertFalse(map.collision().isWalkable(new TilePosition(2, 7)));
+        assertFalse(map.collision().isWalkable(new TilePosition(13, 8)));
+        assertTrue(map.collision().isWalkable(new TilePosition(13, 7)));
+        assertReachable(map, new TilePosition(8, 2), new TilePosition(8, 8));
+        assertReachable(map, new TilePosition(8, 2), new TilePosition(13, 7));
+    }
+
+    @Test
+    void warehouseKeepsTheFullTenByEightConfrontationAreaOpen() throws Exception {
+        var map = load("m05-old-warehouse.tmj");
+        for (int y = 4; y <= 11; y++) {
+            for (int x = 7; x <= 16; x++) {
+                assertTrue(map.collision().isWalkable(new TilePosition(x, y)), x + "," + y);
+            }
+        }
+        assertFalse(map.collision().isWalkable(new TilePosition(4, 9)));
+        assertReachable(map, new TilePosition(10, 2), new TilePosition(9, 7));
+        assertReachable(map, new TilePosition(10, 2), new TilePosition(12, 7));
+        assertReachable(map, new TilePosition(10, 2), new TilePosition(8, 10));
+        assertReachable(map, new TilePosition(10, 2), new TilePosition(15, 5));
+        assertReachable(map, new TilePosition(10, 2), new TilePosition(8, 9));
+    }
+
+    private static void assertReachable(TiledBlockoutMap map, TilePosition start, TilePosition target) {
+        assertTrue(reachable(map, start).contains(target), map.id() + " cannot reach " + target);
+    }
+
+    private static Set<TilePosition> reachable(TiledBlockoutMap map, TilePosition start) {
+        var visited = new HashSet<TilePosition>();
+        var queue = new ArrayDeque<TilePosition>();
+        visited.add(start);
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            var current = queue.removeFirst();
+            for (var next : new TilePosition[] {
+                new TilePosition(current.x() + 1, current.y()),
+                new TilePosition(current.x() - 1, current.y()),
+                new TilePosition(current.x(), current.y() + 1),
+                new TilePosition(current.x(), current.y() - 1)
+            }) {
+                if (map.collision().isWalkable(next) && visited.add(next)) {
+                    queue.addLast(next);
+                }
+            }
+        }
+        return visited;
+    }
+}

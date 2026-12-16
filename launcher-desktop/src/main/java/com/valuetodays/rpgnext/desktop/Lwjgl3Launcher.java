@@ -4,6 +4,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.valuetodays.rpgnext.gdx.RpgNextGame;
 import com.valuetodays.rpgnext.gdx.StoryGame;
+import com.valuetodays.rpgnext.gdx.BlockoutMapPreviewGame;
 import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryStack;
@@ -16,6 +17,7 @@ public final class Lwjgl3Launcher {
         var arguments = java.util.Arrays.asList(args);
         boolean selfCheck = arguments.contains("--self-check");
         boolean desktopSmoke = arguments.contains("--desktop-smoke");
+        boolean mapPreview = arguments.contains("--map-preview");
         if (selfCheck && desktopSmoke) {
             throw new IllegalArgumentException("Choose one smoke mode");
         }
@@ -23,12 +25,16 @@ public final class Lwjgl3Launcher {
             // Verify bundled content and native loading without requiring a window or audio device.
             com.badlogic.gdx.utils.GdxNativesLoader.load();
             StoryGame.verifyPackagedContent();
+            BlockoutMapPreviewGame.verifyPackagedMaps();
             String glfw = GLFW.glfwGetVersionString();
             if (glfw == null || glfw.isBlank()) {
                 throw new IllegalStateException("Missing GLFW native library");
             }
             receipt("SELF_CHECK_PASS");
             return;
+        }
+        if (mapPreview && (selfCheck || desktopSmoke || arguments.contains("--diagnostics"))) {
+            throw new IllegalArgumentException("Map preview cannot be combined with another launch mode");
         }
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("RPG Next");
@@ -37,6 +43,11 @@ public final class Lwjgl3Launcher {
         config.useVsync(false);
         config.setForegroundFPS(60);
         config.setHdpiMode(HdpiMode.Pixels);
+        if (mapPreview) {
+            config.setTitle("RPG Next - Tiled Blockout Preview");
+            new Lwjgl3Application(new BlockoutMapPreviewGame(), config);
+            return;
+        }
         if (arguments.contains("--diagnostics") && !desktopSmoke) {
             new Lwjgl3Application(new RpgNextGame(Lwjgl3Launcher::contentScale), config);
         } else {
