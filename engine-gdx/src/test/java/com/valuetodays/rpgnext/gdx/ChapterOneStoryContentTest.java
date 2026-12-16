@@ -55,7 +55,7 @@ class ChapterOneStoryContentTest {
                 condition instanceof ActorInRegion region
                     && region.regionId().equals("warehouse_battle")));
             assertTrue(event.actions().stream().anyMatch(action ->
-                action instanceof StartBattle battle && battle.encounterId().equals("thieves")));
+                action instanceof StartBattle battle && battle.encounterId().equals("chapter_hired")));
             assertTrue(event.actions().stream().anyMatch(action ->
                 action instanceof SetFlag flag && flag.flagId().equals("warehouse_resolved")));
         }
@@ -69,12 +69,14 @@ class ChapterOneStoryContentTest {
             try (var reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
                 var base = ContentLoader.load(reader);
                 assertEquals("第一章·青溪异闻", base.ending().title());
-                assertEquals(0, base.battle().encounters().get("thieves").silver());
-                assertTrue(base.inventory().drops().get("thieves").isEmpty());
+                assertEquals(0, base.battle().encounters().get("chapter_hired").silver());
+                assertTrue(base.inventory().drops().get("chapter_hired").isEmpty());
                 assertEquals("短刀受雇者",
-                    base.battle().encounters().get("thieves").enemies().getFirst().definition().name());
+                    base.battle().encounters().get("chapter_hired").enemies().getFirst().definition().name());
                 assertEquals("棍棒受雇者",
-                    base.battle().encounters().get("thieves").enemies().getLast().definition().name());
+                    base.battle().encounters().get("chapter_hired").enemies().getLast().definition().name());
+                assertEquals(8, base.battle().encounters().get("thieves").silver());
+                assertEquals(1, base.inventory().drops().get("thieves").get("herb"));
             }
         }
     }
