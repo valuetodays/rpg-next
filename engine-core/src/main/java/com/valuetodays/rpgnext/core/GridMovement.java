@@ -48,6 +48,22 @@ public final class GridMovement {
         return config;
     }
 
+    /** Runtime lifecycle operation. False means the authored anchor is occupied or reserved. */
+    public boolean tryAddIdleActor(String id, TilePosition tile) {
+        if (id == null || id.isBlank() || tile == null || !collision.isWalkable(tile)) {
+            throw new IllegalArgumentException("Invalid actor anchor: " + id);
+        }
+        return occupancy.add(id, tile);
+    }
+
+    /** Runtime lifecycle operation; existing movement must finish first. */
+    public void removeIdleActor(String id) {
+        if (processes.containsKey(id)) {
+            throw new IllegalStateException("Cannot remove a moving actor: " + id);
+        }
+        occupancy.removeIdle(id);
+    }
+
     public TilePosition position(String id) {
         return occupancy.position(id);
     }

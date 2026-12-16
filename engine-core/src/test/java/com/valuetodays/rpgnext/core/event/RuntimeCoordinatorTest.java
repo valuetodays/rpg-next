@@ -46,6 +46,69 @@ class RuntimeCoordinatorTest {
             && x.outcome() == Outcome.SUCCESS).map(Trace::detail).toList();
     }
 
+    @Test void conditionalNpcAppearsAfterEventAndDisappearsWithoutGhostCollision() {
+        var show = event("show", "gate", LockScope.PARTICIPANTS, Repeat.REPEATABLE,
+            Eligibility.PLAYER, new SetFlag("visible", true));
+        var hide = new EventDefinition("hide", List.of(new ActorInteraction("npc")), List.of(),
+            List.of(new Say("NPC", "Goodbye"), new SetFlag("visible", false)),
+            Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.PARTICIPANTS);
+        var map = new EventMap("a", new CollisionMap(new TileMap(6, 6, 32), Set.of()),
+            t(0, 1), Map.of("npc", t(2, 1)), Map.of("gate", GridRegion.tile("gate", t(1, 1))),
+            List.of(show, hide), Map.of("npc", List.of(new FlagCondition("visible", true))));
+        var catalog = new EventCatalog(Map.of("a", map));
+        var r = new RuntimeCoordinator(catalog, "a");
+        assertNull(r.movement().occupantAt(t(2, 1)));
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals("npc", r.movement().occupantAt(t(2, 1)));
+        assertEquals(DOWN, r.facing("npc"));
+        assertTrue(r.canSnapshot());
+        var saved = r.snapshot();
+        r = RuntimeCoordinator.restore(catalog, saved);
+        assertEquals(saved, r.snapshot());
+        r.advanceFrame(0, NONE);
+        r.advanceFrame(0, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
+        assertNotNull(r.dialogue());
+        assertEquals("npc", r.movement().occupantAt(t(2, 1)));
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertFalse(r.progress().flag("visible"));
+        assertNull(r.movement().occupantAt(t(2, 1)));
+        assertNull(r.facing("npc"));
+        assertFalse(r.movement().positions().containsKey("npc"));
+        assertTrue(r.canSnapshot());
+        var hiddenSave = r.snapshot();
+        var restored = RuntimeCoordinator.restore(catalog, hiddenSave);
+        assertEquals(hiddenSave, restored.snapshot());
+        restored.advanceFrame(0, NONE);
+        restored.advanceFrame(.2, held(RIGHT));
+        assertEquals(t(2, 1), restored.movement().position("player"));
+        assertNull(restored.movement().reservations().get(t(2, 1)));
+    }
+
+    @Test void blockedPresenceWaitsForAnchorAndLegacyStaticSaveIsPruned() {
+        var show = event("show", "gate", LockScope.PARTICIPANTS, Repeat.REPEATABLE,
+            Eligibility.PLAYER, new SetFlag("visible", true));
+        var map = new EventMap("a", new CollisionMap(new TileMap(6, 6, 32), Set.of()),
+            t(0, 1), Map.of("npc", t(1, 1)), Map.of("gate", GridRegion.tile("gate", t(1, 1))),
+            List.of(show), Map.of("npc", List.of(new FlagCondition("visible", true))));
+        var catalog = new EventCatalog(Map.of("a", map));
+        var r = new RuntimeCoordinator(catalog, "a");
+        var old = new RuntimeCoordinator.Snapshot("a", Map.of("player", t(0, 1), "npc", t(1, 1)),
+            Map.of("player", DOWN, "npc", DOWN), Map.of(), Set.of(), Set.of());
+        assertEquals(r.snapshot(), RuntimeCoordinator.restore(catalog, old).snapshot());
+        r.advanceFrame(.2, held(RIGHT));
+        assertTrue(r.progress().flag("visible"));
+        assertEquals("player", r.movement().occupantAt(t(1, 1)));
+        assertFalse(r.movement().positions().containsKey("npc"));
+        assertFalse(r.canSnapshot(), "Unsettled presence must not be saved");
+        r.advanceFrame(0, NONE);
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(t(2, 1), r.movement().position("player"));
+        assertEquals("npc", r.movement().occupantAt(t(1, 1)));
+        assertTrue(r.canSnapshot());
+    }
+
     @Test void arrivalNotAcceptanceOrIntermediateAnchorTriggersEvent() {
         var r = runtime(event("gate", "gate", LockScope.NONE, Repeat.REPEATABLE,
             Eligibility.PLAYER, new ShowMessage("arrived")));

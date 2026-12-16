@@ -156,11 +156,15 @@ class ChapterOnePlaythroughTest {
         }
         p.enter("east_exit");
         p.assertSpawn("M04", "player");
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         if (dock) {
             p.talkRegion("dock_investigation", "dock_evidence_before");
             p.flag("dock_investigated");
         }
         p.door("warehouse_door", "M05", "player");
+        assertTrue(p.game.runtime().movement().positions().containsKey("shortknife"));
+        assertTrue(p.game.runtime().movement().positions().containsKey("club"));
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         assertEquals(dock, p.game.runtime().progress().flag("dock_investigated"));
         assertEquals(pharmacy, p.game.runtime().progress().flag("pharmacy_investigated"));
         String branch = "warehouse_battle_" + (dock ? (pharmacy ? "both" : "dock") : (pharmacy ? "pharmacy" : "none"));
@@ -178,6 +182,8 @@ class ChapterOnePlaythroughTest {
         p.flag("warehouse_resolved");
         p.flag("copper_token_acquired");
         p.flag("compensation_held");
+        assertFalse(p.game.runtime().movement().positions().containsKey("shortknife"));
+        assertFalse(p.game.runtime().movement().positions().containsKey("club"));
         assertEquals(silver, p.game.silver());
         assertEquals(bag, p.game.bag());
         assertEquals(12, p.game.experience());
@@ -189,6 +195,8 @@ class ChapterOnePlaythroughTest {
             p.flag("warehouse_resolved");
             p.door("exit_to_m04", "M04", "from_warehouse");
             p.door("warehouse_door", "M05", "player");
+            assertFalse(p.game.runtime().movement().positions().containsKey("shortknife"));
+            assertFalse(p.game.runtime().movement().positions().containsKey("club"));
             p.enter("warehouse_battle");
             assertEquals(GameSession.Mode.EXPLORING, p.game.mode());
             assertNull(p.game.runtime().activeEvent());
@@ -203,6 +211,7 @@ class ChapterOnePlaythroughTest {
             assertFalse(p.game.completed());
         }
         p.door("inn_door", "M02", "player");
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         p.talkActor("xuyan", "package_transfer");
         p.flag("package_transferred");
         if (checkpoints) {
@@ -283,13 +292,19 @@ class ChapterOnePlaythroughTest {
 
         void openInvestigation() {
             door("pharmacy_door", "M03", "player");
+            assertTrue(game.runtime().movement().positions().containsKey("liuqinghe"));
             talkRegion("patient_area", "patient_scene");
             flag("child_helped");
+            assertFalse(game.runtime().movement().positions().containsKey("liuqinghe"));
             door("exit_to_m01", "M01", "from_pharmacy");
             door("inn_door", "M02", "player");
+            assertTrue(game.runtime().movement().positions().containsKey("liuqinghe"));
+            assertFalse(game.runtime().movement().positions().containsKey("xuyan"));
             talkActor("innkeeper", "night_scene");
             flag("night_scene_done");
+            assertTrue(game.runtime().movement().positions().containsKey("xuyan"));
             talkActor("xuyan", "xuyan_interview");
+            assertFalse(game.runtime().movement().positions().containsKey("liuqinghe"));
             flag("xuyan_interviewed");
             flag("investigation_open");
             assertEquals(List.of("player", "healer"), game.party().stream().map(c -> c.growth().id()).toList());

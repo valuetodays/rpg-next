@@ -160,14 +160,51 @@ public final class ContentLoader {
             for (String eventId : ids(prefix + "events")) {
                 events.add(event(eventId, prefix + "event." + eventId + ".", spatialCatalog));
             }
+            var presence = new HashMap<String, List<FlagCondition>>();
+            for (String npc : npcs.keySet()) {
+                String raw = data.remove(prefix + "actor." + npc + ".presence");
+                if (raw == null) {
+                    continue;
+                }
+                var conditions = new ArrayList<FlagCondition>();
+                for (String value : list(raw, ";")) {
+                    var pair = parts(value, ":", 2);
+                    conditions.add(switch (pair[0]) {
+                        case "FLAG_TRUE" -> new FlagCondition(pair[1], true);
+                        case "FLAG_FALSE" -> new FlagCondition(pair[1], false);
+                        default -> throw new IllegalArgumentException("Invalid NPC presence condition: " + value);
+                    });
+                }
+                presence.put(npc, conditions);
+            }
             validateSpatialEvents(spatial, events);
             validateNpcDialogues(id, npcs.keySet(), events);
             maps.put(id, new EventMap(id, spatial.collision(), spatial.defaultSpawn(),
-                npcs, spatial.regions(), events));
+                npcs, spatial.regions(), events, presence));
             views.put(id, new ContentPack.MapView(name, names));
         }
         if (!data.isEmpty()) {
             throw new IllegalArgumentException("Unknown chapter map content keys: " + data.keySet());
+        }
+        var declaredFlags = new HashSet<String>();
+        for (var map : maps.values()) {
+            for (var event : map.events()) {
+                for (var action : event.actions()) {
+                    if (action instanceof SetFlag flag) {
+                        declaredFlags.add(flag.flagId());
+                    }
+                }
+            }
+        }
+        for (var map : maps.values()) {
+            for (var entry : map.npcPresence().entrySet()) {
+                for (var condition : entry.getValue()) {
+                    if (!declaredFlags.contains(condition.flagId())) {
+                        throw new IllegalArgumentException("Unknown NPC presence flag: "
+                            + map.id() + "/" + entry.getKey() + "/" + condition.flagId());
+                    }
+                }
+            }
         }
         return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views);
     }

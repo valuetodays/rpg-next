@@ -24,6 +24,28 @@ final class EntityOccupancy {
         }
     }
 
+    /** Caller has validated static collision; never overwrite an occupant or reservation. */
+    boolean add(String id, TilePosition tile) {
+        if (positions.containsKey(id)) {
+            throw new IllegalArgumentException("Duplicate occupant: " + id);
+        }
+        if (occupants.containsKey(tile) || reservations.containsKey(tile)) {
+            return false;
+        }
+        positions.put(id, tile);
+        occupants.put(tile, id);
+        return true;
+    }
+
+    void removeIdle(String id) {
+        var tile = position(id);
+        if (reservations.containsValue(id)) {
+            throw new IllegalStateException("Cannot remove a reserved occupant: " + id);
+        }
+        positions.remove(id);
+        occupants.remove(tile);
+    }
+
     TilePosition position(String id) {
         return Objects.requireNonNull(positions.get(id), "Unknown occupant: " + id);
     }

@@ -13,8 +13,15 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 /** Immutable map definition; runtime state is deliberately not stored here. */
 public record EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
                        Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
-                       List<EventDefinition> events) {
+                       List<EventDefinition> events,
+                       Map<String, List<FlagCondition>> npcPresence) {
     public static final String PLAYER_ID = "player";
+
+    public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
+                    Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
+                    List<EventDefinition> events) {
+        this(id, collision, defaultSpawn, npcSpawns, regions, events, Map.of());
+    }
 
     public EventMap {
         requireId(id);
@@ -23,6 +30,22 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
         npcSpawns = Map.copyOf(npcSpawns);
         regions = Map.copyOf(regions);
         events = List.copyOf(events);
+        var presence = new HashMap<String, List<FlagCondition>>();
+        for (var entry : npcPresence.entrySet()) {
+            if (!npcSpawns.containsKey(entry.getKey())) {
+                throw new IllegalArgumentException("Presence references unknown NPC: " + entry.getKey());
+            }
+            var conditions = List.copyOf(entry.getValue());
+            var expected = new HashMap<String, Boolean>();
+            for (var condition : conditions) {
+                Boolean previous = expected.putIfAbsent(condition.flagId(), condition.expected());
+                if (previous != null && previous != condition.expected()) {
+                    throw new IllegalArgumentException("Contradictory NPC presence: " + entry.getKey());
+                }
+            }
+            presence.put(entry.getKey(), conditions);
+        }
+        npcPresence = Map.copyOf(presence);
         var occupied = new HashSet<TilePosition>();
         if (!collision.isWalkable(defaultSpawn)) {
             throw new IllegalArgumentException("Invalid default spawn");
@@ -75,12 +98,32 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
         }
     }
 
+    /** Authored NPC anchors are not necessarily live actors. Absent flag values are false. */
+    public Map<String, TilePosition> activeNpcSpawns(Map<String, Boolean> flags) {
+        var active = new HashMap<String, TilePosition>();
+        for (var entry : npcSpawns.entrySet()) {
+            if (npcPresence.getOrDefault(entry.getKey(), List.of()).stream().allMatch(condition ->
+                flags.getOrDefault(condition.flagId(), false) == condition.expected())) {
+                active.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return Map.copyOf(active);
+    }
+
+    /** Conservative static spawn validation includes every authored NPC anchor. */
     public Map<String, TilePosition> initialPositions(TilePosition playerSpawn) {
         Objects.requireNonNull(playerSpawn);
         if (!collision.isWalkable(playerSpawn) || npcSpawns.containsValue(playerSpawn)) {
             throw new IllegalArgumentException("Invalid player spawn: " + playerSpawn);
         }
         var positions = new HashMap<>(npcSpawns);
+        positions.put(PLAYER_ID, playerSpawn);
+        return Map.copyOf(positions);
+    }
+
+    public Map<String, TilePosition> initialPositions(TilePosition playerSpawn, Map<String, Boolean> flags) {
+        initialPositions(playerSpawn);
+        var positions = new HashMap<>(activeNpcSpawns(flags));
         positions.put(PLAYER_ID, playerSpawn);
         return Map.copyOf(positions);
     }

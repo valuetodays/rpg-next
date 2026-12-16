@@ -64,7 +64,7 @@ public final class RuntimeCoordinator {
         boolean suppressArrows;
 
         MapRuntime(EventMap map, TilePosition spawn, long loadId) {
-            this(map, map.initialPositions(spawn), loadId);
+            this(map, map.initialPositions(spawn, progress.flags()), loadId);
         }
 
         MapRuntime(EventMap map, Map<String, TilePosition> positions, long loadId) {
@@ -76,6 +76,37 @@ public final class RuntimeCoordinator {
                 facing.put(id, Direction.DOWN);
             }
             scheduler = new EventScheduler(map, loadId, progress, this);
+        }
+
+        /** Reconcile only outside an event, never erase a participating actor mid-scene. */
+        void reconcileNpcPresence() {
+            if (map.npcPresence().isEmpty() || scheduler.closed()
+                || scheduler.active() != null || !scheduler.pending().isEmpty()) {
+                return;
+            }
+            var desired = map.activeNpcSpawns(progress.flags());
+            for (String id : movement.positions().keySet().stream().sorted().toList()) {
+                if (!PLAYER_ID.equals(id) && !desired.containsKey(id) && idle(id)) {
+                    movement.removeIdleActor(id);
+                    facing.remove(id);
+                    requests.remove(id);
+                    completions.remove(id);
+                }
+            }
+            for (String id : desired.keySet().stream().sorted().toList()) {
+                if (!facing.containsKey(id) && movement.tryAddIdleActor(id, desired.get(id))) {
+                    facing.put(id, Direction.DOWN);
+                }
+            }
+        }
+
+        boolean npcPresenceSettled() {
+            if (map.npcPresence().isEmpty()) {
+                return true;
+            }
+            var desired = new HashSet<>(map.activeNpcSpawns(progress.flags()).keySet());
+            desired.add(PLAYER_ID);
+            return desired.equals(movement.positions().keySet());
         }
 
         @Override
@@ -148,6 +179,7 @@ public final class RuntimeCoordinator {
     public boolean canSnapshot() {
         return !current.scheduler.closed() && current.scheduler.active() == null
             && current.scheduler.pending().isEmpty() && current.locks.isEmpty()
+            && current.npcPresenceSettled()
             && current.movement.positions().keySet().stream().allMatch(current::idle);
     }
 
@@ -161,10 +193,16 @@ public final class RuntimeCoordinator {
 
     public static RuntimeCoordinator restore(EventCatalog catalog, Snapshot saved) {
         var map = catalog.map(saved.mapId());
-        var actors = new HashSet<>(map.npcSpawns().keySet());
+        var actors = new HashSet<>(map.activeNpcSpawns(saved.flags()).keySet());
         actors.add(PLAYER_ID);
-        if (!actors.equals(saved.positions().keySet()) || !actors.equals(saved.facing().keySet())) {
-            throw new IllegalArgumentException("Saved actor IDs differ from map definition");
+        var authoredActors = new HashSet<>(map.npcSpawns().keySet());
+        authoredActors.add(PLAYER_ID);
+        var savedActors = saved.positions().keySet();
+        // Older format-1 saves contained every static anchor. Accept that exact legacy
+        // shape and remove inactive actors; reject unknown/missing active actor IDs.
+        if (!savedActors.equals(saved.facing().keySet())
+            || (!actors.equals(savedActors) && !authoredActors.equals(savedActors))) {
+            throw new IllegalArgumentException("Saved actor IDs differ from map presence");
         }
         var flags = new HashSet<String>();
         var once = new HashSet<GameProgress.EventKey>();
@@ -189,10 +227,18 @@ public final class RuntimeCoordinator {
             throw new IllegalArgumentException("Unknown saved flag or event");
         }
         var result = new RuntimeCoordinator(catalog, saved.mapId());
-        var restored = result.new MapRuntime(map, saved.positions(), result.nextLoadId++);
-        restored.facing.putAll(saved.facing());
-        restored.scheduler.restorePerLoad(saved.completedPerLoad());
         result.progress.restore(saved.flags(), saved.completedOnce());
+        var positions = new HashMap<>(saved.positions());
+        var directions = new HashMap<>(saved.facing());
+        if (!actors.equals(savedActors)) {
+            // Validate the legacy occupancy before pruning actors no longer present.
+            new GridMovement(map.collision(), saved.positions());
+            positions.keySet().retainAll(actors);
+            directions.keySet().retainAll(actors);
+        }
+        var restored = result.new MapRuntime(map, positions, result.nextLoadId++);
+        restored.facing.putAll(directions);
+        restored.scheduler.restorePerLoad(saved.completedPerLoad());
         restored.suppressArrows = true;
         result.current = restored;
         return result;
@@ -218,9 +264,15 @@ public final class RuntimeCoordinator {
     public EventScheduler.ExecutionView activeEvent() { return current.scheduler.active(); }
     public EventDefinition.Say dialogue() { return current.scheduler.dialogue(); }
     public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }
-    public void completeBattle(boolean victory) { current.scheduler.completeBattle(victory); }
+    public void completeBattle(boolean victory) {
+        current.scheduler.completeBattle(victory);
+        current.reconcileNpcPresence();
+    }
     public EventDefinition.Action sessionRequest() { return current.scheduler.sessionRequest(); }
-    public void completeSessionAction(boolean success) { current.scheduler.completeSessionAction(success); }
+    public void completeSessionAction(boolean success) {
+        current.scheduler.completeSessionAction(success);
+        current.reconcileNpcPresence();
+    }
     public List<EventScheduler.ExecutionView> pendingEvents() { return current.scheduler.pending(); }
     public List<EventScheduler.Trace> history() { return current.scheduler.history(); }
     public List<EventScheduler.Trace> previousHistory() { return previousHistory; }
@@ -317,6 +369,7 @@ public final class RuntimeCoordinator {
         if (current != r || (r.scheduler.battleRequest() != null || r.scheduler.sessionRequest() != null)) {
             return;
         }
+        r.reconcileNpcPresence();
         if (input.interact()) {
             interact(r);
             r.scheduler.drain();
@@ -324,6 +377,7 @@ public final class RuntimeCoordinator {
         if (current != r || (r.scheduler.battleRequest() != null || r.scheduler.sessionRequest() != null)) {
             return;
         }
+        r.reconcileNpcPresence();
         playerInput(r, input.pressed(), input.held());
         for (var move : input.npcMoves()) {
             request(r, move.actorId(), move.direction());
@@ -351,6 +405,7 @@ public final class RuntimeCoordinator {
             if (current != r || (r.scheduler.battleRequest() != null || r.scheduler.sessionRequest() != null)) {
                 return;
             }
+            r.reconcileNpcPresence();
             if (playerArrived) {
                 Direction next = r.buffered != null ? r.buffered : input.held();
                 r.buffered = null;
