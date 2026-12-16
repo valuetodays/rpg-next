@@ -230,7 +230,7 @@ NPC 的空间位置可以在地图中有锚点，但其身份、外观引用和�
 
 ## 11. 下一步建议
 
-两张室外地图的格子级 Blockout 已单独整理，见[第一章室外地图格子级 Blockout V0.1](first-installment-chapter-01-outdoor-blockout-v0.1.md)。下一阶段先做三张室内地图的格子级布局，再统一制作五张 Tiled Blockout。先确定道路、桥、建筑占地、碰撞和入口位置，再讨论美术细节。
+两张室外地图的格子级 Blockout 已单独整理，见[第一章室外地图格子级 Blockout V0.1](first-installment-chapter-01-outdoor-blockout-v0.1.md)；三张室内地图的格子级 Blockout 已单独整理，见[第一章室内地图格子级 Blockout V0.1](first-installment-chapter-01-indoor-blockout-v0.1.md)。下一阶段统一制作五张 Tiled 色块地图（TMJ），验证地图连通性、碰撞、门前主动交互、地图往返出生点、剧情站位和相机视野。像素 Tile 尺寸仍通过美术样板单独确认。
 
 本稿仍是布局提案。用户确认前不创建 Tiled 地图、不实施加载器、不修改代码或正式美术资源。
 

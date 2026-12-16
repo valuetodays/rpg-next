@@ -2,6 +2,12 @@
 
 Updated: 2026-12-16
 
+## 第一章室内地图格子级 Blockout — 2026-12-16
+
+新增[第一章室内地图格子级 Blockout V0.1](design/first-installment-chapter-01-indoor-blockout-v0.1.md)，为 M02 临溪客栈（22×16）、M03 药铺（18×14）、M05 旧仓房（22×16）建立左下角原点的逻辑 Tile 坐标。布局覆盖客栈夜袭/救治/问询/休整/急报等状态复用、药铺看诊与经营动线、仓房 10×8 连续对峙空间、调查物件、人物演出站位、南侧双格门和双向地图切换出生点。所有尺寸与坐标仍为 Blockout 提案，未创建 TMJ、未实施运行时加载或验收。
+
+两张室外地图和三张室内地图的格子级布局提案现已齐备。下一步统一制作五张 Tiled 色块地图并做实际运行验证；32×32/48×48 像素 Tile 尺寸及相机视野仍未锁定。
+
 V01 functional baseline accepted; resize defect closed by V02.05. [Report](experiments/V01-desktop-runtime.md).
 
 V02 stage accepted: eight manual visual criteria passed, local build and normal exit successful at 7346a43c1f499d26c2740e6d4b82fcab321e8bea. V02.09 high DPI: 200% manual regression PASS after HUD correction; 125%/150% manual tests deferred, physical 4K unverified. [Report](experiments/V02-coordinates-and-viewport.md).

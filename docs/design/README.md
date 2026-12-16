@@ -1,7 +1,7 @@
 # 武侠 RPG：前期设计记录
 
 日期：2026-12-13；最近更新：2026-12-16
-状态：历史前期设计记录与技术基线；项目当前研发进度见 [docs/PROGRESS.md](../PROGRESS.md)。RPG Next 全项目的人物创作约束见 [人物创作总原则](character-creation-principles.md)；当前第一部作品的世界观、人物群像与悬疑叙事方向见 [第一部作品设计规范](first-installment-world-and-narrative.md)；故事总纲见 [第一部故事总纲《寒山旧影》（暂定）](first-installment-story-outline.md)，第一章见 [第一章《青溪异闻》](first-installment-chapter-01-qingxi-rumors.md)，室外地图格子级 Blockout 见 [第一章室外地图格子级 Blockout V0.1](first-installment-chapter-01-outdoor-blockout-v0.1.md)。wuxia-rpg 为历史临时目录名，不是正式游戏名称。
+状态：历史前期设计记录与技术基线；项目当前研发进度见 [docs/PROGRESS.md](../PROGRESS.md)。RPG Next 全项目的人物创作约束见 [人物创作总原则](character-creation-principles.md)；当前第一部作品的世界观、人物群像与悬疑叙事方向见 [第一部作品设计规范](first-installment-world-and-narrative.md)；故事总纲见 [第一部故事总纲《寒山旧影》（暂定）](first-installment-story-outline.md)，第一章见 [第一章《青溪异闻》](first-installment-chapter-01-qingxi-rumors.md)，室外地图格子级 Blockout 见 [第一章室外地图格子级 Blockout V0.1](first-installment-chapter-01-outdoor-blockout-v0.1.md)，室内地图格子级 Blockout 见 [第一章室内地图格子级 Blockout V0.1](first-installment-chapter-01-indoor-blockout-v0.1.md)。wuxia-rpg 为历史临时目录名，不是正式游戏名称。
 
 ## 1. 项目愿景
 
