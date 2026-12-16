@@ -2,11 +2,17 @@
 
 Updated: 2026-12-16
 
+## 第一章 Tiled Blockout 与预览器 — 2026-12-16
+
+新增五张 Tiled JSON 地图（M01–M05）、共享 16 Tile TSJ/PNG Tileset、严格 TMJ 读取器和独立桌面预览模式。视觉层为 Ground、Ground Decoration、Entities、Foreground；逻辑对象层为 Collision、Triggers、SpawnPoints、Actors。预览启动命令：`./gradlew :launcher-desktop:run --args="--map-preview"`；按 1–5 切换地图，C 显示碰撞，O 显示出生点/人物/触发区域。32×32 像素仅是当前 Blockout 临时格子尺寸，不是最终美术规格。当前预览器独立于 P01 StoryGame；第一章地图尚未接入剧情运行时。
+
+新增 `TiledBlockoutMapTest`，检查五张地图尺寸、图层、Tileset 资源、出生点、人物站位、碰撞和关键路线。自动测试覆盖 16 条关键可达路径；实际桌面视觉检查仍待运行预览器。
+
 ## 第一章室内地图格子级 Blockout — 2026-12-16
 
 新增[第一章室内地图格子级 Blockout V0.1](design/first-installment-chapter-01-indoor-blockout-v0.1.md)，为 M02 临溪客栈（22×16）、M03 药铺（18×14）、M05 旧仓房（22×16）建立左下角原点的逻辑 Tile 坐标。布局覆盖客栈夜袭/救治/问询/休整/急报等状态复用、药铺看诊与经营动线、仓房 10×8 连续对峙空间、调查物件、人物演出站位、南侧双格门和双向地图切换出生点。所有尺寸与坐标仍为 Blockout 提案，未创建 TMJ、未实施运行时加载或验收。复核时将三处室外门目标格修正到建筑南墙，交互站位放在墙外相邻格，避免门目标格落在建筑外的空地上。
 
-两张室外地图和三张室内地图的格子级布局提案现已齐备。下一步统一制作五张 Tiled 色块地图并做实际运行验证；32×32/48×48 像素 Tile 尺寸及相机视野仍未锁定。
+两张室外地图和三张室内地图的格子级布局提案现已齐备，五张 Tiled 色块地图与独立预览器已提交。下一步进行一次完整的五地图视觉检查，并规划 Tiled 空间数据与第一章剧情运行时的整合；32×32/48×48 像素 Tile 尺寸及相机视野仍未锁定。
 
 V01 functional baseline accepted; resize defect closed by V02.05. [Report](experiments/V01-desktop-runtime.md).
 
