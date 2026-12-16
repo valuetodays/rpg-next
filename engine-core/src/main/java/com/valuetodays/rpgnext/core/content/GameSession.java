@@ -134,9 +134,24 @@ public final class GameSession {
             throw new IllegalStateException("No active game");
         }
         if (chapterMapContent != null) {
-            return "探索" + mapView().name();
+            return storyTasks().stream().filter(task -> task.main() && task.state() == StoryJournal.TaskState.ACTIVE)
+                .findFirst().map(StoryJournal.TaskView::objective).orElse("探索" + mapView().name());
         }
         return content.objective(runtime.map().id(), runtime.progress().flags());
+    }
+
+    public List<StoryJournal.Item> storyItems() {
+        if (runtime == null || chapterMapContent == null) {
+            return List.of();
+        }
+        return chapterMapContent.journal().held(runtime.progress().flags());
+    }
+
+    public List<StoryJournal.TaskView> storyTasks() {
+        if (runtime == null || chapterMapContent == null) {
+            return List.of();
+        }
+        return chapterMapContent.journal().taskViews(runtime.progress().flags());
     }
 
     /** Render only encounters whose event can still be entered, without exposing debug regions. */
@@ -209,6 +224,9 @@ public final class GameSession {
             throw new IllegalStateException("Cannot load during an active modal scene");
         }
         var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), save.world());
+        if (chapterMapContent != null) {
+            chapterMapContent.journal().validateState(nextRuntime.progress().flags());
+        }
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();
         String heroId = content.battle().heroGrowth().id();
         definitions.put(heroId, content.battle().heroGrowth());

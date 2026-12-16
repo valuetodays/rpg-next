@@ -6,12 +6,18 @@ import java.util.Objects;
 
 /** Map/event portion of a chapter content pack, before battle and inventory composition. */
 public record ChapterOneMapContent(String title, String playerName, String initialMap,
-                                   EventCatalog catalog, Map<String, ContentPack.MapView> views) {
+                                   EventCatalog catalog, Map<String, ContentPack.MapView> views, StoryJournal journal) {
+    public ChapterOneMapContent(String title, String playerName, String initialMap,
+                               EventCatalog catalog, Map<String, ContentPack.MapView> views) {
+        this(title, playerName, initialMap, catalog, views, StoryJournal.empty());
+    }
+
     public ChapterOneMapContent {
         requireText(title);
         requireText(playerName);
         requireText(initialMap);
         Objects.requireNonNull(catalog);
+        Objects.requireNonNull(journal);
         views = Map.copyOf(views);
         catalog.map(initialMap);
         if (!views.keySet().equals(catalog.maps().keySet())) {

@@ -106,21 +106,34 @@ class ChapterOnePlaythroughTest {
         p.talkRegion("kite_tree", "kite_tree");
         p.flag("paper_kite_taken");
         p.enter("west_exit");
-        p.talkActor("kite_child", "kite_child_return");
+        assertTrue(p.game.storyItems().stream().anyMatch(item -> item.id().equals("paper_kite")));
+        p.roundTrip(directory.resolve("kite-held.sav"));
+        p.talkActor("aunt", "kite_child_return");
+        assertFalse(p.game.storyItems().stream().anyMatch(item -> item.id().equals("paper_kite")));
         p.flag("paper_kite_returned");
         p.talkActor("aunt", "aunt_kite");
         p.flag("medicine_package_available");
+        assertTrue(p.game.storyItems().stream().anyMatch(item -> item.id().equals("medicine_package")));
         p.talkActor("zhou", "zhou_medicine");
+        assertFalse(p.game.storyItems().stream().anyMatch(item -> item.id().equals("medicine_package")));
         p.flag("medicine_delivered");
         p.roundTrip(directory.resolve("side.sav"));
         p.flag("medicine_delivered");
         p.talkActor("zhou", "npc_zhou_medicine_received");
         p.talkActor("zhou", "npc_zhou_medicine_received");
+        p.talkActor("aunt", "aunt_medicine_report");
+        p.flag("medicine_reported");
+        assertEquals(com.valuetodays.rpgnext.core.content.StoryJournal.TaskState.COMPLETE,
+            p.game.storyTasks().stream().filter(task -> !task.main()).findFirst().orElseThrow().state());
+        p.roundTrip(directory.resolve("side-complete.sav"));
+        p.talkActor("aunt", "npc_aunt_medicine_sent");
         assertTrue(p.game.canSave());
     }
 
     private void run(boolean dock, boolean pharmacy, boolean checkpoints) throws Exception {
         var p = new Playthrough();
+        assertEquals("在青溪村落脚，去药铺看看。", p.game.objective());
+        assertTrue(p.game.storyItems().isEmpty());
         if (checkpoints) {
             p.touchEvent("chapter_exit", "chapter_exit_locked_warehouse");
             assertFalse(p.game.completed());
@@ -137,6 +150,7 @@ class ChapterOnePlaythroughTest {
             p.door("exit_to_m01", "M01", "from_inn");
         }
         p.openInvestigation();
+        assertTrue(p.game.objective().contains("旧仓房"));
         if (checkpoints) {
             p.roundTrip(directory.resolve("interview.sav"));
             p.flag("night_scene_done");
@@ -182,6 +196,8 @@ class ChapterOnePlaythroughTest {
         p.flag("warehouse_resolved");
         p.flag("copper_token_acquired");
         p.flag("compensation_held");
+        assertEquals(Set.of("copper_token", "medical_compensation"), p.game.storyItems().stream()
+            .map(item -> item.id()).collect(java.util.stream.Collectors.toSet()));
         assertFalse(p.game.runtime().movement().positions().containsKey("shortknife"));
         assertFalse(p.game.runtime().movement().positions().containsKey("club"));
         assertEquals(silver, p.game.silver());
@@ -214,6 +230,9 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         p.talkActor("xuyan", "package_transfer");
         p.flag("package_transferred");
+        assertEquals(Set.of("copper_token", "letter"), p.game.storyItems().stream()
+            .map(item -> item.id()).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(silver, p.game.silver());
         if (checkpoints) {
             p.door("exit_to_m01", "M01", "from_inn");
             p.touchEvent("chapter_exit", "chapter_exit_locked_report");

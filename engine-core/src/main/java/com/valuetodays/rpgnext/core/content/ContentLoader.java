@@ -183,6 +183,7 @@ public final class ContentLoader {
                 npcs, spatial.regions(), events, presence));
             views.put(id, new ContentPack.MapView(name, names));
         }
+        var journal = storyJournal();
         if (!data.isEmpty()) {
             throw new IllegalArgumentException("Unknown chapter map content keys: " + data.keySet());
         }
@@ -206,7 +207,36 @@ public final class ContentLoader {
                 }
             }
         }
-        return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views);
+        journal.validateReferences(declaredFlags);
+        return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal);
+    }
+
+    private StoryJournal storyJournal() {
+        if (!data.containsKey("story.items") && !data.containsKey("story.tasks")) {
+            return StoryJournal.empty();
+        }
+        var items = new ArrayList<StoryJournal.Item>();
+        for (String id : ids("story.items")) {
+            String p = "story.item." + id + ".";
+            String name = take(p + "name");
+            var kind = StoryJournal.Kind.valueOf(take(p + "kind"));
+            String acquired = take(p + "acquired");
+            String released = take(p + "released");
+            items.add(new StoryJournal.Item(id, name, kind, acquired, released.isEmpty() ? null : released));
+        }
+        var tasks = new ArrayList<StoryJournal.Task>();
+        for (String id : ids("story.tasks")) {
+            String p = "story.task." + id + ".";
+            String name = take(p + "name");
+            boolean main = bool(take(p + "main"));
+            String start = take(p + "start");
+            var steps = new ArrayList<StoryJournal.Step>();
+            for (String step : ids(p + "steps")) {
+                steps.add(new StoryJournal.Step(take(p + step + ".done"), take(p + step + ".objective")));
+            }
+            tasks.add(new StoryJournal.Task(id, name, main, start.isEmpty() ? null : start, steps));
+        }
+        return new StoryJournal(items, tasks);
     }
 
     /** All authored chapter NPCs need one side-effect-free unconditional fallback. */

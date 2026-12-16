@@ -528,7 +528,9 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void inventoryScreen() {
-        text("共享背包  /  银两 " + session.silver(), 24, 511, 912, Align.center, Color.valueOf("eacb92"));
+        var story = session.storyItems().stream().map(item -> item.name()).collect(java.util.stream.Collectors.joining("、"));
+        text("共享背包  /  银两 " + session.silver() + (story.isEmpty() ? "" : "  /  剧情：" + story),
+            24, 511, 912, Align.center, Color.valueOf("eacb92"));
         rect(24, 100, 410, 378, Color.valueOf("172c30"));
         rect(450, 100, 486, 378, Color.valueOf("172c30"));
         var rows = ItemPresentation.rows(session);
@@ -971,8 +973,13 @@ public final class StoryGame extends ApplicationAdapter {
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
         } else {
             text(session.objective(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
+            var side = session.storyTasks().stream().filter(task -> !task.main()
+                && task.state() == com.valuetodays.rpgnext.core.content.StoryJournal.TaskState.ACTIVE).findFirst();
+            if (side.isPresent()) {
+                text("支线：" + side.get().objective(), 44, 73, 872, Align.left, Color.LIGHT_GRAY);
+            }
             text(session.notice().isEmpty() ? "触碰六芒星切换地图    E  交互    Esc  游戏菜单" : session.notice(),
-                44, 60, 872, Align.left, Color.LIGHT_GRAY);
+                44, side.isPresent() ? 45 : 60, 872, Align.left, Color.LIGHT_GRAY);
         }
     }
 
