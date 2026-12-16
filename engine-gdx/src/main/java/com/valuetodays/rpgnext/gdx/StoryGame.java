@@ -646,6 +646,7 @@ public final class StoryGame extends ApplicationAdapter {
                 var nextDialogue = session.runtime() == null ? null : session.runtime().dialogue();
                 var theme = session.runtime() == null ? null : artPlan.theme(session.runtime().map().id());
                 audio.track(StoryAudioPlan.track(session.mode(), theme));
+                audio.rain(StoryAudioPlan.rainVolume(session.mode(), session.environment()));
                 if (nextDialogue != null && nextDialogue != previousDialogue) {
                     audio.cue(StoryAudioPlan.Cue.CONFIRM);
                 }

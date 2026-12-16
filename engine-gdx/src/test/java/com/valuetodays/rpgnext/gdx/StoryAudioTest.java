@@ -3,6 +3,7 @@ package com.valuetodays.rpgnext.gdx;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
 import com.valuetodays.rpgnext.core.content.GameSession.Mode;
+import com.valuetodays.rpgnext.core.content.SceneEnvironment;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
@@ -61,6 +62,51 @@ class StoryAudioTest {
         assertEquals(Track.ENDING, track(Mode.ENDING, StoryArtPlan.Theme.SHRINE));
         assertEquals(Track.TRAIL, track(Mode.EXPLORING, StoryArtPlan.Theme.TRAIL));
         assertEquals(Track.TEMPLE, track(Mode.EXPLORING, StoryArtPlan.Theme.COURTYARD));
+    }
+
+    @Test void rainIsDeterministicBoundedPcmWithContinuousLoopBoundary() {
+        byte[] bytes = StoryWave.rain();
+        assertArrayEquals(bytes, StoryWave.rain());
+        var b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals("RIFF", new String(bytes, 0, 4, java.nio.charset.StandardCharsets.US_ASCII));
+        assertEquals(bytes.length - 8, b.getInt(4));
+        assertEquals("WAVE", new String(bytes, 8, 4, java.nio.charset.StandardCharsets.US_ASCII));
+        assertEquals(1, b.getShort(20));
+        assertEquals(1, b.getShort(22));
+        assertEquals(StoryWave.RATE, b.getInt(24));
+        assertEquals(16, b.getShort(34));
+        assertEquals(StoryWave.RATE * 6 * 2, b.getInt(40));
+        assertEquals(44 + b.getInt(40), bytes.length);
+        int peak = 0;
+        int maxStep = 0;
+        for (int i = 44; i < bytes.length; i += 2) {
+            peak = Math.max(peak, Math.abs((int) b.getShort(i)));
+            if (i > 44) {
+                maxStep = Math.max(maxStep, Math.abs(b.getShort(i) - b.getShort(i - 2)));
+            }
+        }
+        assertTrue(peak > 100 && peak < 32767);
+        assertTrue(Math.abs(b.getShort(44) - b.getShort(bytes.length - 2)) <= maxStep);
+    }
+
+    @Test void rainRoutingFollowsStoryWeatherAndIndoorAttenuation() {
+        var day = SceneEnvironment.Light.DAY;
+        var night = SceneEnvironment.Light.NIGHT;
+        var rain = new SceneEnvironment.State(SceneEnvironment.Weather.RAIN, night, true);
+        var light = new SceneEnvironment.State(SceneEnvironment.Weather.LIGHT_RAIN, day, true);
+        var indoor = new SceneEnvironment.State(SceneEnvironment.Weather.RAIN, night, false);
+        var clear = new SceneEnvironment.State(SceneEnvironment.Weather.CLEAR, day, true);
+        assertEquals(.48f, rainVolume(Mode.EXPLORING, rain), .0001f);
+        assertEquals(.24f, rainVolume(Mode.EXPLORING, light), .0001f);
+        assertEquals(.168f, rainVolume(Mode.EXPLORING, indoor), .0001f);
+        assertEquals(0f, rainVolume(Mode.EXPLORING, clear));
+        for (var mode : List.of(Mode.PAUSED, Mode.INVENTORY, Mode.SHOP)) {
+            assertEquals(rainVolume(Mode.EXPLORING, indoor), rainVolume(mode, indoor));
+        }
+        for (var mode : List.of(Mode.TITLE, Mode.BATTLE, Mode.ENDING)) {
+            assertEquals(0f, rainVolume(mode, rain));
+        }
+        assertEquals(0f, rainVolume(Mode.TITLE, null));
     }
 
     @Test void playbackEmitsImpactOnceAndSkipEmitsNothingFurther() {

@@ -2,6 +2,7 @@ package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine.ActionRecord;
 import com.valuetodays.rpgnext.core.content.GameSession.Mode;
+import com.valuetodays.rpgnext.core.content.SceneEnvironment;
 
 /** Presentation routing independent of any sound device. */
 final class StoryAudioPlan {
@@ -21,6 +22,19 @@ final class StoryAudioPlan {
                 case COURTYARD, SHRINE -> Track.TEMPLE;
             };
         };
+    }
+
+    /** Rain is a separate ambience layer, not a replacement for scene music. */
+    static float rainVolume(Mode mode, SceneEnvironment.State environment) {
+        if (mode == Mode.TITLE || mode == Mode.BATTLE || mode == Mode.ENDING || environment == null) {
+            return 0;
+        }
+        float outdoor = switch (environment.weather()) {
+            case CLEAR -> 0f;
+            case LIGHT_RAIN -> .24f;
+            case RAIN -> .48f;
+        };
+        return environment.outdoors() ? outdoor : outdoor * .35f;
     }
 
     static Cue impact(ActionRecord action) {

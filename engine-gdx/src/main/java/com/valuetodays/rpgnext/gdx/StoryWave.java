@@ -53,6 +53,29 @@ final class StoryWave {
         return wav(signal);
     }
 
+    /** Original deterministic rain bed. Crossfade the circular noise boundary. */
+    static byte[] rain() {
+        int count = RATE * 6;
+        int overlap = RATE / 20;
+        var random = new java.util.Random(0x5241494EL);
+        double[] raw = new double[count + overlap];
+        double low = 0;
+        for (int i = 0; i < raw.length; i++) {
+            double white = random.nextDouble() * 2 - 1;
+            low += .08 * (white - low);
+            raw[i] = .22 * white + .55 * low;
+        }
+        double[] signal = new double[count];
+        for (int i = 0; i < count; i++) {
+            signal[i] = raw[i + overlap];
+        }
+        for (int i = 0; i < overlap; i++) {
+            double mix = (double) i / (overlap - 1);
+            signal[count - overlap + i] = raw[count + i] * (1 - mix) + raw[i] * mix;
+        }
+        return wav(signal);
+    }
+
     static byte[] effect(Cue cue) {
         int count = (int) (RATE * switch (cue) {
             case VICTORY, DEFEAT -> .84;

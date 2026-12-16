@@ -16,6 +16,8 @@ final class StoryAudio implements AutoCloseable {
     private final Map<Cue, Sound> sounds = new EnumMap<>(Cue.class);
     private Path directory;
     private Track current;
+    private Music rain;
+    private float rainVolume;
     private boolean muted;
     private boolean available;
 
@@ -35,6 +37,10 @@ final class StoryAudio implements AutoCloseable {
                 Files.write(path, StoryWave.effect(cue));
                 sounds.put(cue, Gdx.audio.newSound(Gdx.files.absolute(path.toString())));
             }
+            Path rainPath = directory.resolve("ambience-rain.wav");
+            Files.write(rainPath, StoryWave.rain());
+            rain = Gdx.audio.newMusic(Gdx.files.absolute(rainPath.toString()));
+            rain.setLooping(true);
             available = true;
         } catch (IOException | RuntimeException failure) {
             disable(failure);
@@ -56,6 +62,26 @@ final class StoryAudio implements AutoCloseable {
             current = next;
             if (!muted) {
                 music.get(next).play();
+            }
+        } catch (RuntimeException failure) {
+            disable(failure);
+        }
+    }
+
+    void rain(float nextVolume) {
+        if (!available || rainVolume == nextVolume) {
+            return;
+        }
+        try {
+            float previous = rainVolume;
+            rainVolume = nextVolume;
+            if (nextVolume == 0) {
+                rain.stop();
+            } else {
+                rain.setVolume(nextVolume);
+                if (!muted && previous == 0) {
+                    rain.play();
+                }
             }
         } catch (RuntimeException failure) {
             disable(failure);
@@ -84,8 +110,16 @@ final class StoryAudio implements AutoCloseable {
                 if (current != null) {
                     music.get(current).pause();
                 }
-            } else if (current != null) {
-                music.get(current).play();
+                if (rainVolume > 0) {
+                    rain.pause();
+                }
+            } else {
+                if (current != null) {
+                    music.get(current).play();
+                }
+                if (rainVolume > 0) {
+                    rain.play();
+                }
             }
         } catch (RuntimeException failure) {
             disable(failure);
@@ -100,6 +134,15 @@ final class StoryAudio implements AutoCloseable {
     @Override public void close() {
         available = false;
         current = null;
+        rainVolume = 0;
+        if (rain != null) {
+            try {
+                rain.dispose();
+            } catch (RuntimeException failure) {
+                Gdx.app.log("StoryAudio", "Rain disposal: " + failure.getMessage());
+            }
+            rain = null;
+        }
         for (var track : music.values()) {
             try {
                 track.dispose();

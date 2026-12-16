@@ -348,3 +348,6 @@ D21.03：63209ee87d504be795c7caa95e5313265542403b，[CI 49835043250 SUCCESS](htt
 D22.01 CI 49836255452 FAILURE：编译、core 测试通过，gdx 66 项中 7 项第一章流程失败；下载 XML 确认均在 night_scene drain 未稳定。暂将该事件动作恢复到 63209ee 已通过版本，保留通用动画与镜头实现及其他场景引用；新增完整事件诊断，待新 CI 复验。原因尚未定位，不宣称已修复。用户确认当前全部人物图像为临时占位，正式制作另设阶段，详见 [人物美术制作与临时素材规范](design/character-art-production-policy.md)。D22.02 暂缓。
 
 D22.01 回归隔离版本 60957e1676a22cc4801b26546b63aae36a6c1e8b，[CI 49837551871 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49837551871)。D22.02 第一增量：配置式环境规则、室内抑制雨滴、夜间色调、流程与纯渲染数学测试；待新 CI。S03 动画恢复、连续镜头、音频待办，所有人物美术仍为占位。
+
+
+D22.02：715202191a8dd845cf3fe9d524ea18b842fab970，[CI 49838330552 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49838330552)，构建及测试通过，未运行桌面 smoke 或发行包构建。D22.03 第一增量：独立雨声环境音层、室内衰减、静音与场景切换、确定性 PCM 和音频路由测试。新 CI 待核验。S03 动画隔离仍保留；连续场景、次日回访、离村镜头仍待实施。不开发第二章、不打包 RC2。
