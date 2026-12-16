@@ -171,7 +171,7 @@ final class TiledBlockoutMap {
                             String interaction = object.properties().get("interaction");
                             MapSpatialData.TriggerMode mode;
                             if (interaction == null) {
-                                mode = MapSpatialData.TriggerMode.ENTER;
+                                mode = MapSpatialData.TriggerMode.POSITION;
                             } else if ("INTERACT".equals(interaction)) {
                                 mode = MapSpatialData.TriggerMode.INTERACT;
                             } else {

@@ -1,0 +1,27 @@
+package com.valuetodays.rpgnext.core.content;
+
+import com.valuetodays.rpgnext.core.event.EventCatalog;
+import java.util.Map;
+import java.util.Objects;
+
+/** Map/event portion of a chapter content pack, before battle and inventory composition. */
+public record ChapterOneMapContent(String title, String playerName, String initialMap,
+                                   EventCatalog catalog, Map<String, ContentPack.MapView> views) {
+    public ChapterOneMapContent {
+        requireText(title);
+        requireText(playerName);
+        requireText(initialMap);
+        Objects.requireNonNull(catalog);
+        views = Map.copyOf(views);
+        catalog.map(initialMap);
+        if (!views.keySet().equals(catalog.maps().keySet())) {
+            throw new IllegalArgumentException("Chapter map presentation keys differ from catalog");
+        }
+    }
+
+    private static void requireText(String value) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Missing chapter map content text");
+        }
+    }
+}

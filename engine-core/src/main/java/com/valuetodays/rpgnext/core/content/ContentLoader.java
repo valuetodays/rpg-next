@@ -1,6 +1,8 @@
 package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.CollisionMap;
+import com.valuetodays.rpgnext.core.MapSpatialCatalog;
+import com.valuetodays.rpgnext.core.MapSpatialData;
 import com.valuetodays.rpgnext.core.TileMap;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.event.EventCatalog;
@@ -22,6 +24,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
@@ -34,6 +37,19 @@ public final class ContentLoader {
 
     public static ContentPack load(Reader reader) throws IOException {
         var loader = new ContentLoader();
+        loader.read(reader);
+        return loader.parse();
+    }
+
+    /** Load map identities and events while taking all spatial facts from Tiled. */
+    public static ChapterOneMapContent loadChapterMaps(Reader reader,
+                                                       MapSpatialCatalog spatialCatalog) throws IOException {
+        var loader = new ContentLoader();
+        loader.read(reader);
+        return loader.parseChapterMaps(spatialCatalog);
+    }
+
+    private void read(Reader reader) throws IOException {
         // Deliberately a strict line-based subset: no escapes, continuations or implicit separators.
         var lines = new java.io.BufferedReader(reader);
         String line;
@@ -52,11 +68,10 @@ public final class ContentLoader {
             if (!key.matches("[a-zA-Z0-9_.-]+")) {
                 throw new IllegalArgumentException("Invalid content key at line " + number);
             }
-            if (loader.data.putIfAbsent(key, value) != null) {
+            if (data.putIfAbsent(key, value) != null) {
                 throw new IllegalArgumentException("Duplicate content key: " + key);
             }
         }
-        return loader.parse();
     }
 
     private ContentPack parse() {
@@ -116,7 +131,125 @@ public final class ContentLoader {
         return new ContentPack(title, player, initial, new EventCatalog(maps), views, objectives, battle, inventory, ending);
     }
 
+    private ChapterOneMapContent parseChapterMaps(MapSpatialCatalog spatialCatalog) {
+        Objects.requireNonNull(spatialCatalog);
+        if (!take("format").equals("1")) {
+            throw new IllegalArgumentException("Unsupported chapter map content format");
+        }
+        String title = take("title");
+        String player = take("player.name");
+        String initial = take("initialMap");
+        var mapIds = ids("maps");
+        if (!new HashSet<>(mapIds).equals(spatialCatalog.maps().keySet())) {
+            throw new IllegalArgumentException("Chapter map IDs differ from Tiled spatial catalog");
+        }
+
+        var maps = new HashMap<String, EventMap>();
+        var views = new HashMap<String, ContentPack.MapView>();
+        for (String id : mapIds) {
+            String prefix = "map." + id + ".";
+            MapSpatialData spatial = spatialCatalog.map(id);
+            String name = take(prefix + "name");
+            var npcs = new HashMap<String, TilePosition>();
+            var names = new HashMap<String, String>();
+            for (String npc : ids(prefix + "actors")) {
+                npcs.put(npc, spatial.actorAnchor(npc));
+                names.put(npc, take(prefix + "actor." + npc + ".name"));
+            }
+            var events = new ArrayList<EventDefinition>();
+            for (String eventId : ids(prefix + "events")) {
+                events.add(event(eventId, prefix + "event." + eventId + ".", spatialCatalog));
+            }
+            validateSpatialEvents(spatial, events);
+            maps.put(id, new EventMap(id, spatial.collision(), spatial.defaultSpawn(),
+                npcs, spatial.regions(), events));
+            views.put(id, new ContentPack.MapView(name, names));
+        }
+        if (!data.isEmpty()) {
+            throw new IllegalArgumentException("Unknown chapter map content keys: " + data.keySet());
+        }
+        return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views);
+    }
+
+    private static void validateSpatialEvents(MapSpatialData spatialMap,
+                                              List<EventDefinition> events) {
+        var triggersByRegion = new HashMap<String, MapSpatialData.TriggerRegion>();
+        for (var trigger : spatialMap.triggers()) {
+            triggersByRegion.putIfAbsent(trigger.regionId(), trigger);
+        }
+        for (var event : events) {
+            for (var eventTrigger : event.triggers()) {
+                switch (eventTrigger) {
+                    case PositionTrigger position -> requireSpatialTrigger(triggersByRegion,
+                        spatialMap.id(), position.regionId(), MapSpatialData.TriggerMode.POSITION);
+                    case RegionInteraction interaction -> requireSpatialTrigger(triggersByRegion,
+                        spatialMap.id(), interaction.regionId(), MapSpatialData.TriggerMode.INTERACT);
+                    case ActorInteraction ignored -> {
+                    }
+                }
+            }
+            for (var action : event.actions()) {
+                if (action instanceof TransferMap transfer) {
+                    boolean mapped = event.triggers().stream().anyMatch(eventTrigger -> {
+                        String regionId = switch (eventTrigger) {
+                            case PositionTrigger position -> position.regionId();
+                            case RegionInteraction interaction -> interaction.regionId();
+                            case ActorInteraction ignored -> null;
+                        };
+                        if (regionId == null) {
+                            return false;
+                        }
+                        var trigger = triggersByRegion.get(regionId);
+                        return trigger != null && transfer.mapId().equals(trigger.targetMapId());
+                    });
+                    if (!mapped) {
+                        throw new IllegalArgumentException("Transfer action has no matching Tiled targetMap: "
+                            + spatialMap.id() + "/" + event.id());
+                    }
+                }
+            }
+        }
+        for (var trigger : spatialMap.triggers()) {
+            if (trigger.targetMapId() != null) {
+                boolean mapped = events.stream().anyMatch(event ->
+                    event.triggers().stream().anyMatch(eventTrigger ->
+                        referencesRegion(eventTrigger, trigger.regionId()))
+                    && event.actions().stream().anyMatch(action ->
+                        action instanceof TransferMap transfer
+                            && transfer.mapId().equals(trigger.targetMapId())));
+                if (!mapped) {
+                    throw new IllegalArgumentException("Tiled targetMap has no Java transfer event: "
+                        + spatialMap.id() + "/" + trigger.objectName());
+                }
+            }
+        }
+    }
+
+    private static void requireSpatialTrigger(
+        Map<String, MapSpatialData.TriggerRegion> triggersByRegion,
+        String mapId,
+        String regionId,
+        MapSpatialData.TriggerMode expectedMode) {
+        var trigger = triggersByRegion.get(regionId);
+        if (trigger == null || trigger.mode() != expectedMode) {
+            throw new IllegalArgumentException("Tiled trigger mode mismatch: "
+                + mapId + "/" + regionId + ", expected " + expectedMode);
+        }
+    }
+
+    private static boolean referencesRegion(EventDefinition.Trigger trigger, String regionId) {
+        return switch (trigger) {
+            case PositionTrigger position -> position.regionId().equals(regionId);
+            case RegionInteraction interaction -> interaction.regionId().equals(regionId);
+            case ActorInteraction ignored -> false;
+        };
+    }
+
     private EventDefinition event(String id, String prefix) {
+        return event(id, prefix, null);
+    }
+
+    private EventDefinition event(String id, String prefix, MapSpatialCatalog spatialCatalog) {
         var triggers = new ArrayList<Trigger>();
         for (String value : list(take(prefix + "triggers"), ";")) {
             var pair = parts(value, ":", 2);
@@ -154,7 +287,17 @@ public final class ContentLoader {
                 case "SHOP" -> new OpenShop(take(key + "shop"));
                 case "REST" -> new RestParty(Long.parseLong(take(key + "price")));
                 case "LOOT" -> new GrantLoot(quantities(key + "items"), Long.parseLong(take(key + "silver")));
-                case "TRANSFER" -> new TransferMap(take(key + "map"), tile(take(key + "spawn")));
+                case "TRANSFER" -> {
+                    String mapId = take(key + "map");
+                    String spawnName = take(key + "spawn");
+                    TilePosition spawn;
+                    if (spatialCatalog == null) {
+                        spawn = tile(spawnName);
+                    } else {
+                        spawn = spatialCatalog.map(mapId).spawnPoint(spawnName);
+                    }
+                    yield new TransferMap(mapId, spawn);
+                }
                 default -> throw new IllegalArgumentException("Unknown action type: " + type);
             });
         }

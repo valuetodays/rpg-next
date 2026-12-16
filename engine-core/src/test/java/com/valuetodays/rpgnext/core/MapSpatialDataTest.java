@@ -69,7 +69,7 @@ class MapSpatialDataTest {
             Map.of("door", region),
             List.of(
                 new MapSpatialData.TriggerRegion("door-a", "door", TriggerMode.INTERACT, "M02"),
-                new MapSpatialData.TriggerRegion("door-b", "door", TriggerMode.ENTER, "M02"))));
+                new MapSpatialData.TriggerRegion("door-b", "door", TriggerMode.POSITION, "M02"))));
     }
 
     @Test

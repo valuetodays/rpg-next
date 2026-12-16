@@ -1,0 +1,112 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.MovementConfig;
+import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
+import com.valuetodays.rpgnext.core.content.ContentLoader;
+import com.valuetodays.rpgnext.core.event.EventDefinition.TransferMap;
+import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class ChapterOneMapRuntimeTest {
+    private static ChapterOneMapContent loadContent() throws Exception {
+        var maps = ChapterOneTiledMaps.load();
+        try (InputStream input = ChapterOneMapRuntimeTest.class
+            .getResourceAsStream("/content/chapter-01-map-content.properties")) {
+            assertNotNull(input);
+            try (var reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+                return ContentLoader.loadChapterMaps(reader, maps.spatialCatalog());
+            }
+        }
+    }
+
+    @Test
+    void javaMapContentBuildsEventCatalogFromTiledSpatialData() throws Exception {
+        var content = loadContent();
+
+        assertEquals("M01", content.initialMap());
+        assertEquals(Set.of("M01", "M02", "M03", "M04", "M05"),
+            content.catalog().maps().keySet());
+        assertEquals("修补渔网的人",
+            content.views().get("M01").npcNames().get("net_mender"));
+        assertEquals(new TilePosition(10, 2),
+            content.catalog().map("M02").defaultSpawn());
+        assertFalse(content.catalog().map("M05").npcSpawns().containsKey("shen"));
+        assertEquals(new TilePosition(26, 16), transferSpawn(content, "M05", "exit_warehouse"));
+    }
+
+    @Test
+    void allInteractiveDoorsTransferAndReturnUsingNamedTiledSpawnPoints() throws Exception {
+        var content = loadContent();
+        var runtime = new RuntimeCoordinator(content.catalog(), content.initialMap());
+
+        interact(runtime, "M01", new TilePosition(33, 20), Direction.UP);
+        assertMapAndPlayer(runtime, "M02", new TilePosition(10, 2));
+
+        interact(runtime, "M02", new TilePosition(10, 1), Direction.DOWN);
+        assertMapAndPlayer(runtime, "M01", new TilePosition(33, 20));
+
+        interact(runtime, "M01", new TilePosition(18, 20), Direction.UP);
+        assertMapAndPlayer(runtime, "M03", new TilePosition(8, 2));
+
+        interact(runtime, "M03", new TilePosition(8, 1), Direction.DOWN);
+        assertMapAndPlayer(runtime, "M01", new TilePosition(18, 20));
+
+        interact(runtime, "M04", new TilePosition(26, 16), Direction.UP);
+        assertMapAndPlayer(runtime, "M05", new TilePosition(10, 2));
+
+        interact(runtime, "M05", new TilePosition(10, 1), Direction.DOWN);
+        assertMapAndPlayer(runtime, "M04", new TilePosition(26, 16));
+    }
+
+    @Test
+    void villageAndEastBankEdgesTransferWhenThePlayerEntersTheirRegions() throws Exception {
+        var content = loadContent();
+        var runtime = new RuntimeCoordinator(content.catalog(), content.initialMap());
+        runtime.setConfig(new MovementConfig(0.01));
+
+        runtime.resetMap("M01", new TilePosition(43, 17));
+        runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
+        runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
+            Direction.RIGHT, Direction.RIGHT, false, false, List.of()));
+        assertMapAndPlayer(runtime, "M04", new TilePosition(4, 14));
+
+        runtime.resetMap("M04", new TilePosition(3, 14));
+        runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
+        runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
+            Direction.LEFT, Direction.LEFT, false, false, List.of()));
+        assertMapAndPlayer(runtime, "M01", new TilePosition(42, 17));
+    }
+
+    private static TilePosition transferSpawn(ChapterOneMapContent content, String mapId,
+                                              String eventId) {
+        var event = content.catalog().map(mapId).events().stream()
+            .filter(candidate -> candidate.id().equals(eventId))
+            .findFirst()
+            .orElseThrow();
+        return ((TransferMap) event.actions().getFirst()).spawn();
+    }
+
+    private static void interact(RuntimeCoordinator runtime, String mapId,
+                                 TilePosition playerPosition, Direction facing) {
+        runtime.resetMap(mapId, playerPosition);
+        runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
+        runtime.advanceFrame(0, new RuntimeCoordinator.Input(
+            facing, null, false, false, List.of()));
+        runtime.advanceFrame(0, new RuntimeCoordinator.Input(
+            null, null, true, false, List.of()));
+    }
+
+    private static void assertMapAndPlayer(RuntimeCoordinator runtime, String mapId,
+                                           TilePosition playerPosition) {
+        assertEquals(mapId, runtime.map().id());
+        assertEquals(playerPosition, runtime.movement().position("player"));
+    }
+}

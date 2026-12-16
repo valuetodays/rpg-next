@@ -166,12 +166,12 @@ class TiledBlockoutMapTest {
     void triggerMetadataDistinguishesInteractiveDoorsFromAutomaticMapEdges() throws Exception {
         var catalog = ChapterOneTiledMaps.load(TiledBlockoutMapTest.class.getClassLoader()).spatialCatalog();
 
-        assertTrigger(catalog.map("M01"), "east-exit", MapSpatialData.TriggerMode.ENTER, "M04");
+        assertTrigger(catalog.map("M01"), "east-exit", MapSpatialData.TriggerMode.POSITION, "M04");
         assertTrigger(catalog.map("M01"), "inn-door", MapSpatialData.TriggerMode.INTERACT, "M02");
         assertTrigger(catalog.map("M01"), "pharmacy-door", MapSpatialData.TriggerMode.INTERACT, "M03");
         assertTrigger(catalog.map("M02"), "inn-exit", MapSpatialData.TriggerMode.INTERACT, "M01");
         assertTrigger(catalog.map("M03"), "pharmacy-exit", MapSpatialData.TriggerMode.INTERACT, "M01");
-        assertTrigger(catalog.map("M04"), "west-village-exit", MapSpatialData.TriggerMode.ENTER, "M01");
+        assertTrigger(catalog.map("M04"), "west-village-exit", MapSpatialData.TriggerMode.POSITION, "M01");
         assertTrigger(catalog.map("M04"), "warehouse-door", MapSpatialData.TriggerMode.INTERACT, "M05");
         assertTrigger(catalog.map("M05"), "warehouse-exit", MapSpatialData.TriggerMode.INTERACT, "M04");
     }

@@ -22,7 +22,7 @@ public record MapSpatialData(String id, CollisionMap collision,
     public static final String PLAYER_SPAWN_ID = "player";
 
     public enum TriggerMode {
-        ENTER,
+        POSITION,
         INTERACT
     }
 
