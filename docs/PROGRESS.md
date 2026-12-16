@@ -312,3 +312,19 @@ Prior main CI 49581579038 success. User approved separating backpack and equippe
 NPC 对话修复 CI 49824693190 已成功。NPC 生命周期 CI 49825160053 在纯 Java 84 项中 1 项失败：长按移动在到达边界即接受下一格，测试却要求稳定存档。提交 `e60b19658b73e0f26064a58e1d04990da2b033f9` 将该断言场景改为离散方向输入，修复结果以 CI 为准。
 
 新增 [D19 剧情演出指令](design/scene-actions.md)：FACE/MOVE/CONFIRM 配置化，移动按真实时间和碰撞执行，不触发普通探索区域事件；确认/取消与 ONCE 语义一致。药铺初见加入转向，章节结尾新增真实离村确认；更新字体、桌面输入和回归测试。CI 待验证，未进行桌面验收，不生成 RC2，不开发第二章。下一阶段为剧情物品与任务状态。
+
+
+## 第一章引擎完善阶段交接 — 2026-12-16
+
+以下为截至代码基线 `89bc249168dcf043ac425a1ee95f2aa0078649cc` 的实际 CI 证据，覆盖上文历史条目中尚待验证的状态：
+
+| 增量 | 通过的提交 | CI |
+|---|---|---|
+| 六芒星与触碰转场 | daba996747b7d1f62665ecb3a942327174ae35 | [49818989227 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49818989227) |
+| NPC 对话分派与回归修正 | 7bc51feeed4baeb5f2199ef625ad6ff9c8896323 | [49824693190 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49824693190) |
+| NPC 生命周期与回归修正 | e60b19658b73e0f26064a58e1d04990da2b033f9 | [49825867435 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49825867435) |
+| FACE/MOVE/CONFIRM 剧情演出 | 89bc249168dcf043ac425a1ee95f2aa0078649cc | [49826382708 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49826382708) |
+
+最新代码 CI 于北京时间 2026-12-16 22:59:45 完成。此前两次失败保留在历史记录，修正后的后续 CI 已通过。以上是自动化验证，不是最终桌面验收。当前仍为第一章简化剧情、临时美术和演出基础；未生成 RC2。
+
+新对话开工入口：[第一章引擎完善交接与后续实施计划](design/chapter-01-engine-handoff.md)。下一阶段首先实施剧情物品、托管补偿、任务状态与动态目标提示，再完整实现 V1.1 主线及支线；最后实现外置内容包独立更新和集中产品验收。继续使用 main、AI 直接实现及提交，普通工程问题由 AI 解决，不要求用户逐条手动验收。

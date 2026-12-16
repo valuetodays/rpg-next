@@ -51,6 +51,9 @@ The canonical baseline is docs/design/README.md; research details are in docs/re
 - Do not add unlicensed assets. Record author, source, license, attribution, modifications, and redistribution terms in ASSET-LICENSES.md.
 - Never claim tests, builds, performance, or visual behavior passed without executing and observing them.
 
+## Current Chapter 01 continuation
+Read `docs/design/chapter-01-engine-handoff.md` and `docs/PROGRESS.md` before resuming Chapter 01 work. Verify actual main HEAD and CI; the handoff is a baseline, not a substitute for current repository evidence. Next: data-driven quest items, compensation custody, task states and objective hints. Do not start Chapter 02 content or package RC2 unless requested.
+
 ## Workflow
 1. Inspect repository and relevant docs.
 2. State the smallest objective and acceptance criteria.
