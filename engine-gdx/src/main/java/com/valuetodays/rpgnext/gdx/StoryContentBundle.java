@@ -33,10 +33,15 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
     }
 
     record Manifest(String revision, String base, String chapter, String art,
-                    Map<String, String> maps, List<String> assets, Map<String, String> rules) {
+                    Map<String, String> maps, List<String> assets, Map<String, String> rules, String presentation) {
         Manifest(String revision, String base, String chapter, String art,
                  Map<String, String> maps, List<String> assets) {
-            this(revision, base, chapter, art, maps, assets, Map.of());
+            this(revision, base, chapter, art, maps, assets, Map.of(), null);
+        }
+
+        Manifest(String revision, String base, String chapter, String art,
+                 Map<String, String> maps, List<String> assets, Map<String, String> rules) {
+            this(revision, base, chapter, art, maps, assets, rules, null);
         }
 
         Manifest {
@@ -48,6 +53,9 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         List<String> files() {
             var paths = new ArrayList<>(List.of(MANIFEST, base, chapter, art));
             rules.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> paths.add(e.getValue()));
+            if (presentation != null) {
+                paths.add(presentation);
+            }
             paths.addAll(maps.values());
             paths.addAll(assets);
             return List.copyOf(paths);
@@ -132,6 +140,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         String base = take(values, "base");
         String chapter = take(values, "chapter");
         String art = take(values, "art");
+        String presentation = values.containsKey("presentation") ? take(values, "presentation") : null;
         var maps = new LinkedHashMap<String, String>();
         for (String id : take(values, "maps").split(",", -1)) {
             if (!id.matches("[A-Za-z0-9_-]+") || maps.containsKey(id)) {
@@ -153,7 +162,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         if (!values.isEmpty()) {
             throw new IllegalArgumentException("Unknown manifest keys: " + values.keySet());
         }
-        var result = new Manifest(revision, base, chapter, art, maps, assets, rules);
+        var result = new Manifest(revision, base, chapter, art, maps, assets, rules, presentation);
         var unique = new HashSet<String>();
         for (String path : result.files()) {
             validatePath(path);
@@ -190,7 +199,8 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         }
         StoryArtPlan art;
         try (var reader = new InputStreamReader(source.open(manifest.art()), StandardCharsets.UTF_8)) {
-            art = StoryArtPlan.load(base, chapter, reader);
+            art = manifest.presentation() == null ? StoryArtPlan.load(base, chapter, reader)
+                : StoryArtPlan.load(base, chapter, reader, PresentationFile.load(manifest.presentation(), source));
         }
         for (String path : manifest.assets()) {
             try (var input = source.open(path)) {

@@ -43,8 +43,18 @@ final class StoryArtPlan {
         return load(pack, chapter.catalog(), reader);
     }
 
+    static StoryArtPlan load(ContentPack pack, ChapterOneMapContent chapter, Reader reader,
+                             Map<String, String> presentation) throws IOException {
+        return load(pack, chapter.catalog(), reader, presentation);
+    }
+
     private static StoryArtPlan load(ContentPack pack, EventCatalog catalog, Reader reader)
         throws IOException {
+        return load(pack, catalog, reader, null);
+    }
+
+    private static StoryArtPlan load(ContentPack pack, EventCatalog catalog, Reader reader,
+                                     Map<String, String> presentation) throws IOException {
         var p = new Properties() {
             @Override public synchronized Object put(Object key, Object value) {
                 if (containsKey(key)) {
@@ -54,6 +64,12 @@ final class StoryArtPlan {
             }
         };
         p.load(reader);
+        if (presentation != null) {
+            if (p.stringPropertyNames().stream().anyMatch(PresentationFile::isPresentationKey)) {
+                throw new IllegalArgumentException("Legacy and independent presentation keys cannot be mixed");
+            }
+            presentation.forEach(p::setProperty);
+        }
         if (!"1".equals(p.remove("format"))) {
             throw new IllegalArgumentException("Unsupported art plan");
         }

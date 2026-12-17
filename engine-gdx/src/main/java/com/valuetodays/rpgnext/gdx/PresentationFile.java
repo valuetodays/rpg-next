@@ -1,0 +1,89 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.badlogic.gdx.utils.JsonValue;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import static com.valuetodays.rpgnext.gdx.ClassifiedRuleFiles.*;
+
+/** Optional independent presentation data. Only translates shape; the existing art parsers validate semantics. */
+final class PresentationFile {
+    private PresentationFile() {}
+
+    static Map<String, String> load(String path, StoryContentBundle.Source source) throws IOException {
+        var root = readJson(path, source);
+        version(root, "effects", "skills", "audio");
+        var result = new LinkedHashMap<String, String>();
+        if (root.has("effects")) {
+            var effects = require(root, "effects");
+            object(effects);
+            var ids = new ArrayList<String>();
+            for (var entry : effects) {
+                String key = id(entry.name);
+                ids.add(key);
+                object(entry, "image", "size", "strip", "drawSize");
+                String prefix = "battleEffect." + key + ".";
+                result.put(prefix + "image", text(require(entry, "image")));
+                result.put(prefix + "size", numbers(require(entry, "size"), 2));
+                result.put(prefix + "strip", numbers(require(entry, "strip"), 5));
+                result.put(prefix + "drawSize", numbers(require(entry, "drawSize"), 2));
+            }
+            if (!ids.isEmpty()) {
+                result.put("battleEffects", String.join(",", ids));
+            }
+        }
+        if (root.has("skills")) {
+            var skills = require(root, "skills");
+            object(skills);
+            for (var entry : skills) {
+                String prefix = "battleSkill." + id(entry.name) + ".";
+                object(entry, "windupMs", "travelMs", "recoveryMs", "motion", "cue",
+                    "windupEffect", "travelEffect", "impactEffect");
+                for (String key : java.util.List.of("windupMs", "travelMs", "recoveryMs")) {
+                    result.put(prefix + key, integer(require(entry, key)));
+                }
+                for (String key : java.util.List.of("motion", "cue")) {
+                    result.put(prefix + key, text(require(entry, key)));
+                }
+                for (String key : java.util.List.of("windupEffect", "travelEffect", "impactEffect")) {
+                    if (entry.has(key)) {
+                        result.put(prefix + key, text(require(entry, key)));
+                    }
+                }
+            }
+        }
+        if (root.has("audio")) {
+            var audio = require(root, "audio");
+            object(audio, "tracks", "cues", "skills", "scenes", "rain");
+            if (audio.has("rain")) {
+                result.put("audio.rain", text(require(audio, "rain")));
+            }
+            for (String group : java.util.List.of("tracks", "cues", "skills", "scenes")) {
+                if (!audio.has(group)) {
+                    continue;
+                }
+                var entries = require(audio, group);
+                object(entries);
+                String prefix = "audio." + group.substring(0, group.length() - 1) + ".";
+                for (var entry : entries) {
+                    result.put(prefix + id(entry.name), text(entry));
+                }
+            }
+        }
+        return Map.copyOf(result);
+    }
+
+    static boolean isPresentationKey(String key) {
+        return key.equals("battleEffects") || key.startsWith("battleEffect.")
+            || key.startsWith("battleSkill.") || key.startsWith("audio.");
+    }
+
+    private static String numbers(JsonValue value, int count) {
+        var elements = array(value);
+        if (elements.size() != count) {
+            throw new IllegalArgumentException("Incorrect presentation array length");
+        }
+        return String.join(",", elements.stream().map(ClassifiedRuleFiles::integer).toList());
+    }
+}
