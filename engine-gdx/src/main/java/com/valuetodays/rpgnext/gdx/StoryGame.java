@@ -14,6 +14,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.GroundAnchor;
+import com.valuetodays.rpgnext.core.content.SceneEnvironment;
 import com.valuetodays.rpgnext.core.TileMap;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
@@ -39,6 +41,8 @@ public final class StoryGame extends ApplicationAdapter {
     private static final float HEIGHT = 540;
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final ExplorationCamera explorationCamera = new ExplorationCamera();
+    private final ExplorationCamera openingCamera = new ExplorationCamera();
+    private OpeningCinematic openingCinematic;
     private OrthographicCamera mapCamera;
     private final DoubleSupplier dpiScale;
     private GameSession session;
@@ -226,6 +230,10 @@ public final class StoryGame extends ApplicationAdapter {
         if (edge(Keys.M) && audio != null) {
             audio.toggleMute();
         }
+        if (openingCinematic != null) {
+            updateOpeningCinematic();
+            return;
+        }
         switch (session.mode()) {
             case TITLE -> {
                 if (edge(Keys.L)) {
@@ -233,9 +241,7 @@ public final class StoryGame extends ApplicationAdapter {
                 } else if (edge(Keys.A)) {
                     load(true);
                 } else if (edge(Keys.ENTER)) {
-                    session.newGame();
-                    autoPending = false;
-                    saveMessage = "";
+                    openingCinematic = new OpeningCinematic();
                 } else if (edge(Keys.Q) || edge(Keys.ESCAPE)) {
                     Gdx.app.exit();
                 }
@@ -277,6 +283,21 @@ public final class StoryGame extends ApplicationAdapter {
                     tradeMessage = "";
                 }
             }
+        }
+    }
+
+    private void updateOpeningCinematic() {
+        var update = openingCinematic.advance(Gdx.graphics.getDeltaTime(),
+            edge(Keys.ENTER) || edge(Keys.SPACE) || edge(Keys.ESCAPE));
+        if (update.thunder()) {
+            audio.cue(StoryAudioPlan.Cue.THUNDER);
+        }
+        if (update.completed()) {
+            openingCinematic = null;
+            // Preserve the original game initialization path; the cinematic owns no domain state.
+            session.newGame();
+            autoPending = false;
+            saveMessage = "";
         }
     }
 
@@ -632,8 +653,13 @@ public final class StoryGame extends ApplicationAdapter {
                 update();
                 var nextDialogue = session.runtime() == null ? null : session.runtime().dialogue();
                 var theme = session.runtime() == null ? null : artPlan.theme(session.runtime().map().id());
-                audio.track(StoryAudioPlan.track(session.mode(), theme));
-                audio.rain(StoryAudioPlan.rainVolume(session.mode(), session.environment()));
+                if (openingCinematic != null) {
+                    audio.track(StoryAudioPlan.Track.TRAIL);
+                    audio.rain(openingCinematic.frame().rainVolume());
+                } else {
+                    audio.track(StoryAudioPlan.track(session.mode(), theme));
+                    audio.rain(StoryAudioPlan.rainVolume(session.mode(), session.environment()));
+                }
                 if (nextDialogue != null && nextDialogue != previousDialogue) {
                     audio.cue(StoryAudioPlan.Cue.CONFIRM);
                 }
@@ -666,6 +692,8 @@ public final class StoryGame extends ApplicationAdapter {
             if (edge(Keys.ESCAPE)) {
                 Gdx.app.exit();
             }
+        } else if (openingCinematic != null) {
+            openingScreen();
         } else if (session.mode() == GameSession.Mode.TITLE) {
             menu(false);
         } else if (session.mode() == GameSession.Mode.BATTLE) {
@@ -709,6 +737,18 @@ public final class StoryGame extends ApplicationAdapter {
         }
         switch (smokeFrames) {
             case 0 -> captureSmoke("title", GameSession.Mode.TITLE);
+            case 1 -> {
+                if (openingCinematic == null || session.mode() != GameSession.Mode.TITLE || session.runtime() != null) {
+                    throw new IllegalStateException("New-game intro must remain presentation-only before skip");
+                }
+            }
+            case 2 -> {
+                if (openingCinematic != null || session.mode() != GameSession.Mode.EXPLORING
+                    || session.runtime() == null
+                    || !session.chapterMapContent().initialMap().equals(session.runtime().map().id())) {
+                    throw new IllegalStateException("Skipping the intro must enter the unchanged chapter opening");
+                }
+            }
             case 39 -> captureSmoke("exploration", GameSession.Mode.EXPLORING);
             case 59 -> captureSmoke("menu", GameSession.Mode.PAUSED);
             case 70 -> {
@@ -918,11 +958,16 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void drawTiledLayers(TiledBlockoutMap tiledMap, TileMap grid, Set<String> layerNames) {
+        drawTiledLayers(tiledMap, grid, layerNames, explorationCamera);
+    }
+
+    private void drawTiledLayers(TiledBlockoutMap tiledMap, TileMap grid, Set<String> layerNames,
+                                 ExplorationCamera camera) {
         float size = grid.tileSize();
-        int firstX = explorationCamera.firstTileX(grid);
-        int endX = explorationCamera.endTileX(grid);
-        int firstY = explorationCamera.firstTileY(grid);
-        int endY = explorationCamera.endTileY(grid);
+        int firstX = camera.firstTileX(grid);
+        int endX = camera.endTileX(grid);
+        int firstY = camera.firstTileY(grid);
+        int endY = camera.endTileY(grid);
         for (var layer : tiledMap.tileLayers()) {
             if (!layerNames.contains(layer.name())) {
                 continue;
@@ -940,7 +985,10 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void drawWeather() {
-        var state = session.environment();
+        drawWeather(session.environment());
+    }
+
+    private void drawWeather(SceneEnvironment.State state) {
         weatherElapsed = (weatherElapsed + Math.max(0, Gdx.graphics.getDeltaTime())) % 10;
         float left = ExplorationCamera.VIEW_LEFT;
         float bottom = ExplorationCamera.VIEW_BOTTOM;
@@ -954,6 +1002,69 @@ public final class StoryGame extends ApplicationAdapter {
         for (var drop : WeatherOverlay.drops(state, weatherElapsed)) {
             rect(left + drop.x() * width, bottom + drop.y() * height, 1.4f, drop.length() * height, rain);
         }
+    }
+
+    private void openingScreen() {
+        var frame = openingCinematic.frame();
+        if (frame.titleCard()) {
+            rect(0, 0, WIDTH, HEIGHT, Color.BLACK);
+            text("次日清晨", 0, 306, WIDTH, Align.center, Color.valueOf("eacb92"));
+            text("Enter / Space / Esc  跳过序章", 0, 90, WIDTH, Align.center, Color.LIGHT_GRAY);
+            return;
+        }
+
+        var tiledMap = chapterMaps.map(frame.mapId());
+        var grid = tiledMap.collision().grid();
+        openingCamera.update(grid, new GroundAnchor(frame.heroX(), frame.heroY()), frame.mapId(),
+            frame.mapId().equals("M01") ? 1 : 2, Gdx.graphics.getDeltaTime());
+        mapCamera.position.set(openingCamera.x(), openingCamera.y(), 0f);
+        mapCamera.update();
+
+        batch.end();
+        applyExplorationViewport();
+        batch.setProjectionMatrix(mapCamera.combined);
+        batch.begin();
+        drawTiledLayers(tiledMap, grid, Set.of("Ground", "Ground Decoration", "Entities"), openingCamera);
+        if (frame.shadowAlpha() > 0) {
+            drawOpeningShadow(frame);
+        }
+        if (frame.heroVisible()) {
+            int spriteFrame = StoryArtPlan.walkFrame(frame.walking(), frame.walkProgress());
+            actorArt.drawPerson(batch, "player", frame.facing(), spriteFrame,
+                frame.heroX(), frame.heroY(), grid.tileSize());
+        }
+        drawTiledLayers(tiledMap, grid, Set.of("Foreground"), openingCamera);
+
+        batch.end();
+        viewport.apply();
+        batch.setProjectionMatrix(viewport.getCamera().combined);
+        batch.begin();
+        drawWeather(new SceneEnvironment.State(SceneEnvironment.Weather.RAIN,
+            SceneEnvironment.Light.NIGHT, frame.outdoors()));
+        if (frame.lightningAlpha() > 0) {
+            rect(ExplorationCamera.VIEW_LEFT, ExplorationCamera.VIEW_BOTTOM,
+                ExplorationCamera.VIEW_WIDTH, ExplorationCamera.VIEW_HEIGHT,
+                new Color(.88f, .93f, 1f, frame.lightningAlpha()));
+        }
+        if (frame.fadeAlpha() > 0) {
+            rect(ExplorationCamera.VIEW_LEFT, ExplorationCamera.VIEW_BOTTOM,
+                ExplorationCamera.VIEW_WIDTH, ExplorationCamera.VIEW_HEIGHT,
+                new Color(0, 0, 0, frame.fadeAlpha()));
+        }
+        rect(24, 16, WIDTH - 48, 94, Color.valueOf("172c30"));
+        text(frame.subtitle(), 44, 82, 872, Align.left, Color.valueOf("eacb92"));
+        text("Enter / Space / Esc  跳过序章", 44, 43, 872, Align.right, Color.LIGHT_GRAY);
+    }
+
+    private void drawOpeningShadow(OpeningCinematic.Frame frame) {
+        var shadow = new Color(.015f, .02f, .025f, frame.shadowAlpha());
+        float x = frame.shadowX();
+        float y = frame.shadowY();
+        rect(x - 8, y + 28, 16, 16, shadow);
+        rect(x - 12, y + 8, 24, 25, shadow);
+        rect(x - 16, y + 24, 32, 7, shadow);
+        rect(x - 10, y, 7, 10, shadow);
+        rect(x + 3, y, 7, 10, shadow);
     }
 
     private void exploration() {

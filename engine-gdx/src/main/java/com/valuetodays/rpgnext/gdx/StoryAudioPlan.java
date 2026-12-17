@@ -7,7 +7,7 @@ import com.valuetodays.rpgnext.core.content.SceneEnvironment;
 /** Presentation routing independent of any sound device. */
 final class StoryAudioPlan {
     enum Track { TITLE, VILLAGE, TRAIL, TEMPLE, BATTLE, ENDING }
-    enum Cue { SELECT, CONFIRM, TRANSFER, HIT, SKILL, HEAL, ITEM, GUARD, POISON, VICTORY, DEFEAT }
+    enum Cue { SELECT, CONFIRM, TRANSFER, HIT, SKILL, HEAL, ITEM, GUARD, POISON, THUNDER, VICTORY, DEFEAT }
 
     private StoryAudioPlan() {}
 
