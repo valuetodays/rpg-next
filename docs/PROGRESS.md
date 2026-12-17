@@ -514,3 +514,7 @@ PR #11 / CI #222 SUCCESS 已合并至 main `de25b02746a4741f4bee6839540bcf8e533e
 ## D25.03A 状态生命周期及战斗临时修正（2026-12-17）
 
 PR #12 / CI #224 SUCCESS 合并至 main `8903630e2091beb0953dbce06b53da45ce5c23bc`。有限回合 SLEEP/SEAL/CONFUSE、CLEANSE、BUFF/DEBUFF（ATK/DEF/SPEED 百分比，基础值与固定装备分离）代码与回归已提交，待新 CI。具体规则见 docs/design/d25-03a-battle-status-modifiers.md。保留毒、旧技能和正式第一章内容；装备百分比/必要集成验证留 D25.03B，HP/MP 临时上限独立评估。Issue #13 仓房敌方固定攻击第一名存活角色留 D25.04，未修复。第二章不启动，不发布 RC2。
+
+## D25.03B 装备百分比与统一属性公式（2026-12-17）
+
+D25.03A PR #14 / CI #226 SUCCESS 已合并至 main `bd5626b54fb6251192c838066a78aacd20b1f261`。B 新增装备五项可选百分比，统一基础/固定/百分比来源及单次取整，保留现有装备与存档格式；角色和会话回归已提交，B CI 待核验。详见 docs/design/d25-03b-equipment-percent.md。临时 HP/MP 上限、装备免疫/回合恢复仍非本轮范围。下一步 D25.04 优先 Issue #13，敌方技能、分层菜单、逃跑分批处理；不启动第二章或 RC2，集中实机验收。

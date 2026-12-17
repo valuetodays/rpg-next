@@ -109,5 +109,8 @@ Read [battle and skill audit](docs/design/d25-01-battle-rules-audit.md), [engine
 ## Historical handoff entry (D25.02)
 Read [skill targeting and structured casts](docs/design/d25-02-skill-targets.md), [battle rules audit](docs/design/d25-01-battle-rules-audit.md) and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify main/PR/CI; D25.01 merged, D25.02 implementation awaits verification. Preserve old single-target content and no rule mutation from playback. Next D25.03 state lifecycle and attribute modifiers. No Chapter 02, RC2, final freeze or final art until the appropriate production stage; Issue #1 deferred.
 
-## Current handoff entry (D25.03A)
+## Historical handoff entry (D25.03A)
 Read [battle statuses and modifiers](docs/design/d25-03a-battle-status-modifiers.md), [skill targets](docs/design/d25-02-skill-targets.md), and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI. D25.02 merged; D25.03A implementation awaits verification. Next D25.03B equipment percentage and integration. D25.04 must track Issue #13 enemy targeting, do not change early. Keep Issue #1 deferred, Chapter 02/RC2 paused, no final freeze; consolidated player acceptance.
+
+## Current handoff entry (D25.03B)
+Read [equipment percentages](docs/design/d25-03b-equipment-percent.md), [battle status rules](docs/design/d25-03a-battle-status-modifiers.md), and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI. A merged with CI #226 SUCCESS; B implementation awaits CI. Next D25.04 prioritize Issue #13 enemy targeting, then skill AI/menu/escape. Do not start Chapter 02, RC2 or claim final freeze; Issue #1 deferred, consolidated player acceptance.
