@@ -40,7 +40,9 @@ final class StoryAudioPlan {
     static Cue impact(ActionRecord action) {
         return switch (action.outcome()) {
             case ATTACK -> Cue.HIT;
-            case SKILL -> "heal".equals(action.detail()) ? Cue.HEAL : Cue.SKILL;
+            case SKILL -> action.skillEffect() == com.valuetodays.rpgnext.core.battle.SkillDefinition.Effect.HEAL
+                || action.skillEffect() == com.valuetodays.rpgnext.core.battle.SkillDefinition.Effect.REVIVE
+                || action.skillEffect() == null && "heal".equals(action.detail()) ? Cue.HEAL : Cue.SKILL;
             case ITEM -> Cue.ITEM;
             case DEFEND -> Cue.GUARD;
             case POISON -> Cue.POISON;

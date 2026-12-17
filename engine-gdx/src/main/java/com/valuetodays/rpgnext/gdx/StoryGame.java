@@ -1205,7 +1205,13 @@ public final class StoryGame extends ApplicationAdapter {
         String target = action.targetId() == null ? "" : b.combatant(action.targetId()).definition().name();
         return switch (action.outcome()) {
             case ATTACK -> actor + " 攻击 " + target + "  " + action.amount();
-            case SKILL -> actor + " 武学 " + target + "  " + action.amount();
+            case SKILL -> {
+                String skill = b.combatant(action.actorId()).skills().stream()
+                    .filter(s -> s.id().equals(action.skillId())).findFirst().map(s -> s.name()).orElse("武学");
+                yield action.targetId() == null
+                    ? actor + " " + skill + "  影响 " + action.impacts().size() + " 人"
+                    : actor + " " + skill + " " + target + "  " + action.amount();
+            }
             case ITEM -> actor + " 使用药品 " + target;
             case DEFEND -> actor + " 防御";
             case WAIT -> actor + " 等待";
@@ -1229,7 +1235,7 @@ public final class StoryGame extends ApplicationAdapter {
             float x = ally ? 54 : 520;
             float y = 437 - 73 * (ally ? party++ : enemy++);
             boolean acting = active != null && id.equals(active.actorId());
-            boolean hit = playing && playback.impacted() && id.equals(active.targetId());
+            boolean hit = playing && playback.impacted() && active.affects(id);
             int hpDelta = hit ? playback.hpDelta(id) : 0;
             int mpDelta = playing && playback.impacted() ? playback.mpDelta(id) : 0;
             boolean selected = !playing && b.result() == BattleEngine.Result.ONGOING
