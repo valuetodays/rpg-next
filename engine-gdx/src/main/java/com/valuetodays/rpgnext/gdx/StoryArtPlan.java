@@ -19,11 +19,14 @@ final class StoryArtPlan {
     private final Map<String, Theme> themes;
     private final Map<String, Role> roles;
     private final ActorSpriteAssets.Plan spritePlan;
+    private final BattlePresentationPlan battlePresentation;
 
-    private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles, ActorSpriteAssets.Plan spritePlan) {
+    private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles, ActorSpriteAssets.Plan spritePlan,
+                         BattlePresentationPlan battlePresentation) {
         this.themes = Map.copyOf(themes);
         this.roles = Map.copyOf(roles);
         this.spritePlan = spritePlan;
+        this.battlePresentation = battlePresentation;
     }
 
     static StoryArtPlan load(ContentPack pack, Reader reader) throws IOException {
@@ -68,10 +71,11 @@ final class StoryArtPlan {
             }
         }
         var spritePlan = ActorSpriteAssets.Plan.parse(p, roles);
+        var battlePresentation = BattlePresentationPlan.parse(p, pack);
         if (!p.isEmpty()) {
             throw new IllegalArgumentException("Unreferenced art keys: " + p.keySet());
         }
-        return new StoryArtPlan(themes, roles, spritePlan);
+        return new StoryArtPlan(themes, roles, spritePlan, battlePresentation);
     }
 
     private static void readRole(Properties p, Map<String, Role> roles, String id) {
@@ -89,6 +93,7 @@ final class StoryArtPlan {
     }
 
     ActorSpriteAssets.Plan spritePlan() { return spritePlan; }
+    BattlePresentationPlan battlePresentation() { return battlePresentation; }
 
     Theme theme(String id) { return Objects.requireNonNull(themes.get(id), id); }
     Role role(String id) { return Objects.requireNonNull(roles.get(id), id); }

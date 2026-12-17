@@ -58,6 +58,33 @@ class StoryContentBundleTest {
         }
     }
 
+    @Test void externalSkillPresentationIsOptionalStrictAndDoesNotChangeRules() throws Exception {
+        Path root = directory.resolve("external-presentation");
+        StoryContentBundle.exportBundled(root);
+        var before = StoryContentBundle.load(root);
+        Path file = root.resolve(before.manifest().art());
+        String original = Files.readString(file);
+        String profile = "\nbattleSkill.slash.windupMs=200\nbattleSkill.slash.travelMs=500\n"
+            + "battleSkill.slash.recoveryMs=300\nbattleSkill.slash.motion=STATIONARY\nbattleSkill.slash.cue=SILENT\n";
+        Files.writeString(file, original + profile);
+        var changed = StoryContentBundle.load(root);
+        var action = new com.valuetodays.rpgnext.core.battle.BattleEngine.ActionRecord(1, "player", "enemy",
+            com.valuetodays.rpgnext.core.battle.BattleEngine.Outcome.SKILL, 1, "damage", java.util.List.of(),
+            "slash", com.valuetodays.rpgnext.core.battle.SkillDefinition.Effect.DAMAGE, java.util.List.of());
+        assertEquals(.72, before.art().battlePresentation().profile(action).duration(), 1e-8);
+        assertEquals(1, changed.art().battlePresentation().profile(action).duration(), 1e-8);
+        assertNull(changed.art().battlePresentation().impactCue(action));
+        assertEquals(before.base().battle(), changed.base().battle());
+        assertEquals(.72, StoryContentBundle.load((Path) null).art().battlePresentation().profile(action).duration(), 1e-8);
+        for (String invalid : java.util.List.of(profile.replace("slash", "unknown_skill"),
+            profile.replace("travelMs=500", "travelMs=-1"), profile.replace("cue=SILENT", "cue=UNKNOWN"),
+            profile.replace("battleSkill.slash.recoveryMs=300\n", ""), profile + "battleSkill.slash.extra=1\n",
+            profile + "battleSkill.slash.windupMs=100\n")) {
+            Files.writeString(file, original + invalid);
+            assertThrows(IOException.class, () -> StoryContentBundle.load(root));
+        }
+    }
+
     @Test void externalBattleReferencesAreCheckedBeforeStartingGame() throws Exception {
         Path root = directory.resolve("external");
         StoryContentBundle.exportBundled(root);

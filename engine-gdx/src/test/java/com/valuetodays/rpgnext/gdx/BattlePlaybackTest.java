@@ -99,6 +99,60 @@ class BattlePlaybackTest {
         assertEquals(1, b.round());
     }
 
+    @Test void authoredTimingDelaysAllGroupImpactsAndPreservesMixedRound() {
+        var sweep = new com.valuetodays.rpgnext.core.battle.SkillDefinition("sweep", "Sweep", 3,
+            com.valuetodays.rpgnext.core.battle.SkillDefinition.Effect.DAMAGE, 2,
+            com.valuetodays.rpgnext.core.battle.SkillDefinition.Target.ALL_ENEMIES);
+        var b = new BattleEngine(List.of(
+            Entry.full(new CombatantDefinition("hero", "Hero", PARTY, true, 30, 10, 6, 0, 10), List.of(sweep)),
+            Entry.full(new CombatantDefinition("a", "A", ENEMY, false, 20, 0, 3, 0, 5), List.of()),
+            Entry.full(new CombatantDefinition("z", "Z", ENEMY, false, 20, 0, 3, 0, 5), List.of())), n -> 0);
+        var initial = b.combatants();
+        var round = b.resolve(List.of(Command.skill("hero", null, "sweep")));
+        var end = b.combatants();
+        var plan = new BattlePresentationPlan(java.util.Map.of("sweep",
+            new BattlePresentationPlan.Profile(200, 500, 300, BattlePresentationPlan.Motion.STATIONARY,
+                BattlePresentationPlan.Cue.HEAL)));
+        var p = new BattlePlayback(initial, round.actions(), end, plan);
+        assertEquals(BattlePlayback.Phase.WINDUP, p.phase());
+        assertEquals(BattlePresentationPlan.Motion.STATIONARY, p.profile().motion());
+        assertTrue(p.advance(.2).isEmpty());
+        assertEquals(BattlePlayback.Phase.TRAVEL, p.phase());
+        assertTrue(p.advance(.25).isEmpty());
+        assertEquals(.5, p.phaseProgress(), 1e-8);
+        assertEquals(20, hp(p.visible(), "a"));
+        assertEquals(20, hp(p.visible(), "z"));
+        assertTrue(p.advance(.249).isEmpty());
+        var impact = p.advance(.001);
+        assertEquals(1, impact.size());
+        assertEquals(BattlePlayback.Phase.RECOVERY, p.phase());
+        assertEquals(0, p.phaseProgress(), 1e-8);
+        assertEquals(-8, p.hpDelta("a"));
+        assertEquals(-8, p.hpDelta("z"));
+        assertEquals(-3, p.mpDelta("hero"));
+        assertEquals(StoryAudioPlan.Cue.HEAL, plan.impactCue(impact.getFirst()));
+        assertTrue(p.advance(.3).isEmpty());
+        assertEquals("a", p.active().actorId());
+        assertEquals(.72, p.profile().duration(), 1e-8);
+        var many = new BattlePlayback(initial, round.actions(), end, plan);
+        var coarse = new BattlePlayback(initial, round.actions(), end, plan);
+        int count = 0;
+        for (int i = 0; i < 150; i++) {
+            count += many.advance(.01).size();
+        }
+        assertEquals(coarse.advance(1.5).size(), count);
+        assertEquals(coarse.index(), many.index());
+        assertEquals(coarse.phase(), many.phase());
+        assertEquals(coarse.progress(), many.progress(), 1e-8);
+        assertEquals(coarse.visible(), many.visible());
+        p.skip();
+        many.advance(5);
+        assertEquals(end, p.visible());
+        assertEquals(end, many.visible());
+        assertEquals(end, b.combatants());
+        assertEquals(1, b.round());
+    }
+
     @Test void terminalRoundReplayDoesNotReexecuteVictory() {
         var b = battle();
         b.resolve(List.of(Command.attack("hero", "enemy")));

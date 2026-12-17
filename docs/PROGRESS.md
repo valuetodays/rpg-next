@@ -530,3 +530,7 @@ D25.03B PR #15 / CI #228 SUCCESS 合并至 main `b849fb03cf5fd95c2064561577f34fe
 ## D25.04B2 逃跑机制（2026-12-17）
 
 B1 PR #17 / CI #232 SUCCESS 合并至 main `2d43d3143a4b1a75f7c7062d7e7cac12ea3015a8`，main CI #233 SUCCESS。新增显式遭遇逃跑概率、独立 ESCAPED 结果、菜单及地图取消/资源保留/存档回归；默认禁逃，正式仓房不变。详见 docs/design/d25-04b2-battle-escape.md。新 CI 待确认；下一阶段 D25.05 武学配置与特效接口。不启动第二章、RC2 或宣布最终冻结。
+
+## D25.05A 武学表现时间轴（2026-12-17）
+
+D25.04B2 PR #18 / CI #234 SUCCESS 已合并至 main `ebf0a852d32e9a8a1cfeae2eafcdaeb84287124e`。A 新增可选外置武学起手/飞行/恢复时间、运动方式及既有音效映射，实际桌面播放使用该配置；旧内容时间轴兼容，规则及存档不变。新增外置包与混合时长回放回归，CI 待核验。详见 docs/design/d25-05a-battle-presentation.md。真实 PNG/外部音频、分类规则文件迁移留后续，不宣称正式特效完成；第二章、RC2 暂停。

@@ -7,8 +7,9 @@ import java.util.Objects;
 
 /** Read-only playback of an already resolved round. Time never drives game rules. */
 final class BattlePlayback {
-    private static final double IMPACT = .32;
-    private static final double DURATION = .72;
+    enum Phase { WINDUP, TRAVEL, RECOVERY, FINISHED }
+    private static final double EPSILON = 1e-9;
+    private final BattlePresentationPlan plan;
     private final List<View> initial;
     private final List<ActionRecord> actions;
     private final List<View> finalViews;
@@ -16,6 +17,12 @@ final class BattlePlayback {
     private double elapsed;
 
     BattlePlayback(List<View> initial, List<ActionRecord> actions, List<View> finalViews) {
+        this(initial, actions, finalViews, BattlePresentationPlan.DEFAULT);
+    }
+
+    BattlePlayback(List<View> initial, List<ActionRecord> actions, List<View> finalViews,
+                   BattlePresentationPlan plan) {
+        this.plan = Objects.requireNonNull(plan);
         this.initial = List.copyOf(initial);
         this.actions = List.copyOf(actions);
         this.finalViews = List.copyOf(finalViews);
@@ -30,8 +37,38 @@ final class BattlePlayback {
     int index() { return index; }
     int count() { return actions.size(); }
     ActionRecord active() { return finished() ? null : actions.get(index); }
-    double progress() { return finished() ? 1 : elapsed / DURATION; }
-    boolean impacted() { return !finished() && elapsed >= IMPACT; }
+    BattlePresentationPlan.Profile profile() {
+        if (finished()) {
+            throw new IllegalStateException("No active playback");
+        }
+        return plan.profile(active());
+    }
+    double progress() { return finished() ? 1 : Math.min(1, elapsed / profile().duration()); }
+    boolean impacted() { return !finished() && elapsed + EPSILON >= profile().impact(); }
+
+    Phase phase() {
+        if (finished()) {
+            return Phase.FINISHED;
+        }
+        if (impacted()) {
+            return Phase.RECOVERY;
+        }
+        return elapsed + EPSILON < profile().windup() ? Phase.WINDUP : Phase.TRAVEL;
+    }
+
+    double phaseProgress() {
+        if (finished()) {
+            return 1;
+        }
+        var p = profile();
+        double fraction = switch (phase()) {
+            case WINDUP -> elapsed / p.windup();
+            case TRAVEL -> (elapsed - p.windup()) / (p.impact() - p.windup());
+            case RECOVERY -> (elapsed - p.impact()) / (p.duration() - p.impact());
+            case FINISHED -> 1;
+        };
+        return Math.max(0, Math.min(1, fraction));
+    }
 
     List<View> beforeImpact() {
         return index == 0 ? initial : actions.get(index - 1).after();
@@ -72,8 +109,8 @@ final class BattlePlayback {
         int previousImpacts = index + (impacted() ? 1 : 0);
         double remaining = seconds;
         while (!finished() && remaining > 0) {
-            double needed = DURATION - elapsed;
-            if (remaining + 1e-9 >= needed) {
+            double needed = profile().duration() - elapsed;
+            if (remaining + EPSILON >= needed) {
                 remaining = Math.max(0, remaining - needed);
                 index++;
                 elapsed = 0;

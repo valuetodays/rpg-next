@@ -582,7 +582,7 @@ public final class StoryGame extends ApplicationAdapter {
                 var impacts = playback.advance(Gdx.graphics.getDeltaTime());
                 // On a long frame, use only the most recent impact rather than stack many sounds.
                 if (!impacts.isEmpty()) {
-                    audio.cue(StoryAudioPlan.impact(impacts.getLast()));
+                    audio.cue(artPlan.battlePresentation().impactCue(impacts.getLast()));
                 }
             }
             if (playback.finished() && (b.result() == BattleEngine.Result.VICTORY || b.result() == BattleEngine.Result.DEFEAT)) {
@@ -617,7 +617,7 @@ public final class StoryGame extends ApplicationAdapter {
             if (selection.ready()) {
                 var initial = b.combatants();
                 var result = session.resolveRound(selection.commands());
-                playback = new BattlePlayback(initial, result.actions(), b.combatants());
+                playback = new BattlePlayback(initial, result.actions(), b.combatants(), artPlan.battlePresentation());
             } else if (selection.menuChoose()) {
                 audio.cue(StoryAudioPlan.Cue.CONFIRM);
             }
@@ -1244,13 +1244,14 @@ public final class StoryGame extends ApplicationAdapter {
             if (acting || selected) {
                 panel = Color.valueOf("4a6256");
             }
-            if (hit && hpDelta < 0 && playback.progress() < .68) {
+            if (hit && hpDelta < 0 && playback.phaseProgress() < .45) {
                 panel = Color.valueOf("854b40");
             } else if (hit && (hpDelta > 0 || mpDelta > 0)) {
                 panel = Color.valueOf("39765f");
             }
             rect(x, y - 44, 390, 67, panel);
-            float lunge = acting && (active.outcome() == BattleEngine.Outcome.ATTACK
+            float lunge = acting && playback.profile().motion() == BattlePresentationPlan.Motion.LUNGE
+                && (active.outcome() == BattleEngine.Outcome.ATTACK
                 || active.outcome() == BattleEngine.Outcome.SKILL)
                 ? (float) Math.sin(Math.PI * playback.progress()) * (ally ? 12 : -12) : 0;
             if (v.hp() == 0) {
@@ -1269,7 +1270,7 @@ public final class StoryGame extends ApplicationAdapter {
             if (hpDelta != 0 || mpDelta != 0) {
                 String number = (hpDelta == 0 ? "" : "HP " + signed(hpDelta))
                     + (mpDelta == 0 ? "" : " MP " + signed(mpDelta));
-                float rise = (float) playback.progress() * 13;
+                float rise = (float) playback.phaseProgress() * 13;
                 rect(x + 185, y + 8 + rise, 198, 25, Color.valueOf("172c30"));
                 text(number, x + 190, y + 31 + rise, 187, Align.right,
                     Color.valueOf(hpDelta < 0 ? "ffb49e" : "bbdfab"));

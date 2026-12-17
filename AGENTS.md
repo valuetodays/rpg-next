@@ -121,5 +121,8 @@ Read [battle AI](docs/design/d25-04a-battle-ai.md), [equipment percentages](docs
 ## Historical handoff entry (D25.04B1)
 Read [layered battle menu](docs/design/d25-04b1-battle-menu.md), [battle AI](docs/design/d25-04a-battle-ai.md) and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI. B1 is layered menu only; B2 implements escape permission and outcome, preserves resources and cancels map event, no escaping mandatory warehouse. Issue #13 awaits consolidated player verification. No Chapter 02, RC2 or final freeze; Issue #1 deferred.
 
-## Current handoff entry (D25.04B2)
+## Historical handoff entry (D25.04B2)
 Read [battle escape](docs/design/d25-04b2-battle-escape.md), [layered battle menu](docs/design/d25-04b1-battle-menu.md), and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI; B1 merged, B2 implementation awaits CI. Default escape disabled, mandatory warehouse unchanged. Next D25.05 skill configuration and presentation bridge. Issue #13 awaits consolidated actual play; Issue #1 deferred. No Chapter 02, RC2 or final freeze.
+
+## Current handoff entry (D25.05A)
+Read [battle presentation timeline](docs/design/d25-05a-battle-presentation.md), [battle escape](docs/design/d25-04b2-battle-escape.md) and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify main/PR/CI. B2 merged, A awaits CI. Next external effect sprite assets and category-separated data contract, preserve old content and playback purity. No final art claim, Chapter 02, RC2 or final freeze. Issue #13 awaits consolidated actual play, Issue #1 deferred.
