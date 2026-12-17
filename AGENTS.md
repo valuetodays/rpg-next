@@ -75,3 +75,7 @@ Do not implement the full RPG, asset pipeline, map editor, or advanced combat in
 D24.04 protection rule: the rain-night opening is presentation-only before new-game initialization. Preserve the existing M01 opening, initial spawn, story events, NPC dialogue, flags and save format. Do not construct a GameSession runtime until the cinematic completes or is skipped; both paths must call the existing session.newGame() exactly once. See docs/design/opening-cinematic.md.
 
 D24.04 user verification: six of seven checks PASS, old-save title loading NOT TESTED. Do not require a standalone manual rerun; include it in the next consolidated acceptance. Issue #1 deferred at user request.
+
+
+## Current handoff entry (D24.05)
+Read [D24.05 dialogue and exit handoff](docs/design/d24-05-dialogue-and-exit-handoff.md) for the current implementation scope and next steps. For a new conversation, persist the handoff in GitHub and give the user only the repository URL and handoff link; do not require copying long context prompts. Latest explicit decisions supersede historical entries. Issue #1 is deferred; Issue #2 is next. D24.04 6/7 manual PASS; old-save check remains NOT TESTED.
