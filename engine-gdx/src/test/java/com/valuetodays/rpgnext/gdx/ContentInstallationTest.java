@@ -49,6 +49,52 @@ class ContentInstallationTest {
         assertThrows(IOException.class, () -> ContentInstallation.install(home, source));
     }
 
+    @Test void legacyToClassifiedAndRollbackPreserveDiskSaveAndImmutableRuleFiles() throws Exception {
+        Path home = directory.resolve("migration-home");
+        Path legacy = directory.resolve("legacy");
+        ClassifiedRuleFilesTest.exportLegacy(legacy);
+        String first = ContentInstallation.install(home, legacy);
+        assertEquals("chapter-01-v1", first);
+        ContentInstallation.activate(home, first);
+        var old = session(home);
+        old.newGame();
+        var saved = old.snapshot();
+        Path save = directory.resolve("migration.sav");
+        SaveFile.write(save, saved);
+        Path previous = ContentInstallation.resolve(home);
+        byte[] original = Files.readAllBytes(previous.resolve("content/prologue.properties"));
+
+        Path classified = directory.resolve("classified");
+        StoryContentBundle.exportBundled(classified);
+        var bundle = StoryContentBundle.load(classified);
+        String revision = ContentInstallation.install(home, classified);
+        assertEquals("chapter-01-classified-v1", revision);
+        assertEquals(previous, ContentInstallation.resolve(home));
+        ContentInstallation.activate(home, revision);
+        var installed = ContentInstallation.resolve(home);
+        for (String path : bundle.manifest().rules().values()) {
+            assertArrayEquals(Files.readAllBytes(classified.resolve(path)), Files.readAllBytes(installed.resolve(path)));
+        }
+        var current = session(home);
+        current.restore(SaveFile.read(save));
+        assertEquals(saved, current.snapshot());
+        SaveFile.write(save, current.snapshot());
+        ContentInstallation.activate(home, first);
+        var rolledBack = session(home);
+        rolledBack.restore(SaveFile.read(save));
+        assertEquals(saved, rolledBack.snapshot());
+        assertArrayEquals(original, Files.readAllBytes(previous.resolve("content/prologue.properties")));
+
+        Path bad = directory.resolve("missing-rule");
+        StoryContentBundle.exportBundled(bad);
+        Path manifest = bad.resolve(StoryContentBundle.MANIFEST);
+        Files.writeString(manifest, Files.readString(manifest).replace("revision=" + revision, "revision=missing-rule"));
+        Files.delete(bad.resolve(bundle.manifest().rules().get("skills")));
+        assertThrows(IOException.class, () -> ContentInstallation.install(home, bad));
+        assertFalse(Files.exists(home.resolve("versions/missing-rule")));
+        assertEquals(previous, ContentInstallation.resolve(home));
+    }
+
     @Test void failedInstallAndActivationNeverChangeActiveRevision() throws Exception {
         Path home = directory.resolve("game-content");
         String first = ContentInstallation.initialize(home);

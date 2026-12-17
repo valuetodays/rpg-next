@@ -614,28 +614,25 @@ class ChapterOnePlaythroughTest {
             """);
         Path art = source.resolve(manifest.art());
         Files.writeString(art, Files.readString(art) + "\nmap.M06=COURTYARD\nactor.fixture_keeper=MERCHANT\n");
-        Path baseFile = source.resolve(manifest.base());
-        editFixture(baseFile, "items=herb,tonic,antidote,pill,sword,coat,shoes,charm,letter",
-            "items=herb,tonic,antidote,pill,sword,coat,shoes,charm,letter,fixture_herb");
-        editFixture(baseFile, "skills=slash,wind,heal,thrust", "skills=slash,wind,heal,thrust,fixture_skill");
-        editFixture(baseFile, "hero.level.1.learn=slash", "hero.level.1.learn=slash,fixture_skill");
-        Files.writeString(baseFile, Files.readString(baseFile) + """
-
-            item.fixture_herb.type=MEDICINE
-            item.fixture_herb.name=测试药物
-            item.fixture_herb.hp=18
-            item.fixture_herb.mp=0
-            item.fixture_herb.curePoison=false
-            item.fixture_herb.permanent.hp=0
-            item.fixture_herb.permanent.mp=0
-            item.fixture_herb.permanent.attack=0
-            item.fixture_herb.permanent.defense=0
-            item.fixture_herb.permanent.speed=0
-            skill.fixture_skill.name=测试剑法
-            skill.fixture_skill.mp=3
-            skill.fixture_skill.effect=DAMAGE
-            skill.fixture_skill.power=7
-            """);
+        // Author new rule data in the production JSON files, without touching Java rules.
+        Path skills = source.resolve(manifest.rules().get("skills"));
+        var skillJson = new com.badlogic.gdx.utils.JsonReader().parse(Files.readString(skills));
+        skillJson.get("skills").addChild(new com.badlogic.gdx.utils.JsonReader().parse("""
+            {"id":"fixture_skill","name":"测试剑法","mp":3,"effect":"DAMAGE","power":7}
+            """));
+        Files.writeString(skills, skillJson.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json));
+        Path growth = source.resolve(manifest.rules().get("growth"));
+        var growthJson = new com.badlogic.gdx.utils.JsonReader().parse(Files.readString(growth));
+        growthJson.get("hero").get("levels").get(0).get("learn")
+            .addChild(new com.badlogic.gdx.utils.JsonValue("fixture_skill"));
+        Files.writeString(growth, growthJson.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json));
+        Path items = source.resolve(manifest.rules().get("items"));
+        var itemJson = new com.badlogic.gdx.utils.JsonReader().parse(Files.readString(items));
+        itemJson.get("items").addChild(new com.badlogic.gdx.utils.JsonReader().parse("""
+            {"id":"fixture_herb","type":"MEDICINE","name":"测试药物","hp":18,"mp":0,
+             "curePoison":false,"permanent":{"hp":0,"mp":0,"attack":0,"defense":0,"speed":0}}
+            """));
+        Files.writeString(items, itemJson.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json));
 
         assertEquals("engine-readiness-fixture", ContentInstallation.install(home, source));
         assertEquals(first, ContentInstallation.resolve(home).getFileName().toString());

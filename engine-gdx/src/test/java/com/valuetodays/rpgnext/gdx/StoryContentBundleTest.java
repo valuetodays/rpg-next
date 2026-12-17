@@ -48,8 +48,8 @@ class StoryContentBundleTest {
         for (String invalid : new String[]{
             valid.replace("engineApi=1", "engineApi=2"),
             valid + "\nformat=1\n",
-            valid.replace("base=content/prologue.properties", "base=../prologue.properties"),
-            valid.replace("base=content/prologue.properties", "base=C:/prologue.properties"),
+            valid.replace("base=content/chapter-01-base.properties", "base=../prologue.properties"),
+            valid.replace("base=content/chapter-01-base.properties", "base=C:/prologue.properties"),
             valid.replace("map.M01=maps/chapter-01/m01-qingxi-village.tmj",
                 "map.M01=maps/chapter-01/m02-linxi-inn.tmj")}) {
             assertNotEquals(valid, invalid);

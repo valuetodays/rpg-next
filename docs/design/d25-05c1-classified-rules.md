@@ -29,3 +29,7 @@ manifest 原 format=1/engineApi=1；已有包无需修改。新包的 base 保�
 ## 验收
 
 ClassifiedRuleFilesTest 从原模板导出临时包、剥离原规则键、添加四个 JSON，逐键比对原规则数据、战斗/背包定义、初始存档可恢复性；修改独立 JSON 中 slash.power 后验证仅该外置包生效。验证缺失文件、部分 manifest、路径穿越、混用、未知/重复/非法字段、重复 ID、无效武学引用。CI 待核验，真实桌面尚未验证；安装复制依赖 manifest.files 的现有机制，C2 追加完整安装/回滚测试。下一步 C2 迁移默认模板及回归原始实验，随后独立处理表现 JSON 和外置音频；不开始第二章、不宣布最终冻结。Issue #13 待集中实机、Issue #1 暂缓。
+
+## D25.05C2 正式分类 JSON 内容包（2026-12-17）
+
+C1 PR #21 / CI #240 SUCCESS 已合并至 main `e475e91a3637c6163fd6ce9b0d61e96f1aa2b19e`。C2 将四类等价 JSON 升级为正式内容源，新默认 revision=chapter-01-classified-v1；旧单文件保留作兼容回归基线，不再是正式编辑入口。M06 内容实验改为 JSON，新增旧版→新版→旧版磁盘存档及安装回滚测试。详见 docs/design/d25-05c2-production-json.md。CI 待确认，后续表现数据/外置音频及正式美术；不开发第二章、RC2 或宣称最终冻结。
