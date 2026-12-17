@@ -97,3 +97,6 @@ S03 的动画曾因测试推进次数不足而隔离，已恢复；S04 回访完
 本次仅文档交接，不修改 Java、剧情、地图或美术，不创建 RC2 或第二章内容。
 
 - CI #189 首轮因 patch 脚本要求不存在的 runtime/bin/java.exe 而失败；主 RpgNext.exe manifest 已成功 patch。已修复可选文件处理，下一轮验证中文路径和 WGL blocked 分类。
+
+
+- D24.02B CI #190 [49948394233 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49948394233)：UTF-8 manifest patch、headless native update/rollback 通过；该 run 的 workflow 未包含 D24 desktop step，故中文路径与窗口未测。已恢复 D24.02A 桌面运行逻辑、截图/存档隔离、WGL blocked 分类及 CI step，下一轮确认 Unicode self-check；真实桌面仍须有 GPU 的 Windows 设备。

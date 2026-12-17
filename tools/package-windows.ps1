@@ -83,6 +83,8 @@ try {
         '--main-class','com.valuetodays.rpgnext.desktop.Lwjgl3Launcher',
         '--dest',$out,'--java-options','--enable-native-access=ALL-UNNAMED',
         '--add-modules','java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets')
+    & (Join-Path $repo 'tools/enable-windows-utf8-paths.ps1') -ImageDirectory $image
+    if ($LASTEXITCODE -ne 0) { throw 'Could not enable UTF-8 Windows launcher paths' }
     foreach ($required in @('RpgNext.exe','app','runtime','runtime/legal')) {
         if (!(Test-Path (Join-Path $image $required))) { throw "Missing package entry: $required" }
     }

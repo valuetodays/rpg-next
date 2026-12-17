@@ -405,3 +405,6 @@ D24.02A 实施：前置文档 CI [#187 SUCCESS](https://github.com/valuetodays/r
 D24.02A 检查 CI #188 / 49946148027：Build/test、JAR 和 native EXE 更新/回退 PASS；desktop step 被 continue-on-error 掩盖，artifact 17068060336 显示 WGL/OpenGL 不可用，未产生截图。Unicode 安装路径 self-check 报 could not find java.dll，已定位 jpackage ANSI path 代码页问题。D24.02B 实施 activeCodePage=UTF-8 manifest patch。首次 CI #189 显示 jpackage app-image 不包含 runtime/bin/java.exe，导致把可选 Java 启动器当必需文件失败；已调整为必须 patch 主 RpgNext.exe、可选 patch java.exe/javaw.exe，并把实际存在的运行时启动器纳入 SHA-256 回归。hosted runner 无 OpenGL 分类为 BLOCKED_ENVIRONMENT；只有中文路径自检 PASS 才能完成路径验收，实际桌面仍须在有图形驱动的 Windows 机器验证。CI #188 总体绿色不代表桌面通过。
 
 D24.02B 首轮 CI #189：构建及 JAR 更新通过；UTF-8 manifest patch 成功写入 RpgNext.exe，但脚本误将 app-image 中不存在的 runtime/bin/java.exe 设为必需，导致 native step failure、桌面测试 skipped。修正为只要求主 launcher，runtime Java launcher 若存在才 patch，并加入哈希校验。Unicode 路径修复尚未验证。
+
+
+D24.02B CI #190 / 49948394233 SUCCESS：Gradle clean test build、JAR 外置更新/回退、原生 EXE 更新/回退均 PASS；UTF-8 Active Code Page manifest patch 写入主 RpgNext.exe，native update/rollback 运行成功。注意该 run 的 workflow 文件未保留 D24 desktop step，因此没有执行中文路径 self-check，也没有桌面窗口/截图证据。已恢复 D24.02A 桌面代码与 CI 步骤，下一轮 CI #191 将重新验证 Unicode 路径并将 hosted runner WGL 不可用明确记录为 BLOCKED_ENVIRONMENT。实际 GPU 桌面体验仍未验收。

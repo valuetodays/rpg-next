@@ -16,7 +16,7 @@ public final class Lwjgl3Launcher {
     private Lwjgl3Launcher() {}
 
     public static void main(String[] args) throws java.io.IOException {
-        if (isHeadlessCommand(args)) {
+        if (isVerificationCommand(args)) {
             // A Windows GUI jpackage launcher may display a blocking "Failed to launch JVM"
             // dialog for an exception escaping main. Expected command failures must exit
             // explicitly and leave a diagnostic, without requiring a GUI interaction.
@@ -33,9 +33,9 @@ public final class Lwjgl3Launcher {
         }
     }
 
-    private static boolean isHeadlessCommand(String[] args) {
+    private static boolean isVerificationCommand(String[] args) {
         return java.util.Arrays.stream(args).anyMatch(arg ->
-            arg.equals("--self-check") || arg.equals("--init-content")
+            arg.equals("--desktop-smoke") || arg.equals("--self-check") || arg.equals("--init-content")
                 || arg.equals("--export-content") || arg.startsWith("--export-content=")
                 || arg.equals("--install-content") || arg.startsWith("--install-content=")
                 || arg.equals("--activate-content") || arg.startsWith("--activate-content="));
@@ -133,7 +133,11 @@ public final class Lwjgl3Launcher {
                 if (!game.smokePassed()) {
                     throw new IllegalStateException("Desktop smoke did not reach and render exploration");
                 }
-                receipt("DESKTOP_SMOKE_PASS", null, contentDirectory != null);
+                receipt("DESKTOP_SMOKE_PASS", game.smokeRevision(), contentDirectory != null,
+                    "desktop.audio=" + game.smokeAudio() + "\n"
+                        + "desktop.save=isolated-roundtrip-cleaned\n"
+                        + "desktop.input=synthetic-key-actions\n"
+                        + "desktop.framebuffer=nonuniform\n");
             }
         }
     }
@@ -159,6 +163,10 @@ public final class Lwjgl3Launcher {
     }
 
     private static void receipt(String result, String revision, boolean external) throws java.io.IOException {
+        receipt(result, revision, external, "");
+    }
+
+    private static void receipt(String result, String revision, boolean external, String details) throws java.io.IOException {
         String path = System.getenv("RPG_NEXT_SMOKE_RECEIPT");
         if (path == null || path.isBlank()) {
             throw new IllegalArgumentException("RPG_NEXT_SMOKE_RECEIPT must be set for smoke mode");
@@ -168,7 +176,7 @@ public final class Lwjgl3Launcher {
             + "java.home=" + System.getProperty("java.home") + "\n"
             + "os.arch=" + System.getProperty("os.arch") + "\n"
             + "content.source=" + (external ? "external" : "bundled") + "\n"
-            + (revision == null ? "" : "content.revision=" + revision + "\n"));
+            + (revision == null ? "" : "content.revision=" + revision + "\n") + details);
     }
     /** GLFW content scale, not framebuffer/window ratio or physical monitor PPI. */
     private static double contentScale() {

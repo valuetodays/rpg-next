@@ -47,3 +47,8 @@ D24.01 不重新造一套测试驱动；既有四条主线和支线等测试全�
 
 
 D24.02B 首次执行 CI #189 [run 49947925907](https://github.com/valuetodays/rpg-next/actions/runs/49947925907) 未通过：Gradle 构建、JAR 更新回归通过；UTF-8 patch 已成功更新主 `RpgNext.exe` manifest，但脚本错误地将 `runtime/bin/java.exe` 当成必需文件，而该 jpackage app-image 中不存在该文件，导致提前退出，桌面测试被跳过。已修正为主 launcher 必需、独立 Java launcher 可选，并将存在的 runtime launcher 纳入哈希回归。此失败是验收脚本的文件假设错误，不是 UTF-8 修复结果；中文路径尚未重新验证。
+
+
+## D24.02B UTF-8 manifest 修复与 CI #190
+
+CI #190 / [49948394233 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49948394233) 验证了 clean build/test、JAR 外置更新/回退、原生 EXE 更新/回退；UTF-8 Active Code Page manifest 写入主 `RpgNext.exe` 成功，native launcher 后续操作通过。但该 run 未包含 D24 desktop workflow step（因此未执行中文路径自检、窗口 smoke 或截图），不能将 Unicode 路径或 D24.02 记为 PASS。D24.02A 的桌面代码、PowerShell 实验及 CI 步骤现已恢复，下一轮 CI 单独验证 Unicode path；WGL 不可用必须记为 BLOCKED_ENVIRONMENT。实际桌面验收仍待有图形驱动的 Windows 设备。
