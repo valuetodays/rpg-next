@@ -220,8 +220,7 @@ public final class ContentLoader {
         for (var map : maps.values()) {
             for (var event : map.events()) {
                 for (var action : event.actions()) {
-                    CommitFlags commit = action instanceof CommitFlags direct ? direct
-                        : action instanceof MoneyChange money ? money.transition() : null;
+                    CommitFlags commit = guardedTransition(action);
                     if (commit != null && !declaredFlags.containsAll(commit.expected().keySet())) {
                         throw new IllegalArgumentException("Unknown story transition guard: " + event.id());
                     }
@@ -441,11 +440,18 @@ public final class ContentLoader {
         }
         var conditions = new ArrayList<Condition>();
         for (String value : list(take(prefix + "conditions"), ";")) {
+            if (value.startsWith("ITEM_AT_LEAST:") || value.startsWith("ITEM_BELOW:")) {
+                var fields = parts(value, ":", 3);
+                conditions.add(new ItemCondition(fields[1], Integer.parseInt(fields[2]), fields[0].equals("ITEM_AT_LEAST")));
+                continue;
+            }
             var pair = parts(value, ":", 2);
             switch (pair[0]) {
                 case "FLAG_TRUE" -> conditions.add(new FlagCondition(pair[1], true));
                 case "FLAG_FALSE" -> conditions.add(new FlagCondition(pair[1], false));
                 case "REGION" -> conditions.add(new ActorInRegion(pair[1]));
+                case "MONEY_AT_LEAST", "MONEY_BELOW" -> conditions.add(
+                    new MoneyCondition(Long.parseLong(pair[1]), pair[0].equals("MONEY_AT_LEAST")));
                 default -> throw new IllegalArgumentException("Unknown condition: " + value);
             }
         }
@@ -480,14 +486,12 @@ public final class ContentLoader {
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));
                 case "SHOP" -> new OpenShop(take(key + "shop"));
                 case "REST" -> new RestParty(Long.parseLong(take(key + "price")));
-                case "GAIN_MONEY", "SPEND_MONEY" -> {
-                    long amount = Long.parseLong(take(key + "amount"));
-                    CommitFlags transition = null;
-                    if (data.containsKey(key + "expected") || data.containsKey(key + "updates")) {
-                        transition = new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
-                    }
-                    yield new MoneyChange(type.equals("GAIN_MONEY"), amount, transition);
-                }
+                case "GAIN_MONEY", "SPEND_MONEY" -> new MoneyChange(type.equals("GAIN_MONEY"),
+                    Long.parseLong(take(key + "amount")), optionalTransition(key));
+                case "GAIN_ITEM", "TAKE_ITEM" -> new ItemChange(type.equals("GAIN_ITEM"), take(key + "item"),
+                    Integer.parseInt(take(key + "quantity")), optionalTransition(key));
+                case "GAIN_EXP" -> new ExperienceGain(take(key + "target"),
+                    Long.parseLong(take(key + "amount")), optionalTransition(key));
                 case "LOOT" -> new GrantLoot(quantities(key + "items"), Long.parseLong(take(key + "silver")));
                 case "TRANSFER", "SCENE_TRANSFER" -> {
                     String mapId = take(key + "map");
@@ -507,6 +511,13 @@ public final class ContentLoader {
         return new EventDefinition(id, triggers, conditions, actions, Eligibility.PLAYER,
             Repeat.valueOf(take(prefix + "repeat")), Integer.parseInt(take(prefix + "priority")),
             LockScope.valueOf(take(prefix + "lock")));
+    }
+
+    private CommitFlags optionalTransition(String key) {
+        if (data.containsKey(key + "expected") || data.containsKey(key + "updates")) {
+            return new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
+        }
+        return null;
     }
 
     private BattleContent battle(String playerName) {

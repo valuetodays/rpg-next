@@ -46,7 +46,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Condition permits FlagCondition, ActorInRegion {}
+    public sealed interface Condition permits FlagCondition, ActorInRegion, MoneyCondition, ItemCondition {}
     public record FlagCondition(String flagId, boolean expected) implements Condition {
         public FlagCondition {
             requireId(flagId);
@@ -59,7 +59,26 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, MoneyChange,
+    /** A read-only comparison against the player's ordinary wallet. */
+    public record MoneyCondition(long amount, boolean atLeast) implements Condition {
+        public MoneyCondition {
+            if (amount < 0) {
+                throw new IllegalArgumentException("Money threshold must be nonnegative");
+            }
+        }
+    }
+
+    /** A read-only comparison against the ordinary bag, excluding equipped and story items. */
+    public record ItemCondition(String itemId, int quantity, boolean atLeast) implements Condition {
+        public ItemCondition {
+            requireId(itemId);
+            if (quantity < 1 || quantity > 99) {
+                throw new IllegalArgumentException("Item threshold must be 1..99");
+            }
+        }
+    }
+
+    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange,
         FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
@@ -97,7 +116,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         return switch (action) {
             case SetFlag flag -> java.util.Set.of(flag.flagId());
             case CommitFlags commit -> commit.updates().keySet();
-            case MoneyChange money -> money.transition() == null ? java.util.Set.of() : money.transition().updates().keySet();
+            case ResourceChange resource -> resource.transition() == null ? java.util.Set.of() : resource.transition().updates().keySet();
             default -> java.util.Set.of();
         };
     }
@@ -222,13 +241,48 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    /** Terminal story transaction; amount is positive in either direction. */
-    public record MoneyChange(boolean gain, long amount, CommitFlags transition) implements Action {
+    /** A terminal, session-owned resource transaction with an optional guarded story update. */
+    public sealed interface ResourceChange extends Action permits MoneyChange, ItemChange, ExperienceGain {
+        CommitFlags transition();
+        boolean requiresOnce();
+    }
+
+    public record MoneyChange(boolean gain, long amount, CommitFlags transition) implements ResourceChange {
         public MoneyChange {
             if (amount <= 0) {
                 throw new IllegalArgumentException("Money amount must be positive");
             }
         }
+        @Override public boolean requiresOnce() { return gain || transition != null; }
+    }
+
+    public record ItemChange(boolean gain, String itemId, int quantity, CommitFlags transition) implements ResourceChange {
+        public ItemChange {
+            requireId(itemId);
+            if (quantity < 1 || quantity > 99) {
+                throw new IllegalArgumentException("Item quantity must be 1..99");
+            }
+        }
+        @Override public boolean requiresOnce() { return gain || transition != null; }
+    }
+
+    /** PARTY means all currently active members; otherwise a defined active character ID. */
+    public record ExperienceGain(String target, long amount, CommitFlags transition) implements ResourceChange {
+        public ExperienceGain {
+            requireId(target);
+            if (amount <= 0) {
+                throw new IllegalArgumentException("Experience amount must be positive");
+            }
+        }
+        @Override public boolean requiresOnce() { return true; }
+    }
+
+    public static CommitFlags guardedTransition(Action action) {
+        return switch (action) {
+            case CommitFlags commit -> commit;
+            case ResourceChange resource -> resource.transition();
+            default -> null;
+        };
     }
 
     public record GrantLoot(Map<String, Integer> items, long silver) implements Action {
@@ -276,12 +330,12 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             throw new IllegalArgumentException("Only one battle per event: " + id);
         }
         for (int i = 0; i < actions.size(); i++) {
-            if (actions.get(i) instanceof MoneyChange money) {
+            if (actions.get(i) instanceof ResourceChange resource) {
                 if (i != actions.size() - 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
-                    || (money.gain() || money.transition() != null) && repeat != Repeat.ONCE
+                    || resource.requiresOnce() && repeat != Repeat.ONCE
                     || actions.subList(0, i).stream().anyMatch(action ->
                         !(action instanceof Say || action instanceof ConfirmChoice || action instanceof Wait))) {
-                    throw new IllegalArgumentException("Money change must be final, player-only and ALL locked; gains and guarded changes require ONCE: " + id);
+                    throw new IllegalArgumentException("Resource change must be final, player-only and ALL locked; gains and guarded changes require ONCE: " + id);
                 }
             }
             if (actions.get(i) instanceof OpenShop || actions.get(i) instanceof GrantLoot

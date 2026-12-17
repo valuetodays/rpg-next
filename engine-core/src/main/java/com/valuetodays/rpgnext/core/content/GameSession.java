@@ -7,6 +7,7 @@ import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.event.EventDefinition.*;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.EventCatalog;
+import com.valuetodays.rpgnext.core.event.EventMatcher;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,6 +74,9 @@ public final class GameSession {
         this.content = Objects.requireNonNull(content);
         this.chapterMapContent = chapterMapContent;
         this.choice = Objects.requireNonNull(choice);
+        if (chapterMapContent != null) {
+            ContentPack.validateResourceReferences(chapterMapContent.catalog(), content.battle(), content.inventory());
+        }
     }
 
     private EventCatalog activeCatalog() {
@@ -176,8 +180,7 @@ public final class GameSession {
                 || event.repeat() == Repeat.ONCE_PER_MAP_LOAD && runtime.completedPerLoad().contains(event.id())) {
                 continue;
             }
-            if (!event.conditions().stream().filter(FlagCondition.class::isInstance)
-                .map(FlagCondition.class::cast).allMatch(c -> runtime.progress().flag(c.flagId()) == c.expected())) {
+            if (!EventMatcher.nonSpatialConditionsHold(event, runtime.progress().flags(), resources())) {
                 continue;
             }
             for (var action : event.actions()) {
@@ -241,7 +244,7 @@ public final class GameSession {
             world = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
                 flags, world.completedOnce(), world.completedPerLoad());
         }
-        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world);
+        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, this::resources);
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();
         String heroId = content.battle().heroGrowth().id();
         definitions.put(heroId, content.battle().heroGrowth());
@@ -291,7 +294,7 @@ public final class GameSession {
     }
 
     public void newGame() {
-        runtime = new RuntimeCoordinator(activeCatalog(), activeInitialMap());
+        runtime = new RuntimeCoordinator(activeCatalog(), activeInitialMap(), (destination, spawn) -> {}, this::resources);
         characters.clear();
         var hero = CharacterState.start(content.battle().heroGrowth(), 1);
         characters.put(hero.growth().id(), hero);
@@ -470,8 +473,7 @@ public final class GameSession {
             if (!runtime.progress().completedOnce().contains(new EventKey(map.id(), event.id()))
                 && event.actions().getFirst() instanceof GrantLoot
                 && event.triggers().getFirst() instanceof RegionInteraction region
-                && event.conditions().stream().filter(FlagCondition.class::isInstance)
-                    .map(FlagCondition.class::cast).allMatch(c -> runtime.progress().flag(c.flagId()) == c.expected())) {
+                && EventMatcher.nonSpatialConditionsHold(event, runtime.progress().flags(), resources())) {
                 markers.add(new Marker(event.id(), "宝箱", map.regions().get(region.regionId()).tiles()));
             }
         }
@@ -490,8 +492,7 @@ public final class GameSession {
                 || event.repeat() == Repeat.ONCE_PER_MAP_LOAD && runtime.completedPerLoad().contains(event.id())) {
                 continue;
             }
-            if (!event.conditions().stream().filter(FlagCondition.class::isInstance)
-                .map(FlagCondition.class::cast).allMatch(c -> runtime.progress().flag(c.flagId()) == c.expected())) {
+            if (!EventMatcher.nonSpatialConditionsHold(event, runtime.progress().flags(), resources())) {
                 continue;
             }
             if (event.actions().getFirst() instanceof Say) {
@@ -514,8 +515,7 @@ public final class GameSession {
         for (var event : map.events()) {
             if (event.actions().getFirst() instanceof RestParty
                 && event.triggers().getFirst() instanceof RegionInteraction region
-                && event.conditions().stream().filter(FlagCondition.class::isInstance)
-                    .map(FlagCondition.class::cast).allMatch(c -> runtime.progress().flag(c.flagId()) == c.expected())
+                && EventMatcher.nonSpatialConditionsHold(event, runtime.progress().flags(), resources())
                 && (event.repeat() != Repeat.ONCE || !runtime.progress().completedOnce().contains(new EventKey(map.id(), event.id())))
                 && (event.repeat() != Repeat.ONCE_PER_MAP_LOAD || !runtime.completedPerLoad().contains(event.id()))) {
                 result.add(new Marker(event.id(), "休整", map.regions().get(region.regionId()).tiles()));
@@ -545,11 +545,22 @@ public final class GameSession {
         runtime.completeSessionAction(true);
     }
 
-    private void changeMoney(MoneyChange money) {
-        if (money.transition() != null && money.transition().expected().entrySet().stream()
+    private EventMatcher.Resources resources() {
+        return new EventMatcher.Resources(silver, bag.counts());
+    }
+
+    private boolean resourceGuard(ResourceChange resource) {
+        if (resource.transition() != null && resource.transition().expected().entrySet().stream()
             .anyMatch(entry -> runtime.progress().flag(entry.getKey()) != entry.getValue())) {
             notice = "当前无法交易";
             runtime.completeSessionAction(false);
+            return false;
+        }
+        return true;
+    }
+
+    private void changeMoney(MoneyChange money) {
+        if (!resourceGuard(money)) {
             return;
         }
         if (!money.gain() && silver < money.amount()) {
@@ -570,6 +581,56 @@ public final class GameSession {
         silver = next;
         runtime.completeSessionAction(true);
         notice = (money.gain() ? "获得银两：" : "支付银两：") + money.amount();
+    }
+
+    private void changeItem(ItemChange item) {
+        if (!resourceGuard(item)) {
+            return;
+        }
+        var definition = content.inventory().item(item.itemId());
+        Inventory next;
+        try {
+            if (item.gain()) {
+                if (item.quantity() > Inventory.LIMIT - owned(item.itemId())) {
+                    throw new IllegalArgumentException("Inventory full");
+                }
+                next = bag.add(item.itemId(), item.quantity());
+            } else {
+                next = bag.remove(item.itemId(), item.quantity());
+            }
+        } catch (IllegalArgumentException rejected) {
+            notice = item.gain() ? "背包已满，无法领取" : "物品数量不足";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        bag = next;
+        runtime.completeSessionAction(true);
+        notice = (item.gain() ? "获得物品：" : "交付物品：") + definition.name() + " ×" + item.quantity();
+    }
+
+    private void gainExperience(ExperienceGain xp) {
+        if (!resourceGuard(xp)) {
+            return;
+        }
+        var targets = xp.target().equals("PARTY") ? activeParty : List.of(xp.target());
+        if (!activeParty.containsAll(targets) || targets.isEmpty()) {
+            notice = "人物不在队伍中";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        var next = new LinkedHashMap<String, CharacterState>();
+        try {
+            for (String id : targets) {
+                next.put(id, characters.get(id).gainExperience(xp.amount()));
+            }
+        } catch (ArithmeticException | IllegalArgumentException rejected) {
+            notice = "经验超限，无法领取";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        characters.putAll(next);
+        runtime.completeSessionAction(true);
+        notice = "获得经验：" + xp.amount();
     }
 
     private void collect(GrantLoot loot) {
@@ -678,6 +739,14 @@ public final class GameSession {
             }
             if (runtime.sessionRequest() instanceof MoneyChange money) {
                 changeMoney(money);
+                return;
+            }
+            if (runtime.sessionRequest() instanceof ItemChange item) {
+                changeItem(item);
+                return;
+            }
+            if (runtime.sessionRequest() instanceof ExperienceGain xp) {
+                gainExperience(xp);
                 return;
             }
             if (runtime.sessionRequest() instanceof GrantLoot loot) {
