@@ -15,7 +15,7 @@ import java.util.TreeMap;
 
 /** Floor markers derived from the same event definitions that execute transitions. */
 final class ChapterPortals {
-    static final String ENDING_LABEL = "章节结束";
+    static final String ENDING_LABEL = "章节出口";
     static final String ENDING_MESSAGE = "敬请期待第二章";
     private static final float DEGREES_PER_SECOND = 45f;
 
