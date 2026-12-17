@@ -21,14 +21,17 @@ final class StoryArtPlan {
     private final ActorSpriteAssets.Plan spritePlan;
     private final BattlePresentationPlan battlePresentation;
     private final Map<String, BattleEffectAssets.Clip> battleEffects;
+    private final StoryAudioAssets.Plan audioPlan;
 
     private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles, ActorSpriteAssets.Plan spritePlan,
-                         BattlePresentationPlan battlePresentation, Map<String, BattleEffectAssets.Clip> battleEffects) {
+                         BattlePresentationPlan battlePresentation, Map<String, BattleEffectAssets.Clip> battleEffects,
+                         StoryAudioAssets.Plan audioPlan) {
         this.themes = Map.copyOf(themes);
         this.roles = Map.copyOf(roles);
         this.spritePlan = spritePlan;
         this.battlePresentation = battlePresentation;
         this.battleEffects = Map.copyOf(battleEffects);
+        this.audioPlan = audioPlan;
     }
 
     static StoryArtPlan load(ContentPack pack, Reader reader) throws IOException {
@@ -75,10 +78,11 @@ final class StoryArtPlan {
         var spritePlan = ActorSpriteAssets.Plan.parse(p, roles);
         var battleEffects = BattleEffectAssets.parse(p);
         var battlePresentation = BattlePresentationPlan.parse(p, pack, battleEffects);
+        var audioPlan = StoryAudioAssets.Plan.parse(p, pack);
         if (!p.isEmpty()) {
             throw new IllegalArgumentException("Unreferenced art keys: " + p.keySet());
         }
-        return new StoryArtPlan(themes, roles, spritePlan, battlePresentation, battleEffects);
+        return new StoryArtPlan(themes, roles, spritePlan, battlePresentation, battleEffects, audioPlan);
     }
 
     private static void readRole(Properties p, Map<String, Role> roles, String id) {
@@ -98,6 +102,7 @@ final class StoryArtPlan {
     ActorSpriteAssets.Plan spritePlan() { return spritePlan; }
     BattlePresentationPlan battlePresentation() { return battlePresentation; }
     Map<String, BattleEffectAssets.Clip> battleEffects() { return battleEffects; }
+    StoryAudioAssets.Plan audioPlan() { return audioPlan; }
 
     Theme theme(String id) { return Objects.requireNonNull(themes.get(id), id); }
     Role role(String id) { return Objects.requireNonNull(roles.get(id), id); }

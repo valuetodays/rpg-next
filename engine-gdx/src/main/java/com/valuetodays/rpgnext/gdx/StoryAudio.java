@@ -11,29 +11,33 @@ import static com.valuetodays.rpgnext.gdx.StoryAudioPlan.*;
 final class StoryAudio implements AutoCloseable {
     private final Map<Track, Music> music = new EnumMap<>(Track.class);
     private final Map<Cue, Sound> sounds = new EnumMap<>(Cue.class);
+    private final StoryAudioAssets assets;
+    private final Map<String, Sound> skillSounds = new java.util.HashMap<>();
     private Track current;
     private Music rain;
     private float rainVolume;
     private boolean muted;
     private boolean available;
 
-    StoryAudio() {
+    StoryAudio(StoryAudioAssets assets) {
+        this.assets = assets;
         try {
             // libGDX WAV Music opens its stream during construction. OpenALMusic.stop()
             // can skip reset() for tracks that never acquired a source. Memory-backed
             // sources preserve streaming/looping without leaving Windows files locked.
             for (var track : Track.values()) {
-                Music asset = Gdx.audio.newMusic(new GeneratedWaveFile("music-" + track.name() + ".wav",
-                    StoryWave.music(track)));
+                Music asset = Gdx.audio.newMusic(assets.track(track));
                 music.put(track, asset);
                 asset.setLooping(true);
                 asset.setVolume(.38f);
             }
             for (var cue : Cue.values()) {
-                sounds.put(cue, Gdx.audio.newSound(new GeneratedWaveFile("sound-" + cue.name() + ".wav",
-                    StoryWave.effect(cue))));
+                sounds.put(cue, Gdx.audio.newSound(assets.cue(cue)));
             }
-            rain = Gdx.audio.newMusic(new GeneratedWaveFile("ambience-rain.wav", StoryWave.rain()));
+            for (String path : new java.util.HashSet<>(assets.plan().skills().values())) {
+                skillSounds.put(path, Gdx.audio.newSound(assets.file(path)));
+            }
+            rain = Gdx.audio.newMusic(assets.rain());
             rain.setLooping(true);
             available = true;
         } catch (RuntimeException failure) {
@@ -98,6 +102,22 @@ final class StoryAudio implements AutoCloseable {
         }
     }
 
+    void impact(com.valuetodays.rpgnext.core.battle.BattleEngine.ActionRecord action, Cue fallback) {
+        if (!available || muted || fallback == null) {
+            return;
+        }
+        String path = assets.skillPath(action, fallback);
+        if (path == null) {
+            cue(fallback);
+            return;
+        }
+        try {
+            skillSounds.get(path).play(.55f);
+        } catch (RuntimeException failure) {
+            disable(failure);
+        }
+    }
+
     void toggleMute() {
         if (!available) {
             return;
@@ -106,6 +126,7 @@ final class StoryAudio implements AutoCloseable {
             muted = !muted;
             if (muted) {
                 sounds.values().forEach(Sound::stop);
+                skillSounds.values().forEach(Sound::stop);
                 if (current != null) {
                     music.get(current).pause();
                 }
@@ -158,5 +179,13 @@ final class StoryAudio implements AutoCloseable {
             }
         }
         sounds.clear();
+        for (var sound : skillSounds.values()) {
+            try {
+                sound.dispose();
+            } catch (RuntimeException failure) {
+                Gdx.app.log("StoryAudio", "Skill sound disposal: " + failure.getMessage());
+            }
+        }
+        skillSounds.clear();
     }
 }
