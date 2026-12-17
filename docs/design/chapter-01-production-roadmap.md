@@ -17,3 +17,7 @@
 | 7 | 成品通过后另行确认第二章；以内容编辑为主，不预先制作第二章 |
 
 上述阶段是研发组织建议，不锁定最终绘画风格、像素尺寸、特效数量、角色名册或武学规则。正式人物制作遵循 character-art-production-policy.md，人物行为/对白遵循 character-creation-principles.md。任何跨章节流程设计应在第一章成品基础稳定后明确，不开发第二章正式内容。M05 长按 Issue #1 继续暂缓。保留 D24.04 旧档标题加载、D24.05 新对白、D24.06/07 支线及收支等实机待验收项，统一集中验收而非逐小功能要求用户操作。不发布 RC2，不擅自宣布最终冻结。
+
+## D24.09 引擎剧情指令参考手册（2026-12-17）
+
+P2 PR #9 / CI #218 SUCCESS 合并至 main `b86afc70b95a229e964f5c2841b54739fb9e7b78`；合并 CI #219 / 50045530140：completed/success（本次查询）。 已依据实际 ContentLoader、EventDefinition、EventMatcher、EventScheduler、GameSession、SceneAnimation、StoryJournal 及外置包契约编写 docs/design/engine-instruction-reference.md：27 动作、7 条件、5 触发、完整事件格式、参数/锁/重复/事务/取消失败/存档、真实纸鸢示例和测试证据，明确内部 Java 类型与配置 token、未实现功能。仅文档，不修改正式剧情或运行时。新 CI 待确认。基础指令阶段收口后进入战斗系统与武学规则专项审查，再推进人物美术、武学/剧情特效和第一章完整成品；第二章不启动。Issue #1 继续暂缓，真实玩家验收集中安排。
