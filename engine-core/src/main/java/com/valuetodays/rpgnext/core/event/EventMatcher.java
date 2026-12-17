@@ -48,12 +48,39 @@ public final class EventMatcher {
         };
     }
 
+    public record Resources(long silver, Map<String, Integer> bag) {
+        public Resources {
+            if (silver < 0) {
+                throw new IllegalArgumentException("Negative wallet");
+            }
+            bag = Map.copyOf(bag);
+        }
+    }
+
     public static boolean conditionsHold(EventMap map, EventDefinition event, String actorId,
                                          Map<String, TilePosition> positions, Map<String, Boolean> flags) {
+        return conditionsHold(map, event, actorId, positions, flags, null);
+    }
+
+    public static boolean conditionsHold(EventMap map, EventDefinition event, String actorId,
+                                         Map<String, TilePosition> positions, Map<String, Boolean> flags,
+                                         Resources resources) {
+        return nonSpatialConditionsHold(event, flags, resources)
+            && event.conditions().stream().filter(ActorInRegion.class::isInstance)
+                .map(ActorInRegion.class::cast).allMatch(c -> positions.containsKey(actorId)
+                    && map.regions().get(c.regionId()).contains(positions.get(actorId)));
+    }
+
+    /** Shared non-spatial eligibility for dispatch and exploration markers. Absent resource context fails closed. */
+    public static boolean nonSpatialConditionsHold(EventDefinition event, Map<String, Boolean> flags,
+                                                   Resources resources) {
         return event.conditions().stream().allMatch(condition -> switch (condition) {
             case FlagCondition c -> flags.getOrDefault(c.flagId(), false) == c.expected();
-            case ActorInRegion c -> positions.containsKey(actorId)
-                && map.regions().get(c.regionId()).contains(positions.get(actorId));
+            case ActorInRegion ignored -> true;
+            case MoneyCondition c -> resources != null
+                && (resources.silver() >= c.amount()) == c.atLeast();
+            case ItemCondition c -> resources != null
+                && (resources.bag().getOrDefault(c.itemId(), 0) >= c.quantity()) == c.atLeast();
         });
     }
 }

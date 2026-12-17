@@ -9,6 +9,9 @@ public interface EventContext {
     Map<String, TilePosition> positions();
     boolean idle(String actorId);
 
+    /** Read-only session snapshot; standalone map runtimes have no wallet or bag. */
+    default EventMatcher.Resources resources() { return null; }
+
     /** Revalidate original tile, facing, and original actor target if present.
      * Ignore the execution's own movement lock when checking interaction validity. */
     boolean interactionValid(TriggerFact.Interaction interaction);

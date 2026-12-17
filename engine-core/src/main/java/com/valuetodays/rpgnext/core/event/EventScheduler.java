@@ -170,8 +170,8 @@ public final class EventScheduler {
             throw new IllegalStateException("No session action waiting");
         }
         if (success) {
-            if (sessionRequest() instanceof MoneyChange money && money.transition() != null) {
-                progress.commitFlags(money.transition());
+            if (sessionRequest() instanceof ResourceChange resource && resource.transition() != null) {
+                progress.commitFlags(resource.transition());
             }
             actionSucceeded(active, "session action completed");
         } else {
@@ -214,7 +214,7 @@ public final class EventScheduler {
             if (!actorBranches.isEmpty()) {
                 for (var branch : actorBranches) {
                     if (eligibleRepeat(branch) && EventMatcher.conditionsHold(map, branch, fact.actorId(),
-                        context.positions(), progress.flags())) {
+                        context.positions(), progress.flags(), context.resources())) {
                         enqueue(branch, fact);
                         return;
                     }
@@ -239,7 +239,7 @@ public final class EventScheduler {
         }
         var target = candidates.getFirst();
         if (!eligibleRepeat(target) || !EventMatcher.conditionsHold(map, target, fact.actorId(),
-            context.positions(), progress.flags())) {
+            context.positions(), progress.flags(), context.resources())) {
             throw new IllegalStateException("Ineligible scene continuation: " + eventId);
         }
         enqueue(target, fact);
@@ -330,7 +330,7 @@ public final class EventScheduler {
                 if (!actorEligible(e)
                     || (e.fact instanceof TriggerFact.Interaction i && !context.interactionValid(i))
                     || !EventMatcher.conditionsHold(map, e.definition, e.fact.actorId(),
-                        context.positions(), progress.flags())) {
+                        context.positions(), progress.flags(), context.resources())) {
                     finish(State.CANCELLED, "execution eligibility, interaction or condition no longer valid");
                     continue;
                 }
@@ -410,9 +410,9 @@ public final class EventScheduler {
                         e.phase = Phase.SESSION_WAIT;
                         log(e, Outcome.RUNNING, "rest awaiting session");
                     }
-                    case MoneyChange ignored -> {
+                    case ResourceChange ignored -> {
                         e.phase = Phase.SESSION_WAIT;
-                        log(e, Outcome.RUNNING, "money change awaiting session");
+                        log(e, Outcome.RUNNING, "resource change awaiting session");
                     }
                     case GrantLoot ignored -> {
                         e.phase = Phase.SESSION_WAIT;
@@ -626,6 +626,8 @@ public final class EventScheduler {
             case OpenShop ignored -> "OPEN_SHOP";
             case GrantLoot ignored -> "GRANT_LOOT";
             case MoneyChange money -> money.gain() ? "GAIN_MONEY" : "SPEND_MONEY";
+            case ItemChange item -> item.gain() ? "GAIN_ITEM" : "TAKE_ITEM";
+            case ExperienceGain ignored -> "GAIN_EXP";
             case RestParty ignored -> "REST_PARTY";
             case SetFlag ignored -> "SET_FLAG";
             case CommitFlags ignored -> "COMMIT_FLAGS";

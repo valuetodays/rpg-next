@@ -1,6 +1,10 @@
 package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.event.EventCatalog;
+import com.valuetodays.rpgnext.core.event.EventDefinition.ItemCondition;
+import com.valuetodays.rpgnext.core.event.EventDefinition.ItemChange;
+import com.valuetodays.rpgnext.core.event.EventDefinition.ExperienceGain;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Goods;
 import com.valuetodays.rpgnext.core.event.EventDefinition.FlagCondition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.SetFlag;
 import com.valuetodays.rpgnext.core.event.EventDefinition.StartBattle;
@@ -69,6 +73,7 @@ public record ContentPack(String title, String playerName, String initialMap,
                 throw new IllegalArgumentException("Unknown equipment character restriction: " + gear.id());
             }
         }
+        validateResourceReferences(catalog, battle, inventory);
         catalog.map(initialMap);
         views = Map.copyOf(views);
         objectives = List.copyOf(objectives);
@@ -130,6 +135,36 @@ public record ContentPack(String title, String playerName, String initialMap,
             if (!entry.getValue().npcNames().keySet().equals(catalog.map(entry.getKey()).npcSpawns().keySet())) {
                 throw new IllegalArgumentException("NPC presentation keys differ: " + entry.getKey());
             }
+        }
+    }
+
+    static void validateResourceReferences(EventCatalog catalog, BattleContent battle, InventoryContent inventory) {
+        var targets = new HashSet<String>();
+        targets.add(battle.heroGrowth().id());
+        battle.companions().forEach(c -> targets.add(c.growth().id()));
+        for (var map : catalog.maps().values()) {
+            for (var event : map.events()) {
+                for (var condition : event.conditions()) {
+                    if (condition instanceof ItemCondition item) {
+                        validateOrdinaryItem(inventory, item.itemId());
+                    }
+                }
+                for (var action : event.actions()) {
+                    if (action instanceof ItemChange item) {
+                        validateOrdinaryItem(inventory, item.itemId());
+                    }
+                    if (action instanceof ExperienceGain xp && !xp.target().equals("PARTY")
+                        && !targets.contains(xp.target())) {
+                        throw new IllegalArgumentException("Unknown experience target: " + xp.target());
+                    }
+                }
+            }
+        }
+    }
+
+    private static void validateOrdinaryItem(InventoryContent inventory, String id) {
+        if (inventory.item(id) instanceof Goods goods && goods.quest()) {
+            throw new IllegalArgumentException("Story item is not an ordinary resource: " + id);
         }
     }
 

@@ -66,3 +66,7 @@ RECOVER / GAIN_ATTRIBUTE 候选、伙伴离队/回归自动回归；动态碰撞
 既有自动化入口：EventDefinitionsTest、EventSchedulerTest、GameSessionTest、InventoryScenarioTest、InventoryTest、StoryJournalTest、CharacterStateTest、BattleEngineTest、BattleMedicineTest、ChapterOnePlaythroughTest（完整四分支、支线全阶段、金钱收支、外置扩展、旧档）、ContentInstallationTest、StoryContentBundleTest、OpeningCinematicTest、StoryAudioTest。CI #212 SUCCESS 仅证明该版本已有测试通过，不证明每一项上述能力都有专用全覆盖测试。新指令逐个采用配置解析、拒绝非法组合、真实 GameSession 以及失败/恢复证据；若无合适正式剧情，不硬塞入故事，可用隔离外置探针。
 
 用户已要求基础能力审查，不在本次审查提交直接实现所有缺失功能。当前工程后续顺序：D24.08 指令审查及必要补齐 → D24.09 指令参考手册（完整参数、示例、失败条件、可组合性、证据）→ D24.10 集中验收与第一章引擎冻结。之前 D24.07 中的冻结入口由此计划替代。Issue #1 M05 长按继续暂缓；Issue #2 新提示、支线（含金钱收支）、旧档不重播序章仍待集中实机，不宣布冻结；不发布 RC2、不开始第二章或制作正式美术。
+
+## D24.08A P1 资源指令实现及第一章成品顺序（2026-12-17）
+
+PR #7 已合并至 main `25d9068846daf476987879d8c604e2f1dcfd53c6`，CI #213/#214 SUCCESS。用户批准先实施 P1，并明确第二章前要完成角色图片、武学特效、剧情特效等。实现 GAIN_ITEM/TAKE_ITEM/GAIN_EXP 与 MONEY_AT_LEAST/MONEY_BELOW/ITEM_AT_LEAST/ITEM_BELOW，统一资源事务与真实条件调度、旧档读取及标记语义。外置 M06 扩展测试已提交，CI 尚待验证；正式第一章剧情不变。详见 docs/design/d24-08a-resource-primitives.md 和 docs/design/chapter-01-production-roadmap.md。D24 工程基线不等于第一章成品；后续角色/战斗/特效/地图/UI 制作和集中验收完成后，才讨论第二章。

@@ -5,8 +5,7 @@ import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
 import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
 import com.valuetodays.rpgnext.core.event.EventDefinition.SetFlag;
-import com.valuetodays.rpgnext.core.event.EventDefinition.CommitFlags;
-import com.valuetodays.rpgnext.core.event.EventDefinition.MoneyChange;
+import static com.valuetodays.rpgnext.core.event.EventDefinition.guardedTransition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.TransferMap;
 import com.valuetodays.rpgnext.core.event.EventDefinition.Transition;
 import java.util.HashMap;
@@ -34,11 +33,11 @@ final class ChapterPortals {
                 var transfer = event.actions().stream().filter(TransferMap.class::isInstance)
                     .map(TransferMap.class::cast).filter(action -> action.nextEvent() == null)
                     .findFirst().orElse(null);
-                boolean ending = event.actions().stream().anyMatch(action ->
-                    (action instanceof SetFlag flag && flag.flagId().equals(endingFlag) && flag.value())
-                        || (action instanceof CommitFlags commit && Boolean.TRUE.equals(commit.updates().get(endingFlag)))
-                        || (action instanceof MoneyChange money && money.transition() != null
-                            && Boolean.TRUE.equals(money.transition().updates().get(endingFlag))));
+                boolean ending = event.actions().stream().anyMatch(action -> {
+                    var transition = guardedTransition(action);
+                    return (action instanceof SetFlag flag && flag.flagId().equals(endingFlag) && flag.value())
+                        || (transition != null && Boolean.TRUE.equals(transition.updates().get(endingFlag)));
+                });
                 if (transfer == null && !ending) {
                     continue;
                 }

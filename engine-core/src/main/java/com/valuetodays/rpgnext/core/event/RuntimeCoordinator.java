@@ -51,12 +51,14 @@ public final class RuntimeCoordinator {
     private final EventCatalog catalog;
     private final GameProgress progress = new GameProgress();
     private final PreparationCheck preparationCheck;
+    private final java.util.function.Supplier<EventMatcher.Resources> resources;
     private long nextLoadId = 1;
     private MapRuntime current;
     private MovementConfig config = MovementConfig.NORMAL;
     private List<EventScheduler.Trace> previousHistory = List.of();
 
     private final class MapRuntime implements EventContext {
+        @Override public EventMatcher.Resources resources() { return RuntimeCoordinator.this.resources.get(); }
         final EventMap map;
         final long loadId;
         final GridMovement movement;
@@ -231,8 +233,14 @@ public final class RuntimeCoordinator {
     }
 
     public RuntimeCoordinator(EventCatalog catalog, String initialMapId, PreparationCheck preparationCheck) {
+        this(catalog, initialMapId, preparationCheck, () -> null);
+    }
+
+    public RuntimeCoordinator(EventCatalog catalog, String initialMapId, PreparationCheck preparationCheck,
+                              java.util.function.Supplier<EventMatcher.Resources> resources) {
         this.catalog = Objects.requireNonNull(catalog);
         this.preparationCheck = Objects.requireNonNull(preparationCheck);
+        this.resources = Objects.requireNonNull(resources);
         current = prepare(initialMapId, catalog.map(initialMapId).defaultSpawn());
     }
 
@@ -265,6 +273,11 @@ public final class RuntimeCoordinator {
     }
 
     public static RuntimeCoordinator restore(EventCatalog catalog, Snapshot saved) {
+        return restore(catalog, saved, () -> null);
+    }
+
+    public static RuntimeCoordinator restore(EventCatalog catalog, Snapshot saved,
+                                             java.util.function.Supplier<EventMatcher.Resources> resources) {
         var map = catalog.map(saved.mapId());
         var actors = new HashSet<>(map.activeNpcSpawns(saved.flags()).keySet());
         actors.add(PLAYER_ID);
@@ -298,7 +311,7 @@ public final class RuntimeCoordinator {
             || !perLoad.containsAll(saved.completedPerLoad())) {
             throw new IllegalArgumentException("Unknown saved flag or event");
         }
-        var result = new RuntimeCoordinator(catalog, saved.mapId());
+        var result = new RuntimeCoordinator(catalog, saved.mapId(), (destination, spawn) -> {}, resources);
         result.progress.restore(saved.flags(), saved.completedOnce());
         var positions = new HashMap<>(saved.positions());
         var directions = new HashMap<>(saved.facing());

@@ -67,3 +67,7 @@ map.M06.event.pay.action.3.updates=paid:true
 ```
 
 这是普通银两；任务代管款仍用 StoryJournal custody，不混入可消费钱包。LOOT 仍为独立一次性动作，商店/休整规则不变。禁止在扣款前用 SET_FLAG 提前完成剧情。新 CI 待核验。
+
+## D24.08A P1 资源指令实现及第一章成品顺序（2026-12-17）
+
+PR #7 已合并至 main `25d9068846daf476987879d8c604e2f1dcfd53c6`，CI #213/#214 SUCCESS。用户批准先实施 P1，并明确第二章前要完成角色图片、武学特效、剧情特效等。实现 GAIN_ITEM/TAKE_ITEM/GAIN_EXP 与 MONEY_AT_LEAST/MONEY_BELOW/ITEM_AT_LEAST/ITEM_BELOW，统一资源事务与真实条件调度、旧档读取及标记语义。外置 M06 扩展测试已提交，CI 尚待验证；正式第一章剧情不变。详见 docs/design/d24-08a-resource-primitives.md 和 docs/design/chapter-01-production-roadmap.md。D24 工程基线不等于第一章成品；后续角色/战斗/特效/地图/UI 制作和集中验收完成后，才讨论第二章。
