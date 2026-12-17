@@ -7,7 +7,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,37 +14,35 @@ import static org.junit.jupiter.api.Assertions.*;
 class ClassifiedRuleFilesTest {
     @TempDir Path directory;
 
-    private static void split(Path root) throws Exception {
+    /** Reconstruct the legacy revision using the frozen core scenario, not the new JSON. */
+    static void exportLegacy(Path root) throws Exception {
+        StoryContentBundle.exportBundled(root);
         var manifest = StoryContentBundle.load(root).manifest();
-        Path base = root.resolve(manifest.base());
-        var retained = new ArrayList<String>();
-        for (String line : Files.readAllLines(base)) {
-            int separator = line.indexOf('=');
-            if (separator < 1 || !ContentLoader.classifiedRuleKey(line.substring(0, separator).strip())) {
-                retained.add(line);
-            }
+        Path oldBase = root.resolve("content/prologue.properties");
+        try (var input = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
+            assertNotNull(input);
+            Files.copy(input, oldBase);
         }
-        Files.write(base, retained);
         Path manifestPath = root.resolve(StoryContentBundle.MANIFEST);
-        var extra = new StringBuilder("\n");
-        for (String category : ClassifiedRuleFiles.CATEGORIES) {
-            String path = "content/classified/" + category + ".json";
-            Path target = root.resolve(path);
-            Files.createDirectories(target.getParent());
-            try (var input = ClassifiedRuleFilesTest.class.getResourceAsStream("/" + path)) {
-                assertNotNull(input);
-                Files.copy(input, target);
-            }
-            extra.append("rules.").append(category).append('=').append(path).append('\n');
+        String oldManifest = Files.readString(manifestPath)
+            .replace("revision=" + manifest.revision(), "revision=chapter-01-v1")
+            .replace("base=" + manifest.base(), "base=content/prologue.properties");
+        oldManifest = oldManifest.lines().filter(line -> !line.startsWith("rules."))
+            .collect(java.util.stream.Collectors.joining("\n", "", "\n"));
+        Files.writeString(manifestPath, oldManifest);
+        Files.delete(root.resolve(manifest.base()));
+        for (String path : manifest.rules().values()) {
+            Files.delete(root.resolve(path));
         }
-        Files.writeString(manifestPath, Files.readString(manifestPath) + extra);
     }
 
     @Test void equivalentClassifiedFilesRetainEveryRuleAndSaveIdentity() throws Exception {
+        Path legacyRoot = directory.resolve("legacy");
+        exportLegacy(legacyRoot);
+        var legacy = StoryContentBundle.load(legacyRoot);
+        var originalBase = Files.readString(legacyRoot.resolve(legacy.manifest().base()));
         Path root = directory.resolve("classified");
         StoryContentBundle.exportBundled(root);
-        var legacy = StoryContentBundle.load(root);
-        var originalBase = Files.readString(root.resolve(legacy.manifest().base()));
         var old = new LinkedHashMap<String, String>();
         for (String line : originalBase.lines().toList()) {
             if (line.isBlank() || line.stripLeading().startsWith("#")) {
@@ -57,8 +54,10 @@ class ClassifiedRuleFilesTest {
                 old.put(key, line.substring(separator + 1).strip());
             }
         }
-        split(root);
         var loaded = StoryContentBundle.load(root);
+        assertTrue(legacy.manifest().rules().isEmpty());
+        assertEquals("chapter-01-classified-v1", loaded.manifest().revision());
+        assertEquals(279, old.size());
         assertEquals(4, loaded.manifest().rules().size());
         assertEquals(old, ClassifiedRuleFiles.load(loaded.manifest().rules(), StoryContentBundle.directory(root)));
         assertEquals(legacy.base().battle(), loaded.base().battle());
@@ -85,13 +84,12 @@ class ClassifiedRuleFilesTest {
     @Test void classifiedRulesRejectMissingDuplicateMixedUnknownAndInvalidReferences() throws Exception {
         Path root = directory.resolve("invalid");
         StoryContentBundle.exportBundled(root);
-        split(root);
         var manifest = StoryContentBundle.load(root).manifest();
         Path manifestPath = root.resolve(StoryContentBundle.MANIFEST);
         String manifestText = Files.readString(manifestPath);
-        Files.writeString(manifestPath, manifestText.replace("rules.skills=content/classified/skills.json\n", ""));
+        Files.writeString(manifestPath, manifestText.replace("rules.skills=content/skills.json\n", ""));
         assertThrows(IOException.class, () -> StoryContentBundle.load(root));
-        Files.writeString(manifestPath, manifestText.replace("rules.skills=content/classified/skills.json",
+        Files.writeString(manifestPath, manifestText.replace("rules.skills=content/skills.json",
             "rules.skills=../skills.json"));
         assertThrows(IOException.class, () -> StoryContentBundle.load(root));
         Files.writeString(manifestPath, manifestText);
