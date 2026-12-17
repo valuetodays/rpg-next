@@ -545,6 +545,33 @@ public final class GameSession {
         runtime.completeSessionAction(true);
     }
 
+    private void changeMoney(MoneyChange money) {
+        if (money.transition() != null && money.transition().expected().entrySet().stream()
+            .anyMatch(entry -> runtime.progress().flag(entry.getKey()) != entry.getValue())) {
+            notice = "当前无法交易";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        if (!money.gain() && silver < money.amount()) {
+            notice = "银两不足，无法支付";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        long next;
+        try {
+            next = money.gain() ? Math.addExact(silver, money.amount()) : silver - money.amount();
+        } catch (ArithmeticException rejected) {
+            notice = "银两超限，无法领取";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        // The terminal action owns ALL locks; no other scene can change the checked guards.
+        // Commit flags and ONCE completion in the same synchronous frame as the balance.
+        silver = next;
+        runtime.completeSessionAction(true);
+        notice = (money.gain() ? "获得银两：" : "支付银两：") + money.amount();
+    }
+
     private void collect(GrantLoot loot) {
         var next = bag;
         long nextSilver;
@@ -647,6 +674,10 @@ public final class GameSession {
             }
             if (runtime.sessionRequest() instanceof RestParty rest) {
                 rest(rest);
+                return;
+            }
+            if (runtime.sessionRequest() instanceof MoneyChange money) {
+                changeMoney(money);
                 return;
             }
             if (runtime.sessionRequest() instanceof GrantLoot loot) {

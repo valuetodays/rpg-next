@@ -137,6 +137,7 @@ class ChapterOnePlaythroughTest {
         assertTrue(p.game.storyItems().stream().anyMatch(item -> item.id().equals("paper_kite")));
         p.roundTrip(directory.resolve("kite-held.sav"));
         p.talkActor("aunt", "kite_child_return");
+        assertEquals(7, p.game.silver());
         assertFalse(p.game.storyItems().stream().anyMatch(item -> item.id().equals("paper_kite")));
         p.flag("paper_kite_returned");
         p.talkActor("aunt", "aunt_kite");
@@ -155,6 +156,8 @@ class ChapterOnePlaythroughTest {
             p.game.storyTasks().stream().filter(task -> !task.main()).findFirst().orElseThrow().state());
         p.roundTrip(directory.resolve("side-complete.sav"));
         p.talkActor("aunt", "npc_aunt_medicine_sent");
+        assertEquals(7, p.game.silver());
+        assertFalse(p.game.runtime().progress().flag("kite_repair_paid"));
         assertTrue(p.game.canSave());
     }
 
@@ -214,7 +217,9 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.canSave());
         assertSide(p, TaskState.ACTIVE, "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
         p.drain();
+        assertEquals(silver + 5, p.game.silver());
         sideCheckpoint(p, "returned-kite", "听听梁婶还有什么事。", Set.of());
+        assertEquals(silver + 5, p.game.silver());
         p.repeatDialogue("kite_child", "npc_kite_child_returned", "谢谢");
         p.repeatDialogue("zhou", "npc_zhou_default", "修东西");
 
@@ -244,12 +249,11 @@ class ChapterOnePlaythroughTest {
         assertSide(p, TaskState.COMPLETE, "", Set.of());
         p.roundTrip(directory.resolve("side-complete-all-stages.sav"));
         p.repeatDialogue("aunt", "npc_aunt_medicine_sent", "收下");
-        p.repeatDialogue("zhou", "npc_zhou_medicine_received", "收下");
         p.repeatDialogue("kite_child", "npc_kite_child_returned", "谢谢");
         assertSide(p, TaskState.COMPLETE, "", Set.of());
         assertEquals(mainObjective, p.game.objective());
         assertEquals(bag, p.game.bag());
-        assertEquals(silver, p.game.silver());
+        assertEquals(silver + 5, p.game.silver());
         assertEquals(experience, p.game.experience());
         assertFalse(p.game.runtime().progress().flag("warehouse_resolved"));
         for (var key : List.of(new EventKey("M01", "kite_child_request"),
@@ -258,6 +262,96 @@ class ChapterOnePlaythroughTest {
             new EventKey("M01", "aunt_medicine_report"))) {
             assertTrue(p.game.runtime().progress().completedOnce().contains(key), key.toString());
         }
+    }
+
+    @Test void realSideQuestMoneyRewardAndOptionalRepairPayment() throws Exception {
+        var p = new Playthrough();
+        p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        assertEquals(0, p.game.silver());
+        p.talkActor("kite_child", "kite_child_request");
+        p.enter("east_exit");
+        p.talkRegion("kite_tree", "kite_tree");
+        p.enter("west_exit");
+        p.interactActor("aunt");
+        p.expectEvent("kite_child_return");
+        p.drain(runtime -> {
+            assertEquals(0, p.game.silver());
+            assertFalse(runtime.progress().flag("paper_kite_returned"));
+            assertFalse(p.game.canSave());
+        });
+        assertEquals(5, p.game.silver());
+        p.flag("paper_kite_returned");
+        p.roundTrip(directory.resolve("kite-reward.sav"));
+        p.talkActor("aunt", "aunt_kite");
+        p.talkActor("zhou", "zhou_medicine");
+        p.talkActor("aunt", "aunt_medicine_report");
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+        assertEquals(5, p.game.silver());
+        assertEquals(TaskState.NOT_STARTED, repairTask(p).state());
+        String mainObjective = p.game.objective();
+        var beforePayment = p.game.snapshot();
+
+        // Real shop purchase leaves no money; the optional service must remain retryable.
+        p.door("pharmacy_door", "M03", "player");
+        p.interactRegion("pharmacy_shop");
+        assertEquals(GameSession.Mode.SHOP, p.game.mode());
+        p.game.trade("herb", true, 1);
+        assertEquals(0, p.game.silver());
+        p.game.closeShop();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("zhou", "kite_repair_pay");
+        assertEquals("银两不足，无法支付", p.game.notice());
+        assertEquals(0, p.game.silver());
+        assertRepairUnpaid(p);
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+        p.roundTrip(directory.resolve("kite-payment-insufficient.sav"));
+        assertRepairUnpaid(p);
+
+        // Restore a real pre-payment snapshot and cancel the choice before spending.
+        p.game.restore(beforePayment);
+        p.speed();
+        p.interactActor("zhou");
+        p.expectEvent("kite_repair_pay");
+        for (int i = 0; i < 8 && p.game.runtime().choicePrompt() == null; i++) {
+            assertNotNull(p.game.runtime().dialogue());
+            p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        }
+        assertNotNull(p.game.runtime().choicePrompt());
+        assertEquals(5, p.game.silver());
+        assertFalse(p.game.canSave());
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertEquals(5, p.game.silver());
+        assertRepairUnpaid(p);
+        p.talkActor("zhou", "kite_repair_pay");
+        assertEquals(3, p.game.silver());
+        p.flag("kite_repair_paid");
+        assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "kite_repair_pay")));
+        assertEquals(TaskState.ACTIVE, repairTask(p).state());
+        assertEquals("告诉梁婶，周师傅可以修补纸鸢。", repairTask(p).objective());
+        p.roundTrip(directory.resolve("kite-repair-paid.sav"));
+        p.repeatDialogue("zhou", "npc_zhou_kite_repair_paid", "料钱");
+        assertEquals(3, p.game.silver());
+        assertFalse(p.game.runtime().progress().flag("kite_repair_told"));
+        p.talkActor("aunt", "kite_repair_tell");
+        assertEquals(TaskState.COMPLETE, repairTask(p).state());
+        p.roundTrip(directory.resolve("kite-repair-complete.sav"));
+        p.repeatDialogue("aunt", "npc_aunt_kite_repair_arranged", "纸鸢");
+        p.repeatDialogue("zhou", "npc_zhou_kite_repair_paid", "料钱");
+        assertEquals(3, p.game.silver());
+        assertEquals(mainObjective, p.game.objective());
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+    }
+
+    private static com.valuetodays.rpgnext.core.content.StoryJournal.TaskView repairTask(Playthrough p) {
+        return p.game.storyTasks().stream().filter(view -> view.id().equals("kite_repair")).findFirst().orElseThrow();
+    }
+
+    private static void assertRepairUnpaid(Playthrough p) {
+        assertFalse(p.game.runtime().progress().flag("kite_repair_paid"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "kite_repair_pay")));
+        assertEquals(TaskState.NOT_STARTED, repairTask(p).state());
+        assertTrue(p.game.canSave());
     }
 
     @Test void lateSideQuestWithHeldKiteDoesNotBlockEndingOrEndingSave() throws Exception {
@@ -285,6 +379,288 @@ class ChapterOnePlaythroughTest {
             .map(item -> item.id()).filter(id -> id.equals("paper_kite") || id.equals("medicine_package")).toList();
         assertEquals(items.size(), actual.size());
         assertEquals(items, Set.copyOf(actual));
+    }
+
+    @Test void externalContentCanAddMapNpcTaskAnimationItemAndSkillWithoutEngineChanges() throws Exception {
+        Path home = directory.resolve("engine-readiness-home");
+        String first = ContentInstallation.initialize(home);
+        var original = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        var initial = original.game.snapshot();
+        Path baselineSave = directory.resolve("engine-readiness-baseline.sav");
+        SaveFile.write(baselineSave, initial);
+
+        Path source = directory.resolve("engine-readiness-fixture");
+        StoryContentBundle.exportBundled(source);
+        var manifest = StoryContentBundle.load(source).manifest();
+        Path manifestFile = source.resolve(StoryContentBundle.MANIFEST);
+        String fixtureMapPath = "maps/chapter-01/m06-test-fixture.tmj";
+        editFixture(manifestFile, "revision=" + first, "revision=engine-readiness-fixture");
+        editFixture(manifestFile, "maps=M01,M02,M03,M04,M05", "maps=M01,M02,M03,M04,M05,M06");
+        Files.writeString(manifestFile, Files.readString(manifestFile) + "\nmap.M06=" + fixtureMapPath + "\n");
+
+        // Test-only extra map. Retarget the existing inn door only in this isolated fixture.
+        Path village = source.resolve(manifest.maps().get("M01"));
+        editFixture(village, "\"M02\"", "\"M06\"");
+        String room = Files.readString(source.resolve(manifest.maps().get("M02")));
+        room = replaceFixture(room, "\"M02\"", "\"M06\"");
+        room = replaceFixture(room, "\"临溪客栈\"", "\"测试小屋\"");
+        room = replaceFixture(room, "\"innkeeper\"", "\"fixture_keeper\"");
+        room = replaceFixture(room, "\"临溪客栈老板\"", "\"试验守屋人\"");
+        Files.writeString(source.resolve(fixtureMapPath), room);
+
+        Path chapter = source.resolve(manifest.chapter());
+        editFixture(chapter, "maps=M01,M02,M03,M04,M05", "maps=M01,M02,M03,M04,M05,M06");
+        editFixture(chapter, "map.M01.event.enter_inn.action.1.map=M02",
+            "map.M01.event.enter_inn.action.1.map=M06");
+        editFixture(chapter, "animations=collapse,medical_care,offer", "animations=collapse,medical_care,offer,fixture_offer");
+        editFixture(chapter, "story.items=letter,copper_token,paper_kite,medicine_package,medical_compensation",
+            "story.items=letter,copper_token,paper_kite,medicine_package,medical_compensation,fixture_parcel");
+        editFixture(chapter, "story.tasks=main,kite,kite_repair", "story.tasks=main,kite,kite_repair,fixture_task");
+        Files.writeString(chapter, Files.readString(chapter) + """
+
+            animation.fixture_offer.frames=STANDING:0;OFFERING:1;OFFERING:0
+            animation.fixture_offer.frameSeconds=0.12
+            animation.fixture_offer.mode=ONCE
+            animation.fixture_offer.cycles=1
+            map.M06.name=测试小屋
+            map.M06.actors=fixture_keeper
+            map.M06.actor.fixture_keeper.name=试验守屋人
+            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_reward,fixture_gain,fixture_pay,fixture_default
+            map.M06.event.fixture_exit.triggers=ENTER:exit_to_m01
+            map.M06.event.fixture_exit.conditions=REGION:exit_to_m01
+            map.M06.event.fixture_exit.actions=1
+            map.M06.event.fixture_exit.action.1.type=TRANSFER
+            map.M06.event.fixture_exit.action.1.map=M01
+            map.M06.event.fixture_exit.action.1.spawn=from_inn
+            map.M06.event.fixture_exit.repeat=REPEATABLE
+            map.M06.event.fixture_exit.priority=100
+            map.M06.event.fixture_exit.lock=PARTICIPANTS
+            map.M06.event.fixture_take.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_take.conditions=FLAG_FALSE:fixture_taken
+            map.M06.event.fixture_take.actions=3
+            map.M06.event.fixture_take.action.1.type=SAY
+            map.M06.event.fixture_take.action.1.speaker=试验守屋人
+            map.M06.event.fixture_take.action.1.text=请拿着这包东西。
+            map.M06.event.fixture_take.action.2.type=PLAY_ANIMATION
+            map.M06.event.fixture_take.action.2.actor=fixture_keeper
+            map.M06.event.fixture_take.action.2.clip=fixture_offer
+            map.M06.event.fixture_take.action.3.type=COMMIT_FLAGS
+            map.M06.event.fixture_take.action.3.expected=fixture_taken:false
+            map.M06.event.fixture_take.action.3.updates=fixture_taken:true
+            map.M06.event.fixture_take.repeat=ONCE
+            map.M06.event.fixture_take.priority=80
+            map.M06.event.fixture_take.lock=ALL
+            map.M06.event.fixture_return.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_return.conditions=FLAG_TRUE:fixture_taken;FLAG_FALSE:fixture_returned
+            map.M06.event.fixture_return.actions=2
+            map.M06.event.fixture_return.action.1.type=SAY
+            map.M06.event.fixture_return.action.1.speaker=试验守屋人
+            map.M06.event.fixture_return.action.1.text=谢谢，还给我就好。
+            map.M06.event.fixture_return.action.2.type=COMMIT_FLAGS
+            map.M06.event.fixture_return.action.2.expected=fixture_taken:true;fixture_returned:false
+            map.M06.event.fixture_return.action.2.updates=fixture_returned:true
+            map.M06.event.fixture_return.repeat=ONCE
+            map.M06.event.fixture_return.priority=80
+            map.M06.event.fixture_return.lock=ALL
+            map.M06.event.fixture_reward.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_reward.conditions=FLAG_TRUE:fixture_returned
+            map.M06.event.fixture_reward.actions=1
+            map.M06.event.fixture_reward.action.1.type=LOOT
+            map.M06.event.fixture_reward.action.1.items=fixture_herb:1
+            map.M06.event.fixture_reward.action.1.silver=0
+            map.M06.event.fixture_reward.repeat=ONCE
+            map.M06.event.fixture_reward.priority=70
+            map.M06.event.fixture_reward.lock=ALL
+            map.M06.event.fixture_gain.triggers=REGION:rest_point
+            map.M06.event.fixture_gain.conditions=FLAG_TRUE:fixture_returned
+            map.M06.event.fixture_gain.actions=1
+            map.M06.event.fixture_gain.action.1.type=GAIN_MONEY
+            map.M06.event.fixture_gain.action.1.amount=10
+            map.M06.event.fixture_gain.action.1.expected=fixture_funded:false
+            map.M06.event.fixture_gain.action.1.updates=fixture_funded:true
+            map.M06.event.fixture_gain.repeat=ONCE
+            map.M06.event.fixture_gain.priority=80
+            map.M06.event.fixture_gain.lock=ALL
+            map.M06.event.fixture_pay.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_pay.conditions=FLAG_TRUE:fixture_returned;FLAG_FALSE:fixture_paid
+            map.M06.event.fixture_pay.actions=3
+            map.M06.event.fixture_pay.action.1.type=SAY
+            map.M06.event.fixture_pay.action.1.speaker=试验守屋人
+            map.M06.event.fixture_pay.action.1.text=付六两银子即可。
+            map.M06.event.fixture_pay.action.2.type=CONFIRM
+            map.M06.event.fixture_pay.action.2.prompt=支付六两？
+            map.M06.event.fixture_pay.action.3.type=SPEND_MONEY
+            map.M06.event.fixture_pay.action.3.amount=6
+            map.M06.event.fixture_pay.action.3.expected=fixture_returned:true;fixture_paid:false
+            map.M06.event.fixture_pay.action.3.updates=fixture_paid:true
+            map.M06.event.fixture_pay.repeat=ONCE
+            map.M06.event.fixture_pay.priority=60
+            map.M06.event.fixture_pay.lock=ALL
+            map.M06.event.fixture_default.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_default.conditions=
+            map.M06.event.fixture_default.actions=1
+            map.M06.event.fixture_default.action.1.type=SAY
+            map.M06.event.fixture_default.action.1.speaker=试验守屋人
+            map.M06.event.fixture_default.action.1.text=慢走。
+            map.M06.event.fixture_default.repeat=REPEATABLE
+            map.M06.event.fixture_default.priority=0
+            map.M06.event.fixture_default.lock=PARTICIPANTS
+            story.item.fixture_parcel.name=测试包裹
+            story.item.fixture_parcel.kind=ITEM
+            story.item.fixture_parcel.acquired=fixture_taken
+            story.item.fixture_parcel.released=fixture_returned
+            story.task.fixture_task.name=测试委托
+            story.task.fixture_task.main=false
+            story.task.fixture_task.start=fixture_taken
+            story.task.fixture_task.steps=return
+            story.task.fixture_task.return.done=fixture_returned
+            story.task.fixture_task.return.objective=归还测试包裹。
+            """);
+        Path art = source.resolve(manifest.art());
+        Files.writeString(art, Files.readString(art) + "\nmap.M06=COURTYARD\nactor.fixture_keeper=MERCHANT\n");
+        Path baseFile = source.resolve(manifest.base());
+        editFixture(baseFile, "items=herb,tonic,antidote,pill,sword,coat,shoes,charm,letter",
+            "items=herb,tonic,antidote,pill,sword,coat,shoes,charm,letter,fixture_herb");
+        editFixture(baseFile, "skills=slash,wind,heal,thrust", "skills=slash,wind,heal,thrust,fixture_skill");
+        editFixture(baseFile, "hero.level.1.learn=slash", "hero.level.1.learn=slash,fixture_skill");
+        Files.writeString(baseFile, Files.readString(baseFile) + """
+
+            item.fixture_herb.type=MEDICINE
+            item.fixture_herb.name=测试药物
+            item.fixture_herb.hp=18
+            item.fixture_herb.mp=0
+            item.fixture_herb.curePoison=false
+            item.fixture_herb.permanent.hp=0
+            item.fixture_herb.permanent.mp=0
+            item.fixture_herb.permanent.attack=0
+            item.fixture_herb.permanent.defense=0
+            item.fixture_herb.permanent.speed=0
+            skill.fixture_skill.name=测试剑法
+            skill.fixture_skill.mp=3
+            skill.fixture_skill.effect=DAMAGE
+            skill.fixture_skill.power=7
+            """);
+
+        assertEquals("engine-readiness-fixture", ContentInstallation.install(home, source));
+        assertEquals(first, ContentInstallation.resolve(home).getFileName().toString());
+        ContentInstallation.activate(home, "engine-readiness-fixture");
+        var bundle = StoryContentBundle.load(ContentInstallation.resolve(home));
+        assertEquals(6, bundle.maps().maps().size());
+        assertEquals(StoryArtPlan.Role.MERCHANT, bundle.art().role("fixture_keeper"));
+        assertTrue(bundle.base().battle().heroGrowth().skills(0).stream()
+            .anyMatch(skill -> skill.id().equals("fixture_skill")));
+        assertTrue(bundle.base().inventory().items().containsKey("fixture_herb"));
+        var p = new Playthrough(bundle);
+        assertEquals(initial, p.game.snapshot(), "New content must preserve the initial old-save state");
+        p.game.restore(SaveFile.read(baselineSave));
+        p.speed();
+        assertEquals(TaskState.NOT_STARTED, fixtureTask(p).state());
+        String mainObjective = p.game.objective();
+        p.door("inn_door", "M06", "player");
+        assertEquals("测试小屋", p.game.mapView().name());
+        assertEquals("试验守屋人", p.game.mapView().npcNames().get("fixture_keeper"));
+        p.interactActor("fixture_keeper");
+        p.expectEvent("fixture_take");
+        var frames = new HashSet<SceneAnimation.Frame>();
+        p.drain(runtime -> {
+            var frame = runtime.animationFrame("fixture_keeper");
+            if (frame != null) {
+                frames.add(frame);
+                assertFalse(p.game.canSave());
+            }
+        });
+        assertFalse(frames.isEmpty(), "Externally authored animation must actually run");
+        assertEquals(TaskState.ACTIVE, fixtureTask(p).state());
+        assertEquals("归还测试包裹。", fixtureTask(p).objective());
+        assertTrue(p.game.storyItems().stream().anyMatch(item -> item.id().equals("fixture_parcel")));
+        p.roundTrip(directory.resolve("fixture-held.sav"));
+        p.door("exit_to_m01", "M01", "from_inn");
+        p.door("inn_door", "M06", "player");
+        p.talkActor("fixture_keeper", "fixture_return");
+        assertEquals(TaskState.COMPLETE, fixtureTask(p).state());
+        assertTrue(p.game.storyItems().isEmpty());
+        assertEquals(0, p.game.bag().count("fixture_herb"));
+        p.roundTrip(directory.resolve("fixture-returned-before-reward.sav"));
+        // Single-action LOOT is serviced and completed by the same GameSession.update.
+        p.interactActor("fixture_keeper");
+        assertNull(p.game.runtime().activeEvent());
+        assertEquals(1, p.game.bag().count("fixture_herb"));
+        assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M06", "fixture_reward")));
+
+        var payKey = new EventKey("M06", "fixture_pay");
+        var gainKey = new EventKey("M06", "fixture_gain");
+        long beforeMoney = p.game.silver();
+        assertEquals(0, beforeMoney);
+        p.talkActor("fixture_keeper", "fixture_pay");
+        assertEquals(0, p.game.silver());
+        assertEquals("银两不足，无法支付", p.game.notice());
+        assertFalse(p.game.runtime().progress().flag("fixture_paid"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(payKey));
+        assertTrue(p.game.canSave());
+
+        // Overflow fault injection through a valid disk-save DTO, not authored gameplay.
+        var beforeGain = p.game.snapshot();
+        var max = new com.valuetodays.rpgnext.core.content.GameSave(beforeGain.world(),
+            beforeGain.characters(), beforeGain.bag(), Long.MAX_VALUE);
+        p.game.restore(max);
+        p.speed();
+        p.interactRegion("rest_point");
+        assertEquals(Long.MAX_VALUE, p.game.silver());
+        assertFalse(p.game.runtime().progress().flag("fixture_funded"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(gainKey));
+        p.game.restore(beforeGain);
+        p.speed();
+        p.interactRegion("rest_point");
+        assertEquals(10, p.game.silver());
+        p.flag("fixture_funded");
+        assertTrue(p.game.runtime().progress().completedOnce().contains(gainKey));
+        p.roundTrip(directory.resolve("fixture-money-held.sav"));
+        p.interactRegion("rest_point");
+        assertEquals(10, p.game.silver());
+
+        p.interactActor("fixture_keeper");
+        p.expectEvent("fixture_pay");
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertNotNull(p.game.runtime().choicePrompt());
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertEquals(10, p.game.silver());
+        assertFalse(p.game.runtime().progress().flag("fixture_paid"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(payKey));
+        p.talkActor("fixture_keeper", "fixture_pay");
+        assertEquals(4, p.game.silver());
+        p.flag("fixture_paid");
+        assertTrue(p.game.runtime().progress().completedOnce().contains(payKey));
+        p.roundTrip(directory.resolve("fixture-done.sav"));
+        p.repeatDialogue("fixture_keeper", "fixture_default", "慢走");
+        assertEquals(1, p.game.bag().count("fixture_herb"));
+        assertEquals(4, p.game.silver());
+        assertEquals(mainObjective, p.game.objective());
+        p.door("exit_to_m01", "M01", "from_inn");
+
+        // Roll back the content with the original compatible save, not a fixture-only save.
+        ContentInstallation.activate(home, first);
+        var oldBundle = StoryContentBundle.load(ContentInstallation.resolve(home));
+        var old = new Playthrough(oldBundle);
+        old.game.restore(SaveFile.read(baselineSave));
+        assertEquals(initial, old.game.snapshot());
+        assertEquals(5, oldBundle.maps().maps().size());
+        assertFalse(oldBundle.base().inventory().items().containsKey("fixture_herb"));
+        assertFalse(oldBundle.base().battle().heroGrowth().skills(0).stream()
+            .anyMatch(skill -> skill.id().equals("fixture_skill")));
+    }
+
+    private static com.valuetodays.rpgnext.core.content.StoryJournal.TaskView fixtureTask(Playthrough p) {
+        return p.game.storyTasks().stream().filter(task -> task.id().equals("fixture_task")).findFirst().orElseThrow();
+    }
+
+    private static String replaceFixture(String source, String before, String after) {
+        assertTrue(source.contains(before), before);
+        assertEquals(source.indexOf(before), source.lastIndexOf(before), before);
+        return source.replace(before, after);
+    }
+
+    private static void editFixture(Path path, String before, String after) throws Exception {
+        Files.writeString(path, replaceFixture(Files.readString(path), before, after));
     }
 
     @Test void installedContentCompletesFullChapterWithDiskCheckpoints() throws Exception {

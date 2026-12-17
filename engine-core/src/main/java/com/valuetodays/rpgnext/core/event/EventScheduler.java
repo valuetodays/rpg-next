@@ -170,6 +170,9 @@ public final class EventScheduler {
             throw new IllegalStateException("No session action waiting");
         }
         if (success) {
+            if (sessionRequest() instanceof MoneyChange money && money.transition() != null) {
+                progress.commitFlags(money.transition());
+            }
             actionSucceeded(active, "session action completed");
         } else {
             fail(new IllegalStateException("Session action rejected"));
@@ -407,6 +410,10 @@ public final class EventScheduler {
                         e.phase = Phase.SESSION_WAIT;
                         log(e, Outcome.RUNNING, "rest awaiting session");
                     }
+                    case MoneyChange ignored -> {
+                        e.phase = Phase.SESSION_WAIT;
+                        log(e, Outcome.RUNNING, "money change awaiting session");
+                    }
                     case GrantLoot ignored -> {
                         e.phase = Phase.SESSION_WAIT;
                         log(e, Outcome.RUNNING, "loot awaiting session");
@@ -618,6 +625,7 @@ public final class EventScheduler {
             case StartBattle ignored -> "START_BATTLE";
             case OpenShop ignored -> "OPEN_SHOP";
             case GrantLoot ignored -> "GRANT_LOOT";
+            case MoneyChange money -> money.gain() ? "GAIN_MONEY" : "SPEND_MONEY";
             case RestParty ignored -> "REST_PARTY";
             case SetFlag ignored -> "SET_FLAG";
             case CommitFlags ignored -> "COMMIT_FLAGS";

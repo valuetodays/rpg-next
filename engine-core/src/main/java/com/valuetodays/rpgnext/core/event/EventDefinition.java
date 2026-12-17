@@ -59,7 +59,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty,
+    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, MoneyChange,
         FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
@@ -97,6 +97,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         return switch (action) {
             case SetFlag flag -> java.util.Set.of(flag.flagId());
             case CommitFlags commit -> commit.updates().keySet();
+            case MoneyChange money -> money.transition() == null ? java.util.Set.of() : money.transition().updates().keySet();
             default -> java.util.Set.of();
         };
     }
@@ -221,6 +222,15 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
+    /** Terminal story transaction; amount is positive in either direction. */
+    public record MoneyChange(boolean gain, long amount, CommitFlags transition) implements Action {
+        public MoneyChange {
+            if (amount <= 0) {
+                throw new IllegalArgumentException("Money amount must be positive");
+            }
+        }
+    }
+
     public record GrantLoot(Map<String, Integer> items, long silver) implements Action {
         public GrantLoot {
             items = Map.copyOf(items);
@@ -266,6 +276,14 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             throw new IllegalArgumentException("Only one battle per event: " + id);
         }
         for (int i = 0; i < actions.size(); i++) {
+            if (actions.get(i) instanceof MoneyChange money) {
+                if (i != actions.size() - 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
+                    || (money.gain() || money.transition() != null) && repeat != Repeat.ONCE
+                    || actions.subList(0, i).stream().anyMatch(action ->
+                        !(action instanceof Say || action instanceof ConfirmChoice || action instanceof Wait))) {
+                    throw new IllegalArgumentException("Money change must be final, player-only and ALL locked; gains and guarded changes require ONCE: " + id);
+                }
+            }
             if (actions.get(i) instanceof OpenShop || actions.get(i) instanceof GrantLoot
                 || actions.get(i) instanceof RestParty) {
                 if (actions.size() != 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
