@@ -645,6 +645,7 @@ public final class StoryGame extends ApplicationAdapter {
                 if (desktopSmoke) {
                     smokeKey = switch (smokeFrames) {
                         case 1 -> Keys.ENTER;
+                        case 2 -> Keys.SPACE;
                         case 40, 60 -> Keys.ESCAPE;
                         case 65, 66 -> Keys.M;
                         default -> -1;
