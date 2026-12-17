@@ -25,7 +25,7 @@ D24.01 不重新造一套测试驱动；既有四条主线和支线等测试全�
 
 核对当前 StoryGame.desktopSmoke，确保不触碰真实用户存档。在独立临时目录执行正常游戏窗口渲染，捕获启动、进入探索、GPU 纹理上传及退出的真实证据；若 CI 无可用图形/音频会话，明确失败或未验证，不以 headless self-check 替代。评估中文路径、DPI、窗口尺寸与字体；保留有限超时、异常诊断和资源释放记录。不发布 RC2。
 
-## D24.03 集中玩家体验（待实施）
+## D24.03 集中玩家体验（待用户验收）
 
 在当前 main 的可玩版本，从新游戏开始正常游玩第一章：青溪村→药铺救治→客栈夜袭与次日问询/回访→调查（旁证可选）→旧仓房战斗→补偿、信件、急报、照料→离村确认→“敬请期待第二章”。可按喜好完成纸鸢支线、购物和装备。在适当地点保存、退出并重新启动读档，再继续通关。备份真实存档，不要求玩家逐项验证每个技术功能。
 
@@ -63,6 +63,11 @@ CI #190 / [49948394233 SUCCESS](https://github.com/valuetodays/rpg-next/actions/
 - 两个安装路径各 4 张 PNG（title/exploration/menu/restored），8 张均可解码且 1280×720；实际可见中文标题/菜单、地图纹理、临时人物、天气、任务提示、传送标记。NPC 名称局部重叠列为表现层反馈，不属于当前启动阻断缺陷；正式美术另设阶段。注意原 smoke 在 load() 后同帧截图，逻辑存档恢复已通过，但 restored.png 仍是当帧此前绘制的画面；D24.02C 将其移到下一次实际绘制之后。
 - 两次退出均出现 music-BATTLE.wav 被 Windows 文件锁占用以及临时目录清理警告，D24.02C 修复；LWJGL/JDK 25 兼容警告仍存在，不能当作已消除。真实键盘、声音听感、完整通关时长和难度、不同 DPI 仍待集中体验。
 
-## D24.02C 音频资源释放修复（待 CI 和实机回归）
+## D24.02C 音频资源释放修复（CI 已通过，待实机回归）
 
 核对 libGDX 1.14.2 [Wav.java](https://github.com/libgdx/libgdx/blob/1.14.2/backends/gdx-backend-lwjgl3/src/com/badlogic/gdx/backends/lwjgl3/audio/Wav.java) 与 [OpenALMusic.java](https://github.com/libgdx/libgdx/blob/1.14.2/backends/gdx-backend-lwjgl3/src/com/badlogic/gdx/backends/lwjgl3/audio/OpenALMusic.java)：Wav.Music 构造器打开输入流，reset() 关闭；OpenALMusic.stop() 在未取得 sourceID 时提前返回，dispose() 调用 stop()，因此未播放音乐可能保留 WAV 文件句柄，与实机 music-BATTLE.wav 日志吻合。改为 GeneratedWaveFile 提供可重复打开的 ByteArrayInputStream，保留 WAV 合成、流式播放/循环、音量及音频资源 dispose，不创建音频临时文件，不引入后端私有 API。测试所有生成音频内容不变、重复读取相互独立及总 PCM 小于 4 MiB。桌面 smoke 在实际下一帧截图，回执增加 desktop.audio.storage=memory，脚本拒绝旧清理警告；新 CI 和实际 Windows 回归待验证。后续集中试玩时一并完成最后一次真实桌面回归，不增加单功能人工验收轮次。用户运行使用 PowerShell 7（pwsh），Windows PowerShell 5.1 无 BOM UTF-8 与 utf8NoBOM 不兼容；调用 pwsh -File 避免嵌套引号问题。不发布 RC2、不开发第二章。
+
+
+D24.02C CI #192 / [49958586886 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49958586886)，基线 `b1e39e551f9a2cca941fd6c2003c85846a1ded33`：Build/test（含内存 WAV）、JAR/native 更新回退、中文路径自检 PASS，hosted Windows 两个实际窗口 BLOCKED_ENVIRONMENT。D24.03 待用户一次集中实机回归和完整试玩。音频实机修复尚未确认，不发布 RC2 或开发第二章。
+
+集中验收入口：关闭游戏，在仓库根目录进入 PowerShell 7（`pwsh -NoProfile -ExecutionPolicy Bypass`），fast-forward 拉取 main，执行 installDist、verify-native-content.ps1 -KeepImage，复制临时工程 app-image 到独立试玩目录（active chapter-01-v1），再执行 verify-desktop.ps1（会删除原测试镜像）。三项结果必须全部 PASS。备份用户目录 .rpg-next/saves 后启动保留的 RpgNext.exe，正常游玩第一章并完成一次手动存档、退出重启及读档；最后提供 desktop-evidence、native-content-evidence ZIP 和集中反馈。不上传个人存档，不生成 RC2。Windows PowerShell 5.1 不支持此脚本，使用 pwsh，避免跨版本嵌套引号。

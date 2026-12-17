@@ -411,3 +411,6 @@ D24.02B CI #190 / 49948394233 SUCCESS：Gradle clean test build、JAR 外置更�
 
 
 D24.02A/B 实机 PASS：CI #191 [49948999977](https://github.com/valuetodays/rpg-next/actions/runs/49948999977) 中文路径自检 PASS、hosted runner 窗口 BLOCKED；用户 RTX 3070 / 1280×720 / DPI 1.0 / OpenAL / JDK 25.0.5.1 实机回执 desktop-spaces、unicode-self-check、desktop-unicode 3/3 PASS，8/8 PNG，62 项程序哈希一致，非法版本 exit=2，隔离存档恢复通过。证据 d24-evidence.zip SHA-256 6bd67d85a8c6cf18bc08d8443abd7aae93c80e8da05879209abe6f4ca3d1fc12，原始证据留用户侧。两轮退出均有未播放 music-BATTLE.wav 文件锁清理警告；D24.02C 修复为 GeneratedWaveFile 内存 WAV，依据 libGDX 1.14.2 Wav.Music / OpenALMusic 源码，不再产生临时音频文件；新增流重开/独立性、PCM 内容和 <4 MiB 预算测试。修正 restored.png 在 load 后下一渲染帧采集。CI 及实机回归待验证，真实物理输入/声音听感/完整通关体验在 D24.03 集中验收；NPC 名称局部重叠留表现层反馈，不发布 RC2。
+
+
+D24.02C CI #192 / [49958586886 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49958586886)，基线 `b1e39e551f9a2cca941fd6c2003c85846a1ded33`：Build/test（含内存 WAV）、JAR/native 更新回退、中文路径自检 PASS，hosted Windows 两个实际窗口 BLOCKED_ENVIRONMENT。D24.03 待用户一次集中实机回归和完整试玩。音频实机修复尚未确认，不发布 RC2 或开发第二章。
