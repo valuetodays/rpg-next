@@ -299,9 +299,9 @@ class ChapterOnePlaythroughTest {
         p.drain();
         p.flag("package_transferred");
         assertFalse(p.game.runtime().progress().flag("urgent_report_received"));
-        assertTrue(p.game.objective().contains("询问桌旁按 E"));
-        p.repeatDialogue("xuyan", "npc_xuyan_letter_entrusted", "询问桌");
-        p.repeatDialogue("innkeeper", "npc_innkeeper_waiting_report", "询问桌");
+        assertEquals("回临溪客栈，到询问桌旁按 E，与柳清禾商议行程。", p.game.objective());
+        p.repeatDialogue("xuyan", "npc_xuyan_letter_entrusted", "信就拜托二位了。往后的路，你们商量着走吧。");
+        p.repeatDialogue("innkeeper", "npc_innkeeper_waiting_report", "那边桌子空着，二位坐下慢慢商量吧。");
         assertEquals(Set.of("copper_token", "letter"), p.game.storyItems().stream()
             .map(item -> item.id()).collect(java.util.stream.Collectors.toSet()));
         assertEquals(silver, p.game.silver());
@@ -309,8 +309,7 @@ class ChapterOnePlaythroughTest {
             p.door("exit_to_m01", "M01", "from_inn");
             p.enter("chapter_exit");
             p.expectEvent("chapter_exit_locked_report");
-            assertTrue(p.game.runtime().dialogue().text().contains("许砚托付的信"));
-            assertTrue(p.game.runtime().dialogue().text().contains("询问桌"));
+            assertEquals("临走前，先回客栈商量一下接下来的行程吧。", p.game.runtime().dialogue().text());
             p.drain();
             assertFalse(p.game.completed());
             p.door("inn_door", "M02", "player");
@@ -571,6 +570,11 @@ class ChapterOnePlaythroughTest {
                 expectEvent(event);
                 assertNotNull(game.runtime().dialogue());
                 assertTrue(game.runtime().dialogue().text().contains(expectedText));
+                if (!game.runtime().progress().flag("urgent_report_received")) {
+                    String line = game.runtime().dialogue().text();
+                    assertFalse(line.contains("急信") || line.contains("急报") || line.contains("报信弟子")
+                        || line.contains("掌门失联") || line.contains("藏档阁"));
+                }
                 drain();
                 assertEquals(flags, game.runtime().progress().flags());
                 assertEquals(completed, game.runtime().progress().completedOnce());
