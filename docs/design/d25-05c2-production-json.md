@@ -22,3 +22,7 @@ manifest 默认 revision=chapter-01-classified-v1，避免覆盖旧 chapter-01-v
 ClassifiedRuleFilesTest 从冻结的单文件基线重建旧包，与新正式导出包比较全部 279 个规则键值、battle/inventory/objectives 和初始存档，独立编辑新包不污染内置资源；保留部分 manifest、混用、路径、类型、未知/重复/缺失/引用错误测试。ContentInstallationTest 新增旧版安装、旧档磁盘写入、新版安装但不激活、新版激活、文件逐字节复制、读档、写档、回滚、旧文件不变及缺失 JSON 安装失败不改变 active.txt 的检查。ChapterOnePlaythroughTest 的 M06 隔离内容实验改用 JSON 新增武学、学习链和药品，原主线、支线、事件、存档与奖励验收不删减。StoryContentBundleTest 更新 manifest base 路径安全回归。现有 Windows 脚本基于 revision 动态读取，无需指定旧版本号。
 
 CI 尚待核验，不宣称全部测试或实际桌面通过。下一步 D25.05D 独立表现数据与外置音频（优先音频资源加载与生命周期），再开展正式角色与武学美术制作。Issue #13 仍待集中实际试玩，Issue #1 暂缓。第一章未最终冻结，不开始第二章、不发布 RC2。
+
+## CI 修订
+
+CI #242 FAIL：Windows build/test 中 engine-gdx 105 项测试有 1 项失败（ClassifiedRuleFilesTest.java:91）；负向夹具以 LF 字符串删除 CRLF manifest 行，未实际构造缺失声明。改为逐行过滤并断言原键存在、新文本不含该键，保留原拒绝加载断言。重新运行 CI，结果待核验。

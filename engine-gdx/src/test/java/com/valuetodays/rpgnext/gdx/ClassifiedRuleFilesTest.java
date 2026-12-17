@@ -87,7 +87,11 @@ class ClassifiedRuleFilesTest {
         var manifest = StoryContentBundle.load(root).manifest();
         Path manifestPath = root.resolve(StoryContentBundle.MANIFEST);
         String manifestText = Files.readString(manifestPath);
-        Files.writeString(manifestPath, manifestText.replace("rules.skills=content/skills.json\n", ""));
+        String missing = manifestText.lines().filter(line -> !line.startsWith("rules.skills="))
+            .collect(java.util.stream.Collectors.joining("\n", "", "\n"));
+        assertFalse(missing.lines().anyMatch(line -> line.startsWith("rules.skills=")));
+        assertTrue(manifestText.lines().anyMatch(line -> line.startsWith("rules.skills=")));
+        Files.writeString(manifestPath, missing);
         assertThrows(IOException.class, () -> StoryContentBundle.load(root));
         Files.writeString(manifestPath, manifestText.replace("rules.skills=content/skills.json",
             "rules.skills=../skills.json"));
