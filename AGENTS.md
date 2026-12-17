@@ -88,5 +88,8 @@ Dialogue must be natural character-to-character communication, not author narrat
 ## Historical handoff entry (D24.06)
 Read [D24.06 side quest acceptance](docs/design/d24-06-side-quest-acceptance.md) and verify actual main/PR/CI before continuing. PR #4 merged; Issue #1 remains deferred. Do not start Chapter 02 or RC2; D24.07 is final first-chapter acceptance and freeze only after evidence and explicit pending-item disposition. Consolidate real player checks.
 
-## Current handoff entry (D24.07)
+## Historical handoff entry (D24.07)
 Read [D24.07 engine readiness](docs/design/d24-07-engine-readiness.md). PR #5 merged; confirm exact CI results. The content-only extension probe is test-only, not Chapter 02. Do not claim final freeze until the acceptance boundary and remaining real-player checks are resolved or explicitly deferred by the user. Do not modify the deferred Issue #1, publish RC2, or begin Chapter 02 without approval.
+
+## Current handoff entry (D24.08)
+Read [D24.08 instruction audit](docs/design/d24-08-instruction-audit.md) and confirm actual main/PR/CI. PR #6 merged; audit is a documentation-only decision proposal, not implementation of all candidate commands. Prioritize only necessary content primitives; D24.09 is the reference manual and D24.10 consolidated acceptance/freeze. Keep Issue #1 deferred; no RC2 or Chapter 02 without approval. Do not claim player acceptance or final freeze from CI.
