@@ -57,3 +57,7 @@ D25.04B2 PR #18 / CI #234 SUCCESS 已合并至 main `ebf0a852d32e9a8a1cfeae2eafc
 ## D25.05B 外置武学特效（2026-12-17）
 
 A PR #19 / CI #236 SUCCESS 合并至 main `80ae002daedd5b09f167e5c2340af518609dce95`。B 实现 manifest 声明的透明 PNG clip、三阶段绑定、群体轨迹/命中位置、桌面绘制及纹理释放。新增外置包及纯位置回归，CI 待确认；正式资产/武学未改变。详见 docs/design/d25-05b-battle-effects.md。下一步分类数据文件及外置音频；无正式特效验收、第二章或 RC2。
+
+## D25.05C1 分类 JSON 规则加载（2026-12-17）
+
+B PR #20 / CI #238 SUCCESS 已合并至 main `b7731b17b927692e61f474d593a4166d6e0f751d`。C1 新增四类可选外置 JSON 文件及统一校验，生成现有第一章等价规则测试夹具、逐键/存档兼容回归，正式 bundled 模板仍为旧格式。详见 docs/design/d25-05c1-classified-rules.md。CI 待核验；C2 默认模板迁移、安装/回滚及表现配置和外置音频后续。无第二章、RC2 或最终冻结。
