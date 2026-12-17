@@ -21,3 +21,7 @@
 ## D24.09 引擎剧情指令参考手册（2026-12-17）
 
 P2 PR #9 / CI #218 SUCCESS 合并至 main `b86afc70b95a229e964f5c2841b54739fb9e7b78`；合并 CI #219 / 50045530140：completed/success（本次查询）。 已依据实际 ContentLoader、EventDefinition、EventMatcher、EventScheduler、GameSession、SceneAnimation、StoryJournal 及外置包契约编写 docs/design/engine-instruction-reference.md：27 动作、7 条件、5 触发、完整事件格式、参数/锁/重复/事务/取消失败/存档、真实纸鸢示例和测试证据，明确内部 Java 类型与配置 token、未实现功能。仅文档，不修改正式剧情或运行时。新 CI 待确认。基础指令阶段收口后进入战斗系统与武学规则专项审查，再推进人物美术、武学/剧情特效和第一章完整成品；第二章不启动。Issue #1 继续暂缓，真实玩家验收集中安排。
+
+## D25.01 战斗与武学专项审查（2026-12-17）
+
+D24.09 PR #10 / CI #220 SUCCESS 已合并至 main `fa01552668e8f05d962051795e5dc2a97a0973a2`；合并 CI #221 / 50046613674 本次查询 completed/success。对照 docs/design/README.md §3–6、RES-12.02–06、RC2 FB-03/09/10 与实际 BattleEngine、SkillDefinition、BattleCommandSelection、GameSession、BattlePlayback 等源码，完成 15 项战斗能力/差距审查，建议 D25.02 群体目标/复活/结构化记录，D25.03 状态和百分比修正，D25.04 AI/菜单/逃跑，D25.05 内容 Schema 与表现桥接。详见 docs/design/d25-01-battle-rules-audit.md。本轮仅文档，细则未全部确认，无正式战斗、剧情、美术变更。第一章正式角色图片、武学和剧情特效、成品验收先于第二章；不发布 RC2，Issue #1 暂缓。
