@@ -9,7 +9,7 @@ import java.util.HashSet;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.EnumMap;
-import java.math.BigInteger;
+import com.valuetodays.rpgnext.core.character.AttributeMath;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +26,16 @@ public final class BattleEngine {
     public enum Kind { ATTACK, SKILL, ITEM, DEFEND, WAIT }
     public enum Outcome { ATTACK, SKILL, ITEM, DEFEND, WAIT, SKIPPED, POISON, STATUS_EXPIRED }
     public record Entry(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
-                        List<SkillDefinition> skills, Attributes baseAttributes) {
+                        List<SkillDefinition> skills, Attributes baseAttributes,
+                        Attributes fixedAttributes, Attributes equipmentPercent) {
+        public Entry(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
+                     List<SkillDefinition> skills, Attributes baseAttributes) {
+            this(definition, hp, mp, statuses, skills, baseAttributes,
+                new Attributes(definition.maxHp() - baseAttributes.hp(), definition.maxMp() - baseAttributes.mp(),
+                    definition.attack() - baseAttributes.attack(), definition.defense() - baseAttributes.defense(),
+                    definition.speed() - baseAttributes.speed()), Attributes.ZERO);
+        }
+
         public Entry(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
                      List<SkillDefinition> skills) {
             this(definition, hp, mp, statuses, skills, new Attributes(definition.maxHp(), definition.maxMp(),
@@ -36,10 +45,13 @@ public final class BattleEngine {
         public Entry {
             Objects.requireNonNull(definition);
             Objects.requireNonNull(baseAttributes);
-            if (baseAttributes.hp() > definition.maxHp() || baseAttributes.mp() > definition.maxMp()
-                || baseAttributes.attack() > definition.attack() || baseAttributes.defense() > definition.defense()
-                || baseAttributes.speed() > definition.speed() || baseAttributes.hp() == 0) {
-                throw new IllegalArgumentException("Invalid base attributes");
+            Objects.requireNonNull(fixedAttributes);
+            Objects.requireNonNull(equipmentPercent);
+            var expected = AttributeMath.persistent(baseAttributes, fixedAttributes, equipmentPercent);
+            if (baseAttributes.hp() == 0 || expected.hp() != definition.maxHp() || expected.mp() != definition.maxMp()
+                || expected.attack() != definition.attack() || expected.defense() != definition.defense()
+                || expected.speed() != definition.speed()) {
+                throw new IllegalArgumentException("Inconsistent battle attribute sources");
             }
             statuses = Set.copyOf(statuses);
             skills = List.copyOf(skills);
@@ -152,13 +164,15 @@ public final class BattleEngine {
         final EnumSet<Status> statuses = EnumSet.noneOf(Status.class);
         final Map<Status, Long> statusExpiry = new EnumMap<>(Status.class);
         final Map<String, Modifier> modifiers = new TreeMap<>();
-        final Attributes base;
+        final Attributes base, fixed, equipmentPercent;
         int hp, mp;
         boolean defending;
 
         Actor(Entry entry) {
             definition = entry.definition();
             base = entry.baseAttributes();
+            fixed = entry.fixedAttributes();
+            equipmentPercent = entry.equipmentPercent();
             skills = entry.skills();
             statuses.addAll(entry.statuses());
             hp = entry.hp();
@@ -170,7 +184,7 @@ public final class BattleEngine {
             if (modifiers.isEmpty()) {
                 return definition;
             }
-            long attack = 0, defense = 0, speed = 0;
+            long attack = equipmentPercent.attack(), defense = equipmentPercent.defense(), speed = equipmentPercent.speed();
             for (var modifier : modifiers.values()) {
                 attack += modifier.attackPercent();
                 defense += modifier.defensePercent();
@@ -178,21 +192,14 @@ public final class BattleEngine {
             }
             return new CombatantDefinition(definition.id(), definition.name(), definition.side(),
                 definition.playerControlled(), definition.maxHp(), definition.maxMp(),
-                percentStat(base.attack(), definition.attack(), attack),
-                percentStat(base.defense(), definition.defense(), defense),
-                percentStat(base.speed(), definition.speed(), speed));
+                AttributeMath.battle(base.attack(), fixed.attack(), attack),
+                AttributeMath.battle(base.defense(), fixed.defense(), defense),
+                AttributeMath.battle(base.speed(), fixed.speed(), speed));
         }
 
         View view() {
             return new View(effective(), hp, mp, statuses, skills, statusExpiry, modifiers);
         }
-    }
-
-    /** The existing baseline already contains fixed equipment bonuses. Round once, then clamp. */
-    private static int percentStat(int base, int baseline, long percent) {
-        var result = BigInteger.valueOf(base).multiply(BigInteger.valueOf(100L + percent))
-            .divide(BigInteger.valueOf(100)).add(BigInteger.valueOf((long) baseline - base));
-        return result.max(BigInteger.ZERO).min(BigInteger.valueOf(Integer.MAX_VALUE)).intValueExact();
     }
 
     private final Map<String, Actor> actors = new TreeMap<>();

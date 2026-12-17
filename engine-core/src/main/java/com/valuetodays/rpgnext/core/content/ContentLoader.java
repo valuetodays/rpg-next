@@ -612,7 +612,7 @@ public final class ContentLoader {
                     bool(take(p + "curePoison")), attributes(p + "permanent."));
                 case "EQUIPMENT" -> new ItemDefinition.Equipment(id, name,
                     ItemDefinition.Slot.valueOf(take(p + "slot")), attributes(p + "bonus."),
-                    Set.copyOf(ids(p + "allowed")));
+                    Set.copyOf(ids(p + "allowed")), optionalAttributes(p + "percent."));
                 case "GOODS" -> new ItemDefinition.Goods(id, name, bool(take(p + "quest")));
                 default -> throw new IllegalArgumentException("Unknown item type: " + id);
             };
@@ -633,6 +633,16 @@ public final class ContentLoader {
             shops.put(id, new InventoryContent.Shop(take(p + "name"), prices));
         }
         return new InventoryContent(items, new Inventory(quantities("inventory.initial")), drops, shops);
+    }
+
+    private int optionalInt(String key) {
+        String value = data.remove(key);
+        return value == null ? 0 : Integer.parseInt(value);
+    }
+
+    private Attributes optionalAttributes(String p) {
+        return new Attributes(optionalInt(p + "hp"), optionalInt(p + "mp"),
+            optionalInt(p + "attack"), optionalInt(p + "defense"), optionalInt(p + "speed"));
     }
 
     private Attributes attributes(String p) {
