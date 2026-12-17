@@ -115,5 +115,8 @@ Read [battle statuses and modifiers](docs/design/d25-03a-battle-status-modifiers
 ## Historical handoff entry (D25.03B)
 Read [equipment percentages](docs/design/d25-03b-equipment-percent.md), [battle status rules](docs/design/d25-03a-battle-status-modifiers.md), and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI. A merged with CI #226 SUCCESS; B implementation awaits CI. Next D25.04 prioritize Issue #13 enemy targeting, then skill AI/menu/escape. Do not start Chapter 02, RC2 or claim final freeze; Issue #1 deferred, consolidated player acceptance.
 
-## Current handoff entry (D25.04A)
+## Historical handoff entry (D25.04A)
 Read [battle AI](docs/design/d25-04a-battle-ai.md), [equipment percentages](docs/design/d25-03b-equipment-percent.md), and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI. D25.03B merged; AI implementation awaits verification. Track Issue #13 until consolidated player acceptance; next D25.04B menu and escape, mandatory warehouse encounter not escapable. Keep Issue #1 deferred, no Chapter 02, RC2 or final freeze.
+
+## Current handoff entry (D25.04B1)
+Read [layered battle menu](docs/design/d25-04b1-battle-menu.md), [battle AI](docs/design/d25-04a-battle-ai.md) and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI. B1 is layered menu only; B2 implements escape permission and outcome, preserves resources and cancels map event, no escaping mandatory warehouse. Issue #13 awaits consolidated player verification. No Chapter 02, RC2 or final freeze; Issue #1 deferred.

@@ -606,33 +606,22 @@ public final class StoryGame extends ApplicationAdapter {
         }
         var selection = session.selection();
         if (edge(Keys.ESCAPE)) {
-            selection.undo();
+            selection.menuBack();
         } else if (edge(Keys.UP)) {
-            selection.move(-1);
+            selection.menuMove(-1);
             audio.cue(StoryAudioPlan.Cue.SELECT);
         } else if (edge(Keys.DOWN)) {
-            selection.move(1);
+            selection.menuMove(1);
             audio.cue(StoryAudioPlan.Cue.SELECT);
         } else if (edge(Keys.ENTER) || edge(Keys.SPACE)) {
             if (selection.ready()) {
                 var initial = b.combatants();
                 var result = session.resolveRound(selection.commands());
                 playback = new BattlePlayback(initial, result.actions(), b.combatants());
-            } else {
-                selection.choose();
+            } else if (selection.menuChoose()) {
                 audio.cue(StoryAudioPlan.Cue.CONFIRM);
             }
         }
-    }
-
-    private String optionText(BattleCommandSelection.Option option) {
-        return switch (option.command().kind()) {
-            case ATTACK -> "攻击 " + option.targetName();
-            case SKILL -> option.skillName() + " / " + option.targetName() + " (MP " + option.mpCost() + ")";
-            case ITEM -> "使用 " + option.skillName() + " / " + option.targetName();
-            case DEFEND -> "防御";
-            case WAIT -> "等待";
-        };
     }
 
     @Override public void render() {
@@ -1295,7 +1284,7 @@ public final class StoryGame extends ApplicationAdapter {
             return;
         }
         float y = 202;
-        if (session.lastRound() != null) {
+        if (session.lastRound() != null && b.result() != BattleEngine.Result.ONGOING) {
             var actions = session.lastRound().actions();
             for (var action : actions.subList(Math.max(0, actions.size() - 3), actions.size())) {
                 text(actionText(action), 44, y, 872, Align.left, Color.WHITE);
@@ -1317,14 +1306,45 @@ public final class StoryGame extends ApplicationAdapter {
             var selection = session.selection();
             if (selection.ready()) {
                 text("指令已选 " + selection.chosen().size() + "  Enter 执行整轮 / Esc 撤回",
-                    44, 55, 872, Align.left, Color.valueOf("eacb92"));
+                    44, 191, 872, Align.left, Color.valueOf("eacb92"));
+                int i = 0;
+                for (var command : selection.chosen()) {
+                    String name = b.combatant(command.actorId()).definition().name();
+                    String label = switch (command.kind()) {
+                        case ATTACK -> "普攻";
+                        case SKILL -> b.combatant(command.actorId()).skills().stream()
+                            .filter(skill -> skill.id().equals(command.skillId())).findFirst().orElseThrow().name();
+                        case ITEM -> b.medicines().get(command.itemId()).name();
+                        case DEFEND -> "防御";
+                        case WAIT -> "等待";
+                    };
+                    String target = command.targetId() != null
+                        ? " / " + b.combatant(command.targetId()).definition().name()
+                        : "";
+                    text(name + "  " + label + target, 44, 155 - 27 * i++, 872, Align.left, Color.WHITE);
+                }
             } else {
-                var options = selection.options();
-                var option = options.get(selection.cursor());
-                text(b.combatant(selection.actorId()).definition().name() + "  "
-                    + (selection.cursor() + 1) + "/" + options.size() + "  " + optionText(option),
-                    44, 87, 872, Align.left, Color.valueOf("eacb92"));
-                text("上下选择  Enter 确认  Esc 撤回", 44, 55, 872, Align.left, Color.LIGHT_GRAY);
+                var options = selection.menuEntries();
+                var stage = switch (selection.stage()) {
+                    case CATEGORY -> "选择指令";
+                    case ABILITY -> "选择武学或物品";
+                    case TARGET -> "选择目标";
+                    case READY -> "";
+                };
+                text(b.combatant(selection.actorId()).definition().name() + "  /  " + stage
+                    + "   " + (selection.menuCursor() + 1) + "/" + options.size(),
+                    44, 201, 872, Align.left, Color.valueOf("eacb92"));
+                int first = Math.max(0, Math.min(selection.menuCursor() - 3, options.size() - 5));
+                for (int i = first; i < Math.min(first + 5, options.size()); i++) {
+                    float rowY = 170 - 24 * (i - first);
+                    if (i == selection.menuCursor()) {
+                        rect(42, rowY - 19, 876, 23, Color.valueOf("4a6256"));
+                    }
+                    var entry = options.get(i);
+                    text(entry.label() + (entry.enabled() ? "" : "  不可用"), 54, rowY, 850,
+                        Align.left, entry.enabled() ? Color.WHITE : Color.GRAY);
+                }
+                text("上下选择  Enter 确认  Esc 返回", 44, 43, 872, Align.left, Color.LIGHT_GRAY);
             }
         }
     }
