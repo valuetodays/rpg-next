@@ -20,13 +20,15 @@ final class StoryArtPlan {
     private final Map<String, Role> roles;
     private final ActorSpriteAssets.Plan spritePlan;
     private final BattlePresentationPlan battlePresentation;
+    private final Map<String, BattleEffectAssets.Clip> battleEffects;
 
     private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles, ActorSpriteAssets.Plan spritePlan,
-                         BattlePresentationPlan battlePresentation) {
+                         BattlePresentationPlan battlePresentation, Map<String, BattleEffectAssets.Clip> battleEffects) {
         this.themes = Map.copyOf(themes);
         this.roles = Map.copyOf(roles);
         this.spritePlan = spritePlan;
         this.battlePresentation = battlePresentation;
+        this.battleEffects = Map.copyOf(battleEffects);
     }
 
     static StoryArtPlan load(ContentPack pack, Reader reader) throws IOException {
@@ -71,11 +73,12 @@ final class StoryArtPlan {
             }
         }
         var spritePlan = ActorSpriteAssets.Plan.parse(p, roles);
-        var battlePresentation = BattlePresentationPlan.parse(p, pack);
+        var battleEffects = BattleEffectAssets.parse(p);
+        var battlePresentation = BattlePresentationPlan.parse(p, pack, battleEffects);
         if (!p.isEmpty()) {
             throw new IllegalArgumentException("Unreferenced art keys: " + p.keySet());
         }
-        return new StoryArtPlan(themes, roles, spritePlan, battlePresentation);
+        return new StoryArtPlan(themes, roles, spritePlan, battlePresentation, battleEffects);
     }
 
     private static void readRole(Properties p, Map<String, Role> roles, String id) {
@@ -94,6 +97,7 @@ final class StoryArtPlan {
 
     ActorSpriteAssets.Plan spritePlan() { return spritePlan; }
     BattlePresentationPlan battlePresentation() { return battlePresentation; }
+    Map<String, BattleEffectAssets.Clip> battleEffects() { return battleEffects; }
 
     Theme theme(String id) { return Objects.requireNonNull(themes.get(id), id); }
     Role role(String id) { return Objects.requireNonNull(roles.get(id), id); }

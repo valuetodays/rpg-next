@@ -52,6 +52,7 @@ public final class StoryGame extends ApplicationAdapter {
     private StoryArtPlan artPlan;
     private StoryArt art;
     private ActorSpriteArt actorArt;
+    private BattleEffectArt battleEffectArt;
     private TiledAtlasArt tiledArt;
     private ChapterOneTiledMaps chapterMaps;
     private Map<String, List<ChapterPortals.Marker>> portals = Map.of();
@@ -158,6 +159,7 @@ public final class StoryGame extends ApplicationAdapter {
             artPlan = content.art();
             art = new StoryArt();
             actorArt = new ActorSpriteArt(content.actorSprites(), artPlan, art);
+            battleEffectArt = new BattleEffectArt(content.battleEffects());
             tiledArt = new TiledAtlasArt(content.atlases());
             refreshFont();
             audio = new StoryAudio();
@@ -1229,6 +1231,7 @@ public final class StoryGame extends ApplicationAdapter {
             24, 510, 910, Align.center, Color.valueOf("eacb92"));
         int party = 0;
         int enemy = 0;
+        var effectAnchors = new java.util.HashMap<String, BattleEffectAssets.Point>();
         for (var v : views) {
             boolean ally = v.definition().side() == Side.PARTY;
             String id = v.definition().id();
@@ -1257,6 +1260,7 @@ public final class StoryGame extends ApplicationAdapter {
             if (v.hp() == 0) {
                 batch.setColor(.47f, .47f, .47f, .7f);
             }
+            effectAnchors.put(id, new BattleEffectAssets.Point(x + 31 + lunge, y - 11));
             actorArt.drawPerson(batch, id, ally ? Direction.RIGHT : Direction.LEFT,
                 acting ? 1 : 0, x + 31 + lunge, y - 42, 31);
             batch.setColor(Color.WHITE);
@@ -1275,6 +1279,9 @@ public final class StoryGame extends ApplicationAdapter {
                 text(number, x + 190, y + 31 + rise, 187, Align.right,
                     Color.valueOf(hpDelta < 0 ? "ffb49e" : "bbdfab"));
             }
+        }
+        if (playing) {
+            battleEffectArt.draw(batch, playback, effectAnchors);
         }
         rect(24, 18, 912, 200, Color.valueOf("172c30"));
         if (playing) {
@@ -1363,6 +1370,9 @@ public final class StoryGame extends ApplicationAdapter {
     @Override public void dispose() {
         if (audio != null) {
             audio.close();
+        }
+        if (battleEffectArt != null) {
+            battleEffectArt.close();
         }
         if (actorArt != null) {
             actorArt.close();

@@ -124,5 +124,8 @@ Read [layered battle menu](docs/design/d25-04b1-battle-menu.md), [battle AI](doc
 ## Historical handoff entry (D25.04B2)
 Read [battle escape](docs/design/d25-04b2-battle-escape.md), [layered battle menu](docs/design/d25-04b1-battle-menu.md), and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI; B1 merged, B2 implementation awaits CI. Default escape disabled, mandatory warehouse unchanged. Next D25.05 skill configuration and presentation bridge. Issue #13 awaits consolidated actual play; Issue #1 deferred. No Chapter 02, RC2 or final freeze.
 
-## Current handoff entry (D25.05A)
+## Historical handoff entry (D25.05A)
 Read [battle presentation timeline](docs/design/d25-05a-battle-presentation.md), [battle escape](docs/design/d25-04b2-battle-escape.md) and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify main/PR/CI. B2 merged, A awaits CI. Next external effect sprite assets and category-separated data contract, preserve old content and playback purity. No final art claim, Chapter 02, RC2 or final freeze. Issue #13 awaits consolidated actual play, Issue #1 deferred.
+
+## Current handoff entry (D25.05B)
+Read [external battle effects](docs/design/d25-05b-battle-effects.md), [battle presentation](docs/design/d25-05a-battle-presentation.md) and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI. A merged, B awaits CI; next category-separated rule files and external audio. No formal asset completion or real GL acceptance claim. No Chapter 02, RC2 or final freeze; Issue #13 awaits concentrated actual play, Issue #1 deferred.
