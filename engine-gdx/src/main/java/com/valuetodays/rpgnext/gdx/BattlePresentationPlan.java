@@ -13,12 +13,16 @@ import java.util.Properties;
 final class BattlePresentationPlan {
     enum Motion { LUNGE, STATIONARY }
     enum Cue { DEFAULT, SILENT, HIT, SKILL, HEAL }
-    record Profile(int windupMs, int travelMs, int recoveryMs, Motion motion, Cue cue) {
+    record Profile(int windupMs, int travelMs, int recoveryMs, Motion motion, Cue cue,
+                   String windupEffect, String travelEffect, String impactEffect) {
+        Profile(int windupMs, int travelMs, int recoveryMs, Motion motion, Cue cue) {
+            this(windupMs, travelMs, recoveryMs, motion, cue, null, null, null);
+        }
         Profile {
             Objects.requireNonNull(motion);
             Objects.requireNonNull(cue);
             if (windupMs < 1 || windupMs > 5000 || travelMs < 0 || travelMs > 5000
-                || recoveryMs < 1 || recoveryMs > 5000) {
+                || recoveryMs < 1 || recoveryMs > 5000 || travelMs == 0 && travelEffect != null) {
                 throw new IllegalArgumentException("Invalid battle presentation duration");
             }
         }
@@ -35,7 +39,7 @@ final class BattlePresentationPlan {
         this.skills = Map.copyOf(skills);
     }
 
-    static BattlePresentationPlan parse(Properties p, ContentPack content) {
+    static BattlePresentationPlan parse(Properties p, ContentPack content, Map<String, BattleEffectAssets.Clip> clips) {
         var known = new HashSet<String>();
         content.battle().heroGrowth().levels().forEach(l -> l.learn().forEach(s -> known.add(s.id())));
         content.battle().companions().forEach(c -> c.growth().levels()
@@ -54,9 +58,23 @@ final class BattlePresentationPlan {
                 Integer.parseInt(take(p, prefix + "travelMs")),
                 Integer.parseInt(take(p, prefix + "recoveryMs")),
                 Motion.valueOf(take(p, prefix + "motion")),
-                Cue.valueOf(take(p, prefix + "cue"))));
+                Cue.valueOf(take(p, prefix + "cue")),
+                effect(p, prefix + "windupEffect", clips), effect(p, prefix + "travelEffect", clips),
+                effect(p, prefix + "impactEffect", clips)));
         }
         return new BattlePresentationPlan(profiles);
+    }
+
+    private static String effect(Properties p, String key, Map<String, BattleEffectAssets.Clip> clips) {
+        Object value = p.remove(key);
+        if (value == null) {
+            return null;
+        }
+        String id = value.toString();
+        if (!clips.containsKey(id)) {
+            throw new IllegalArgumentException("Unknown battle effect: " + id);
+        }
+        return id;
     }
 
     private static String take(Properties p, String key) {
