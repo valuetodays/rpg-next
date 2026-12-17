@@ -97,5 +97,8 @@ Read [D24.08 instruction audit](docs/design/d24-08-instruction-audit.md) and con
 ## Historical handoff entry (D24.08A)
 Read [resource primitives](docs/design/d24-08a-resource-primitives.md) and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify exact main/PR/CI first. User confirmed character images, martial-arts effects and story effects must be completed before Chapter 02. The engineering baseline is not the finished chapter. Keep Chapter 02/RC2 paused, Issue #1 deferred, temporary art explicitly temporary. Consolidate player acceptance; no final freeze claim from CI alone.
 
-## Current handoff entry (D24.08B)
+## Historical handoff entry (D24.08B)
 Read [character primitives](docs/design/d24-08b-character-primitives.md), [resource primitives](docs/design/d24-08a-resource-primitives.md), and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify main/PR/CI; P1 merged. Do not begin Chapter 02, RC2 or final-art production before agreed stage. D24.09 reference manual follows necessary instruction work; battle rules and presentation remain distinct. Keep Issue #1 deferred; consolidate actual player acceptance.
+
+## Current handoff entry (D24.09)
+Read [engine instruction reference](docs/design/engine-instruction-reference.md) before authoring events, and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI. P2 merged with CI #218 SUCCESS. D24.09 is documentation-only; next review battle rules and martial arts against confirmed product decisions before implementation. Chapter 02 stays paused until Chapter 01 character art, martial-arts effects, story effects and finished presentation are completed and accepted. No RC2 or final freeze claim from CI; Issue #1 deferred, consolidate player checks.

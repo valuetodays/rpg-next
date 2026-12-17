@@ -81,3 +81,7 @@ D23.03A verified: [CI #183](https://github.com/valuetodays/rpg-next/actions/runs
 D23 native content update/rollback verified by [CI #185](https://github.com/valuetodays/rpg-next/actions/runs/49857536421). Current stage: [D24 Chapter 01 consolidated acceptance](docs/release/chapter-01-acceptance.md). Native engineering success is not actual desktop or final player acceptance. No RC2 release.
 
 D24.01 verified: [CI #186 / 49858739556](https://github.com/valuetodays/rpg-next/actions/runs/49858739556), code/test baseline `836137873e03a417dc4f08d78b7e78b8cdeb45f6`. Installed external content completes Chapter 01 and ending save/restore in the automated playthrough; native update/rollback regression also passed. Next D24.02 actual desktop engineering evidence; D24.03 player acceptance pending. No RC2 release.
+
+### Content authoring — D24.09
+
+Read the [engine instruction reference](docs/design/engine-instruction-reference.md) before editing events, and the [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md) for current scope. The reference covers 27 actions, 7 conditions and 5 triggers; it supersedes historical instruction counts, not runtime behavior. PR #9 / CI #218 passed. Chapter 02 and RC2 remain paused until the appropriate product decisions and first-chapter production/acceptance. Temporary art and effects are not final assets.

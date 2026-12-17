@@ -498,3 +498,7 @@ PR #7 已合并至 main `25d9068846daf476987879d8c604e2f1dcfd53c6`，CI #213/#21
 ## D24.08B 人物基础剧情指令（2026-12-17）
 
 PR #8 / CI #216 SUCCESS 已合并至 main `83c72d124ebe908ba0972b8cbc94e96a26efaa80`；合并 CI #217 本次最初查询 in_progress。新增 RECOVER（HP/MP 定量恢复，可显式解毒、复活）与 GAIN_ATTRIBUTE（五种永久正向增量），复用 ResourceChange 终止事务与既有角色存档；外置 M06 探针及纯状态/事件校验测试已提交，CI 待验证。详见 docs/design/d24-08b-character-primitives.md。正式第一章剧情不变；暂不新增独立 LEARN_SKILL、战斗新机制和音效指令，先完成基础指令参考手册，再专项设计战斗。第二章不启动，第一章成品路线不变。
+
+## D24.09 引擎剧情指令参考手册（2026-12-17）
+
+P2 PR #9 / CI #218 SUCCESS 合并至 main `b86afc70b95a229e964f5c2841b54739fb9e7b78`；合并 CI #219 / 50045530140：completed/success（本次查询）。 已依据实际 ContentLoader、EventDefinition、EventMatcher、EventScheduler、GameSession、SceneAnimation、StoryJournal 及外置包契约编写 docs/design/engine-instruction-reference.md：27 动作、7 条件、5 触发、完整事件格式、参数/锁/重复/事务/取消失败/存档、真实纸鸢示例和测试证据，明确内部 Java 类型与配置 token、未实现功能。仅文档，不修改正式剧情或运行时。新 CI 待确认。基础指令阶段收口后进入战斗系统与武学规则专项审查，再推进人物美术、武学/剧情特效和第一章完整成品；第二章不启动。Issue #1 继续暂缓，真实玩家验收集中安排。

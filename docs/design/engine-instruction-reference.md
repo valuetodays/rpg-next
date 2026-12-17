@@ -1,0 +1,251 @@
+# RPG Next — 引擎剧情指令参考手册
+
+文档阶段 D24.09，2026-12-17。源码基线 main `b86afc70b95a229e964f5c2841b54739fb9e7b78`，P2 PR #9 / [CI #218](https://github.com/valuetodays/rpg-next/actions/runs/50045012932) SUCCESS。合并 CI #219 / 50045530140：completed/success（本次查询）。 本手册是该基线已经实现的配置契约，不是未来功能清单，不是最终引擎冻结声明。
+
+## 1. 编写内容前先读
+
+- [第一章成品制作路线](chapter-01-production-roadmap.md)：先完成第一章正式人物美术、战斗、武学特效、剧情特效及整体视听，再考虑第二章。
+- [人物创作原则](character-creation-principles.md)：人物做自己认为最好的选择；不知晓的事不能凭空说出；对白是人物间交流，不是作者讲解。
+- [外置内容包](external-content-pack.md)：在已有内容包中编辑配置、地图及素材，不自行引入新脚本语言。未支持的行为必须明确提出，不能编造指令或绕过校验。
+- 正式实例：`engine-core/src/main/resources/content/chapter-01-map-content.properties`；基础数值定义 `engine-core/src/main/resources/content/prologue.properties`；完整执行回归 `engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/ChapterOnePlaythroughTest.java`。
+
+## 2. 文件格式与事件结构
+
+严格 UTF-8 行式 key=value。空行与首个非空白字符为 # 的行忽略；键和值去首尾空白，键只允许 ASCII 字母、数字、下划线、点、连字符。以首个等号分隔；不支持 Java Properties 转义、续行、隐式分隔符或行尾注释。未知键、重复键、缺键、非法枚举或引用拒绝加载。布尔值只能是 true/false。逗号分隔 ID 列表、分号分隔条件/触发器/Flag 配对。保持稳定 ID；不要用显示名称当 ID。
+
+以下是新增一个日常 NPC 对话的完整事件例子（已存在的 map.M01.events 列表应追加事件 ID，不要覆盖；npc 需要已在地图中声明。若周师傅已有默认对白，应修改原默认事件而不是再建一个）：
+
+```properties
+map.M01.event.npc_zhou_default.triggers=ACTOR:zhou
+map.M01.event.npc_zhou_default.conditions=
+map.M01.event.npc_zhou_default.actions=1
+map.M01.event.npc_zhou_default.action.1.type=SAY
+map.M01.event.npc_zhou_default.action.1.speaker=周师傅
+map.M01.event.npc_zhou_default.action.1.text=修东西急不得。手稳一点，活才能做得好。
+map.M01.event.npc_zhou_default.repeat=REPEATABLE
+map.M01.event.npc_zhou_default.priority=0
+map.M01.event.npc_zhou_default.lock=PARTICIPANTS
+```
+
+事件前缀为 map.<mapId>.event.<eventId>.；所有参数表的字段为 action.N. 后的相对键。actions 为 1..256，编号 1 起连续。事件固定 PLAYER 资格，不能从当前 properties 指定 NPC/ALL 资格。priority 为 int；高值优先，同值按事件 ID 字典序。所有正式地图 NPC 都必须有且仅有一条无条件、priority=0、REPEATABLE、PARTICIPANTS、单 ACTOR 触发、只含 SAY 的默认对白；其余同 NPC 分支 priority>0。
+
+| repeat | 意义 |
+|---|---|
+| REPEATABLE | 每次合法触发可执行 |
+| ONCE_PER_MAP_LOAD | 当前地图加载周期内成功一次，换图重载后可再次执行 |
+| ONCE | 当前游戏永久成功一次，按 mapId/eventId 记录，存档持久化 |
+
+| lock | 意义 |
+|---|---|
+| NONE | 不锁人物；不适用于对话和有锁要求的动作 |
+| PARTICIPANTS | 锁当前参与者 |
+| ALL | 锁当前全部人物；演出、战斗、守卫提交、资源操作必须使用 |
+
+## 3. 事件触发器（5）
+
+| token | 解释 |
+|---|---|
+| ENTER:region | 普通格子移动从区域外进入区域 |
+| LEAVE:region | 普通格子移动从区域内离开区域 |
+| REGION:region | 面向区域中的目标格按 E 交互 |
+| ACTOR:actor | 面向 NPC 按 E 交互 |
+| CONTINUATION:event | 仅由 SCENE_TRANSFER 续接的目标事件触发 |
+
+多个触发器是 OR，匹配不重复排同一事件。ENTER/LEAVE 必须匹配 Tiled POSITION 区域，REGION 必须匹配 INTERACT 区域；ACTOR 要有已声明的人物。脚本 MOVE 不产生普通探索 ENTER/LEAVE。CONTINUATION 必须是该事件唯一触发器，event 必须等于事件 ID，ALL 锁；不可通过普通切图、初始入场或读档触发。
+
+NPC 对话分派选择一条最高优先级、条件及重复资格都满足的分支；普通位置/区域事件保留优先级及队列语义，不能假设同区域的互斥事件一定只执行一条。执行开始再次检查条件、互动位置与重复资格。
+
+## 4. 条件（7）
+
+| token | 判断 |
+|---|---|
+| FLAG_TRUE:id | Flag 为 true |
+| FLAG_FALSE:id | Flag 为 false；未写入的 Flag 默认 false |
+| REGION:region | 触发者当前已提交的站立坐标位于区域 |
+| MONEY_AT_LEAST:amount | 普通银两 >= amount，非负 long |
+| MONEY_BELOW:amount | 普通银两 < amount，非负 long |
+| ITEM_AT_LEAST:item:quantity | 普通背包中该物品 >= quantity，1..99 |
+| ITEM_BELOW:item:quantity | 普通背包中该物品 < quantity，1..99 |
+
+多个条件以分号连接，全部满足（AND）；空 conditions= 无条件。没有任意 OR/表达式语言；用多个有明确优先级的事件分支表达。物品条件只计背包，不计装备中物品、不计剧情物品及代管款。资源条件仅适用事件 conditions，不扩展任务目标、NPC presence 或环境规则的 Flag 格式。资源上下文缺失时失败关闭，而不是把未知余额视为零。资源条件参与选择和执行开始复核；动作提交还独立检查库存、余额、数值及守卫。不要用静态地图出口提示推断事件一定可执行。
+
+## 5. 动作总表（27 个配置 token）
+
+### 5.1 剧情、状态与时间（5）
+
+| 指令 | 参数 | 约束与行为 |
+|---|---|---|
+| SAY | speaker, text | 两个非空文本；PLAYER 且非 NONE 锁；等待对白确认 |
+| CONFIRM | prompt | ALL；确认继续、取消终止；不是任意多选 |
+| WAIT | seconds | 有限非负 double；0 立即完成，使用逻辑时间 |
+| SET_FLAG | flag, value | 立即设置单一布尔值；不回滚，重要交接优先用终止提交 |
+| COMMIT_FLAGS | expected, updates | ALL、最后一步、同事件不得有 SET_FLAG；校验全部守卫后一起写入 |
+
+expected/updates 格式示例：`expected=parcel_held:true;delivered:false`、`updates=delivered:true`。updates 非空，每个更新必须在 expected 中有相反旧值；可附加只读守卫；不可重复键。守卫不满足则失败。涉及剧情物品和任务必须保持阶段顺序；Flag 为持久历史事实，而不是每个角色通用知识。
+
+### 5.2 人物与镜头（9）
+
+以下动作均 PLAYER/ALL；涉及人物时需引用合法、存在且锁定的演员；坐标与走位必须通过真实地图验证。
+
+| 指令 | 参数 | 约束与行为 |
+|---|---|---|
+| SPAWN_ACTOR | actor, at, direction | 已声明且允许场景临时出现的 NPC；at=x,y 可行走且无占用；不允许 player |
+| DESPAWN_ACTOR | actor | 移除该演出临时引入且空闲的 NPC；不允许 player |
+| FACE | actor, direction | LEFT/RIGHT/UP/DOWN；人物转向 |
+| MOVE | actor, direction, steps | 1..64 格直线；不寻路、不穿墙、等待移动完成 |
+| POSE | actor, pose | STANDING/WOUNDED/COLLAPSED/RESTING/TREATING/OFFERING；仅表现，不改 HP |
+| PLAY_ANIMATION | actor, clip | 运行已有外置动画 ID，等待完成，不修改人物生命或装备 |
+| SHOW_PROP | style, title, text | PAPER/TOKEN/PARCEL/KITE；title 最长48、text 最长180（Java String.length）；确认后继续，不授予物品 |
+| FOCUS_CAMERA | actor | 镜头跟随人物 |
+| FOCUS_TILE | at | x,y 地图逻辑格，允许不可走但不可越界；用 WAIT 控制停留 |
+
+动画定义：在 animations 列表声明 ID，配置 animation.ID.frames=STANDING:0;OFFERING:1;OFFERING:0、frameSeconds=0.12、mode=ONCE、cycles=1。帧数1..64，spriteFrame 0..2，帧时长0.02..10秒，cycles 1..32，ONCE 必须1轮，总长<=120秒；LOOP 是有限轮次，不是无限循环。图像帧契约属于外置资源格式，当前姿态枚举与帧数不是最终正式美术规格。事件退出后临时姿态、镜头和演出状态清理，不能用 POSE 模拟持久受伤。
+
+### 5.3 地图与连续演出（2）
+
+| 指令 | 参数 | 约束与行为 |
+|---|---|---|
+| TRANSFER | map, spawn | 最后动作，PLAYER 非 NONE 锁；目标地图与命名出生点合法，正式地图须匹配 Tiled targetMap |
+| SCENE_TRANSFER | map, spawn, nextEvent | 最后动作，ALL；目标事件唯一 CONTINUATION 触发，链路不可循环 |
+
+正式章节的 spawn 使用 Tiled 出生点名称，而非像素坐标；旧基础诊断内容的 spawn 使用 x,y。SCENE_TRANSFER 无需普通传送点标记；准备阶段目标资格/条件/出生点不符保留原地图、不消耗源 ONCE，已经执行的其他动作不回滚。成功切图后下一帧才运行目的段，不携带旧输入或时间。中间队列禁止存档。详见 [连续场景调度](scene-continuation.md)。
+
+### 5.4 战斗与独立服务（4）
+
+| 指令 | 参数 | 约束与行为 |
+|---|---|---|
+| BATTLE | encounter | 已定义遭遇；PLAYER/ALL；每事件最多一次，胜利继续，败北回标题 |
+| SHOP | shop | 已定义商店；单独动作，ALL，唯一 ACTOR 或 REGION 触发 |
+| REST | price | 非负 long 银两；同 SHOP；恢复当前全队至满并复活/解毒；状态良好无需休整不收费（先校验余额） |
+| LOOT | items, silver | items=item:quantity;item:quantity，单项1..99；silver 非负 long；两者不可同时为空/零；同 SHOP 并必须 ONCE |
+
+LOOT 是独立的普通背包/银两奖励，整体检查容量和溢出后提交，可在失败后重试；不是剧情物品交接。战斗胜利经验、银两与掉落走战斗独立结算。基础旧内容 ContentPack 另有一次性/区域 ENTER 遭遇约束，正式 chapter map 的事件以实际加载器校验为准。不能编写不存在的 defeat branch、OPEN_SHOP、GRANT_LOOT 等配置 token。
+
+### 5.5 资源事务（7）
+
+| 指令 | 必需参数 | 数值与范围 |
+|---|---|---|
+| GAIN_MONEY | amount | 正 long，普通银两增加 |
+| SPEND_MONEY | amount | 正 long，余额不足拒绝 |
+| GAIN_ITEM | item, quantity | 已定义普通物品，1..99；总拥有量含装备不超99 |
+| TAKE_ITEM | item, quantity | 已定义普通物品，1..99；仅扣背包，不自动卸装 |
+| GAIN_EXP | target, amount | 正 long；指定当前队员或 PARTY，全队包含倒下者 |
+| RECOVER | target, hp, mp, curePoison, revive | hp/mp 非负 int 增量；至少一项恢复能力；revive=true 需要 hp>0 |
+| GAIN_ATTRIBUTE | target, hp, mp, attack, defense, speed | 五项非负 int 永久增量，至少一项非零 |
+
+共同契约：
+
+- PLAYER + ALL、最后一个动作；之前只能 SAY、WAIT、CONFIRM。不能串联两条资源动作，也不能先 SET_FLAG 或 COMMIT_FLAGS 再扣钱。当前不支持多资源原子兑换/组合事务。
+- 每条可选 expected/updates（同时提供，格式同 COMMIT_FLAGS）。资源校验、全部守卫、最终 Flag 与成功记录在同一同步提交边界。
+- GAIN_MONEY、GAIN_ITEM、GAIN_EXP、GAIN_ATTRIBUTE 以及带守卫的任何资源事务必须 ONCE；无守卫的 SPEND_MONEY、TAKE_ITEM、RECOVER 可重复。
+- target=PARTY 或角色稳定 ID（不是中文名字或任意 NPC）。指定未在队伍中的角色失败；全队逐个计算后一起提交。数值溢出、余额/数量不足、背包已满、守卫失败和取消确认不更新资源、不提交 Flag、不消耗 ONCE。
+- GAIN_EXP 使用既有等级学习链；不会授予链外武学。GAIN_ATTRIBUTE 提升最大 HP/MP 等永久数值，不补满当前 HP/MP、不改变经验/装备/状态。
+- RECOVER 上限为有效最大 HP/MP；倒地且 revive=false 时该人物整体不变；revive=true 按 hp 增量复活，curePoison 独立；健康或无效果的合法恢复仍成功。剧情复活不等于战斗复活技能。
+- 普通物品排除 Goods.quest 与 StoryJournal 任务物品/代管款；不得混用。
+- 存档沿用普通背包、silver、角色 XP/permanent/HP/MP/statuses、Flag、ONCE 等既有字段。
+
+### 5.6 内部类型并不是配置 token
+
+Java ShowMessage / WaitForConfirm 目前没有外置配置入口；StartBattle、OpenShop、RestParty、GrantLoot、TransferMap 等 Java 名称也不是外置 token。使用上表的 BATTLE、SHOP、REST、LOOT、TRANSFER/SCENE_TRANSFER。不能凭类名自创指令。
+
+## 6. 可复制的组合示例
+
+以下为说明语法的片段，不是新增正式剧情。前缀、事件 ID、Flag、角色与物品引用应在完整内容中声明。
+
+### 6.1 确认支付后完成任务
+
+真实 M01.kite_repair_pay 的末两步：
+
+```properties
+map.M01.event.kite_repair_pay.action.4.type=CONFIRM
+map.M01.event.kite_repair_pay.action.4.prompt=替梁婶付二两纸鸢修补料钱？
+map.M01.event.kite_repair_pay.action.5.type=SPEND_MONEY
+map.M01.event.kite_repair_pay.action.5.amount=2
+map.M01.event.kite_repair_pay.action.5.expected=medicine_reported:true;kite_repair_paid:false
+map.M01.event.kite_repair_pay.action.5.updates=kite_repair_paid:true
+```
+
+该真实事件 ALL/ONCE，付款失败或取消不推进；再次交谈可重试。原支线已完成，付款不是强制主线条件。
+
+### 6.2 背包物品交付
+
+```properties
+conditions=FLAG_TRUE:quest_started;FLAG_FALSE:delivered;ITEM_AT_LEAST:herb:1
+actions=3
+action.1.type=SAY
+action.1.speaker=医者
+action.1.text=可以给我一份药吗？
+action.2.type=CONFIRM
+action.2.prompt=交付一份药？
+action.3.type=TAKE_ITEM
+action.3.item=herb
+action.3.quantity=1
+action.3.expected=quest_started:true;delivered:false
+action.3.updates=delivered:true
+repeat=ONCE
+priority=80
+lock=ALL
+```
+
+补齐事件 triggers 和统一 map/event 前缀；若 NPC 有不足分支，用 FLAG_TRUE:quest_started;FLAG_FALSE:delivered;ITEM_BELOW:herb:1 与较低正优先级对白，并保留 priority=0 日常对白。该示例不应直接复制到正式剧本。
+
+### 6.3 全队剧情恢复、指定人训练
+
+```properties
+action.2.type=RECOVER
+action.2.target=PARTY
+action.2.hp=20
+action.2.mp=10
+action.2.curePoison=true
+action.2.revive=false
+```
+
+```properties
+action.2.type=GAIN_ATTRIBUTE
+action.2.target=player
+action.2.hp=3
+action.2.mp=0
+action.2.attack=1
+action.2.defense=0
+action.2.speed=0
+action.2.expected=trained:false
+action.2.updates=trained:true
+```
+
+这里的 action.2 假设前一动作 SAY/WAIT/CONFIRM；必须设置正确 actions、ALL 和相应 repeat。经验奖励同样使用 GAIN_EXP,target,amount；永久属性不能用装备变化伪造。
+
+## 7. 不需要新动作就能实现的机制
+
+- **任务物品、代管款：** story.items 列表；story.item.ID.name/kind/acquired/released；ITEM/CUSTODY；已获得且未交出才持有。用 FLAG_TRUE:acquired;FLAG_FALSE:released 判断，用终止 COMMIT_FLAGS 或现有资源事务合法交接。released 为空可表示不交出。不要把 CUSTODY 放进普通 silver。
+- **任务日志：** story.tasks；story.task.ID.name/main/start/steps；每个 step 配置 done/objective。唯一主任务，start 为空可初始激活；任务顺序由 Flag 投影与恢复校验；不另存重复任务状态。详见 [StoryJournal](story-journal.md)。
+- **伙伴加入/离队：** 已定义 companion 的 membershipFlag；Flag true 加入、false 离开，角色独立状态保留，重入队恢复原状态；初次加入按 startLevel。现有上限是主角加最多两个伙伴定义。不要虚构 JOIN_PARTY/LEAVE_PARTY 命令。队伍同步由会话执行，NPC 地图出现还需独立 presence 配置。
+- **NPC 持久出现：** Tiled NPC 定义与普通 presence Flag；SPAWN_ACTOR 是临时演出，不等同持久加入地图。默认对白与高优先级条件分支分离。
+- **天气/昼夜：** SceneEnvironment 规则按地图、event/fromAction、Flag 生效；CLEAR/LIGHT_RAIN/RAIN、DAY/NIGHT；从第1个动作开始计数。不是任意 SET_WEATHER 指令。与镜头、WAIT 组合须验证实际表现。
+- **内容替换：** 参照外置内容包规则，完整版本安装/激活/回退，关闭后重启；保持稳定 ID，备份存档。不支持运行中热加载。
+
+## 8. 失败与存档语义
+
+只有事件成功完成才标记 ONCE；取消和失败不标记成功。取消优先于同帧确认；普通对白不是任意取消选择。事件取消、动作失败、跨地图续接失败并不提供通用整事件回滚，先前完成的普通动作仍可能保留。因此将重要 Flag 及资源放在最后的守卫事务中，不要用多个不可逆动作拼接事务。BATTLE 本身有独立结算，后续对白失败不会成为通用战斗奖励回滚。
+
+稳定存档必须没有运行事件/待续接队列等阻塞状态，人物完成移动；不能保存半个场景或等待玩家输入的事务。旧档使用稳定 ID 恢复，新增 Flag 默认 false，历史已完成事件不应补发奖励。兼容内容更新可以读旧档，不保证包含新 ID 的新档可以回退到旧内容。遇到缺失 ID、非法人物状态或阶段顺序失败，应修复内容/存档兼容，而非关闭检查。
+
+## 9. 证据与尚未支持的内容
+
+| 范围 | 主要回归入口 |
+|---|---|
+| 触发、排序、锁、条件及失败 | EventDefinitionsTest、EventSchedulerTest |
+| 场景、四分支通关、NPC 默认/阶段对白、切图 | ChapterOnePlaythroughTest、ChapterOneStoryContentTest |
+| 纸鸢真实收支及可选付款 | ChapterOnePlaythroughTest.realSideQuestMoneyRewardAndOptionalRepairPayment，CI #212 |
+| 资源条件、物品、XP、恢复、属性、外置第六地图 | ChapterOnePlaythroughTest.externalContentCanAddMapNpcTaskAnimationItemAndSkillWithoutEngineChanges，CI #216/#218 |
+| 数值恢复、解毒/显式复活、永久增量和溢出 | CharacterStateTest、EventDefinitionsTest，CI #218 |
+| 普通背包、商店、战斗 | InventoryTest、InventoryScenarioTest、BattleEngineTest、BattleMedicineTest |
+| 任务与兼容存档 | StoryJournalTest、ChapterOnePlaythroughTest |
+| 内容安装、激活与回退 | ContentInstallationTest、StoryContentBundleTest |
+
+CI PASS 是工程证据，不代表所有组合、正式美术、真实窗口或玩家体验通过。
+
+仍未实现或尚未通用化：任意多选、任意独立习武 LEARN_SKILL、资源组合事务、动态地图碰撞、剧情指定音乐/音效、外置武学/剧情特效播放体系、跨章节连续机制、完全外置开场及结束表现。战斗中的群体技能、复活技能、Buff/Debuff、逃跑应在独立战斗设计阶段处理，不能从剧情 RECOVER 推断已支持。当前动画是人物姿态帧，不是通用粒子或武学特效系统。第二章不启动。
+
+## 10. 维护规则
+
+任何新增、改名、删除 token 或调整参数/语义须同步更新本手册、实际解析/执行测试、内容兼容说明。当前文档覆盖 27 动作、7 条件、5 触发；后续扩展应按实际源码核对计数，不能把 Java 内部动作、待设计能力写成可用配置。下一步进入战斗系统与武学规则专项审查，先整理产品规则与技术差距，不直接生产最终人物美术或第二章。

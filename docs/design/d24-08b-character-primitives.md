@@ -38,3 +38,7 @@ action.2.updates=trained:true
 CharacterStateTest 验证精确恢复、饱和、毒、倒地、显式复活、无效果、永久属性不补满、溢出。EventDefinitionsTest 验证空/非法增量、错误锁、非末尾、重复收益、守卫规则。M06 外置集成探针使用受伤中毒存档、剧情恢复、取消训练、永久属性增长、保存恢复、防重复。仅为测试配置，不是正式剧情。未进行真实桌面体验或全组合验证，待新 CI。
 
 暂缓 LEARN_SKILL（目前固定等级学习链）、独立音效/音乐指令、动态障碍、多选及跨章节机制；后续实际玩法/资产需求决定。先完成 P1/P2 已有能力的手册，再单独审查战斗规则与武学，不宣称引擎最终冻结。用户确认第一章角色图片、武学特效、剧情特效等必须完成后才考虑第二章。
+
+## D24.09 引擎剧情指令参考手册（2026-12-17）
+
+P2 PR #9 / CI #218 SUCCESS 合并至 main `b86afc70b95a229e964f5c2841b54739fb9e7b78`；合并 CI #219 / 50045530140：completed/success（本次查询）。 已依据实际 ContentLoader、EventDefinition、EventMatcher、EventScheduler、GameSession、SceneAnimation、StoryJournal 及外置包契约编写 docs/design/engine-instruction-reference.md：27 动作、7 条件、5 触发、完整事件格式、参数/锁/重复/事务/取消失败/存档、真实纸鸢示例和测试证据，明确内部 Java 类型与配置 token、未实现功能。仅文档，不修改正式剧情或运行时。新 CI 待确认。基础指令阶段收口后进入战斗系统与武学规则专项审查，再推进人物美术、武学/剧情特效和第一章完整成品；第二章不启动。Issue #1 继续暂缓，真实玩家验收集中安排。
