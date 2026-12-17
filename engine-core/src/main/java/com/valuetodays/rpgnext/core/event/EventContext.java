@@ -20,6 +20,9 @@ public interface EventContext {
     void acquireLocks(Set<String> actorIds);
     void releaseLocks(Set<String> actorIds);
 
+    /** Logical, non-blocking presentation notification; headless contexts may ignore it. */
+    default void playSound(EventDefinition.PlaySound action) {}
+
     /** Scene actions use the same movement and occupancy as ordinary exploration. */
     default void faceActor(EventDefinition.FaceActor action) {
         throw new UnsupportedOperationException("Scene facing unavailable");

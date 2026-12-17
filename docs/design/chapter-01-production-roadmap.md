@@ -69,3 +69,7 @@ C1 PR #21 / CI #240 SUCCESS 已合并至 main `e475e91a3637c6163fd6ce9b0d61e96f1
 ## D25.05D1 外置音频（2026-12-17）
 
 C2 CI #242 失败于负向测试的换行兼容性，修复 head `72fc967d96df3a588142fb5e75bd3f406588cfbe` / CI #243 待确认。D1 基于该修复，新增外置 PCM WAV 音乐、雨声、通用 cue 与指定武学命中音效、内存加载及生命周期，未修改正式素材。详见 docs/design/d25-05d1-external-audio.md。D1 CI 待验收；后续独立表现配置与剧情音效能力、正式人物美术。无第二章、RC2 或最终冻结。
+
+## D25.05D2 剧情音效与独立表现 JSON（2026-12-17）
+
+D1 PR #23 / CI #245 SUCCESS 已合并至 main `3db23853db2b4514b2bf66c889bdc4b83f7e4629`。D2 新增 PLAY_SOUND 非阻塞事件指令、外置剧情声音映射、独立可选 presentation.json 与严格兼容加载；新增运行时、外置包和安装回归。详见 docs/design/d25-05d2-scene-presentation.md。新 CI 待核验；正式美术、音乐、实际播放未验收。下一步正式人物设计与动画规格，按需要补齐剧情演出能力；不启动第二章、RC2 或最终冻结。

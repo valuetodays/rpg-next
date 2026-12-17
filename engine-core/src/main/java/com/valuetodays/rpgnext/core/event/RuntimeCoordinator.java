@@ -56,9 +56,22 @@ public final class RuntimeCoordinator {
     private MapRuntime current;
     private MovementConfig config = MovementConfig.NORMAL;
     private List<EventScheduler.Trace> previousHistory = List.of();
+    private final java.util.ArrayList<String> sceneSounds = new java.util.ArrayList<>();
+
+    /** Consume transient requests in execution order. Not part of the save snapshot. */
+    public List<String> drainSceneSounds() {
+        var result = List.copyOf(sceneSounds);
+        sceneSounds.clear();
+        return result;
+    }
 
     private final class MapRuntime implements EventContext {
         @Override public EventMatcher.Resources resources() { return RuntimeCoordinator.this.resources.get(); }
+        @Override public void playSound(EventDefinition.PlaySound action) {
+            if (sceneSounds.size() < 256) {
+                sceneSounds.add(action.soundId());
+            }
+        }
         final EventMap map;
         final long loadId;
         final GridMovement movement;
@@ -456,6 +469,7 @@ public final class RuntimeCoordinator {
             throw new IllegalArgumentException("Invalid elapsed time");
         }
         Objects.requireNonNull(input);
+        sceneSounds.clear();
         var r = current;
         if ((r.scheduler.battleRequest() != null || r.scheduler.sessionRequest() != null) || r.scheduler.closed()) {
             return;

@@ -26,18 +26,7 @@ final class ClassifiedRuleFiles {
         }
         var reader = new ClassifiedRuleFiles();
         for (String category : CATEGORIES) {
-            byte[] bytes;
-            try (var input = source.open(paths.get(category))) {
-                bytes = input.readNBytes(MAX_BYTES + 1);
-            }
-            if (bytes.length > MAX_BYTES) {
-                throw new IOException("Rule file too large: " + paths.get(category));
-            }
-            var decoder = StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
-                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
-            String json = decoder.decode(java.nio.ByteBuffer.wrap(bytes)).toString();
-            var root = new JsonReader().parse(json);
+            var root = readJson(paths.get(category), source);
             switch (category) {
                 case "skills" -> reader.skills(root);
                 case "growth" -> reader.growth(root);
@@ -49,6 +38,20 @@ final class ClassifiedRuleFiles {
         return Map.copyOf(reader.values);
     }
 
+    static JsonValue readJson(String path, StoryContentBundle.Source source) throws IOException {
+        byte[] bytes;
+        try (var input = source.open(path)) {
+            bytes = input.readNBytes(MAX_BYTES + 1);
+        }
+        if (bytes.length > MAX_BYTES) {
+            throw new IOException("JSON file too large: " + path);
+        }
+        var decoder = StandardCharsets.UTF_8.newDecoder()
+            .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
+        return new JsonReader().parse(decoder.decode(java.nio.ByteBuffer.wrap(bytes)).toString());
+    }
+
     private void put(String key, String value) {
         if (values.putIfAbsent(key, value) != null) {
             throw new IllegalArgumentException("Duplicate rule key: " + key);
@@ -56,7 +59,7 @@ final class ClassifiedRuleFiles {
     }
 
     /** Reject duplicate and unknown members before traversing any object. */
-    private static void object(JsonValue value, String... allowed) {
+    static void object(JsonValue value, String... allowed) {
         if (value == null || !value.isObject()) {
             throw new IllegalArgumentException("Expected JSON object");
         }
@@ -69,7 +72,7 @@ final class ClassifiedRuleFiles {
         }
     }
 
-    private static JsonValue require(JsonValue object, String key) {
+    static JsonValue require(JsonValue object, String key) {
         var value = object.get(key);
         if (value == null || value.isNull()) {
             throw new IllegalArgumentException("Missing JSON field: " + key);
@@ -77,7 +80,7 @@ final class ClassifiedRuleFiles {
         return value;
     }
 
-    private static List<JsonValue> array(JsonValue value) {
+    static List<JsonValue> array(JsonValue value) {
         if (value == null || !value.isArray()) {
             throw new IllegalArgumentException("Expected JSON array");
         }
@@ -88,7 +91,7 @@ final class ClassifiedRuleFiles {
         return result;
     }
 
-    private static String text(JsonValue value) {
+    static String text(JsonValue value) {
         if (!value.isString() || value.asString().isBlank() || !value.asString().equals(value.asString().strip())
             || value.asString().codePoints().anyMatch(Character::isISOControl)) {
             throw new IllegalArgumentException("Expected nonblank single-line JSON string");
@@ -100,14 +103,14 @@ final class ClassifiedRuleFiles {
         return id(text(value));
     }
 
-    private static String id(String value) {
+    static String id(String value) {
         if (!value.matches("[A-Za-z0-9_-]+")) {
             throw new IllegalArgumentException("Invalid rule ID: " + value);
         }
         return value;
     }
 
-    private static String integer(JsonValue value) {
+    static String integer(JsonValue value) {
         if (!value.isLong()) {
             throw new IllegalArgumentException("Expected JSON integer");
         }
@@ -167,7 +170,7 @@ final class ClassifiedRuleFiles {
         }
     }
 
-    private static void version(JsonValue root, String... fields) {
+    static void version(JsonValue root, String... fields) {
         var keys = new ArrayList<>(List.of(fields));
         keys.add("format");
         object(root, keys.toArray(String[]::new));

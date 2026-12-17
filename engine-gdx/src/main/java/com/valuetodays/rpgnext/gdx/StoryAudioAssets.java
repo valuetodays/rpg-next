@@ -17,11 +17,13 @@ final class StoryAudioAssets {
     private static final int MAX_SOUND = 1024 * 1024;
     private static final long MAX_TOTAL = 96L * 1024 * 1024;
 
-    record Plan(Map<Track, String> tracks, Map<Cue, String> cues, Map<String, String> skills, String rain) {
+    record Plan(Map<Track, String> tracks, Map<Cue, String> cues, Map<String, String> skills,
+                Map<String, String> scenes, String rain) {
         Plan {
             tracks = Map.copyOf(tracks);
             cues = Map.copyOf(cues);
             skills = Map.copyOf(skills);
+            scenes = Map.copyOf(scenes);
         }
 
         static Plan parse(Properties properties, ContentPack content) {
@@ -52,7 +54,15 @@ final class StoryAudioAssets {
                     skills.put(id, path);
                 }
             }
-            return new Plan(tracks, cues, skills, optional(properties, "audio.rain"));
+            var scenes = new HashMap<String, String>();
+            for (String key : properties.stringPropertyNames().stream().filter(k -> k.startsWith("audio.scene.")).sorted().toList()) {
+                String id = key.substring("audio.scene.".length());
+                if (!id.matches("[A-Za-z0-9_-]{1,80}") || scenes.size() >= 256) {
+                    throw new IllegalArgumentException("Invalid scene sound ID: " + id);
+                }
+                scenes.put(id, optional(properties, key));
+            }
+            return new Plan(tracks, cues, skills, scenes, optional(properties, "audio.rain"));
         }
 
         private static String optional(Properties p, String key) {
@@ -80,6 +90,7 @@ final class StoryAudioAssets {
                                  StoryContentBundle.Source source) throws IOException {
         var soundPaths = new HashSet<>(plan.cues().values());
         soundPaths.addAll(plan.skills().values());
+        soundPaths.addAll(plan.scenes().values());
         var paths = new HashSet<>(soundPaths);
         paths.addAll(plan.tracks().values());
         if (plan.rain() != null) {

@@ -80,7 +80,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange,
-        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile {}
+        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -147,6 +147,15 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         public PlayAnimation {
             requireId(actorId);
             Objects.requireNonNull(clip);
+        }
+    }
+
+    /** Non-blocking presentation request; never waits for audio hardware. */
+    public record PlaySound(String soundId) implements Action {
+        public PlaySound {
+            if (soundId == null || !soundId.matches("[A-Za-z0-9_-]{1,80}")) {
+                throw new IllegalArgumentException("Invalid scene sound ID");
+            }
         }
     }
 
@@ -357,7 +366,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 if (i != actions.size() - 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
                     || resource.requiresOnce() && repeat != Repeat.ONCE
                     || actions.subList(0, i).stream().anyMatch(action ->
-                        !(action instanceof Say || action instanceof ConfirmChoice || action instanceof Wait))) {
+                        !(action instanceof Say || action instanceof ConfirmChoice || action instanceof Wait || action instanceof PlaySound))) {
                     throw new IllegalArgumentException("Resource change must be final, player-only and ALL locked; gains and guarded changes require ONCE: " + id);
                 }
             }
@@ -374,7 +383,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 || actions.get(i) instanceof ConfirmChoice || actions.get(i) instanceof SpawnActor
                 || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
                 || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation
-                || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile)
+                || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile || actions.get(i) instanceof PlaySound)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }

@@ -46,6 +46,52 @@ class RuntimeCoordinatorTest {
             && x.outcome() == Outcome.SUCCESS).map(Trace::detail).toList();
     }
 
+    @Test void sceneSoundsAreOrderedTransientAndDoNotReplayOnRestore() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new PlaySound("knock"), new PlaySound("steps"), new Wait(.125),
+            new PlaySound("door"), new SetFlag("done", true));
+        var catalog = new EventCatalog(Map.of("a", map("a", scene)));
+        var r = new RuntimeCoordinator(catalog, "a");
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(List.of("knock", "steps"), r.drainSceneSounds());
+        assertTrue(r.drainSceneSounds().isEmpty());
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(.125, NONE);
+        assertEquals(List.of("door"), r.drainSceneSounds());
+        assertTrue(r.progress().flag("done"));
+        assertTrue(r.canSnapshot());
+        var saved = r.snapshot();
+        var restored = RuntimeCoordinator.restore(catalog, saved);
+        assertEquals(saved, restored.snapshot());
+        assertTrue(restored.drainSceneSounds().isEmpty());
+        restored.advanceFrame(0, NONE);
+        assertTrue(restored.drainSceneSounds().isEmpty());
+    }
+
+    @Test void sceneSoundSurvivesMapTransferButNotLaterFramesOrCancelledActions() {
+        var transfer = event("transfer", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new PlaySound("door"), new TransferMap("b", t(0, 1)));
+        var r = new RuntimeCoordinator(new EventCatalog(Map.of("a", map("a", transfer), "b", map("b"))), "a");
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals("b", r.map().id());
+        assertEquals(List.of("door"), r.drainSceneSounds());
+        r.advanceFrame(0, NONE);
+        assertTrue(r.drainSceneSounds().isEmpty());
+
+        var choice = event("choice", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new PlaySound("before"), new ConfirmChoice("Continue?"), new PlaySound("after"), new SetFlag("done", true));
+        var cancelled = runtime(choice);
+        cancelled.advanceFrame(.2, held(RIGHT));
+        assertEquals(List.of("before"), cancelled.drainSceneSounds());
+        cancelled.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertTrue(cancelled.drainSceneSounds().isEmpty());
+        assertFalse(cancelled.progress().flag("done"));
+        assertTrue(cancelled.canSnapshot());
+        assertThrows(IllegalArgumentException.class, () -> new PlaySound("../bad"));
+        assertThrows(IllegalArgumentException.class, () -> event("invalid", "gate", LockScope.NONE,
+            Repeat.REPEATABLE, Eligibility.PLAYER, new PlaySound("knock")));
+    }
+
     @Test void conditionalNpcAppearsAfterEventAndDisappearsWithoutGhostCollision() {
         var show = event("show", "gate", LockScope.PARTICIPANTS, Repeat.REPEATABLE,
             Eligibility.PLAYER, new SetFlag("visible", true));

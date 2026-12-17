@@ -457,6 +457,10 @@ public final class EventScheduler {
                         e.cameraActor = EventMap.PLAYER_ID;
                         actionSucceeded(e, "camera focuses tile " + focus.tile());
                     }
+                    case PlaySound sound -> {
+                        context.playSound(sound);
+                        actionSucceeded(e, "sound " + sound.soundId());
+                    }
                     case PlayAnimation play -> {
                         if (!e.locks.contains(play.actorId()) || !context.positions().containsKey(play.actorId())
                             || !context.idle(play.actorId())) {
@@ -632,6 +636,7 @@ public final class EventScheduler {
             case ShowMessage ignored -> "SHOW_MESSAGE";
             case Say ignored -> "SAY";
             case PlayAnimation ignored -> "PLAY_ANIMATION";
+            case PlaySound ignored -> "PLAY_SOUND";
             case FocusCamera ignored -> "FOCUS_CAMERA";
             case FocusTile ignored -> "FOCUS_TILE";
             case PoseActor ignored -> "POSE";
