@@ -8,6 +8,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.EnumMap;
+import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +24,23 @@ public final class BattleEngine {
     public enum Result { ONGOING, VICTORY, DEFEAT }
     public enum Status { POISON, SLEEP, SEAL, CONFUSE }
     public enum Kind { ATTACK, SKILL, ITEM, DEFEND, WAIT }
-    public enum Outcome { ATTACK, SKILL, ITEM, DEFEND, WAIT, SKIPPED, POISON }
+    public enum Outcome { ATTACK, SKILL, ITEM, DEFEND, WAIT, SKIPPED, POISON, STATUS_EXPIRED }
     public record Entry(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
-                        List<SkillDefinition> skills) {
+                        List<SkillDefinition> skills, Attributes baseAttributes) {
+        public Entry(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
+                     List<SkillDefinition> skills) {
+            this(definition, hp, mp, statuses, skills, new Attributes(definition.maxHp(), definition.maxMp(),
+                definition.attack(), definition.defense(), definition.speed()));
+        }
+
         public Entry {
             Objects.requireNonNull(definition);
+            Objects.requireNonNull(baseAttributes);
+            if (baseAttributes.hp() > definition.maxHp() || baseAttributes.mp() > definition.maxMp()
+                || baseAttributes.attack() > definition.attack() || baseAttributes.defense() > definition.defense()
+                || baseAttributes.speed() > definition.speed() || baseAttributes.hp() == 0) {
+                throw new IllegalArgumentException("Invalid base attributes");
+            }
             statuses = Set.copyOf(statuses);
             skills = List.copyOf(skills);
             if (hp < 0 || hp > definition.maxHp() || mp < 0 || mp > definition.maxMp()) {
@@ -73,8 +87,25 @@ public final class BattleEngine {
         }
     }
 
+    /** Expiry is inclusive: applied in round r, lasts through the end of round r + turns. */
+    public record Modifier(String skillId, int attackPercent, int defensePercent, int speedPercent,
+                           long expiresAfterRound) {}
+
     public record View(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
-                       List<SkillDefinition> skills) {}
+                       List<SkillDefinition> skills, Map<Status, Long> statusExpiry,
+                       Map<String, Modifier> modifiers) {
+        public View(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
+                    List<SkillDefinition> skills) {
+            this(definition, hp, mp, statuses, skills, Map.of(), Map.of());
+        }
+
+        public View {
+            statuses = Set.copyOf(statuses);
+            skills = List.copyOf(skills);
+            statusExpiry = Map.copyOf(statusExpiry);
+            modifiers = Map.copyOf(modifiers);
+        }
+    }
     /** One target of a resolved cast, including zero-effect hits and explicit revival. */
     public record TargetImpact(String targetId, int hpDelta, int mpDelta,
                                Set<Status> statusesAdded, Set<Status> statusesRemoved, boolean revived) {
@@ -119,11 +150,15 @@ public final class BattleEngine {
         final CombatantDefinition definition;
         final List<SkillDefinition> skills;
         final EnumSet<Status> statuses = EnumSet.noneOf(Status.class);
+        final Map<Status, Long> statusExpiry = new EnumMap<>(Status.class);
+        final Map<String, Modifier> modifiers = new TreeMap<>();
+        final Attributes base;
         int hp, mp;
         boolean defending;
 
         Actor(Entry entry) {
             definition = entry.definition();
+            base = entry.baseAttributes();
             skills = entry.skills();
             statuses.addAll(entry.statuses());
             hp = entry.hp();
@@ -131,9 +166,33 @@ public final class BattleEngine {
         }
 
         boolean alive() { return hp > 0; }
-        View view() {
-            return new View(definition, hp, mp, Set.copyOf(statuses), skills);
+        CombatantDefinition effective() {
+            if (modifiers.isEmpty()) {
+                return definition;
+            }
+            long attack = 0, defense = 0, speed = 0;
+            for (var modifier : modifiers.values()) {
+                attack += modifier.attackPercent();
+                defense += modifier.defensePercent();
+                speed += modifier.speedPercent();
+            }
+            return new CombatantDefinition(definition.id(), definition.name(), definition.side(),
+                definition.playerControlled(), definition.maxHp(), definition.maxMp(),
+                percentStat(base.attack(), definition.attack(), attack),
+                percentStat(base.defense(), definition.defense(), defense),
+                percentStat(base.speed(), definition.speed(), speed));
         }
+
+        View view() {
+            return new View(effective(), hp, mp, statuses, skills, statusExpiry, modifiers);
+        }
+    }
+
+    /** The existing baseline already contains fixed equipment bonuses. Round once, then clamp. */
+    private static int percentStat(int base, int baseline, long percent) {
+        var result = BigInteger.valueOf(base).multiply(BigInteger.valueOf(100L + percent))
+            .divide(BigInteger.valueOf(100)).add(BigInteger.valueOf((long) baseline - base));
+        return result.max(BigInteger.ZERO).min(BigInteger.valueOf(Integer.MAX_VALUE)).intValueExact();
     }
 
     private final Map<String, Actor> actors = new TreeMap<>();
@@ -225,7 +284,7 @@ public final class BattleEngine {
                 commands.put(a.definition.id(), Command.attack(a.definition.id(), target.definition.id()));
             }
         }
-        order.sort(Comparator.<Actor>comparingInt(a -> a.definition.speed()).reversed()
+        order.sort(Comparator.<Actor>comparingInt(a -> a.effective().speed()).reversed()
             .thenComparing(a -> a.definition.id()));
         round++;
         actors.values().forEach(a -> a.defending = false);
@@ -266,6 +325,9 @@ public final class BattleEngine {
                 }
             }
             checkResult();
+        }
+        if (result == Result.ONGOING) {
+            expireEffects(records);
         }
         actors.values().forEach(a -> a.defending = false);
         return new RoundResult(round, result, records);
@@ -405,7 +467,13 @@ public final class BattleEngine {
                 case DAMAGE -> damage(caster, target, skill.power());
                 case HEAL -> target.hp += Math.min(target.definition.maxHp() - target.hp, skill.power());
                 case REVIVE -> target.hp = Math.min(target.definition.maxHp(), skill.power());
-                case POISON, SLEEP, SEAL, CONFUSE -> target.statuses.add(Status.valueOf(skill.effect().name()));
+                case POISON, SLEEP, SEAL, CONFUSE -> applyStatus(target, skill);
+                case CLEANSE -> {
+                    target.statuses.clear();
+                    target.statusExpiry.clear();
+                }
+                case BUFF, DEBUFF -> target.modifiers.put(skill.id(), new Modifier(skill.id(),
+                    skill.attackPercent(), skill.defensePercent(), skill.speedPercent(), (long) round + skill.turns()));
             }
             var added = new HashSet<>(target.statuses);
             added.removeAll(old.statuses());
@@ -425,8 +493,33 @@ public final class BattleEngine {
             amount, detail, combatants(), skill.id(), skill.effect(), impacts));
     }
 
+    private void applyStatus(Actor target, SkillDefinition skill) {
+        var status = Status.valueOf(skill.effect().name());
+        target.statuses.add(status);
+        if (skill.turns() == 0) {
+            target.statusExpiry.remove(status);
+        } else {
+            target.statusExpiry.put(status, (long) round + skill.turns());
+        }
+    }
+
+    private void expireEffects(List<ActionRecord> records) {
+        for (var actor : actors.values()) {
+            var expired = actor.statusExpiry.entrySet().stream().filter(e -> e.getValue() <= round)
+                .map(Map.Entry::getKey).toList();
+            expired.forEach(status -> {
+                actor.statuses.remove(status);
+                actor.statusExpiry.remove(status);
+            });
+            boolean removed = actor.modifiers.values().removeIf(modifier -> modifier.expiresAfterRound() <= round);
+            if (!expired.isEmpty() || removed) {
+                record(records, actor, actor, Outcome.STATUS_EXPIRED, 0, "timed effects expired");
+            }
+        }
+    }
+
     private int damage(Actor a, Actor target, int power) {
-        long raw = Math.max(1L, (long) a.definition.attack() + power - target.definition.defense());
+        long raw = Math.max(1L, (long) a.effective().attack() + power - target.effective().defense());
         if (target.defending) {
             raw = Math.max(1, raw / 2);
         }
@@ -456,6 +549,8 @@ public final class BattleEngine {
                 a.statuses.remove(Status.SLEEP);
                 a.statuses.remove(Status.CONFUSE);
                 a.statuses.remove(Status.SEAL);
+                a.statusExpiry.clear();
+                a.modifiers.clear();
             });
         }
     }

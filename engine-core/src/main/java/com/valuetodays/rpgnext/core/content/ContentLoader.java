@@ -534,8 +534,17 @@ public final class ContentLoader {
             var effect = SkillDefinition.Effect.valueOf(take(p + "effect"));
             int power = Integer.parseInt(take(p + "power"));
             String target = data.remove(p + "target");
-            var skill = target == null ? new SkillDefinition(id, name, mp, effect, power)
-                : new SkillDefinition(id, name, mp, effect, power, SkillDefinition.Target.valueOf(target));
+            int turns = Integer.parseInt(data.getOrDefault(p + "turns", "0"));
+            int attackPercent = Integer.parseInt(data.getOrDefault(p + "attackPercent", "0"));
+            int defensePercent = Integer.parseInt(data.getOrDefault(p + "defensePercent", "0"));
+            int speedPercent = Integer.parseInt(data.getOrDefault(p + "speedPercent", "0"));
+            data.remove(p + "turns");
+            data.remove(p + "attackPercent");
+            data.remove(p + "defensePercent");
+            data.remove(p + "speedPercent");
+            var skill = new SkillDefinition(id, name, mp, effect, power,
+                target == null ? SkillDefinition.defaultTarget(effect) : SkillDefinition.Target.valueOf(target),
+                turns, attackPercent, defensePercent, speedPercent);
             skills.put(id, skill);
         }
         var hero = growth("player", playerName, true, "hero.", skills);
