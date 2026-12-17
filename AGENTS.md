@@ -82,3 +82,5 @@ Read [D24.05 dialogue and exit handoff](docs/design/d24-05-dialogue-and-exit-han
 
 ## Narrative knowledge boundary (2026-12-17)
 All characters and player-facing guidance must follow the user-confirmed rule 「未经历的事情不要猜」. Use only character-specific acquired knowledge and current evidence; grounded inference and ordinary planning are allowed, but no author-only foresight or unsupported guesses about future events, including indirect hints. Flags do not imply universal knowledge. Apply to main/side stories, NPC dialogue, quest objectives and map/system hints. See docs/design/character-creation-principles.md §8.1.
+
+Dialogue must be natural character-to-character communication, not author narration or a recurring evidence report. Let ordinary clues corroborate local facts without repeatedly steering players toward a hidden culprit or the final truth. See docs/design/character-creation-principles.md §8.2.

@@ -63,6 +63,23 @@ class ChapterOneStoryContentTest {
     }
 
     @Test
+    void evidenceFollowupDialogueRespondsToLocalFacts() throws Exception {
+        var chapter = loadChapter(ChapterOneTiledMaps.load());
+        var pharmacy = chapter.catalog().map("M03").events().stream()
+            .filter(event -> event.id().equals("pharmacy_evidence_followup")).findFirst().orElseThrow();
+        var dock = chapter.catalog().map("M04").events().stream()
+            .filter(event -> event.id().equals("dock_evidence_after")).findFirst().orElseThrow();
+        var pharmacyReply = assertInstanceOf(EventDefinition.Say.class, pharmacy.actions().get(1));
+        var dockReply = assertInstanceOf(EventDefinition.Say.class, dock.actions().get(1));
+        assertEquals("沈舟", pharmacyReply.speaker());
+        assertEquals("看来他们确实来过这里买药。", pharmacyReply.text());
+        assertEquals("沈舟", dockReply.speaker());
+        assertEquals("这倒和他们说的对得上。", dockReply.text());
+        assertInstanceOf(SetFlag.class, pharmacy.actions().getLast());
+        assertInstanceOf(SetFlag.class, dock.actions().getLast());
+    }
+
+    @Test
     void authoredSceneActionsLoadAndEndingRequiresConfirmationBeforeCompletion() throws Exception {
         var chapter = loadChapter(ChapterOneTiledMaps.load());
         var finish = chapter.catalog().map("M01").events().stream()
