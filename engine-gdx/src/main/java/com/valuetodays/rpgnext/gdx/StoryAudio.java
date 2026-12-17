@@ -3,9 +3,6 @@ package com.valuetodays.rpgnext.gdx;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.Map;
 import static com.valuetodays.rpgnext.gdx.StoryAudioPlan.*;
@@ -14,7 +11,6 @@ import static com.valuetodays.rpgnext.gdx.StoryAudioPlan.*;
 final class StoryAudio implements AutoCloseable {
     private final Map<Track, Music> music = new EnumMap<>(Track.class);
     private final Map<Cue, Sound> sounds = new EnumMap<>(Cue.class);
-    private Path directory;
     private Track current;
     private Music rain;
     private float rainVolume;
@@ -23,26 +19,24 @@ final class StoryAudio implements AutoCloseable {
 
     StoryAudio() {
         try {
-            directory = Files.createTempDirectory("rpg-next-audio-");
+            // libGDX WAV Music opens its stream during construction. OpenALMusic.stop()
+            // can skip reset() for tracks that never acquired a source. Memory-backed
+            // sources preserve streaming/looping without leaving Windows files locked.
             for (var track : Track.values()) {
-                Path path = directory.resolve("music-" + track.name() + ".wav");
-                Files.write(path, StoryWave.music(track));
-                Music asset = Gdx.audio.newMusic(Gdx.files.absolute(path.toString()));
+                Music asset = Gdx.audio.newMusic(new GeneratedWaveFile("music-" + track.name() + ".wav",
+                    StoryWave.music(track)));
                 music.put(track, asset);
                 asset.setLooping(true);
                 asset.setVolume(.38f);
             }
             for (var cue : Cue.values()) {
-                Path path = directory.resolve("sound-" + cue.name() + ".wav");
-                Files.write(path, StoryWave.effect(cue));
-                sounds.put(cue, Gdx.audio.newSound(Gdx.files.absolute(path.toString())));
+                sounds.put(cue, Gdx.audio.newSound(new GeneratedWaveFile("sound-" + cue.name() + ".wav",
+                    StoryWave.effect(cue))));
             }
-            Path rainPath = directory.resolve("ambience-rain.wav");
-            Files.write(rainPath, StoryWave.rain());
-            rain = Gdx.audio.newMusic(Gdx.files.absolute(rainPath.toString()));
+            rain = Gdx.audio.newMusic(new GeneratedWaveFile("ambience-rain.wav", StoryWave.rain()));
             rain.setLooping(true);
             available = true;
-        } catch (IOException | RuntimeException failure) {
+        } catch (RuntimeException failure) {
             disable(failure);
         }
     }
@@ -164,20 +158,5 @@ final class StoryAudio implements AutoCloseable {
             }
         }
         sounds.clear();
-        if (directory != null) {
-            try (var paths = Files.list(directory)) {
-                for (var file : paths.toList()) {
-                    Files.deleteIfExists(file);
-                }
-            } catch (IOException | RuntimeException failure) {
-                Gdx.app.log("StoryAudio", "Audio cleanup: " + failure.getMessage());
-            }
-            try {
-                Files.deleteIfExists(directory);
-            } catch (IOException | RuntimeException failure) {
-                Gdx.app.log("StoryAudio", "Audio directory cleanup: " + failure.getMessage());
-            }
-            directory = null;
-        }
     }
 }

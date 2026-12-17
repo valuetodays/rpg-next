@@ -47,8 +47,13 @@ function Run-Check([string]$Label, [string]$Image, [string]$Mode, [string]$Expec
         if ($runtimeLine.Count -ne 1 -or [IO.Path]::GetFullPath($runtimeLine[0].Substring('java.home='.Length)) -ne
             [IO.Path]::GetFullPath((Join-Path $Image 'runtime'))) { throw "$Label invalid runtime receipt" }
         if ($Mode -eq '--desktop-smoke') {
-            foreach ($required in @('desktop.save=isolated-roundtrip-cleaned','desktop.input=synthetic-key-actions','desktop.framebuffer=nonuniform')) {
+            foreach ($required in @('desktop.audio.storage=memory','desktop.save=isolated-roundtrip-cleaned','desktop.input=synthetic-key-actions','desktop.framebuffer=nonuniform')) {
                 if ($lines -notcontains $required) { throw "$Label missing $required" }
+            }
+            foreach ($log in @($stdout,$stderr)) {
+                if ((Get-Content $log -Raw) -match '\[StoryAudio\] Audio (directory )?cleanup:') {
+                    throw "$Label audio temporary file cleanup warning"
+                }
             }
             foreach ($name in @('title','exploration','menu','restored')) {
                 $png = Join-Path $evidence "$name.png"

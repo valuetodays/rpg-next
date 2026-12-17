@@ -16,12 +16,12 @@
 | A04 | 稳定边界存档、旧问询迁移、剧情物品/补偿、读档继续 | ChapterOnePlaythroughTest、SaveScenarioTest、StoryJournalTest；#185 已通过 |
 | A05 | 外置地图/人物帧、资源无效拒绝、更新与回退 | StoryContentBundleTest、TiledAtlasAssetsTest、ActorSpriteAssetsTest、ContentInstallationTest、两个独立更新脚本；#185 已通过 |
 | A06 | 通过生产 StoryContentBundle 读取内置与已安装外置版本并完整通关、结局存档 | ChapterOnePlaythroughTest；#186 已通过 |
-| A07 | 真实 desktop 渲染、窗口、输入、声音后端、无副作用 smoke | D24.02 待实施；旧 RC1 结果不可代替当前版本 |
-| A08 | 实际 Unicode/空格安装路径与真实玩家窗口体验 | D24.02/03 待验证；#185 只覆盖含空格原生 app-image，不声称完整中文路径通过 |
+| A07 | 真实 desktop 渲染、窗口、输入、声音后端、无副作用 smoke | 实际 Windows smoke PASS（合成键动作、非物理输入）；音频临时文件清理缺陷 D24.02C 修复待验证 |
+| A08 | 实际 Unicode/空格安装路径与真实玩家窗口体验 | D24.02A/B 实机路径及窗口 PASS；D24.03 玩家集中体验待验收 |
 
 D24.01 不重新造一套测试驱动；既有四条主线和支线等测试全部使用正式生产加载器，而非直接读固定内置 properties。新增已安装内容源完整通关、多个真实磁盘存档检查点和结局存档恢复。CI #186 已确认 Build and test 成功，A06 记为 PASS；同 JAR 与原生 EXE 更新回退回归亦通过。当前测试基线 `836137873e03a417dc4f08d78b7e78b8cdeb45f6`，[CI #186 / 49858739556](https://github.com/valuetodays/rpg-next/actions/runs/49858739556)。真实桌面 smoke 与发行 ZIP 仍未执行。
 
-## D24.02 桌面工程证据（待实施）
+## D24.02 桌面工程证据（原始验收计划）
 
 核对当前 StoryGame.desktopSmoke，确保不触碰真实用户存档。在独立临时目录执行正常游戏窗口渲染，捕获启动、进入探索、GPU 纹理上传及退出的真实证据；若 CI 无可用图形/音频会话，明确失败或未验证，不以 headless self-check 替代。评估中文路径、DPI、窗口尺寸与字体；保留有限超时、异常诊断和资源释放记录。不发布 RC2。
 
@@ -52,3 +52,17 @@ D24.02B 首次执行 CI #189 [run 49947925907](https://github.com/valuetodays/rp
 ## D24.02B UTF-8 manifest 修复与 CI #190
 
 CI #190 / [49948394233 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49948394233) 验证了 clean build/test、JAR 外置更新/回退、原生 EXE 更新/回退；UTF-8 Active Code Page manifest 写入主 `RpgNext.exe` 成功，native launcher 后续操作通过。但该 run 未包含 D24 desktop workflow step（因此未执行中文路径自检、窗口 smoke 或截图），不能将 Unicode 路径或 D24.02 记为 PASS。D24.02A 的桌面代码、PowerShell 实验及 CI 步骤现已恢复，下一轮 CI 单独验证 Unicode path；WGL 不可用必须记为 BLOCKED_ENVIRONMENT。实际桌面验收仍待有图形驱动的 Windows 设备。
+
+
+## D24.02A/B 实机验收证据（2026-12-17）
+
+基线 `e552a3cafec01167b6eb360f4cefae82f19c8d5b`，[CI #191 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49948999977)：中文路径 headless self-check PASS；两个真实窗口在 hosted runner 均 BLOCKED_ENVIRONMENT，不计为窗口通过。用户在实际 Windows 机器使用 PowerShell 7.7.0 执行工程实验，提供完整日志和 d24-evidence.zip（SHA-256 `6bd67d85a8c6cf18bc08d8443abd7aae93c80e8da05879209abe6f4ca3d1fc12`）。原始证据保留在用户侧，不提交含本机路径的日志或截图。实机环境 NVIDIA GeForce RTX 3070、Java 25.0.5.1、amd64、OpenALLwjgl3Audio、1280×720、DPI scale=1.0。
+
+- results.txt 三项 desktop-spaces、unicode-self-check、desktop-unicode 全部 PASS；两个 desktop receipt 均 DESKTOP_SMOKE_PASS、外置 chapter-01-v1、内置 runtime、isolated-roundtrip-cleaned、synthetic-key-actions、nonuniform。每轮 71 帧，M01 青溪村，音频资产 ASSETS_READY。
+- 原生工程 result.txt 为 NATIVE_CONTENT_UPDATE_ROLLBACK_PASS，11 次进程操作中非法版本退出 2、其他均 0；engine-before/after.txt 字节一致，62 项 EXE/app 文件 SHA-256 一致。
+- 两个安装路径各 4 张 PNG（title/exploration/menu/restored），8 张均可解码且 1280×720；实际可见中文标题/菜单、地图纹理、临时人物、天气、任务提示、传送标记。NPC 名称局部重叠列为表现层反馈，不属于当前启动阻断缺陷；正式美术另设阶段。注意原 smoke 在 load() 后同帧截图，逻辑存档恢复已通过，但 restored.png 仍是当帧此前绘制的画面；D24.02C 将其移到下一次实际绘制之后。
+- 两次退出均出现 music-BATTLE.wav 被 Windows 文件锁占用以及临时目录清理警告，D24.02C 修复；LWJGL/JDK 25 兼容警告仍存在，不能当作已消除。真实键盘、声音听感、完整通关时长和难度、不同 DPI 仍待集中体验。
+
+## D24.02C 音频资源释放修复（待 CI 和实机回归）
+
+核对 libGDX 1.14.2 [Wav.java](https://github.com/libgdx/libgdx/blob/1.14.2/backends/gdx-backend-lwjgl3/src/com/badlogic/gdx/backends/lwjgl3/audio/Wav.java) 与 [OpenALMusic.java](https://github.com/libgdx/libgdx/blob/1.14.2/backends/gdx-backend-lwjgl3/src/com/badlogic/gdx/backends/lwjgl3/audio/OpenALMusic.java)：Wav.Music 构造器打开输入流，reset() 关闭；OpenALMusic.stop() 在未取得 sourceID 时提前返回，dispose() 调用 stop()，因此未播放音乐可能保留 WAV 文件句柄，与实机 music-BATTLE.wav 日志吻合。改为 GeneratedWaveFile 提供可重复打开的 ByteArrayInputStream，保留 WAV 合成、流式播放/循环、音量及音频资源 dispose，不创建音频临时文件，不引入后端私有 API。测试所有生成音频内容不变、重复读取相互独立及总 PCM 小于 4 MiB。桌面 smoke 在实际下一帧截图，回执增加 desktop.audio.storage=memory，脚本拒绝旧清理警告；新 CI 和实际 Windows 回归待验证。后续集中试玩时一并完成最后一次真实桌面回归，不增加单功能人工验收轮次。用户运行使用 PowerShell 7（pwsh），Windows PowerShell 5.1 无 BOM UTF-8 与 utf8NoBOM 不兼容；调用 pwsh -File 避免嵌套引号问题。不发布 RC2、不开发第二章。

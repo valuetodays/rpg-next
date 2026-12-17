@@ -1,6 +1,11 @@
 # 第一章引擎完善交接与后续实施计划
 
-## 当前增量交接（D24.02B UTF-8 路径修复重试）
+## 当前增量交接（D24.02C 音频修复待核验）
+
+- [CI #191](https://github.com/valuetodays/rpg-next/actions/runs/49948999977) SUCCESS；Unicode headless PASS、hosted WGL BLOCKED。用户实机证据 d24-evidence.zip 已核对，RTX 3070、JDK 25.0.5.1、1280×720、DPI 1.0、OpenAL，3/3 路径 PASS、8/8 PNG、62 项程序哈希相同、隔离存档恢复 PASS。具体证据及 SHA-256 见 [集中验收](../release/chapter-01-acceptance.md)。
+- 两次退出均出现未播放 music-BATTLE.wav 文件锁，D24.02C 按 libGDX 1.14.2 源码修复为内存 WAV 流；修正 restored.png 在读档后下一实际渲染帧截图；新 CI 与实机回归待验证。下一步检查 CI，通过后与 D24.03 集中试玩合并实机回归，不逐项让用户验收。正式人物资源仍未制作，不发布 RC2、不开发第二章。
+
+## 历史增量交接（D24.02B）
 
 - D24.02A [CI #188 / 49946148027](https://github.com/valuetodays/rpg-next/actions/runs/49946148027)：构建及 headless 更新/回退通过；桌面 WGL 不可用、无截图；中文路径自检报找不到 java.dll。不要把 workflow 的 continue-on-error 绿色当桌面 PASS。D24.02B 添加 activeCodePage=UTF-8 manifest patch，并将无 WGL 明确记为 BLOCKED_ENVIRONMENT。中文路径自检 CI 通过后仍需真实 GPU 桌面验证。
 

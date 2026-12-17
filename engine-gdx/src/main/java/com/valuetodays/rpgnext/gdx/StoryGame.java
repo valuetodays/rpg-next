@@ -725,6 +725,9 @@ public final class StoryGame extends ApplicationAdapter {
                 if (!snapshot.equals(session.snapshot()) || !saveMessage.isEmpty()) {
                     throw new IllegalStateException("Smoke disk restore mismatch");
                 }
+            }
+            case 71 -> {
+                // Capture the next rendered frame, not the framebuffer from before load().
                 smokeAudio = audio.smokeStatus();
                 captureSmoke("restored", GameSession.Mode.EXPLORING);
                 System.out.println("DESKTOP_FRAME_EVIDENCE map=" + session.runtime().map().id()

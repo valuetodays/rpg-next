@@ -135,6 +135,7 @@ public final class Lwjgl3Launcher {
                 }
                 receipt("DESKTOP_SMOKE_PASS", game.smokeRevision(), contentDirectory != null,
                     "desktop.audio=" + game.smokeAudio() + "\n"
+                        + "desktop.audio.storage=memory\n"
                         + "desktop.save=isolated-roundtrip-cleaned\n"
                         + "desktop.input=synthetic-key-actions\n"
                         + "desktop.framebuffer=nonuniform\n");
