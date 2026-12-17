@@ -1,6 +1,6 @@
 # 第一章引擎完善交接与后续实施计划
 
-## 当前增量交接（D24.02B UTF-8 路径修复待 CI）
+## 当前增量交接（D24.02B UTF-8 路径修复重试）
 
 - D24.02A [CI #188 / 49946148027](https://github.com/valuetodays/rpg-next/actions/runs/49946148027)：构建及 headless 更新/回退通过；桌面 WGL 不可用、无截图；中文路径自检报找不到 java.dll。不要把 workflow 的 continue-on-error 绿色当桌面 PASS。D24.02B 添加 activeCodePage=UTF-8 manifest patch，并将无 WGL 明确记为 BLOCKED_ENVIRONMENT。中文路径自检 CI 通过后仍需真实 GPU 桌面验证。
 
@@ -95,3 +95,5 @@ S03 的动画曾因测试推进次数不足而隔离，已恢复；S04 回访完
 恢复顺序：查询实际 main HEAD 和 CI → 读取以上文档及实际代码 → 核对最小增量及验收条件 → 直接实施并提交 → 检查真实 CI → 更新证据。若 CI 尚未完成如实说明，若失败先修复。不重复历史已完成任务。
 
 本次仅文档交接，不修改 Java、剧情、地图或美术，不创建 RC2 或第二章内容。
+
+- CI #189 首轮因 patch 脚本要求不存在的 runtime/bin/java.exe 而失败；主 RpgNext.exe manifest 已成功 patch。已修复可选文件处理，下一轮验证中文路径和 WGL blocked 分类。

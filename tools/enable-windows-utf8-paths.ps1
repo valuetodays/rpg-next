@@ -155,12 +155,16 @@ function Enable-Utf8Manifest([string]$Executable) {
 }
 
 $root = (Resolve-Path -LiteralPath $ImageDirectory).Path
-$executables = @(
-    (Join-Path $root 'RpgNext.exe'),
-    (Join-Path $root 'runtime/bin/java.exe'),
-    (Join-Path $root 'runtime/bin/javaw.exe')
-)
-foreach ($executable in $executables) {
-    Enable-Utf8Manifest $executable
+$launcher = Join-Path $root 'RpgNext.exe'
+Enable-Utf8Manifest $launcher
+$patched = 1
+foreach ($relative in @('runtime/bin/java.exe', 'runtime/bin/javaw.exe')) {
+    $executable = Join-Path $root $relative
+    if (Test-Path -LiteralPath $executable -PathType Leaf) {
+        Enable-Utf8Manifest $executable
+        $patched++
+    } else {
+        Write-Host "UTF8_ACTIVE_CODE_PAGE_SKIP optional launcher not included: $relative"
+    }
 }
-'UTF8_ACTIVE_CODE_PAGE_PASS all=3' | Write-Output
+"UTF8_ACTIVE_CODE_PAGE_PASS patched=$patched" | Write-Output

@@ -26,6 +26,12 @@ $jpackage = Join-Path $env:JAVA_HOME 'bin/jpackage.exe'
 
 function Engine-Hashes {
     $files = @((Get-Item $exe)) + @(Get-ChildItem (Join-Path $image 'app') -File -Recurse | Sort-Object FullName)
+    foreach ($relative in @('runtime/bin/java.exe', 'runtime/bin/javaw.exe')) {
+        $runtimeLauncher = Join-Path $image $relative
+        if (Test-Path -LiteralPath $runtimeLauncher -PathType Leaf) {
+            $files += Get-Item -LiteralPath $runtimeLauncher
+        }
+    }
     foreach ($file in $files) {
         "$($file.FullName.Substring($image.Length + 1)) $((Get-FileHash $file.FullName -Algorithm SHA256).Hash)"
     }
