@@ -2,6 +2,8 @@ package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Command;
+import com.valuetodays.rpgnext.core.battle.BattleEngine.Kind;
+import java.util.LinkedHashMap;
 import com.valuetodays.rpgnext.core.battle.SkillDefinition.Target;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +16,12 @@ public final class BattleCommandSelection {
     private final List<String> actors;
     private final List<Command> chosen = new ArrayList<>();
     private int cursor;
+    public enum Stage { CATEGORY, ABILITY, TARGET, READY }
+    public record MenuEntry(String label, boolean enabled) {}
+    private Kind category;
+    private String ability;
+    private int menuCursor;
+    private Stage stage = Stage.CATEGORY;
 
     public BattleCommandSelection(BattleEngine battle) {
         this.battle = Objects.requireNonNull(battle);
@@ -72,6 +80,138 @@ public final class BattleCommandSelection {
         return List.copyOf(options);
     }
 
+    /** Layered desktop menu shares the same legal command options and reservations as the flat API. */
+    public Stage stage() { return ready() ? Stage.READY : stage; }
+    public int menuCursor() { return menuCursor; }
+
+    private List<Option> categoryOptions() {
+        return options().stream().filter(o -> o.command().kind() == category).toList();
+    }
+
+    private String abilityId(Option option) {
+        return category == Kind.SKILL ? option.command().skillId() : option.command().itemId();
+    }
+
+    private List<Option> abilities() {
+        var byId = new LinkedHashMap<String, Option>();
+        for (var option : categoryOptions()) {
+            byId.putIfAbsent(abilityId(option), option);
+        }
+        return List.copyOf(byId.values());
+    }
+
+    private List<Option> targetOptions() {
+        var available = categoryOptions();
+        if (category == Kind.ATTACK) {
+            return available;
+        }
+        return available.stream().filter(o -> Objects.equals(ability, abilityId(o))).toList();
+    }
+
+    private static final List<Kind> CATEGORIES = List.of(Kind.ATTACK, Kind.SKILL, Kind.ITEM, Kind.DEFEND, Kind.WAIT);
+
+    private static String categoryLabel(Kind kind) {
+        return switch (kind) {
+            case ATTACK -> "普攻";
+            case SKILL -> "武学";
+            case ITEM -> "物品";
+            case DEFEND -> "防御";
+            case WAIT -> "等待";
+        };
+    }
+
+    public List<MenuEntry> menuEntries() {
+        if (ready()) {
+            return List.of();
+        }
+        return switch (stage) {
+            case CATEGORY -> {
+                var available = options();
+                yield CATEGORIES.stream().map(kind -> new MenuEntry(categoryLabel(kind),
+                    available.stream().anyMatch(o -> o.command().kind() == kind))).toList();
+            }
+            case ABILITY -> abilities().stream().map(o -> new MenuEntry(o.skillName()
+                + (category == Kind.SKILL ? "  MP " + o.mpCost() : ""), true)).toList();
+            case TARGET -> targetOptions().stream().map(o -> new MenuEntry(o.targetName(), true)).toList();
+            case READY -> List.of();
+        };
+    }
+
+    public void menuMove(int delta) {
+        var entries = menuEntries();
+        if (!entries.isEmpty()) {
+            menuCursor = Math.floorMod(menuCursor + delta, entries.size());
+        }
+    }
+
+    /** Returns false for a disabled category. No command or resource is committed until target confirmation. */
+    public boolean menuChoose() {
+        if (ready()) {
+            return false;
+        }
+        var entries = menuEntries();
+        if (entries.isEmpty() || !entries.get(menuCursor).enabled()) {
+            return false;
+        }
+        switch (stage) {
+            case CATEGORY -> {
+                category = CATEGORIES.get(menuCursor);
+                if (category == Kind.DEFEND || category == Kind.WAIT) {
+                    commit(categoryOptions().getFirst().command());
+                } else {
+                    stage = category == Kind.ATTACK ? Stage.TARGET : Stage.ABILITY;
+                    menuCursor = 0;
+                }
+            }
+            case ABILITY -> {
+                ability = abilityId(abilities().get(menuCursor));
+                stage = Stage.TARGET;
+                menuCursor = 0;
+            }
+            case TARGET -> commit(targetOptions().get(menuCursor).command());
+            case READY -> { return false; }
+        }
+        return true;
+    }
+
+    /** Back through the current actor's layers before undoing a previously collected command. */
+    public void menuBack() {
+        if (ready() || stage == Stage.CATEGORY) {
+            undo();
+            return;
+        }
+        if (stage == Stage.TARGET && category != Kind.ATTACK) {
+            var available = abilities();
+            menuCursor = 0;
+            for (int i = 0; i < available.size(); i++) {
+                if (Objects.equals(ability, abilityId(available.get(i)))) {
+                    menuCursor = i;
+                    break;
+                }
+            }
+            ability = null;
+            stage = Stage.ABILITY;
+        } else {
+            menuCursor = CATEGORIES.indexOf(category);
+            category = null;
+            ability = null;
+            stage = Stage.CATEGORY;
+        }
+    }
+
+    private void resetMenu() {
+        category = null;
+        ability = null;
+        menuCursor = 0;
+        stage = Stage.CATEGORY;
+    }
+
+    private void commit(Command command) {
+        chosen.add(command);
+        cursor = 0;
+        resetMenu();
+    }
+
     public void move(int delta) {
         if (!ready()) {
             cursor = Math.floorMod(cursor + delta, options().size());
@@ -82,8 +222,7 @@ public final class BattleCommandSelection {
         if (ready()) {
             throw new IllegalStateException("All commands collected");
         }
-        chosen.add(options().get(cursor).command());
-        cursor = 0;
+        commit(options().get(cursor).command());
     }
 
     public void undo() {
@@ -91,6 +230,7 @@ public final class BattleCommandSelection {
             chosen.removeLast();
             cursor = 0;
         }
+        resetMenu();
     }
 
     public List<Command> commands() {
