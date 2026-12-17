@@ -2,7 +2,7 @@ package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Command;
-import com.valuetodays.rpgnext.core.battle.SkillDefinition.Effect;
+import com.valuetodays.rpgnext.core.battle.SkillDefinition.Target;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -41,11 +41,16 @@ public final class BattleCommandSelection {
             if (skill.mpCost() > actor.mp() || actor.statuses().contains(BattleEngine.Status.SEAL)) {
                 continue;
             }
-            for (var target : battle.combatants()) {
-                boolean ally = target.definition().side() == actor.definition().side();
-                if (target.hp() > 0 && (skill.effect() == Effect.HEAL) == ally) {
-                    options.add(new Option(Command.skill(actorId(), target.definition().id(), skill.id()),
-                        skill.name(), target.definition().name(), skill.mpCost()));
+            var targets = battle.skillTargets(actorId(), skill.id());
+            if (skill.target().group()) {
+                if (!targets.isEmpty()) {
+                    String name = skill.target() == Target.ALL_ALLIES ? "全体队友" : "全体敌人";
+                    options.add(new Option(Command.skill(actorId(), null, skill.id()), skill.name(), name, skill.mpCost()));
+                }
+            } else {
+                for (String target : targets) {
+                    options.add(new Option(Command.skill(actorId(), target, skill.id()),
+                        skill.name(), battle.combatant(target).definition().name(), skill.mpCost()));
                 }
             }
         }

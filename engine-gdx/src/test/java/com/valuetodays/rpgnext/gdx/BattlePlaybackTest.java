@@ -68,6 +68,37 @@ class BattlePlaybackTest {
         assertThrows(IllegalArgumentException.class, () -> many.advance(Double.NaN));
     }
 
+    @Test void groupCastReplaysAllTargetsAtOneImpactAndSkipsWithoutMutation() {
+        var sweep = new com.valuetodays.rpgnext.core.battle.SkillDefinition("sweep", "Sweep", 3,
+            com.valuetodays.rpgnext.core.battle.SkillDefinition.Effect.DAMAGE, 2,
+            com.valuetodays.rpgnext.core.battle.SkillDefinition.Target.ALL_ENEMIES);
+        var b = new BattleEngine(List.of(
+            Entry.full(new CombatantDefinition("hero", "Hero", PARTY, true, 20, 10, 6, 0, 10), List.of(sweep)),
+            Entry.full(new CombatantDefinition("a", "A", ENEMY, false, 5, 0, 3, 0, 5), List.of()),
+            Entry.full(new CombatantDefinition("z", "Z", ENEMY, false, 5, 0, 3, 0, 5), List.of())), n -> 0);
+        var initial = b.combatants();
+        var round = b.resolve(List.of(Command.skill("hero", null, "sweep")));
+        var end = b.combatants();
+        assertEquals(Result.VICTORY, round.result());
+        assertEquals(1, round.actions().size());
+        var p = new BattlePlayback(initial, round.actions(), end);
+        assertTrue(p.advance(.31).isEmpty());
+        assertEquals(5, hp(p.visible(), "a"));
+        assertEquals(5, hp(p.visible(), "z"));
+        var impacts = p.advance(.02);
+        assertEquals(1, impacts.size());
+        assertEquals(2, impacts.getFirst().impacts().size());
+        assertEquals(-5, p.hpDelta("a"));
+        assertEquals(-5, p.hpDelta("z"));
+        assertEquals(-3, p.mpDelta("hero"));
+        assertEquals(StoryAudioPlan.Cue.SKILL, StoryAudioPlan.impact(impacts.getFirst()));
+        p.skip();
+        assertTrue(p.advance(1).isEmpty());
+        assertEquals(end, p.visible());
+        assertEquals(end, b.combatants());
+        assertEquals(1, b.round());
+    }
+
     @Test void terminalRoundReplayDoesNotReexecuteVictory() {
         var b = battle();
         b.resolve(List.of(Command.attack("hero", "enemy")));

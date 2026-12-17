@@ -529,8 +529,14 @@ public final class ContentLoader {
         var skills = new HashMap<String, SkillDefinition>();
         for (String id : ids("skills")) {
             String p = "skill." + id + ".";
-            skills.put(id, new SkillDefinition(id, take(p + "name"), Integer.parseInt(take(p + "mp")),
-                SkillDefinition.Effect.valueOf(take(p + "effect")), Integer.parseInt(take(p + "power"))));
+            String name = take(p + "name");
+            int mp = Integer.parseInt(take(p + "mp"));
+            var effect = SkillDefinition.Effect.valueOf(take(p + "effect"));
+            int power = Integer.parseInt(take(p + "power"));
+            String target = data.remove(p + "target");
+            var skill = target == null ? new SkillDefinition(id, name, mp, effect, power)
+                : new SkillDefinition(id, name, mp, effect, power, SkillDefinition.Target.valueOf(target));
+            skills.put(id, skill);
         }
         var hero = growth("player", playerName, true, "hero.", skills);
         var companions = new ArrayList<BattleContent.Companion>();

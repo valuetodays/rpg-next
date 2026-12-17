@@ -5,6 +5,7 @@ import com.valuetodays.rpgnext.core.item.Inventory;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Medicine;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -48,7 +49,8 @@ public final class BattleEngine {
         public Command {
             Objects.requireNonNull(actorId);
             Objects.requireNonNull(kind);
-            if ((kind == Kind.ATTACK || kind == Kind.SKILL || kind == Kind.ITEM) != (targetId != null)
+            if ((kind == Kind.ATTACK || kind == Kind.ITEM) && targetId == null
+                || (kind == Kind.DEFEND || kind == Kind.WAIT) && targetId != null
                 || (kind == Kind.SKILL) != (skillId != null) || (kind == Kind.ITEM) != (itemId != null)) {
                 throw new IllegalArgumentException("Invalid command shape");
             }
@@ -73,11 +75,32 @@ public final class BattleEngine {
 
     public record View(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
                        List<SkillDefinition> skills) {}
-    /** Read-only post-action state for replay. No presentation timing belongs in the domain. */
+    /** One target of a resolved cast, including zero-effect hits and explicit revival. */
+    public record TargetImpact(String targetId, int hpDelta, int mpDelta,
+                               Set<Status> statusesAdded, Set<Status> statusesRemoved, boolean revived) {
+        public TargetImpact {
+            Objects.requireNonNull(targetId);
+            statusesAdded = Set.copyOf(statusesAdded);
+            statusesRemoved = Set.copyOf(statusesRemoved);
+        }
+    }
+
+    /** One logical action, not one record per target. Group casts have null targetId and amount=0. */
     public record ActionRecord(int round, String actorId, String targetId, Outcome outcome,
-                               int amount, String detail, List<View> after) {
+                               int amount, String detail, List<View> after, String skillId,
+                               SkillDefinition.Effect skillEffect, List<TargetImpact> impacts) {
+        public ActionRecord(int round, String actorId, String targetId, Outcome outcome,
+                            int amount, String detail, List<View> after) {
+            this(round, actorId, targetId, outcome, amount, detail, after, null, null, List.of());
+        }
+
         public ActionRecord {
             after = List.copyOf(after);
+            impacts = List.copyOf(impacts);
+        }
+
+        public boolean affects(String id) {
+            return id.equals(targetId) || impacts.stream().anyMatch(impact -> impact.targetId().equals(id));
         }
     }
     public record RoundResult(int round, Result result, List<ActionRecord> actions) {
@@ -207,11 +230,12 @@ public final class BattleEngine {
         round++;
         actors.values().forEach(a -> a.defending = false);
         var records = new ArrayList<ActionRecord>();
+        var knockedOut = new HashSet<String>();
         for (var a : order) {
             if (result != Result.ONGOING) {
                 break;
             }
-            if (!a.alive()) {
+            if (!a.alive() || knockedOut.contains(a.definition.id())) {
                 record(records, a, null, Outcome.SKIPPED, 0, "dead");
                 continue;
             }
@@ -233,6 +257,14 @@ public final class BattleEngine {
                 a.hp -= damage;
                 record(records, a, a, Outcome.POISON, damage, "poison");
             }
+            // A character knocked out after command collection loses that round's remaining turn,
+            // even if a later ally revives them before their original speed slot.
+            for (var member : order) {
+                if (!member.alive()) {
+                    knockedOut.add(member.definition.id());
+                    member.defending = false;
+                }
+            }
             checkResult();
         }
         actors.values().forEach(a -> a.defending = false);
@@ -248,8 +280,46 @@ public final class BattleEngine {
             .orElseThrow(() -> new IllegalArgumentException("Unknown learned skill: " + id));
     }
 
+    private boolean legalSkillTarget(Actor caster, Actor target, SkillDefinition skill) {
+        boolean ally = caster.definition.side() == target.definition.side();
+        return skill.target().friendly() == ally
+            && (skill.target() != SkillDefinition.Target.SELF || caster == target)
+            && (skill.effect() == SkillDefinition.Effect.REVIVE ? !target.alive() : target.alive());
+    }
+
+    private List<Actor> skillTargets(Actor caster, SkillDefinition skill) {
+        return actors.values().stream().filter(target -> legalSkillTarget(caster, target, skill)).toList();
+    }
+
+    /** Shared target enumeration used by the selection UI and domain validation. */
+    public List<String> skillTargets(String actorId, String skillId) {
+        var caster = actor(actorId);
+        return skillTargets(caster, skill(caster, skillId)).stream().map(target -> target.definition.id()).toList();
+    }
+
+    private List<Actor> selectedSkillTargets(Actor caster, SkillDefinition skill, String targetId) {
+        if (skill.target().group()) {
+            if (targetId != null) {
+                throw new IllegalArgumentException("Group skill does not take a single target");
+            }
+            return skillTargets(caster, skill);
+        }
+        if (targetId == null) {
+            throw new IllegalArgumentException("Single skill requires a target");
+        }
+        var target = actor(targetId);
+        return legalSkillTarget(caster, target, skill) ? List.of(target) : List.of();
+    }
+
     private void validateSelection(Actor a, Command c) {
         if (c.kind() == Kind.WAIT || c.kind() == Kind.DEFEND) {
+            return;
+        }
+        if (c.kind() == Kind.SKILL) {
+            var skill = skill(a, c.skillId());
+            if (a.mp < skill.mpCost() || selectedSkillTargets(a, skill, c.targetId()).isEmpty()) {
+                throw new IllegalArgumentException("Invalid skill target or insufficient MP");
+            }
             return;
         }
         var target = actor(c.targetId());
@@ -269,10 +339,7 @@ public final class BattleEngine {
             }
             return;
         }
-        var skill = skill(a, c.skillId());
-        if ((skill.effect() == SkillDefinition.Effect.HEAL) != ally || a.mp < skill.mpCost()) {
-            throw new IllegalArgumentException("Invalid skill target or insufficient MP");
-        }
+        throw new IllegalArgumentException("Unknown command kind");
     }
 
     private void execute(List<ActionRecord> records, Actor a, Command c) {
@@ -313,38 +380,63 @@ public final class BattleEngine {
                 record(records, a, target, Outcome.ITEM, hp,
                     medicine.id() + ":hp=" + hp + ",mp=" + mp + ",cure=" + cure);
             }
-            case SKILL -> {
-                var target = actor(c.targetId());
-                var skill = skill(a, c.skillId());
-                if (a.statuses.contains(Status.SEAL) || a.mp < skill.mpCost() || !target.alive()) {
-                    record(records, a, target, Outcome.SKIPPED, 0, "skill unavailable");
-                    return;
-                }
-                a.mp -= skill.mpCost();
-                switch (skill.effect()) {
-                    case DAMAGE -> attack(records, a, target, skill.power(), Outcome.SKILL);
-                    case HEAL -> {
-                        int amount = Math.min(target.definition.maxHp() - target.hp, skill.power());
-                        target.hp += amount;
-                        record(records, a, target, Outcome.SKILL, amount, "heal");
-                    }
-                    case POISON, SLEEP, SEAL, CONFUSE -> {
-                        target.statuses.add(Status.valueOf(skill.effect().name()));
-                        record(records, a, target, Outcome.SKILL, 0, skill.effect().name());
-                    }
-                }
-            }
+            case SKILL -> cast(records, a, c);
         }
     }
 
-    private void attack(List<ActionRecord> records, Actor a, Actor target, int power, Outcome outcome) {
+    private void cast(List<ActionRecord> records, Actor caster, Command command) {
+        var skill = skill(caster, command.skillId());
+        var targets = selectedSkillTargets(caster, skill, command.targetId());
+        if (caster.statuses.contains(Status.SEAL) || caster.mp < skill.mpCost() || targets.isEmpty()) {
+            records.add(new ActionRecord(round, caster.definition.id(), command.targetId(), Outcome.SKIPPED,
+                0, "skill unavailable", combatants(), skill.id(), skill.effect(), List.of()));
+            return;
+        }
+
+        // One charge and one immutable result for the complete cast; target IDs are sorted by the actor map.
+        // Snapshot targets before charging so self-target MP changes are represented accurately.
+        var before = targets.stream().map(Actor::view).toList();
+        caster.mp -= skill.mpCost();
+        var impacts = new ArrayList<TargetImpact>();
+        for (int i = 0; i < targets.size(); i++) {
+            var target = targets.get(i);
+            var old = before.get(i);
+            switch (skill.effect()) {
+                case DAMAGE -> damage(caster, target, skill.power());
+                case HEAL -> target.hp += Math.min(target.definition.maxHp() - target.hp, skill.power());
+                case REVIVE -> target.hp = Math.min(target.definition.maxHp(), skill.power());
+                case POISON, SLEEP, SEAL, CONFUSE -> target.statuses.add(Status.valueOf(skill.effect().name()));
+            }
+            var added = new HashSet<>(target.statuses);
+            added.removeAll(old.statuses());
+            var removed = new HashSet<>(old.statuses());
+            removed.removeAll(target.statuses);
+            impacts.add(new TargetImpact(target.definition.id(), target.hp - old.hp(), target.mp - old.mp(),
+                added, removed, old.hp() == 0 && target.hp > 0));
+        }
+        int amount = skill.target().group() ? 0 : Math.abs(impacts.getFirst().hpDelta());
+        String detail = switch (skill.effect()) {
+            case DAMAGE -> "damage";
+            case HEAL -> "heal";
+            case REVIVE -> "revive";
+            default -> skill.effect().name();
+        };
+        records.add(new ActionRecord(round, caster.definition.id(), command.targetId(), Outcome.SKILL,
+            amount, detail, combatants(), skill.id(), skill.effect(), impacts));
+    }
+
+    private int damage(Actor a, Actor target, int power) {
         long raw = Math.max(1L, (long) a.definition.attack() + power - target.definition.defense());
         if (target.defending) {
             raw = Math.max(1, raw / 2);
         }
         int damage = (int) Math.min(target.hp, raw);
         target.hp -= damage;
-        record(records, a, target, outcome, damage, "damage");
+        return damage;
+    }
+
+    private void attack(List<ActionRecord> records, Actor a, Actor target, int power, Outcome outcome) {
+        record(records, a, target, outcome, damage(a, target, power), "damage");
     }
 
     private void record(List<ActionRecord> records, Actor actor, Actor target,

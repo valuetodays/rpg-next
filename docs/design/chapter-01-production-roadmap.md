@@ -25,3 +25,7 @@ P2 PR #9 / CI #218 SUCCESS 合并至 main `b86afc70b95a229e964f5c2841b54739fb9e7
 ## D25.01 战斗与武学专项审查（2026-12-17）
 
 D24.09 PR #10 / CI #220 SUCCESS 已合并至 main `fa01552668e8f05d962051795e5dc2a97a0973a2`；合并 CI #221 / 50046613674 本次查询 completed/success。对照 docs/design/README.md §3–6、RES-12.02–06、RC2 FB-03/09/10 与实际 BattleEngine、SkillDefinition、BattleCommandSelection、GameSession、BattlePlayback 等源码，完成 15 项战斗能力/差距审查，建议 D25.02 群体目标/复活/结构化记录，D25.03 状态和百分比修正，D25.04 AI/菜单/逃跑，D25.05 内容 Schema 与表现桥接。详见 docs/design/d25-01-battle-rules-audit.md。本轮仅文档，细则未全部确认，无正式战斗、剧情、美术变更。第一章正式角色图片、武学和剧情特效、成品验收先于第二章；不发布 RC2，Issue #1 暂缓。
+
+## D25.02 武学目标与施法结算（2026-12-17）
+
+PR #11 / CI #222 SUCCESS 已合并至 main `de25b02746a4741f4bee6839540bcf8e533e92e8`。D25.02 新增目标范围、群攻/群疗/SELF/单体复活、共享目标校验、一次施法一次扣费及结构化 TargetImpact；旧技能默认单体，正式剧情与数值不变。新增核心、配置与播放回归，CI 待核验。详见 docs/design/d25-02-skill-targets.md。D25.03 状态/属性修正后续；不开始第二章或正式特效生产，不发布 RC2，集中实际玩家验收。
