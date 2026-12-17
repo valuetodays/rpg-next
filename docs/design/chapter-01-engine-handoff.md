@@ -113,3 +113,14 @@ D24.03 玩家试玩发现待定位问题：[Issue #1 — M05 旧仓房持续按�
 D24.02C Windows 实机回归 PASS（2026-12-17，基线 bdb5c823bd76c9fe6e2d252d173bade4a47ec47，音频实现来自 CI #192）：用户上传 d24-final-evidence.zip，SHA-256 `1c55ac20008562b1e2f4b6d921ffc801fd58ef690b763b6b442ba7ca792b9078`，51 项。desktop results 三项 desktop-spaces、unicode-self-check、desktop-unicode 全 PASS；两套 desktop receipts 均 DESKTOP_SMOKE_PASS、外置 chapter-01-v1、Java 25.0.5.1、OpenALLwjgl3Audio、desktop.audio.storage=memory、isolated-roundtrip-cleaned、synthetic-key-actions、nonuniform。RTX 3070、1280×720、DPI 1.0，每个窗口 smoke 72 帧。28 个 stdout/stderr 日志中未出现 Audio cleanup 或 Audio directory cleanup；之前 music-BATTLE.wav 文件锁问题在本轮实机回归未再现。原生内容更新/激活/非法版本拒绝/回退均符合预期：NATIVE_CONTENT_UPDATE_ROLLBACK_PASS，11 个进程操作中 10 个 exit=0、非法 revision exit=2；更新前后 62 项 EXE/app 文件 SHA-256 完全相同。两安装路径各 4 张 PNG，8 张均有效且 1280×720。CI #193（[49971237432](https://github.com/valuetodays/rpg-next/actions/runs/49971237432)）文档提交回归 PASS。
 
 边界：这份 ZIP 是工程 desktop smoke 证据，输入为 synthetic-key-actions，不证明真实物理键盘长按行为；ASSETS_READY 证明音频后端与资源初始化，不等于用户听感验收；截图是 M01 自动化窗口，不证明第一章完整通关。故 D24.02C 工程实机回归记 PASS；D24.03 完整玩家体验仍须以用户确认实际是否已通关及游玩反馈为准。M05 长按移动问题继续跟踪 [Issue #1](https://github.com/valuetodays/rpg-next/issues/1)，不得被本轮 smoke 误标为解决。
+
+
+## D24.03 第一章主线完整通关（2026-12-17，用户确认）
+
+用户确认已从第一章开场完整游玩至章节结尾，主线流程完成。主线玩家流程记为 PASS。用户本轮没有游玩支线任务，因此所有支线任务均为 NOT TESTED / 待单独验收；不得将主线通关等同于第一章全部内容（主线+支线）验收完成。
+
+本次完整主线流程中记录的体验问题继续保留：
+- [Issue #1 — M05 旧仓房持续按住右方向键会中断，单步移动正常](https://github.com/valuetodays/rpg-next/issues/1)：用户通过单步输入继续流程，问题本身仍未定位/修复，不能因为通关而关闭。
+- [Issue #2 — M01 章节出口提示需明确区分许砚托付信与青岚门急信](https://github.com/valuetodays/rpg-next/issues/2)：剧情已能继续，急信通过 M02 的询问桌交互触发；出口提示和标记仍有文案/可理解性改进空间。
+
+D24.03 当前验收边界：第一章主线完整通关 PASS；工程/桌面回归 PASS；支线内容未验收；Issue #1 移动长按问题未修复；Issue #2 文案与章节出口标记待完善。下一阶段先处理影响基础操作和剧情可理解性的已知问题，再制定支线逐项验收清单。正式人物美术仍属于独立后续阶段。
