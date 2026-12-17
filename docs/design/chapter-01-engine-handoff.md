@@ -1,6 +1,8 @@
 # 第一章引擎完善交接与后续实施计划
 
-## 当前增量交接（D24.01 已通过 / 下一步 D24.02）
+## 当前增量交接（D24.02A 待核验）
+
+- D24.02A 已实施真实 desktop smoke、隔离存档、GL 截图/状态证据和中文路径独立自检。最新 CI 须逐步骤检查 desktop（非阻塞），读取 desktop-evidence，不能以总体绿色替代真实窗口 PASS。若失败先定位环境/真实缺陷；不发布 RC2，不开发第二章。
 
 - D23.03B 修复基线 `c1f19b615ede0cfe35cfe5dd0922b049829ad793`，[CI #185 / 49857536421 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49857536421)。原生 EXE 外置更新、明确拒绝、回退及程序哈希一致均通过；真实桌面 smoke 与发行 ZIP 未执行。D23 工程闭环。
 - D24.01 已通过：测试基线 `836137873e03a417dc4f08d78b7e78b8cdeb45f6`，[CI #186 / 49858739556 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49858739556)。复用生产内容加载器运行四条主线等通关测试，新增已安装外置内容完整通关和结局存档；同 JAR 和原生 EXE 更新回退回归也成功。发行 ZIP 和实际 desktop smoke 跳过。**下一步 D24.02**，先核查实际 main HEAD/CI，隔离真实存档并取得窗口渲染、字体、输入、音频和中文路径证据。后续按 [D24 集中验收规范](../release/chapter-01-acceptance.md) 完成真实桌面工程证据及玩家体验。只修真实缺陷，不扩大引擎范围。全部人物仍为占位，不发布 RC2、不开发第二章。

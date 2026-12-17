@@ -1,6 +1,6 @@
 # Engineering-only native launcher test. No release ZIP, RC2 or game window.
 [CmdletBinding()]
-param()
+param([switch]$KeepImage)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 Set-StrictMode -Version Latest
@@ -17,6 +17,7 @@ $receipt = Join-Path $root 'receipt.txt'
 $oldReceipt = $env:RPG_NEXT_SMOKE_RECEIPT
 $oldPath = $env:Path
 $oldJava = $env:JAVA_HOME
+$nativePassed = $false
 if (Test-Path $root) { Remove-Item $root -Recurse -Force }
 New-Item $root,$dest,$work -ItemType Directory | Out-Null
 $jars = @(Get-ChildItem $lib -Filter 'launcher-desktop-*.jar')
@@ -122,12 +123,13 @@ try {
     $after | Set-Content (Join-Path $root 'engine-after.txt')
     if (Compare-Object $before $after) { throw 'Native executable or app files changed' }
     'NATIVE_CONTENT_UPDATE_ROLLBACK_PASS' | Set-Content (Join-Path $root 'result.txt')
+    $nativePassed = $true
 } finally {
     $env:Path = $oldPath
     $env:JAVA_HOME = $oldJava
     $env:RPG_NEXT_SMOKE_RECEIPT = $oldReceipt
     # Keep only evidence, never upload or distribute the test app-image.
-    if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+    if ((!$KeepImage -or !$nativePassed) -and (Test-Path $dest)) { Remove-Item $dest -Recurse -Force }
     if (Test-Path $source) { Remove-Item $source -Recurse -Force }
     if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 }

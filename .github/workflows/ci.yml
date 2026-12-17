@@ -40,7 +40,7 @@ jobs:
           retention-days: 14
       - name: Verify native launcher content update and rollback (engineering only)
         shell: pwsh
-        run: ./tools/verify-native-content.ps1
+        run: ./tools/verify-native-content.ps1 -KeepImage
       - name: Upload native content evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,6 +49,21 @@ jobs:
           path: |
             launcher-desktop/build/native-content-evidence/*.txt
             launcher-desktop/build/native-content-evidence/*.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: D24 actual desktop and Unicode path (separate evidence)
+        continue-on-error: true
+        shell: pwsh
+        run: ./tools/verify-desktop.ps1
+      - name: Upload D24 desktop evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-evidence
+          path: |
+            launcher-desktop/build/desktop-evidence/*.txt
+            launcher-desktop/build/desktop-evidence/*.log
+            launcher-desktop/build/desktop-evidence/*/*.png
           if-no-files-found: warn
           retention-days: 14
       - name: Build and verify portable Windows candidate
