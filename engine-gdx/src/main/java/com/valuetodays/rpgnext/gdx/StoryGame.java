@@ -162,7 +162,7 @@ public final class StoryGame extends ApplicationAdapter {
             battleEffectArt = new BattleEffectArt(content.battleEffects());
             tiledArt = new TiledAtlasArt(content.atlases());
             refreshFont();
-            audio = new StoryAudio();
+            audio = new StoryAudio(content.audioAssets());
         } catch (IOException | RuntimeException failure) {
             startupError = "Unable to load game content, Tiled maps, art or Chinese font. See application log.";
             Gdx.app.error("StoryGame", startupError, failure);
@@ -584,7 +584,7 @@ public final class StoryGame extends ApplicationAdapter {
                 var impacts = playback.advance(Gdx.graphics.getDeltaTime());
                 // On a long frame, use only the most recent impact rather than stack many sounds.
                 if (!impacts.isEmpty()) {
-                    audio.cue(artPlan.battlePresentation().impactCue(impacts.getLast()));
+                    audio.impact(impacts.getLast(), artPlan.battlePresentation().impactCue(impacts.getLast()));
                 }
             }
             if (playback.finished() && (b.result() == BattleEngine.Result.VICTORY || b.result() == BattleEngine.Result.DEFEAT)) {
