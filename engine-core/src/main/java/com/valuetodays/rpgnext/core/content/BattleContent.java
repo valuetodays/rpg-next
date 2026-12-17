@@ -21,9 +21,13 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
         }
     }
 
-    public record Encounter(String name, List<Entry> enemies, int experience, int silver) {
+    public record Encounter(String name, List<Entry> enemies, int experience, int silver, int escapeChance) {
+        public Encounter(String name, List<Entry> enemies, int experience, int silver) {
+            this(name, enemies, experience, silver, 0);
+        }
+
         public Encounter {
-            if (name == null || name.isBlank() || experience < 0 || silver < 0) {
+            if (name == null || name.isBlank() || experience < 0 || silver < 0 || escapeChance < 0 || escapeChance > 100) {
                 throw new IllegalArgumentException("Invalid encounter");
             }
             enemies = List.copyOf(enemies);

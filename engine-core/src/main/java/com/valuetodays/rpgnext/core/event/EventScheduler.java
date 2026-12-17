@@ -160,6 +160,20 @@ public final class EventScheduler {
         }
     }
 
+    /** Escape is cancellation, not defeat: retain current map and one-shot eligibility. */
+    public void escapeBattle() {
+        if (battleRequest() == null) {
+            throw new IllegalStateException("No battle waiting");
+        }
+        finish(State.CANCELLED, "battle escaped");
+        while (!queue.isEmpty()) {
+            var e = queue.removeFirst();
+            e.state = State.CANCELLED;
+            log(e, null, "battle escaped");
+            occupiedIds.remove(e.definition.id());
+        }
+    }
+
     public Action sessionRequest() {
         return active != null && active.phase == Phase.SESSION_WAIT
             ? active.definition.actions().get(active.index) : null;

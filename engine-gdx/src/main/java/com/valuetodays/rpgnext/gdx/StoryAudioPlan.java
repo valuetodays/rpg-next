@@ -46,7 +46,7 @@ final class StoryAudioPlan {
             case ITEM -> Cue.ITEM;
             case DEFEND -> Cue.GUARD;
             case POISON -> Cue.POISON;
-            case SKIPPED, WAIT, STATUS_EXPIRED -> null;
+            case SKIPPED, WAIT, STATUS_EXPIRED, ESCAPE_SUCCEEDED, ESCAPE_FAILED -> null;
         };
     }
 }

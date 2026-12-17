@@ -804,7 +804,7 @@ public final class GameSession {
                         medicines.put(medicine.id(), medicine);
                     }
                 }
-                battle = new BattleEngine(entries, choice, bag, medicines);
+                battle = new BattleEngine(entries, choice, bag, medicines, encounter.escapeChance());
                 selection = new BattleCommandSelection(battle);
                 lastRound = null;
                 mode = Mode.BATTLE;
@@ -843,6 +843,15 @@ public final class GameSession {
             syncParty();
             silver = nextSilver;
             bag = nextBag;
+            mode = Mode.EXPLORING;
+        } else if (battle.result() == BattleEngine.Result.ESCAPED) {
+            var updated = new LinkedHashMap<String, CharacterState>();
+            for (var member : party()) {
+                updated.put(member.growth().id(), member.afterBattle(battle.combatant(member.growth().id())));
+            }
+            runtime.escapeBattle();
+            characters.putAll(updated);
+            bag = battle.bag();
             mode = Mode.EXPLORING;
         } else {
             runtime.completeBattle(false);

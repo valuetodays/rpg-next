@@ -585,7 +585,7 @@ public final class StoryGame extends ApplicationAdapter {
                     audio.cue(StoryAudioPlan.impact(impacts.getLast()));
                 }
             }
-            if (playback.finished() && b.result() != BattleEngine.Result.ONGOING) {
+            if (playback.finished() && (b.result() == BattleEngine.Result.VICTORY || b.result() == BattleEngine.Result.DEFEAT)) {
                 audio.cue(b.result() == BattleEngine.Result.VICTORY ? StoryAudioPlan.Cue.VICTORY : StoryAudioPlan.Cue.DEFEAT);
             }
             // Consume this frame's input even if playback finished. No accidental next-round/result confirmation.
@@ -1215,6 +1215,8 @@ public final class StoryGame extends ApplicationAdapter {
             case SKIPPED -> actor + " 跳过";
             case POISON -> actor + " 中毒 " + action.amount();
             case STATUS_EXPIRED -> actor + " 状态效果结束";
+            case ESCAPE_SUCCEEDED -> actor + " 逃跑成功";
+            case ESCAPE_FAILED -> actor + " 逃跑失败";
         };
     }
 
@@ -1299,6 +1301,9 @@ public final class StoryGame extends ApplicationAdapter {
                 .map(e -> session.content().inventory().item(e.getKey()).name() + " x" + e.getValue())
                 .collect(java.util.stream.Collectors.joining(" / "));
             text("Enter / Space  返回地图  " + drops, 44, 55, 872, Align.left, Color.WHITE);
+        } else if (b.result() == BattleEngine.Result.ESCAPED) {
+            text("逃跑成功", 44, 98, 872, Align.left, Color.valueOf("eacb92"));
+            text("Enter / Space  返回地图", 44, 55, 872, Align.left, Color.WHITE);
         } else if (b.result() == BattleEngine.Result.DEFEAT) {
             text("胜败乃兵家常事", 44, 98, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  返回菜单", 44, 55, 872, Align.left, Color.WHITE);
@@ -1317,6 +1322,7 @@ public final class StoryGame extends ApplicationAdapter {
                         case ITEM -> b.medicines().get(command.itemId()).name();
                         case DEFEND -> "防御";
                         case WAIT -> "等待";
+                        case ESCAPE -> "逃跑";
                     };
                     String target = command.targetId() != null
                         ? " / " + b.combatant(command.targetId()).definition().name()

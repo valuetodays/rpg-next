@@ -152,6 +152,13 @@ public record ContentPack(String title, String playerName, String initialMap,
                     }
                 }
                 for (var action : event.actions()) {
+                    if (action instanceof StartBattle start && battle.encounter(start.encounterId()).escapeChance() > 0
+                        && (event.actions().getFirst() != action
+                            || event.triggers().size() != 1
+                            || !(event.triggers().getFirst() instanceof PositionTrigger trigger)
+                            || trigger.transition() != Transition.ENTER)) {
+                        throw new IllegalArgumentException("Escapable encounter requires a fresh ENTER event starting with BATTLE: " + event.id());
+                    }
                     if (action instanceof ItemChange item) {
                         validateOrdinaryItem(inventory, item.itemId());
                     }
