@@ -132,3 +132,12 @@ D24.03 当前验收边界：第一章主线完整通关 PASS；工程/桌面回�
 
 
 D24.04 当前实现证据（PR #3）：分支 `codex/d24-04-opening-cinematic`，head `09678ac434faddf271f183b19aedf723e2841ee0`。CI #197 / [49982354016 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49982354016)：clean test build、内容包更新/回退、原生 EXE 更新/回退 PASS；Unicode 路径 headless self-check PASS。Hosted Windows runner 无 WGL/OpenGL 驱动，desktop-spaces 与 desktop-unicode 窗口证据均 BLOCKED_ENVIRONMENT；workflow_dispatch 候选打包/实际 desktop smoke 未执行。自动化工程回归通过，但新序章真实视觉、动画节奏、实际音效听感尚未验证。PR 尚未合并，main 未改变。
+
+
+## D24.04 合并及用户实机验收（2026-12-17）
+
+[PR #3](https://github.com/valuetodays/rpg-next/pull/3) 已合并至 main，代码基线 `f4a2ce3c248d30ad91537b568a6747d029b507cc`。[CI #197](https://github.com/valuetodays/rpg-next/actions/runs/49982354016)、[#198](https://github.com/valuetodays/rpg-next/actions/runs/49982867142) 及合并后 [#199](https://github.com/valuetodays/rpg-next/actions/runs/49983494093) 均 SUCCESS；构建测试、JAR/native 内容更新回退和 Unicode self-check PASS；hosted WGL 两路径窗口仍 BLOCKED_ENVIRONMENT。
+
+用户实机反馈：雨夜赶路、雨滴/闪电/黑影/雨声/雷声、进入客栈、次日清晨自然衔接原 M01、Space 跳过、正式游戏移动/对话/菜单，6/7 项 PASS；旧存档从标题加载且不重播序章一项 NOT TESTED，没有报告失败项。合并前后 engine-core 与 engine-gdx/src/main/resources 下 82 个文件 Git blob SHA 一致，无新增、删除或修改；标题 L/A 仍直接调用原 load/restore，只有 Enter 创建 OpeningCinematic。代码核对不是旧存档实机验收，后者留到下次集中验证，无需用户单独重复操作。序章演出及原开场衔接验收通过，旧存档实机兼容验证未关闭；不声称全部验收完成。占位美术仍非正式资产。
+
+后续按用户最新决定：Issue #1 M05 长按移动暂缓，等待其它地图观察，不修改移动引擎；优先 Issue #2 许砚/客栈老板剧情进度台词及章节出口可理解性，不改变现有开场和已通关主线条件；再整理支线集中验收，最后决定第一章冻结。不开发第二章、不打包 RC2。
