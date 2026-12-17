@@ -287,6 +287,206 @@ class ChapterOnePlaythroughTest {
         assertEquals(items, Set.copyOf(actual));
     }
 
+    @Test void externalContentCanAddMapNpcTaskAnimationItemAndSkillWithoutEngineChanges() throws Exception {
+        Path home = directory.resolve("engine-readiness-home");
+        String first = ContentInstallation.initialize(home);
+        var original = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        var initial = original.game.snapshot();
+        Path baselineSave = directory.resolve("engine-readiness-baseline.sav");
+        SaveFile.write(baselineSave, initial);
+
+        Path source = directory.resolve("engine-readiness-fixture");
+        StoryContentBundle.exportBundled(source);
+        var manifest = StoryContentBundle.load(source).manifest();
+        Path manifestFile = source.resolve(StoryContentBundle.MANIFEST);
+        String fixtureMapPath = "maps/chapter-01/m06-test-fixture.tmj";
+        editFixture(manifestFile, "revision=" + first, "revision=engine-readiness-fixture");
+        editFixture(manifestFile, "maps=M01,M02,M03,M04,M05", "maps=M01,M02,M03,M04,M05,M06");
+        Files.writeString(manifestFile, Files.readString(manifestFile) + "\nmap.M06=" + fixtureMapPath + "\n");
+
+        // Test-only extra map. Retarget the existing inn door only in this isolated fixture.
+        Path village = source.resolve(manifest.maps().get("M01"));
+        editFixture(village, "\"M02\"", "\"M06\"");
+        String room = Files.readString(source.resolve(manifest.maps().get("M02")));
+        room = replaceFixture(room, "\"M02\"", "\"M06\"");
+        room = replaceFixture(room, "\"临溪客栈\"", "\"测试小屋\"");
+        room = replaceFixture(room, "\"innkeeper\"", "\"fixture_keeper\"");
+        room = replaceFixture(room, "\"临溪客栈老板\"", "\"试验守屋人\"");
+        Files.writeString(source.resolve(fixtureMapPath), room);
+
+        Path chapter = source.resolve(manifest.chapter());
+        editFixture(chapter, "maps=M01,M02,M03,M04,M05", "maps=M01,M02,M03,M04,M05,M06");
+        editFixture(chapter, "map.M01.event.enter_inn.action.1.map=M02",
+            "map.M01.event.enter_inn.action.1.map=M06");
+        editFixture(chapter, "animations=collapse,medical_care,offer", "animations=collapse,medical_care,offer,fixture_offer");
+        editFixture(chapter, "story.items=letter,copper_token,paper_kite,medicine_package,medical_compensation",
+            "story.items=letter,copper_token,paper_kite,medicine_package,medical_compensation,fixture_parcel");
+        editFixture(chapter, "story.tasks=main,kite", "story.tasks=main,kite,fixture_task");
+        Files.writeString(chapter, Files.readString(chapter) + """
+
+            animation.fixture_offer.frames=STANDING:0;OFFERING:1;OFFERING:0
+            animation.fixture_offer.frameSeconds=0.12
+            animation.fixture_offer.mode=ONCE
+            animation.fixture_offer.cycles=1
+            map.M06.name=测试小屋
+            map.M06.actors=fixture_keeper
+            map.M06.actor.fixture_keeper.name=试验守屋人
+            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_default
+            map.M06.event.fixture_exit.triggers=ENTER:exit_to_m01
+            map.M06.event.fixture_exit.conditions=REGION:exit_to_m01
+            map.M06.event.fixture_exit.actions=1
+            map.M06.event.fixture_exit.action.1.type=TRANSFER
+            map.M06.event.fixture_exit.action.1.map=M01
+            map.M06.event.fixture_exit.action.1.spawn=from_inn
+            map.M06.event.fixture_exit.repeat=REPEATABLE
+            map.M06.event.fixture_exit.priority=100
+            map.M06.event.fixture_exit.lock=PARTICIPANTS
+            map.M06.event.fixture_take.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_take.conditions=FLAG_FALSE:fixture_taken
+            map.M06.event.fixture_take.actions=3
+            map.M06.event.fixture_take.action.1.type=SAY
+            map.M06.event.fixture_take.action.1.speaker=试验守屋人
+            map.M06.event.fixture_take.action.1.text=请拿着这包东西。
+            map.M06.event.fixture_take.action.2.type=PLAY_ANIMATION
+            map.M06.event.fixture_take.action.2.actor=fixture_keeper
+            map.M06.event.fixture_take.action.2.clip=fixture_offer
+            map.M06.event.fixture_take.action.3.type=COMMIT_FLAGS
+            map.M06.event.fixture_take.action.3.expected=fixture_taken:false
+            map.M06.event.fixture_take.action.3.updates=fixture_taken:true
+            map.M06.event.fixture_take.repeat=ONCE
+            map.M06.event.fixture_take.priority=80
+            map.M06.event.fixture_take.lock=PARTICIPANTS
+            map.M06.event.fixture_return.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_return.conditions=FLAG_TRUE:fixture_taken;FLAG_FALSE:fixture_returned
+            map.M06.event.fixture_return.actions=3
+            map.M06.event.fixture_return.action.1.type=SAY
+            map.M06.event.fixture_return.action.1.speaker=试验守屋人
+            map.M06.event.fixture_return.action.1.text=谢谢，还给我就好。
+            map.M06.event.fixture_return.action.2.type=LOOT
+            map.M06.event.fixture_return.action.2.items=fixture_herb:1
+            map.M06.event.fixture_return.action.2.silver=0
+            map.M06.event.fixture_return.action.3.type=COMMIT_FLAGS
+            map.M06.event.fixture_return.action.3.expected=fixture_taken:true;fixture_returned:false
+            map.M06.event.fixture_return.action.3.updates=fixture_returned:true
+            map.M06.event.fixture_return.repeat=ONCE
+            map.M06.event.fixture_return.priority=80
+            map.M06.event.fixture_return.lock=PARTICIPANTS
+            map.M06.event.fixture_default.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_default.conditions=
+            map.M06.event.fixture_default.actions=1
+            map.M06.event.fixture_default.action.1.type=SAY
+            map.M06.event.fixture_default.action.1.speaker=试验守屋人
+            map.M06.event.fixture_default.action.1.text=慢走。
+            map.M06.event.fixture_default.repeat=REPEATABLE
+            map.M06.event.fixture_default.priority=0
+            map.M06.event.fixture_default.lock=PARTICIPANTS
+            story.item.fixture_parcel.name=测试包裹
+            story.item.fixture_parcel.kind=ITEM
+            story.item.fixture_parcel.acquired=fixture_taken
+            story.item.fixture_parcel.released=fixture_returned
+            story.task.fixture_task.name=测试委托
+            story.task.fixture_task.main=false
+            story.task.fixture_task.start=fixture_taken
+            story.task.fixture_task.steps=return
+            story.task.fixture_task.return.done=fixture_returned
+            story.task.fixture_task.return.objective=归还测试包裹。
+            """);
+        Path art = source.resolve(manifest.art());
+        Files.writeString(art, Files.readString(art) + "\nmap.M06=COURTYARD\nactor.fixture_keeper=MERCHANT\n");
+        Path baseFile = source.resolve(manifest.base());
+        editFixture(baseFile, "items=herb,tonic,antidote,pill,sword,coat,shoes,charm,letter",
+            "items=herb,tonic,antidote,pill,sword,coat,shoes,charm,letter,fixture_herb");
+        editFixture(baseFile, "skills=slash,wind,heal,thrust", "skills=slash,wind,heal,thrust,fixture_skill");
+        editFixture(baseFile, "hero.level.1.learn=slash", "hero.level.1.learn=slash,fixture_skill");
+        Files.writeString(baseFile, Files.readString(baseFile) + """
+
+            item.fixture_herb.type=MEDICINE
+            item.fixture_herb.name=测试药物
+            item.fixture_herb.hp=18
+            item.fixture_herb.mp=0
+            item.fixture_herb.curePoison=false
+            item.fixture_herb.permanent.hp=0
+            item.fixture_herb.permanent.mp=0
+            item.fixture_herb.permanent.attack=0
+            item.fixture_herb.permanent.defense=0
+            item.fixture_herb.permanent.speed=0
+            skill.fixture_skill.name=测试剑法
+            skill.fixture_skill.mp=3
+            skill.fixture_skill.effect=DAMAGE
+            skill.fixture_skill.power=7
+            """);
+
+        assertEquals("engine-readiness-fixture", ContentInstallation.install(home, source));
+        assertEquals(first, ContentInstallation.resolve(home).getFileName().toString());
+        ContentInstallation.activate(home, "engine-readiness-fixture");
+        var bundle = StoryContentBundle.load(ContentInstallation.resolve(home));
+        assertEquals(6, bundle.maps().maps().size());
+        assertEquals(StoryArtPlan.Role.MERCHANT, bundle.art().role("fixture_keeper"));
+        assertTrue(bundle.base().battle().heroGrowth().skills(0).stream()
+            .anyMatch(skill -> skill.id().equals("fixture_skill")));
+        assertTrue(bundle.base().inventory().items().containsKey("fixture_herb"));
+        var p = new Playthrough(bundle);
+        assertEquals(initial, p.game.snapshot(), "New content must preserve the initial old-save state");
+        p.game.restore(SaveFile.read(baselineSave));
+        p.speed();
+        assertEquals(TaskState.NOT_STARTED, fixtureTask(p).state());
+        String mainObjective = p.game.objective();
+        p.door("inn_door", "M06", "player");
+        assertEquals("测试小屋", p.game.mapView().name());
+        assertEquals("试验守屋人", p.game.mapView().npcNames().get("fixture_keeper"));
+        p.interactActor("fixture_keeper");
+        p.expectEvent("fixture_take");
+        var frames = new HashSet<SceneAnimation.Frame>();
+        p.drain(runtime -> {
+            var frame = runtime.animationFrame("fixture_keeper");
+            if (frame != null) {
+                frames.add(frame);
+                assertFalse(p.game.canSave());
+            }
+        });
+        assertFalse(frames.isEmpty(), "Externally authored animation must actually run");
+        assertEquals(TaskState.ACTIVE, fixtureTask(p).state());
+        assertEquals("归还测试包裹。", fixtureTask(p).objective());
+        assertTrue(p.game.storyItems().stream().anyMatch(item -> item.id().equals("fixture_parcel")));
+        p.roundTrip(directory.resolve("fixture-held.sav"));
+        p.door("exit_to_m01", "M01", "from_inn");
+        p.door("inn_door", "M06", "player");
+        p.talkActor("fixture_keeper", "fixture_return");
+        assertEquals(TaskState.COMPLETE, fixtureTask(p).state());
+        assertTrue(p.game.storyItems().isEmpty());
+        assertEquals(1, p.game.bag().count("fixture_herb"));
+        p.roundTrip(directory.resolve("fixture-done.sav"));
+        p.repeatDialogue("fixture_keeper", "fixture_default", "慢走");
+        assertEquals(1, p.game.bag().count("fixture_herb"));
+        assertEquals(mainObjective, p.game.objective());
+        p.door("exit_to_m01", "M01", "from_inn");
+
+        // Roll back the content with the original compatible save, not a fixture-only save.
+        ContentInstallation.activate(home, first);
+        var oldBundle = StoryContentBundle.load(ContentInstallation.resolve(home));
+        var old = new Playthrough(oldBundle);
+        old.game.restore(SaveFile.read(baselineSave));
+        assertEquals(initial, old.game.snapshot());
+        assertEquals(5, oldBundle.maps().maps().size());
+        assertFalse(oldBundle.base().inventory().items().containsKey("fixture_herb"));
+        assertFalse(oldBundle.base().battle().heroGrowth().skills(0).stream()
+            .anyMatch(skill -> skill.id().equals("fixture_skill")));
+    }
+
+    private static com.valuetodays.rpgnext.core.content.StoryJournal.TaskView fixtureTask(Playthrough p) {
+        return p.game.storyTasks().stream().filter(task -> task.id().equals("fixture_task")).findFirst().orElseThrow();
+    }
+
+    private static String replaceFixture(String source, String before, String after) {
+        assertTrue(source.contains(before), before);
+        assertEquals(source.indexOf(before), source.lastIndexOf(before), before);
+        return source.replace(before, after);
+    }
+
+    private static void editFixture(Path path, String before, String after) throws Exception {
+        Files.writeString(path, replaceFixture(Files.readString(path), before, after));
+    }
+
     @Test void installedContentCompletesFullChapterWithDiskCheckpoints() throws Exception {
         Path home = directory.resolve("安装内容 pack");
         String revision = ContentInstallation.initialize(home);

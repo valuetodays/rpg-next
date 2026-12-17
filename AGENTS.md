@@ -85,5 +85,8 @@ All characters and player-facing guidance must follow the user-confirmed rule ใ€
 
 Dialogue must be natural character-to-character communication, not author narration or a recurring evidence report. Let ordinary clues corroborate local facts without repeatedly steering players toward a hidden culprit or the final truth. See docs/design/character-creation-principles.md ยง8.2.
 
-## Current handoff entry (D24.06)
+## Historical handoff entry (D24.06)
 Read [D24.06 side quest acceptance](docs/design/d24-06-side-quest-acceptance.md) and verify actual main/PR/CI before continuing. PR #4 merged; Issue #1 remains deferred. Do not start Chapter 02 or RC2; D24.07 is final first-chapter acceptance and freeze only after evidence and explicit pending-item disposition. Consolidate real player checks.
+
+## Current handoff entry (D24.07)
+Read [D24.07 engine readiness](docs/design/d24-07-engine-readiness.md). PR #5 merged; confirm exact CI results. The content-only extension probe is test-only, not Chapter 02. Do not claim final freeze until the acceptance boundary and remaining real-player checks are resolved or explicitly deferred by the user. Do not modify the deferred Issue #1, publish RC2, or begin Chapter 02 without approval.
