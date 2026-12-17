@@ -21,11 +21,11 @@ import static com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 
 /** Round-based domain engine. No rendering, wall-clock, or blocking waits. */
 public final class BattleEngine {
-    public enum Result { ONGOING, VICTORY, DEFEAT }
+    public enum Result { ONGOING, VICTORY, DEFEAT, ESCAPED }
     public enum Status { POISON, SLEEP, SEAL, CONFUSE }
-    public enum Kind { ATTACK, SKILL, ITEM, DEFEND, WAIT }
+    public enum Kind { ATTACK, SKILL, ITEM, DEFEND, WAIT, ESCAPE }
     public enum AiTarget { RANDOM, LOWEST_HP, FIRST }
-    public enum Outcome { ATTACK, SKILL, ITEM, DEFEND, WAIT, SKIPPED, POISON, STATUS_EXPIRED }
+    public enum Outcome { ATTACK, SKILL, ITEM, DEFEND, WAIT, SKIPPED, POISON, STATUS_EXPIRED, ESCAPE_SUCCEEDED, ESCAPE_FAILED }
     public record Entry(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
                         List<SkillDefinition> skills, Attributes baseAttributes,
                         Attributes fixedAttributes, Attributes equipmentPercent, AiTarget aiTarget) {
@@ -90,7 +90,7 @@ public final class BattleEngine {
             Objects.requireNonNull(actorId);
             Objects.requireNonNull(kind);
             if ((kind == Kind.ATTACK || kind == Kind.ITEM) && targetId == null
-                || (kind == Kind.DEFEND || kind == Kind.WAIT) && targetId != null
+                || (kind == Kind.DEFEND || kind == Kind.WAIT || kind == Kind.ESCAPE) && targetId != null
                 || (kind == Kind.SKILL) != (skillId != null) || (kind == Kind.ITEM) != (itemId != null)) {
                 throw new IllegalArgumentException("Invalid command shape");
             }
@@ -110,6 +110,9 @@ public final class BattleEngine {
         }
         public static Command waitTurn(String actor) {
             return new Command(actor, Kind.WAIT, null, null);
+        }
+        public static Command escape(String actor) {
+            return new Command(actor, Kind.ESCAPE, null, null);
         }
     }
 
@@ -220,6 +223,7 @@ public final class BattleEngine {
 
     private final Map<String, Actor> actors = new TreeMap<>();
     private final Choice choice;
+    private final int escapeChance;
     private final Map<String, Medicine> medicines;
     private Inventory bag;
     private int round;
@@ -230,6 +234,15 @@ public final class BattleEngine {
     }
 
     public BattleEngine(List<Entry> entries, Choice choice, Inventory bag, Map<String, Medicine> medicines) {
+        this(entries, choice, bag, medicines, 0);
+    }
+
+    public BattleEngine(List<Entry> entries, Choice choice, Inventory bag, Map<String, Medicine> medicines,
+                        int escapeChance) {
+        if (escapeChance < 0 || escapeChance > 100) {
+            throw new IllegalArgumentException("Escape chance must be 0..100");
+        }
+        this.escapeChance = escapeChance;
         this.choice = Objects.requireNonNull(choice);
         this.bag = Objects.requireNonNull(bag);
         this.medicines = Map.copyOf(medicines);
@@ -249,6 +262,7 @@ public final class BattleEngine {
     }
 
     public Result result() { return result; }
+    public boolean escapeAllowed() { return escapeChance > 0; }
     public Inventory bag() { return bag; }
     public Map<String, Medicine> medicines() { return medicines; }
     public int round() { return round; }
@@ -300,6 +314,9 @@ public final class BattleEngine {
         if (!commands.keySet().equals(expected)) {
             throw new IllegalArgumentException("Missing player command");
         }
+        if (commands.values().stream().filter(c -> c.kind() == Kind.ESCAPE).count() > 1) {
+            throw new IllegalArgumentException("Only one escape attempt per round");
+        }
         var order = new ArrayList<>(living());
         for (var a : order) {
             if (!a.definition.playerControlled()) {
@@ -331,7 +348,7 @@ public final class BattleEngine {
             } else {
                 execute(records, a, command);
             }
-            if (a.alive() && a.statuses.contains(Status.POISON)) {
+            if (result != Result.ESCAPED && a.alive() && a.statuses.contains(Status.POISON)) {
                 int damage = Math.min(a.hp - 1, Math.max(1, a.hp / 4));
                 a.hp -= damage;
                 record(records, a, a, Outcome.POISON, damage, "poison");
@@ -453,6 +470,12 @@ public final class BattleEngine {
     }
 
     private void validateSelection(Actor a, Command c) {
+        if (c.kind() == Kind.ESCAPE) {
+            if (!escapeAllowed() || a.definition.side() != Side.PARTY || !a.definition.playerControlled()) {
+                throw new IllegalArgumentException("Escape not allowed");
+            }
+            return;
+        }
         if (c.kind() == Kind.WAIT || c.kind() == Kind.DEFEND) {
             return;
         }
@@ -486,6 +509,18 @@ public final class BattleEngine {
     private void execute(List<ActionRecord> records, Actor a, Command c) {
         switch (c.kind()) {
             case WAIT -> record(records, a, null, Outcome.WAIT, 0, "wait");
+            case ESCAPE -> {
+                int roll = escapeChance == 100 ? 0 : choice.index(100);
+                if (roll < 0 || roll >= 100) {
+                    throw new IllegalStateException("Choice outside bounds");
+                }
+                if (roll < escapeChance) {
+                    result = Result.ESCAPED;
+                    record(records, a, null, Outcome.ESCAPE_SUCCEEDED, 0, "escaped");
+                } else {
+                    record(records, a, null, Outcome.ESCAPE_FAILED, 0, "escape failed");
+                }
+            }
             case DEFEND -> {
                 a.defending = true;
                 record(records, a, null, Outcome.DEFEND, 0, "defend");
@@ -618,10 +653,12 @@ public final class BattleEngine {
     }
 
     private void checkResult() {
-        if (!alive(Side.PARTY)) {
-            result = Result.DEFEAT;
-        } else if (!alive(Side.ENEMY)) {
-            result = Result.VICTORY;
+        if (result == Result.ONGOING) {
+            if (!alive(Side.PARTY)) {
+                result = Result.DEFEAT;
+            } else if (!alive(Side.ENEMY)) {
+                result = Result.VICTORY;
+            }
         }
         if (result != Result.ONGOING) {
             actors.values().forEach(a -> {

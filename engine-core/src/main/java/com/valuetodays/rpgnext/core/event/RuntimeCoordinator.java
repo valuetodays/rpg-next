@@ -367,6 +367,12 @@ public final class RuntimeCoordinator {
         current.scheduler.completeBattle(victory);
         current.reconcileNpcPresence();
     }
+    public void escapeBattle() {
+        current.scheduler.escapeBattle();
+        current.buffered = null;
+        current.suppressArrows = true;
+        current.reconcileNpcPresence();
+    }
     public EventDefinition.Action sessionRequest() { return current.scheduler.sessionRequest(); }
     public void completeSessionAction(boolean success) {
         current.scheduler.completeSessionAction(success);

@@ -577,7 +577,7 @@ public final class ContentLoader {
                 enemies.add(Entry.full(combatant(enemy, take(prefix + "name"), prefix, Side.ENEMY), learned, strategy));
             }
             encounters.put(id, new BattleContent.Encounter(take(p + "name"), enemies,
-                Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver"))));
+                Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver")), optionalInt(p + "escapeChance")));
         }
         return new BattleContent(hero, encounters, companions);
     }

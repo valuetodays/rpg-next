@@ -45,3 +45,7 @@ D25.03B PR #15 / CI #228 SUCCESS 合并至 main `b849fb03cf5fd95c2064561577f34fe
 ## D25.04B1 分层战斗菜单（2026-12-17）
 
 基于 D25.04A PR #16 head `4ef03cb4fe9cfb2f9204194f1ab50ae7ecd5858f`，新增分类→武学/物品→目标→整轮确认的桌面菜单及核心导航测试；共享药品预留与原直接接口保持兼容。详见 docs/design/d25-04b1-battle-menu.md。待 A CI/合并及 B1 CI；逃跑独立到 B2，不开放仓房强制战斗逃跑。未做实机，不启动第二章、RC2 或最终美术。
+
+## D25.04B2 逃跑机制（2026-12-17）
+
+B1 PR #17 / CI #232 SUCCESS 合并至 main `2d43d3143a4b1a75f7c7062d7e7cac12ea3015a8`，main CI #233 SUCCESS。新增显式遭遇逃跑概率、独立 ESCAPED 结果、菜单及地图取消/资源保留/存档回归；默认禁逃，正式仓房不变。详见 docs/design/d25-04b2-battle-escape.md。新 CI 待确认；下一阶段 D25.05 武学配置与特效接口。不启动第二章、RC2 或宣布最终冻结。

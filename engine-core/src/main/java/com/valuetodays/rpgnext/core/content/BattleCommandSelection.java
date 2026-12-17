@@ -77,6 +77,9 @@ public final class BattleCommandSelection {
         }
         options.add(new Option(Command.defend(actorId()), null, null, 0));
         options.add(new Option(Command.waitTurn(actorId()), null, null, 0));
+        if (battle.escapeAllowed() && chosen.stream().noneMatch(c -> c.kind() == Kind.ESCAPE)) {
+            options.add(new Option(Command.escape(actorId()), null, null, 0));
+        }
         return List.copyOf(options);
     }
 
@@ -108,7 +111,12 @@ public final class BattleCommandSelection {
         return available.stream().filter(o -> Objects.equals(ability, abilityId(o))).toList();
     }
 
-    private static final List<Kind> CATEGORIES = List.of(Kind.ATTACK, Kind.SKILL, Kind.ITEM, Kind.DEFEND, Kind.WAIT);
+    private List<Kind> categories() {
+        if (battle.escapeAllowed()) {
+            return List.of(Kind.ATTACK, Kind.SKILL, Kind.ITEM, Kind.DEFEND, Kind.WAIT, Kind.ESCAPE);
+        }
+        return List.of(Kind.ATTACK, Kind.SKILL, Kind.ITEM, Kind.DEFEND, Kind.WAIT);
+    }
 
     private static String categoryLabel(Kind kind) {
         return switch (kind) {
@@ -117,6 +125,7 @@ public final class BattleCommandSelection {
             case ITEM -> "物品";
             case DEFEND -> "防御";
             case WAIT -> "等待";
+            case ESCAPE -> "逃跑";
         };
     }
 
@@ -127,7 +136,7 @@ public final class BattleCommandSelection {
         return switch (stage) {
             case CATEGORY -> {
                 var available = options();
-                yield CATEGORIES.stream().map(kind -> new MenuEntry(categoryLabel(kind),
+                yield categories().stream().map(kind -> new MenuEntry(categoryLabel(kind),
                     available.stream().anyMatch(o -> o.command().kind() == kind))).toList();
             }
             case ABILITY -> abilities().stream().map(o -> new MenuEntry(o.skillName()
@@ -155,8 +164,8 @@ public final class BattleCommandSelection {
         }
         switch (stage) {
             case CATEGORY -> {
-                category = CATEGORIES.get(menuCursor);
-                if (category == Kind.DEFEND || category == Kind.WAIT) {
+                category = categories().get(menuCursor);
+                if (category == Kind.DEFEND || category == Kind.WAIT || category == Kind.ESCAPE) {
                     commit(categoryOptions().getFirst().command());
                 } else {
                     stage = category == Kind.ATTACK ? Stage.TARGET : Stage.ABILITY;
@@ -192,7 +201,7 @@ public final class BattleCommandSelection {
             ability = null;
             stage = Stage.ABILITY;
         } else {
-            menuCursor = CATEGORIES.indexOf(category);
+            menuCursor = categories().indexOf(category);
             category = null;
             ability = null;
             stage = Stage.CATEGORY;
