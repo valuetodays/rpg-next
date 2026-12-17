@@ -108,3 +108,8 @@ S03 的动画曾因测试推进次数不足而隔离，已恢复；S04 回访完
 
 
 D24.03 玩家试玩发现待定位问题：[Issue #1 — M05 旧仓房持续按住右方向键会中断，单步移动正常](https://github.com/valuetodays/rpg-next/issues/1)。用户确认发生时相关对话已结束、没有正在显示的对话；单步按下/松开右方向键正常，持续按住则在仓房内某处停止，重复单步仍可继续。当前只记录现象，不认定为碰撞或剧情输入锁问题，也未修改代码。后续用用户对应任务进度和 M05 Tiled 地图建立集成复现，记录停止前后 tile、held/pressed、移动请求结果、当前事件/锁及 collision；修复需同时覆盖连续 held、真实障碍和剧情锁结束行为。D24.03 暂不 PASS，完整试玩可在问题定位修复后继续。
+
+
+D24.02C Windows 实机回归 PASS（2026-12-17，基线 bdb5c823bd76c9fe6e2d252d173bade4a47ec47，音频实现来自 CI #192）：用户上传 d24-final-evidence.zip，SHA-256 `1c55ac20008562b1e2f4b6d921ffc801fd58ef690b763b6b442ba7ca792b9078`，51 项。desktop results 三项 desktop-spaces、unicode-self-check、desktop-unicode 全 PASS；两套 desktop receipts 均 DESKTOP_SMOKE_PASS、外置 chapter-01-v1、Java 25.0.5.1、OpenALLwjgl3Audio、desktop.audio.storage=memory、isolated-roundtrip-cleaned、synthetic-key-actions、nonuniform。RTX 3070、1280×720、DPI 1.0，每个窗口 smoke 72 帧。28 个 stdout/stderr 日志中未出现 Audio cleanup 或 Audio directory cleanup；之前 music-BATTLE.wav 文件锁问题在本轮实机回归未再现。原生内容更新/激活/非法版本拒绝/回退均符合预期：NATIVE_CONTENT_UPDATE_ROLLBACK_PASS，11 个进程操作中 10 个 exit=0、非法 revision exit=2；更新前后 62 项 EXE/app 文件 SHA-256 完全相同。两安装路径各 4 张 PNG，8 张均有效且 1280×720。CI #193（[49971237432](https://github.com/valuetodays/rpg-next/actions/runs/49971237432)）文档提交回归 PASS。
+
+边界：这份 ZIP 是工程 desktop smoke 证据，输入为 synthetic-key-actions，不证明真实物理键盘长按行为；ASSETS_READY 证明音频后端与资源初始化，不等于用户听感验收；截图是 M01 自动化窗口，不证明第一章完整通关。故 D24.02C 工程实机回归记 PASS；D24.03 完整玩家体验仍须以用户确认实际是否已通关及游玩反馈为准。M05 长按移动问题继续跟踪 [Issue #1](https://github.com/valuetodays/rpg-next/issues/1)，不得被本轮 smoke 误标为解决。

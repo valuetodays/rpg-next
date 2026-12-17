@@ -417,3 +417,6 @@ D24.02C CI #192 / [49958586886 SUCCESS](https://github.com/valuetodays/rpg-next/
 
 
 D24.03 玩家试玩发现待定位问题：[Issue #1 — M05 旧仓房持续按住右方向键会中断，单步移动正常](https://github.com/valuetodays/rpg-next/issues/1)。用户确认发生时相关对话已结束、没有正在显示的对话；单步按下/松开右方向键正常，持续按住则在仓房内某处停止，重复单步仍可继续。当前只记录现象，不认定为碰撞或剧情输入锁问题，也未修改代码。后续用用户对应任务进度和 M05 Tiled 地图建立集成复现，记录停止前后 tile、held/pressed、移动请求结果、当前事件/锁及 collision；修复需同时覆盖连续 held、真实障碍和剧情锁结束行为。D24.03 暂不 PASS，完整试玩可在问题定位修复后继续。
+
+
+D24.02C Windows 实机回归 PASS（2026-12-17）：用户证据 d24-final-evidence.zip SHA-256 `1c55ac20008562b1e2f4b6d921ffc801fd58ef690b763b6b442ba7ca792b9078`。desktop-spaces、unicode-self-check、desktop-unicode 3/3 PASS；RTX 3070、Java 25.0.5.1、OpenAL、1280×720、DPI 1.0、72 帧；两种路径回执均 memory-backed audio，28 个日志无 Audio cleanup 警告；8 张截图有效，原生更新/回退 PASS，62 项哈希前后相同，非法 revision exit=2。CI #193 [49971237432 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49971237432)。工程桌面/音频清理回归 PASS；自动化使用 synthetic-key-actions 且只截取 M01，不代表真实键盘长按、音频听感或完整通关。D24.03 玩家验收待用户确认是否完整通关及反馈；M05 长按移动问题继续跟踪 Issue #1。
