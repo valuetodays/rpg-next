@@ -474,3 +474,7 @@ D24.05 PR #4 已合并，CI #205 / 50000195247 SUCCESS，main 合并提交 `5d74
 ## D24.07 引擎冻结前的内容独立性验证（2026-12-17）
 
 D24.06 PR #5 / CI #207（50007610783）SUCCESS 已合并，main `2aeb25d0f5f638165e44a0a17f08ae357746cc9c`；合并 CI #208（50020450627）待核验。D24.07 新增仅在 JUnit 临时目录生成的外置内容扩展探针：新增第六张测试地图、NPC、对话、动画、任务物品、支线、普通药物、武学与学习链，安装/激活、实际交互、存档、回退均由现有引擎完成；不修改正式第一章或运行时代码，不是第二章内容。新 CI 待核验。真实窗口与玩家体验、旧档不重播序章、Issue #1 暂缓及 Issue #2 新文案体验仍待集中处置。详见 docs/design/d24-07-engine-readiness.md；不宣布冻结、不发布 RC2。
+
+## D24.07 探针首次 CI 失败及修正（2026-12-17）
+
+CI #209 / [50021227170](https://github.com/valuetodays/rpg-next/actions/runs/50021227170) FAILURE，engine-gdx 97 项中 1 项失败。下载 test-reports artifact 17098404636，XML 根因 `Scene action requires player-only ALL lock: fixture_take`（EventDefinition.java:284）。代码核查亦发现原探针将 LOOT 混入对白及 COMMIT_FLAGS，违反现有单动作、玩家、ALL、ONCE 的奖励契约；该第二个问题是静态检查发现，并非本次已观察到的第二个 CI 异常。修正探针：演出及提交事件 ALL；归还与独立一次性奖励分开，增加归还后领取前存档、奖励 ONCE 记录及重复交互防重断言。未放松引擎校验，未修改正式内容；新 CI 待核验。D24.06 合并后 CI #208 / 50020450627 SUCCESS。

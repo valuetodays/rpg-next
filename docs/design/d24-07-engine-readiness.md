@@ -27,3 +27,7 @@
 工程回归须核实新探针和合并 CI；历史真实桌面、主线通关、序章 6/7 PASS 保留。新对白、出口引导、支线和任务物品/日志表现，以及标题读旧档不重播序章仍需一次集中 Windows 试玩。M05 长按问题 Issue #1 按用户决定暂缓，不能关闭或算作 PASS；Issue #2 已合并改动但新提示实机体验待确认。Hosted WGL blocked 不计为真实桌面 PASS。
 
 冻结对象为第一章已验证引擎基线，不是永久禁止代码变更或最终美术验收。完成验收或由用户明确接受剩余风险后再冻结；不提前启动第二章，不打 RC2。
+
+## D24.07 探针首次 CI 失败及修正（2026-12-17）
+
+CI #209 / [50021227170](https://github.com/valuetodays/rpg-next/actions/runs/50021227170) FAILURE，engine-gdx 97 项中 1 项失败。下载 test-reports artifact 17098404636，XML 根因 `Scene action requires player-only ALL lock: fixture_take`（EventDefinition.java:284）。代码核查亦发现原探针将 LOOT 混入对白及 COMMIT_FLAGS，违反现有单动作、玩家、ALL、ONCE 的奖励契约；该第二个问题是静态检查发现，并非本次已观察到的第二个 CI 异常。修正探针：演出及提交事件 ALL；归还与独立一次性奖励分开，增加归还后领取前存档、奖励 ONCE 记录及重复交互防重断言。未放松引擎校验，未修改正式内容；新 CI 待核验。D24.06 合并后 CI #208 / 50020450627 SUCCESS。

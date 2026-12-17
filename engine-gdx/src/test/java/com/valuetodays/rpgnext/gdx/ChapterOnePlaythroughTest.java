@@ -331,7 +331,7 @@ class ChapterOnePlaythroughTest {
             map.M06.name=测试小屋
             map.M06.actors=fixture_keeper
             map.M06.actor.fixture_keeper.name=试验守屋人
-            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_default
+            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_reward,fixture_default
             map.M06.event.fixture_exit.triggers=ENTER:exit_to_m01
             map.M06.event.fixture_exit.conditions=REGION:exit_to_m01
             map.M06.event.fixture_exit.actions=1
@@ -355,22 +355,28 @@ class ChapterOnePlaythroughTest {
             map.M06.event.fixture_take.action.3.updates=fixture_taken:true
             map.M06.event.fixture_take.repeat=ONCE
             map.M06.event.fixture_take.priority=80
-            map.M06.event.fixture_take.lock=PARTICIPANTS
+            map.M06.event.fixture_take.lock=ALL
             map.M06.event.fixture_return.triggers=ACTOR:fixture_keeper
             map.M06.event.fixture_return.conditions=FLAG_TRUE:fixture_taken;FLAG_FALSE:fixture_returned
-            map.M06.event.fixture_return.actions=3
+            map.M06.event.fixture_return.actions=2
             map.M06.event.fixture_return.action.1.type=SAY
             map.M06.event.fixture_return.action.1.speaker=试验守屋人
             map.M06.event.fixture_return.action.1.text=谢谢，还给我就好。
-            map.M06.event.fixture_return.action.2.type=LOOT
-            map.M06.event.fixture_return.action.2.items=fixture_herb:1
-            map.M06.event.fixture_return.action.2.silver=0
-            map.M06.event.fixture_return.action.3.type=COMMIT_FLAGS
-            map.M06.event.fixture_return.action.3.expected=fixture_taken:true;fixture_returned:false
-            map.M06.event.fixture_return.action.3.updates=fixture_returned:true
+            map.M06.event.fixture_return.action.2.type=COMMIT_FLAGS
+            map.M06.event.fixture_return.action.2.expected=fixture_taken:true;fixture_returned:false
+            map.M06.event.fixture_return.action.2.updates=fixture_returned:true
             map.M06.event.fixture_return.repeat=ONCE
             map.M06.event.fixture_return.priority=80
-            map.M06.event.fixture_return.lock=PARTICIPANTS
+            map.M06.event.fixture_return.lock=ALL
+            map.M06.event.fixture_reward.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_reward.conditions=FLAG_TRUE:fixture_returned
+            map.M06.event.fixture_reward.actions=1
+            map.M06.event.fixture_reward.action.1.type=LOOT
+            map.M06.event.fixture_reward.action.1.items=fixture_herb:1
+            map.M06.event.fixture_reward.action.1.silver=0
+            map.M06.event.fixture_reward.repeat=ONCE
+            map.M06.event.fixture_reward.priority=70
+            map.M06.event.fixture_reward.lock=ALL
             map.M06.event.fixture_default.triggers=ACTOR:fixture_keeper
             map.M06.event.fixture_default.conditions=
             map.M06.event.fixture_default.actions=1
@@ -454,7 +460,11 @@ class ChapterOnePlaythroughTest {
         p.talkActor("fixture_keeper", "fixture_return");
         assertEquals(TaskState.COMPLETE, fixtureTask(p).state());
         assertTrue(p.game.storyItems().isEmpty());
+        assertEquals(0, p.game.bag().count("fixture_herb"));
+        p.roundTrip(directory.resolve("fixture-returned-before-reward.sav"));
+        p.talkActor("fixture_keeper", "fixture_reward");
         assertEquals(1, p.game.bag().count("fixture_herb"));
+        assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M06", "fixture_reward")));
         p.roundTrip(directory.resolve("fixture-done.sav"));
         p.repeatDialogue("fixture_keeper", "fixture_default", "慢走");
         assertEquals(1, p.game.bag().count("fixture_herb"));
