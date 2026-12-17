@@ -24,10 +24,17 @@ public final class BattleEngine {
     public enum Result { ONGOING, VICTORY, DEFEAT }
     public enum Status { POISON, SLEEP, SEAL, CONFUSE }
     public enum Kind { ATTACK, SKILL, ITEM, DEFEND, WAIT }
+    public enum AiTarget { RANDOM, LOWEST_HP, FIRST }
     public enum Outcome { ATTACK, SKILL, ITEM, DEFEND, WAIT, SKIPPED, POISON, STATUS_EXPIRED }
     public record Entry(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
                         List<SkillDefinition> skills, Attributes baseAttributes,
-                        Attributes fixedAttributes, Attributes equipmentPercent) {
+                        Attributes fixedAttributes, Attributes equipmentPercent, AiTarget aiTarget) {
+        public Entry(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
+                     List<SkillDefinition> skills, Attributes baseAttributes,
+                     Attributes fixedAttributes, Attributes equipmentPercent) {
+            this(definition, hp, mp, statuses, skills, baseAttributes, fixedAttributes, equipmentPercent, AiTarget.RANDOM);
+        }
+
         public Entry(CombatantDefinition definition, int hp, int mp, Set<Status> statuses,
                      List<SkillDefinition> skills, Attributes baseAttributes) {
             this(definition, hp, mp, statuses, skills, baseAttributes,
@@ -47,6 +54,7 @@ public final class BattleEngine {
             Objects.requireNonNull(baseAttributes);
             Objects.requireNonNull(fixedAttributes);
             Objects.requireNonNull(equipmentPercent);
+            Objects.requireNonNull(aiTarget);
             var expected = AttributeMath.persistent(baseAttributes, fixedAttributes, equipmentPercent);
             if (baseAttributes.hp() == 0 || expected.hp() != definition.maxHp() || expected.mp() != definition.maxMp()
                 || expected.attack() != definition.attack() || expected.defense() != definition.defense()
@@ -64,7 +72,13 @@ public final class BattleEngine {
         }
 
         public static Entry full(CombatantDefinition d, List<SkillDefinition> skills) {
-            return new Entry(d, d.maxHp(), d.maxMp(), Set.of(), skills);
+            return full(d, skills, AiTarget.RANDOM);
+        }
+
+        public static Entry full(CombatantDefinition d, List<SkillDefinition> skills, AiTarget aiTarget) {
+            var base = new Attributes(d.maxHp(), d.maxMp(), d.attack(), d.defense(), d.speed());
+            return new Entry(d, d.maxHp(), d.maxMp(), Set.of(), skills, base, Attributes.ZERO,
+                Attributes.ZERO, aiTarget);
         }
     }
 
@@ -161,6 +175,7 @@ public final class BattleEngine {
     private static final class Actor {
         final CombatantDefinition definition;
         final List<SkillDefinition> skills;
+        final AiTarget aiTarget;
         final EnumSet<Status> statuses = EnumSet.noneOf(Status.class);
         final Map<Status, Long> statusExpiry = new EnumMap<>(Status.class);
         final Map<String, Modifier> modifiers = new TreeMap<>();
@@ -174,6 +189,7 @@ public final class BattleEngine {
             fixed = entry.fixedAttributes();
             equipmentPercent = entry.equipmentPercent();
             skills = entry.skills();
+            aiTarget = entry.aiTarget();
             statuses.addAll(entry.statuses());
             hp = entry.hp();
             mp = entry.mp();
@@ -287,8 +303,9 @@ public final class BattleEngine {
         var order = new ArrayList<>(living());
         for (var a : order) {
             if (!a.definition.playerControlled()) {
-                var target = firstOpponent(a);
-                commands.put(a.definition.id(), Command.attack(a.definition.id(), target.definition.id()));
+                var command = chooseAiCommand(a);
+                validateSelection(a, command);
+                commands.put(a.definition.id(), command);
             }
         }
         order.sort(Comparator.<Actor>comparingInt(a -> a.effective().speed()).reversed()
@@ -310,11 +327,7 @@ public final class BattleEngine {
                 record(records, a, null, Outcome.SKIPPED, 0, "sleep");
             } else if (a.statuses.contains(Status.CONFUSE)) {
                 var targets = living();
-                int selected = choice.index(targets.size());
-                if (selected < 0 || selected >= targets.size()) {
-                    throw new IllegalStateException("Choice outside bounds");
-                }
-                attack(records, a, targets.get(selected), 0, Outcome.ATTACK);
+                attack(records, a, randomTarget(targets), 0, Outcome.ATTACK);
             } else {
                 execute(records, a, command);
             }
@@ -340,8 +353,67 @@ public final class BattleEngine {
         return new RoundResult(round, result, records);
     }
 
-    private Actor firstOpponent(Actor a) {
-        return living().stream().filter(t -> t.definition.side() != a.definition.side()).findFirst().orElseThrow();
+    private Actor randomTarget(List<Actor> targets) {
+        if (targets.size() == 1) {
+            return targets.getFirst();
+        }
+        int selected = choice.index(targets.size());
+        if (selected < 0 || selected >= targets.size()) {
+            throw new IllegalStateException("Choice outside bounds");
+        }
+        return targets.get(selected);
+    }
+
+    private Actor selectAiTarget(Actor caster, List<Actor> targets) {
+        return switch (caster.aiTarget) {
+            case RANDOM -> randomTarget(targets);
+            case LOWEST_HP -> targets.stream().min(Comparator.<Actor>comparingInt(t -> t.hp)
+                .thenComparing(t -> t.definition.id())).orElseThrow();
+            case FIRST -> targets.getFirst();
+        };
+    }
+
+    /** Choose once, at round collection. The same legality checks and execution apply to every actor. */
+    private Command chooseAiCommand(Actor a) {
+        String id = a.definition.id();
+        if (a.statuses.contains(Status.SLEEP) || a.statuses.contains(Status.CONFUSE)) {
+            return Command.waitTurn(id);
+        }
+        if (!a.statuses.contains(Status.SEAL)) {
+            // The authored skill list is priority order, not a random lottery of impossible actions.
+            for (var skill : a.skills) {
+                if (a.mp < skill.mpCost()) {
+                    continue;
+                }
+                var useful = skillTargets(a, skill).stream().filter(t -> usefulAiSkill(skill, t)).toList();
+                if (useful.isEmpty()) {
+                    continue;
+                }
+                if (skill.target().group()) {
+                    return Command.skill(id, null, skill.id());
+                }
+                var target = skill.effect() == SkillDefinition.Effect.HEAL
+                    ? useful.stream().min(Comparator.<Actor>comparingDouble(t -> (double) t.hp / t.definition.maxHp())
+                        .thenComparing(t -> t.definition.id())).orElseThrow()
+                    : selectAiTarget(a, useful);
+                return Command.skill(id, target.definition.id(), skill.id());
+            }
+        }
+        var opponents = living().stream().filter(t -> t.definition.side() != a.definition.side()).toList();
+        if (opponents.isEmpty()) {
+            return Command.waitTurn(id);
+        }
+        return Command.attack(id, selectAiTarget(a, opponents).definition.id());
+    }
+
+    private static boolean usefulAiSkill(SkillDefinition skill, Actor target) {
+        return switch (skill.effect()) {
+            case DAMAGE, REVIVE -> true;
+            case HEAL -> skill.power() > 0 && (long) target.hp * 2 <= target.definition.maxHp();
+            case CLEANSE -> !target.statuses.isEmpty();
+            case POISON, SLEEP, SEAL, CONFUSE -> !target.statuses.contains(Status.valueOf(skill.effect().name()));
+            case BUFF, DEBUFF -> !target.modifiers.containsKey(skill.id());
+        };
     }
 
     private SkillDefinition skill(Actor a, String id) {

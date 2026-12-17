@@ -561,7 +561,20 @@ public final class ContentLoader {
             var enemies = new ArrayList<Entry>();
             for (String enemy : ids(p + "enemies")) {
                 String prefix = p + "enemy." + enemy + ".";
-                enemies.add(Entry.full(combatant(enemy, take(prefix + "name"), prefix, Side.ENEMY), List.of()));
+                var learned = new ArrayList<SkillDefinition>();
+                if (data.containsKey(prefix + "skills")) {
+                    for (String skillId : ids(prefix + "skills")) {
+                        var skill = skills.get(skillId);
+                        if (skill == null) {
+                            throw new IllegalArgumentException("Unknown enemy skill: " + skillId);
+                        }
+                        learned.add(skill);
+                    }
+                }
+                String target = data.remove(prefix + "aiTarget");
+                var strategy = target == null ? com.valuetodays.rpgnext.core.battle.BattleEngine.AiTarget.RANDOM
+                    : com.valuetodays.rpgnext.core.battle.BattleEngine.AiTarget.valueOf(target);
+                enemies.add(Entry.full(combatant(enemy, take(prefix + "name"), prefix, Side.ENEMY), learned, strategy));
             }
             encounters.put(id, new BattleContent.Encounter(take(p + "name"), enemies,
                 Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver"))));
