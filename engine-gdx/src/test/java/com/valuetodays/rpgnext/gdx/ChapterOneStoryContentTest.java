@@ -188,8 +188,14 @@ class ChapterOneStoryContentTest {
             assertEquals(variant.equals("dock") || variant.equals("both"), pre.contains("缆绳被人割断"));
             assertEquals(variant.equals("pharmacy") || variant.equals("both"), pre.contains("药铺的红印"));
             assertTrue(post.contains("没见过。我们只按交代办事"));
+            assertTrue(pre.contains("昨晚是你们拦的他？"));
+            assertFalse(pre.contains("谁让你们拦"));
+            assertTrue(post.contains("后来怎么处理的伤口？"));
+            assertTrue(post.contains("去了药铺，买了止血药。"));
+            assertTrue(actions.stream().filter(EventDefinition.Say.class::isInstance)
+                .map(EventDefinition.Say.class::cast).noneMatch(line -> line.speaker().contains("受雇者")));
             assertTrue(post.contains("拦住那封信可能是在保护别人"));
-            assertTrue(post.contains("像，不等于就是"));
+            assertTrue(post.contains("光凭样子，还认不准吧"));
             assertTrue(post.contains("原不原谅，由他自己决定"));
             assertInstanceOf(EventDefinition.CommitFlags.class, actions.getLast());
         }
@@ -225,9 +231,9 @@ class ChapterOneStoryContentTest {
                 assertEquals("第一章·青溪异闻", base.ending().title());
                 assertEquals(0, base.battle().encounters().get("chapter_hired").silver());
                 assertTrue(base.inventory().drops().get("chapter_hired").isEmpty());
-                assertEquals("短刀受雇者",
+                assertEquals("持短刀的男子",
                     base.battle().encounters().get("chapter_hired").enemies().getFirst().definition().name());
-                assertEquals("棍棒受雇者",
+                assertEquals("持棍棒的男子",
                     base.battle().encounters().get("chapter_hired").enemies().getLast().definition().name());
                 assertEquals(8, base.battle().encounters().get("thieves").silver());
                 assertEquals(1, base.inventory().drops().get("thieves").get("herb"));

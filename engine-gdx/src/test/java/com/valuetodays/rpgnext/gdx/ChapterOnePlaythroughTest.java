@@ -323,7 +323,7 @@ class ChapterOnePlaythroughTest {
         p.flag("urgent_report_received");
         p.flag("package_transferred");
         assertTrue(p.game.objective().contains("与许砚交谈"));
-        p.repeatDialogue("innkeeper", "npc_innkeeper_after_report", "急信");
+        p.repeatDialogue("innkeeper", "npc_innkeeper_after_report", "许砚");
         assertFalse(p.game.runtime().movement().positions().containsKey("messenger"));
         assertFalse(p.game.runtime().locked("messenger"));
         if (checkpoints) {
