@@ -41,3 +41,7 @@ ActionRecord 保留旧字段和构造入口，新增 skillId、skillEffect、不
 SkillTargetTest：群攻一次扣费、稳定目标序、群疗与倒地排除、复活及重复无效、下轮恢复行动、非法 scope/形状原子拒绝、SELF、封印、执行时过滤死目标；SkillContentTest：旧默认与显式配置、非法配置拒绝；BattlePlaybackTest：群体同一时刻命中、只播放一次、HP/MP变化、跳过不改变规则。既有 BattleEngineTest、BattleMedicineTest、ContentBalanceTest、ChapterOnePlaythroughTest 全量回归由 CI 核验。实际桌面尚未验证，未改存档格式。
 
 下一步 D25.03：状态生命周期、临时属性修正、百分比公式与 Buff/Debuff。第一章成品前必须完成正式人物美术及武学/剧情特效；不启动第二章、不发布 RC2、不宣布最终冻结。
+
+## D25.03A 状态生命周期及战斗临时修正（2026-12-17）
+
+PR #12 / CI #224 SUCCESS 合并至 main `8903630e2091beb0953dbce06b53da45ce5c23bc`。有限回合 SLEEP/SEAL/CONFUSE、CLEANSE、BUFF/DEBUFF（ATK/DEF/SPEED 百分比，基础值与固定装备分离）代码与回归已提交，待新 CI。具体规则见 docs/design/d25-03a-battle-status-modifiers.md。保留毒、旧技能和正式第一章内容；装备百分比/必要集成验证留 D25.03B，HP/MP 临时上限独立评估。Issue #13 仓房敌方固定攻击第一名存活角色留 D25.04，未修复。第二章不启动，不发布 RC2。

@@ -510,3 +510,7 @@ D24.09 PR #10 / CI #220 SUCCESS 已合并至 main `fa01552668e8f05d962051795e5dc
 ## D25.02 武学目标与施法结算（2026-12-17）
 
 PR #11 / CI #222 SUCCESS 已合并至 main `de25b02746a4741f4bee6839540bcf8e533e92e8`。D25.02 新增目标范围、群攻/群疗/SELF/单体复活、共享目标校验、一次施法一次扣费及结构化 TargetImpact；旧技能默认单体，正式剧情与数值不变。新增核心、配置与播放回归，CI 待核验。详见 docs/design/d25-02-skill-targets.md。D25.03 状态/属性修正后续；不开始第二章或正式特效生产，不发布 RC2，集中实际玩家验收。
+
+## D25.03A 状态生命周期及战斗临时修正（2026-12-17）
+
+PR #12 / CI #224 SUCCESS 合并至 main `8903630e2091beb0953dbce06b53da45ce5c23bc`。有限回合 SLEEP/SEAL/CONFUSE、CLEANSE、BUFF/DEBUFF（ATK/DEF/SPEED 百分比，基础值与固定装备分离）代码与回归已提交，待新 CI。具体规则见 docs/design/d25-03a-battle-status-modifiers.md。保留毒、旧技能和正式第一章内容；装备百分比/必要集成验证留 D25.03B，HP/MP 临时上限独立评估。Issue #13 仓房敌方固定攻击第一名存活角色留 D25.04，未修复。第二章不启动，不发布 RC2。

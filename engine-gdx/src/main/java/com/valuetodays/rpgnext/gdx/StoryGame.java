@@ -1191,12 +1191,20 @@ public final class StoryGame extends ApplicationAdapter {
         if (view.hp() == 0) {
             return "倒下";
         }
-        return view.statuses().stream().sorted().map(status -> switch (status) {
+        var labels = new java.util.ArrayList<String>();
+        view.statuses().stream().sorted().map(status -> switch (status) {
             case POISON -> "中毒";
             case SLEEP -> "睡眠";
             case SEAL -> "封印";
             case CONFUSE -> "混乱";
-        }).collect(java.util.stream.Collectors.joining(" "));
+        }).forEach(labels::add);
+        if (view.modifiers().values().stream().anyMatch(m -> m.attackPercent() > 0 || m.defensePercent() > 0 || m.speedPercent() > 0)) {
+            labels.add("增强");
+        }
+        if (view.modifiers().values().stream().anyMatch(m -> m.attackPercent() < 0 || m.defensePercent() < 0 || m.speedPercent() < 0)) {
+            labels.add("削弱");
+        }
+        return String.join(" ", labels);
     }
 
     private String actionText(BattleEngine.ActionRecord action) {
@@ -1217,6 +1225,7 @@ public final class StoryGame extends ApplicationAdapter {
             case WAIT -> actor + " 等待";
             case SKIPPED -> actor + " 跳过";
             case POISON -> actor + " 中毒 " + action.amount();
+            case STATUS_EXPIRED -> actor + " 状态效果结束";
         };
     }
 

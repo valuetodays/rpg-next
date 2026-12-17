@@ -56,7 +56,7 @@ public record CharacterState(GrowthDefinition growth, long experience, Attribute
 
     public BattleEngine.Entry battleEntry() {
         return new BattleEngine.Entry(growth.combatant(experience, effectiveBonus(permanent, equipment)), hp, mp,
-            statuses, growth.skills(experience));
+            statuses, growth.skills(experience), growth.levels().get(level() - 1).attributes().plus(permanent));
     }
 
     public CharacterState afterBattle(BattleEngine.View view) {
