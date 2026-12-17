@@ -52,6 +52,13 @@ class StoryAudioTest {
         assertEquals(0, b.getShort(bytes.length - 2));
     }
 
+    @Test void thunderIsASeparateLongDeterministicRumbleCue() {
+        byte[] thunder = StoryWave.effect(Cue.THUNDER);
+        checkWav(thunder);
+        assertArrayEquals(thunder, StoryWave.effect(Cue.THUNDER));
+        assertTrue(thunder.length > StoryWave.effect(Cue.HIT).length * 4);
+    }
+
     @Test void modalScreensKeepAreaMusicAndBattleEndingHaveOwnThemes() {
         var village = StoryArtPlan.Theme.VILLAGE;
         for (var mode : List.of(Mode.EXPLORING, Mode.SHOP, Mode.PAUSED, Mode.INVENTORY)) {

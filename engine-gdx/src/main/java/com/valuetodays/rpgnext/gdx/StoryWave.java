@@ -80,6 +80,7 @@ final class StoryWave {
         int count = (int) (RATE * switch (cue) {
             case VICTORY, DEFEAT -> .84;
             case HEAL, SKILL -> .38;
+            case THUNDER -> 1.20;
             default -> .20;
         });
         double[] signal = new double[count];
@@ -96,10 +97,28 @@ final class StoryWave {
             case ITEM -> arpeggio(signal, new int[]{72, 76});
             case GUARD -> pulse(signal, 0, .18, 120, .32);
             case POISON -> sweep(signal, 190, 135, .26, true);
+            case THUNDER -> thunder(signal);
             case VICTORY -> arpeggio(signal, new int[]{62, 67, 69, 74});
             case DEFEAT -> arpeggio(signal, new int[]{64, 62, 57, 50});
         }
         return wav(signal);
+    }
+
+    /** Deterministic low-frequency rumble with a short crack and a long natural decay. */
+    private static void thunder(double[] signal) {
+        double low = 0;
+        double phase = 0;
+        long state = 0x5448554e444552L;
+        for (int i = 0; i < signal.length; i++) {
+            double ratio = (double) i / (signal.length - 1);
+            state = (state * 1664525 + 1013904223) & 0xffffffffL;
+            double white = (double) state / 0xffffffffL * 2 - 1;
+            low += .035 * (white - low);
+            phase += TAU * (58 - 28 * ratio) / RATE;
+            double envelope = Math.pow(Math.sin(Math.PI * ratio), .45) * Math.exp(-1.65 * ratio);
+            double crack = white * Math.exp(-ratio * 26) * .24;
+            signal[i] = (low * .72 + Math.sin(phase) * .28 + crack) * envelope * .78;
+        }
     }
 
     private static void arpeggio(double[] signal, int[] notes) {
