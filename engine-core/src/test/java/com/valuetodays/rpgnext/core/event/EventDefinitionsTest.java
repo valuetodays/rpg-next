@@ -87,6 +87,28 @@ class EventDefinitionsTest {
         assertThrows(IllegalArgumentException.class, () -> step("player", t(0, 0), t(1, 1)));
     }
 
+    @Test void characterResourceActionsEnforceTerminalGuardAndRepeatContracts() {
+        var trigger = List.<Trigger>of(new ActorInteraction("npc"));
+        var gain = new AttributeGain("player", new com.valuetodays.rpgnext.core.character.Attributes(0, 0, 1, 0, 0), null);
+        var heal = new Recovery("PARTY", 5, 0, false, false, null);
+        assertThrows(IllegalArgumentException.class, () -> new AttributeGain("player",
+            com.valuetodays.rpgnext.core.character.Attributes.ZERO, null));
+        assertThrows(IllegalArgumentException.class, () -> new Recovery("PARTY", 0, 1, false, true, null));
+        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("gain", trigger, List.of(),
+            List.of(gain), Eligibility.PLAYER, Repeat.REPEATABLE, 1, LockScope.ALL));
+        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("heal", trigger, List.of(),
+            List.of(heal, new Say("npc", "later")), Eligibility.PLAYER, Repeat.ONCE, 1, LockScope.ALL));
+        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("heal", trigger, List.of(),
+            List.of(heal), Eligibility.PLAYER, Repeat.ONCE, 1, LockScope.PARTICIPANTS));
+        var guarded = new Recovery("player", 5, 0, false, false,
+            new CommitFlags(Map.of("treated", false), Map.of("treated", true)));
+        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("heal", trigger, List.of(),
+            List.of(guarded), Eligibility.PLAYER, Repeat.REPEATABLE, 1, LockScope.ALL));
+        assertDoesNotThrow(() -> new EventDefinition("heal", trigger, List.of(),
+            List.of(heal), Eligibility.PLAYER, Repeat.REPEATABLE, 1, LockScope.ALL));
+        assertEquals(Set.of("treated"), writtenFlags(guarded));
+    }
+
     @Test void transferMustBeFinalPlayerOnlyAndValidDestination() {
         var triggers = List.<Trigger>of(new RegionInteraction("a"));
         var transfer = new TransferMap("map", t(0, 0));

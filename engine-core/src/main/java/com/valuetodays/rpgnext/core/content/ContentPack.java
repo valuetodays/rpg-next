@@ -4,6 +4,8 @@ import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ItemCondition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ItemChange;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ExperienceGain;
+import com.valuetodays.rpgnext.core.event.EventDefinition.Recovery;
+import com.valuetodays.rpgnext.core.event.EventDefinition.AttributeGain;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Goods;
 import com.valuetodays.rpgnext.core.event.EventDefinition.FlagCondition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.SetFlag;
@@ -153,9 +155,14 @@ public record ContentPack(String title, String playerName, String initialMap,
                     if (action instanceof ItemChange item) {
                         validateOrdinaryItem(inventory, item.itemId());
                     }
-                    if (action instanceof ExperienceGain xp && !xp.target().equals("PARTY")
-                        && !targets.contains(xp.target())) {
-                        throw new IllegalArgumentException("Unknown experience target: " + xp.target());
+                    String target = switch (action) {
+                        case ExperienceGain xp -> xp.target();
+                        case Recovery recovery -> recovery.target();
+                        case AttributeGain gain -> gain.target();
+                        default -> null;
+                    };
+                    if (target != null && !target.equals("PARTY") && !targets.contains(target)) {
+                        throw new IllegalArgumentException("Unknown character resource target: " + target);
                     }
                 }
             }

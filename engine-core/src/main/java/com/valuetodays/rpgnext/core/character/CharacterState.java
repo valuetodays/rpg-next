@@ -104,6 +104,22 @@ public record CharacterState(GrowthDefinition growth, long experience, Attribute
         return new CharacterState(growth, experience, permanent, d.maxHp(), d.maxMp(), Set.of(), equipment);
     }
 
+    /** Scripted recovery never revives implicitly; resource gains saturate at effective maxima. */
+    public CharacterState recover(int hpGain, int mpGain, boolean curePoison, boolean revive) {
+        if (hpGain < 0 || mpGain < 0 || revive && hpGain == 0
+            || hpGain == 0 && mpGain == 0 && !curePoison) {
+            throw new IllegalArgumentException("Invalid recovery");
+        }
+        if (hp == 0 && !revive) {
+            return this;
+        }
+        var d = battleEntry().definition();
+        return new CharacterState(growth, experience, permanent,
+            (int) Math.min(d.maxHp(), (long) hp + hpGain),
+            (int) Math.min(d.maxMp(), (long) mp + mpGain),
+            curePoison ? Set.of() : statuses, equipment);
+    }
+
     public CharacterState use(Medicine medicine) {
         if (hp == 0) {
             throw new IllegalArgumentException("Medicine does not revive");

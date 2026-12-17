@@ -425,7 +425,7 @@ class ChapterOnePlaythroughTest {
             map.M06.name=测试小屋
             map.M06.actors=fixture_keeper
             map.M06.actor.fixture_keeper.name=试验守屋人
-            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_reward,fixture_gain,fixture_pay,fixture_take_item,fixture_item_short,fixture_money_short,fixture_gain_item,fixture_exp,fixture_default
+            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_reward,fixture_gain,fixture_pay,fixture_take_item,fixture_item_short,fixture_money_short,fixture_gain_item,fixture_exp,fixture_recover,fixture_attribute,fixture_default
             map.M06.event.fixture_exit.triggers=ENTER:exit_to_m01
             map.M06.event.fixture_exit.conditions=REGION:exit_to_m01
             map.M06.event.fixture_exit.actions=1
@@ -555,6 +555,43 @@ class ChapterOnePlaythroughTest {
             map.M06.event.fixture_exp.repeat=ONCE
             map.M06.event.fixture_exp.priority=55
             map.M06.event.fixture_exp.lock=ALL
+            map.M06.event.fixture_recover.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_recover.conditions=FLAG_TRUE:fixture_exp_gained;FLAG_FALSE:fixture_recovered
+            map.M06.event.fixture_recover.actions=2
+            map.M06.event.fixture_recover.action.1.type=SAY
+            map.M06.event.fixture_recover.action.1.speaker=试验守屋人
+            map.M06.event.fixture_recover.action.1.text=先恢复一下。
+            map.M06.event.fixture_recover.action.2.type=RECOVER
+            map.M06.event.fixture_recover.action.2.target=PARTY
+            map.M06.event.fixture_recover.action.2.hp=5
+            map.M06.event.fixture_recover.action.2.mp=3
+            map.M06.event.fixture_recover.action.2.curePoison=true
+            map.M06.event.fixture_recover.action.2.revive=false
+            map.M06.event.fixture_recover.action.2.expected=fixture_recovered:false
+            map.M06.event.fixture_recover.action.2.updates=fixture_recovered:true
+            map.M06.event.fixture_recover.repeat=ONCE
+            map.M06.event.fixture_recover.priority=55
+            map.M06.event.fixture_recover.lock=ALL
+            map.M06.event.fixture_attribute.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_attribute.conditions=FLAG_TRUE:fixture_recovered;FLAG_FALSE:fixture_attribute_gained
+            map.M06.event.fixture_attribute.actions=3
+            map.M06.event.fixture_attribute.action.1.type=SAY
+            map.M06.event.fixture_attribute.action.1.speaker=试验守屋人
+            map.M06.event.fixture_attribute.action.1.text=再试一次基本功。
+            map.M06.event.fixture_attribute.action.2.type=CONFIRM
+            map.M06.event.fixture_attribute.action.2.prompt=接受训练？
+            map.M06.event.fixture_attribute.action.3.type=GAIN_ATTRIBUTE
+            map.M06.event.fixture_attribute.action.3.target=player
+            map.M06.event.fixture_attribute.action.3.hp=3
+            map.M06.event.fixture_attribute.action.3.mp=2
+            map.M06.event.fixture_attribute.action.3.attack=1
+            map.M06.event.fixture_attribute.action.3.defense=1
+            map.M06.event.fixture_attribute.action.3.speed=1
+            map.M06.event.fixture_attribute.action.3.expected=fixture_attribute_gained:false
+            map.M06.event.fixture_attribute.action.3.updates=fixture_attribute_gained:true
+            map.M06.event.fixture_attribute.repeat=ONCE
+            map.M06.event.fixture_attribute.priority=55
+            map.M06.event.fixture_attribute.lock=ALL
             map.M06.event.fixture_default.triggers=ACTOR:fixture_keeper
             map.M06.event.fixture_default.conditions=
             map.M06.event.fixture_default.actions=1
@@ -744,8 +781,41 @@ class ChapterOnePlaythroughTest {
         assertEquals(20, p.game.experience());
         assertEquals(2, p.game.heroState().level());
         p.flag("fixture_exp_gained");
+        var trained = p.game.snapshot();
+        var person = trained.characters().get("player");
+        var damagedPeople = new java.util.HashMap<>(trained.characters());
+        damagedPeople.put("player", new com.valuetodays.rpgnext.core.content.GameSave.Person(
+            person.experience(), person.permanent(), 1, 0, Set.of(BattleEngine.Status.POISON), person.equipment()));
+        p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(trained.world(),
+            damagedPeople, trained.bag(), trained.silver()));
+        p.speed();
+        p.talkActor("fixture_keeper", "fixture_recover");
+        p.flag("fixture_recovered");
+        assertEquals(6, p.game.heroState().hp());
+        assertEquals(3, p.game.heroState().mp());
+        assertTrue(p.game.heroState().statuses().isEmpty());
+        p.roundTrip(directory.resolve("fixture-recovered.sav"));
+        var beforeTraining = p.game.heroState();
+        p.interactActor("fixture_keeper");
+        p.expectEvent("fixture_attribute");
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertNotNull(p.game.runtime().choicePrompt());
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertEquals(beforeTraining, p.game.heroState());
+        assertFalse(p.game.runtime().progress().flag("fixture_attribute_gained"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M06", "fixture_attribute")));
+        p.talkActor("fixture_keeper", "fixture_attribute");
+        p.flag("fixture_attribute_gained");
+        var improved = p.game.heroState();
+        assertEquals(beforeTraining.permanent().plus(new com.valuetodays.rpgnext.core.character.Attributes(3, 2, 1, 1, 1)), improved.permanent());
+        assertEquals(beforeTraining.hp(), improved.hp());
+        assertEquals(beforeTraining.mp(), improved.mp());
+        assertEquals(beforeTraining.battleEntry().definition().maxHp() + 3, improved.battleEntry().definition().maxHp());
+        assertEquals(beforeTraining.battleEntry().definition().maxMp() + 2, improved.battleEntry().definition().maxMp());
+        assertEquals(beforeTraining.battleEntry().definition().attack() + 1, improved.battleEntry().definition().attack());
         p.roundTrip(directory.resolve("fixture-done.sav"));
         p.repeatDialogue("fixture_keeper", "fixture_default", "慢走");
+        assertEquals(improved, p.game.heroState());
         assertEquals(20, p.game.experience());
         assertEquals(2, p.game.bag().count("fixture_herb"));
         assertEquals(4, p.game.silver());

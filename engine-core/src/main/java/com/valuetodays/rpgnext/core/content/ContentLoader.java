@@ -492,6 +492,11 @@ public final class ContentLoader {
                     Integer.parseInt(take(key + "quantity")), optionalTransition(key));
                 case "GAIN_EXP" -> new ExperienceGain(take(key + "target"),
                     Long.parseLong(take(key + "amount")), optionalTransition(key));
+                case "RECOVER" -> new Recovery(take(key + "target"),
+                    Integer.parseInt(take(key + "hp")), Integer.parseInt(take(key + "mp")),
+                    bool(take(key + "curePoison")), bool(take(key + "revive")), optionalTransition(key));
+                case "GAIN_ATTRIBUTE" -> new AttributeGain(take(key + "target"),
+                    attributes(key), optionalTransition(key));
                 case "LOOT" -> new GrantLoot(quantities(key + "items"), Long.parseLong(take(key + "silver")));
                 case "TRANSFER", "SCENE_TRANSFER" -> {
                     String mapId = take(key + "map");
