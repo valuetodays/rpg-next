@@ -137,6 +137,7 @@ class ChapterOnePlaythroughTest {
         assertTrue(p.game.storyItems().stream().anyMatch(item -> item.id().equals("paper_kite")));
         p.roundTrip(directory.resolve("kite-held.sav"));
         p.talkActor("aunt", "kite_child_return");
+        assertEquals(7, p.game.silver());
         assertFalse(p.game.storyItems().stream().anyMatch(item -> item.id().equals("paper_kite")));
         p.flag("paper_kite_returned");
         p.talkActor("aunt", "aunt_kite");
@@ -155,6 +156,8 @@ class ChapterOnePlaythroughTest {
             p.game.storyTasks().stream().filter(task -> !task.main()).findFirst().orElseThrow().state());
         p.roundTrip(directory.resolve("side-complete.sav"));
         p.talkActor("aunt", "npc_aunt_medicine_sent");
+        assertEquals(7, p.game.silver());
+        assertFalse(p.game.runtime().progress().flag("kite_repair_paid"));
         assertTrue(p.game.canSave());
     }
 
@@ -214,7 +217,9 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.canSave());
         assertSide(p, TaskState.ACTIVE, "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
         p.drain();
+        assertEquals(silver + 5, p.game.silver());
         sideCheckpoint(p, "returned-kite", "听听梁婶还有什么事。", Set.of());
+        assertEquals(silver + 5, p.game.silver());
         p.repeatDialogue("kite_child", "npc_kite_child_returned", "谢谢");
         p.repeatDialogue("zhou", "npc_zhou_default", "修东西");
 
@@ -244,12 +249,11 @@ class ChapterOnePlaythroughTest {
         assertSide(p, TaskState.COMPLETE, "", Set.of());
         p.roundTrip(directory.resolve("side-complete-all-stages.sav"));
         p.repeatDialogue("aunt", "npc_aunt_medicine_sent", "收下");
-        p.repeatDialogue("zhou", "npc_zhou_medicine_received", "收下");
         p.repeatDialogue("kite_child", "npc_kite_child_returned", "谢谢");
         assertSide(p, TaskState.COMPLETE, "", Set.of());
         assertEquals(mainObjective, p.game.objective());
         assertEquals(bag, p.game.bag());
-        assertEquals(silver, p.game.silver());
+        assertEquals(silver + 5, p.game.silver());
         assertEquals(experience, p.game.experience());
         assertFalse(p.game.runtime().progress().flag("warehouse_resolved"));
         for (var key : List.of(new EventKey("M01", "kite_child_request"),
@@ -258,6 +262,96 @@ class ChapterOnePlaythroughTest {
             new EventKey("M01", "aunt_medicine_report"))) {
             assertTrue(p.game.runtime().progress().completedOnce().contains(key), key.toString());
         }
+    }
+
+    @Test void realSideQuestMoneyRewardAndOptionalRepairPayment() throws Exception {
+        var p = new Playthrough();
+        p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        assertEquals(0, p.game.silver());
+        p.talkActor("kite_child", "kite_child_request");
+        p.enter("east_exit");
+        p.talkRegion("kite_tree", "kite_tree");
+        p.enter("west_exit");
+        p.interactActor("aunt");
+        p.expectEvent("kite_child_return");
+        p.drain(runtime -> {
+            assertEquals(0, p.game.silver());
+            assertFalse(runtime.progress().flag("paper_kite_returned"));
+            assertFalse(p.game.canSave());
+        });
+        assertEquals(5, p.game.silver());
+        p.flag("paper_kite_returned");
+        p.roundTrip(directory.resolve("kite-reward.sav"));
+        p.talkActor("aunt", "aunt_kite");
+        p.talkActor("zhou", "zhou_medicine");
+        p.talkActor("aunt", "aunt_medicine_report");
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+        assertEquals(5, p.game.silver());
+        assertEquals(TaskState.NOT_STARTED, repairTask(p).state());
+        String mainObjective = p.game.objective();
+        var beforePayment = p.game.snapshot();
+
+        // Real shop purchase leaves no money; the optional service must remain retryable.
+        p.door("pharmacy_door", "M03", "player");
+        p.interactRegion("pharmacy_shop");
+        assertEquals(GameSession.Mode.SHOP, p.game.mode());
+        p.game.trade("herb", true, 1);
+        assertEquals(0, p.game.silver());
+        p.game.closeShop();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("zhou", "kite_repair_pay");
+        assertEquals("银两不足，无法支付", p.game.notice());
+        assertEquals(0, p.game.silver());
+        assertRepairUnpaid(p);
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+        p.roundTrip(directory.resolve("kite-payment-insufficient.sav"));
+        assertRepairUnpaid(p);
+
+        // Restore a real pre-payment snapshot and cancel the choice before spending.
+        p.game.restore(beforePayment);
+        p.speed();
+        p.interactActor("zhou");
+        p.expectEvent("kite_repair_pay");
+        for (int i = 0; i < 8 && p.game.runtime().choicePrompt() == null; i++) {
+            assertNotNull(p.game.runtime().dialogue());
+            p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        }
+        assertNotNull(p.game.runtime().choicePrompt());
+        assertEquals(5, p.game.silver());
+        assertFalse(p.game.canSave());
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertEquals(5, p.game.silver());
+        assertRepairUnpaid(p);
+        p.talkActor("zhou", "kite_repair_pay");
+        assertEquals(3, p.game.silver());
+        p.flag("kite_repair_paid");
+        assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "kite_repair_pay")));
+        assertEquals(TaskState.ACTIVE, repairTask(p).state());
+        assertEquals("告诉梁婶，周师傅可以修补纸鸢。", repairTask(p).objective());
+        p.roundTrip(directory.resolve("kite-repair-paid.sav"));
+        p.repeatDialogue("zhou", "npc_zhou_kite_repair_paid", "料钱");
+        assertEquals(3, p.game.silver());
+        assertFalse(p.game.runtime().progress().flag("kite_repair_told"));
+        p.talkActor("aunt", "kite_repair_tell");
+        assertEquals(TaskState.COMPLETE, repairTask(p).state());
+        p.roundTrip(directory.resolve("kite-repair-complete.sav"));
+        p.repeatDialogue("aunt", "npc_aunt_kite_repair_arranged", "纸鸢");
+        p.repeatDialogue("zhou", "npc_zhou_kite_repair_paid", "料钱");
+        assertEquals(3, p.game.silver());
+        assertEquals(mainObjective, p.game.objective());
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+    }
+
+    private static com.valuetodays.rpgnext.core.content.StoryJournal.TaskView repairTask(Playthrough p) {
+        return p.game.storyTasks().stream().filter(view -> view.id().equals("kite_repair")).findFirst().orElseThrow();
+    }
+
+    private static void assertRepairUnpaid(Playthrough p) {
+        assertFalse(p.game.runtime().progress().flag("kite_repair_paid"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "kite_repair_pay")));
+        assertEquals(TaskState.NOT_STARTED, repairTask(p).state());
+        assertTrue(p.game.canSave());
     }
 
     @Test void lateSideQuestWithHeldKiteDoesNotBlockEndingOrEndingSave() throws Exception {
@@ -321,7 +415,7 @@ class ChapterOnePlaythroughTest {
         editFixture(chapter, "animations=collapse,medical_care,offer", "animations=collapse,medical_care,offer,fixture_offer");
         editFixture(chapter, "story.items=letter,copper_token,paper_kite,medicine_package,medical_compensation",
             "story.items=letter,copper_token,paper_kite,medicine_package,medical_compensation,fixture_parcel");
-        editFixture(chapter, "story.tasks=main,kite", "story.tasks=main,kite,fixture_task");
+        editFixture(chapter, "story.tasks=main,kite,kite_repair", "story.tasks=main,kite,kite_repair,fixture_task");
         Files.writeString(chapter, Files.readString(chapter) + """
 
             animation.fixture_offer.frames=STANDING:0;OFFERING:1;OFFERING:0
