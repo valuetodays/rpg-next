@@ -27,7 +27,7 @@ class ChapterPortalsTest {
             var village = markers.get("M01");
             var ending = village.stream().filter(ChapterPortals.Marker::ending).findFirst().orElseThrow();
             assertEquals(new TilePosition(44, 14), ending.tile());
-            assertEquals("章节结束", ending.label());
+            assertEquals("章节出口", ending.label());
             var east = village.stream().filter(m -> m.regionId().equals("east_exit")).findFirst().orElseThrow();
             assertEquals(new TilePosition(44, 17), east.tile());
             assertEquals("东岸近郊", east.label());

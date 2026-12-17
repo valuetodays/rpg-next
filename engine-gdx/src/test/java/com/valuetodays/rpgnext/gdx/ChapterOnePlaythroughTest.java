@@ -277,6 +277,7 @@ class ChapterOnePlaythroughTest {
         }
         p.door("inn_door", "M02", "player");
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+        p.repeatDialogue("innkeeper", "npc_innkeeper_after_warehouse", "仓房");
         p.talkActor("xuyan", "compensation_delivery");
         p.flag("compensation_delivered");
         assertEquals(Set.of("copper_token"), p.game.storyItems().stream()
@@ -297,12 +298,19 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.canSave());
         p.drain();
         p.flag("package_transferred");
+        assertFalse(p.game.runtime().progress().flag("urgent_report_received"));
+        assertEquals("回临溪客栈，到询问桌旁按 E，与柳清禾商议行程。", p.game.objective());
+        p.repeatDialogue("xuyan", "npc_xuyan_letter_entrusted", "信就拜托二位了。往后的路，你们商量着走吧。");
+        p.repeatDialogue("innkeeper", "npc_innkeeper_waiting_report", "那边桌子空着，二位坐下慢慢商量吧。");
         assertEquals(Set.of("copper_token", "letter"), p.game.storyItems().stream()
             .map(item -> item.id()).collect(java.util.stream.Collectors.toSet()));
         assertEquals(silver, p.game.silver());
         if (checkpoints) {
             p.door("exit_to_m01", "M01", "from_inn");
-            p.touchEvent("chapter_exit", "chapter_exit_locked_report");
+            p.enter("chapter_exit");
+            p.expectEvent("chapter_exit_locked_report");
+            assertEquals("临走前，先回客栈商量一下接下来的行程吧。", p.game.runtime().dialogue().text());
+            p.drain();
             assertFalse(p.game.completed());
             p.door("inn_door", "M02", "player");
         }
@@ -313,6 +321,9 @@ class ChapterOnePlaythroughTest {
         assertTrue(p.game.runtime().locked("messenger"));
         p.drain();
         p.flag("urgent_report_received");
+        p.flag("package_transferred");
+        assertTrue(p.game.objective().contains("与许砚交谈"));
+        p.repeatDialogue("innkeeper", "npc_innkeeper_after_report", "许砚");
         assertFalse(p.game.runtime().movement().positions().containsKey("messenger"));
         assertFalse(p.game.runtime().locked("messenger"));
         if (checkpoints) {
@@ -323,9 +334,12 @@ class ChapterOnePlaythroughTest {
         }
         p.talkActor("xuyan", "care_arrangement");
         p.flag("care_arranged");
+        p.repeatDialogue("xuyan", "npc_xuyan_after_care", "叶掌门");
+        p.repeatDialogue("innkeeper", "npc_innkeeper_after_care", "照料");
         if (checkpoints) {
             p.roundTrip(directory.resolve("care-arranged.sav"));
-            p.talkActor("xuyan", "npc_xuyan_letter_entrusted");
+            p.repeatDialogue("xuyan", "npc_xuyan_after_care", "叶掌门");
+            p.repeatDialogue("innkeeper", "npc_innkeeper_after_care", "照料");
         }
         p.door("exit_to_m01", "M01", "from_inn");
         if (checkpoints) {
@@ -546,6 +560,25 @@ class ChapterOnePlaythroughTest {
             interactRegion(region);
             expectEvent(event);
             drain();
+        }
+
+        void repeatDialogue(String actor, String event, String expectedText) {
+            var flags = Map.copyOf(game.runtime().progress().flags());
+            var completed = Set.copyOf(game.runtime().progress().completedOnce());
+            for (int i = 0; i < 2; i++) {
+                interactActor(actor);
+                expectEvent(event);
+                assertNotNull(game.runtime().dialogue());
+                assertTrue(game.runtime().dialogue().text().contains(expectedText));
+                if (!game.runtime().progress().flag("urgent_report_received")) {
+                    String line = game.runtime().dialogue().text();
+                    assertFalse(line.contains("急信") || line.contains("急报") || line.contains("报信弟子")
+                        || line.contains("掌门失联") || line.contains("藏档阁"));
+                }
+                drain();
+                assertEquals(flags, game.runtime().progress().flags());
+                assertEquals(completed, game.runtime().progress().completedOnce());
+            }
         }
 
         void talkActor(String actor, String event) {

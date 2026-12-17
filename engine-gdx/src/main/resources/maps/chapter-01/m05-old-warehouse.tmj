@@ -1858,7 +1858,7 @@
             {
               "name": "displayName",
               "type": "string",
-              "value": "短刀受雇者"
+              "value": "持短刀的男子"
             }
           ]
         },
@@ -1875,7 +1875,7 @@
             {
               "name": "displayName",
               "type": "string",
-              "value": "棍棒受雇者"
+              "value": "持棍棒的男子"
             }
           ]
         }
