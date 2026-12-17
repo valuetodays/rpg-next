@@ -43,6 +43,29 @@ public final class ContentLoader {
         return loader.parse();
     }
 
+    /** Classified files replace the rule sections, never overlay them. The same parser validates both formats. */
+    public static ContentPack loadClassified(Reader reader, Map<String, String> rules) throws IOException {
+        var loader = new ContentLoader();
+        loader.read(reader);
+        if (loader.data.keySet().stream().anyMatch(ContentLoader::classifiedRuleKey)) {
+            throw new IllegalArgumentException("Classified and legacy rule keys cannot be mixed");
+        }
+        for (var entry : rules.entrySet()) {
+            if (!classifiedRuleKey(entry.getKey()) || entry.getValue() == null
+                || loader.data.putIfAbsent(entry.getKey(), entry.getValue()) != null) {
+                throw new IllegalArgumentException("Invalid classified rule key: " + entry.getKey());
+            }
+        }
+        return loader.parse();
+    }
+
+    public static boolean classifiedRuleKey(String key) {
+        return Set.of("skills", "companions", "items", "shops", "encounters").contains(key)
+            || key.startsWith("skill.") || key.startsWith("hero.") || key.startsWith("companion.")
+            || key.startsWith("item.") || key.startsWith("shop.") || key.startsWith("inventory.")
+            || key.startsWith("encounter.");
+    }
+
     /** Load map identities and events while taking all spatial facts from Tiled. */
     public static ChapterOneMapContent loadChapterMaps(Reader reader,
                                                        MapSpatialCatalog spatialCatalog) throws IOException {
