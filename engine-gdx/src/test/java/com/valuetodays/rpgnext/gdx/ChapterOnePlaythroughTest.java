@@ -9,6 +9,7 @@ import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
 import com.valuetodays.rpgnext.core.content.ContentPack;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.content.SaveFile;
+import com.valuetodays.rpgnext.core.content.StoryJournal.TaskState;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
 import com.valuetodays.rpgnext.core.event.SceneAnimation;
@@ -157,6 +158,135 @@ class ChapterOnePlaythroughTest {
         assertTrue(p.game.canSave());
     }
 
+    @Test void sideQuestOrderCustodyRepeatInteractionsAndEveryStableSave() throws Exception {
+        var p = new Playthrough();
+        assertSide(p, TaskState.NOT_STARTED, "", Set.of());
+        p.repeatDialogue("kite_child", "npc_kite_child_default", "雨停");
+        p.repeatDialogue("aunt", "npc_aunt_default", "屋檐");
+        p.repeatDialogue("zhou", "npc_zhou_default", "修东西");
+        p.roundTrip(directory.resolve("side-not-started.sav"));
+        p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        String mainObjective = p.game.objective();
+        var bag = p.game.bag();
+        long silver = p.game.silver();
+        long experience = p.game.experience();
+
+        // Reach the destination without a request. The item cannot be collected.
+        p.enter("east_exit");
+        p.assertSpawn("M04", "player");
+        p.interactRegion("kite_tree");
+        assertNull(p.game.runtime().activeEvent());
+        assertSide(p, TaskState.NOT_STARTED, "", Set.of());
+        p.enter("west_exit");
+        p.assertSpawn("M01", "from_m04");
+
+        p.interactActor("kite_child");
+        p.expectEvent("kite_child_request");
+        assertFalse(p.game.canSave());
+        assertFalse(p.game.runtime().progress().flag("paper_kite_requested"));
+        p.drain();
+        sideCheckpoint(p, "requested", "到东边旧仓房外找回纸鸢。", Set.of());
+        p.repeatDialogue("kite_child", "npc_kite_child_waiting", "树");
+        p.repeatDialogue("aunt", "npc_aunt_default", "屋檐");
+        p.repeatDialogue("zhou", "npc_zhou_default", "修东西");
+
+        p.enter("east_exit");
+        p.interactRegion("kite_tree");
+        p.expectEvent("kite_tree");
+        assertFalse(p.game.canSave());
+        assertFalse(p.game.runtime().progress().flag("paper_kite_taken"));
+        p.drain(runtime -> assertFalse(runtime.progress().flag("paper_kite_taken")));
+        sideCheckpoint(p, "held-kite", "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
+        p.interactRegion("kite_tree");
+        assertNull(p.game.runtime().activeEvent());
+        assertSide(p, TaskState.ACTIVE, "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
+        p.enter("west_exit");
+        p.enter("east_exit");
+        p.interactRegion("kite_tree");
+        assertNull(p.game.runtime().activeEvent(), "Map reload must not duplicate the kite");
+        p.enter("west_exit");
+        p.repeatDialogue("kite_child", "npc_kite_child_found", "找到了");
+        p.repeatDialogue("zhou", "npc_zhou_default", "修东西");
+
+        p.interactActor("aunt");
+        p.expectEvent("kite_child_return");
+        assertFalse(p.game.canSave());
+        assertSide(p, TaskState.ACTIVE, "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
+        p.drain();
+        sideCheckpoint(p, "returned-kite", "听听梁婶还有什么事。", Set.of());
+        p.repeatDialogue("kite_child", "npc_kite_child_returned", "谢谢");
+        p.repeatDialogue("zhou", "npc_zhou_default", "修东西");
+
+        p.interactActor("aunt");
+        p.expectEvent("aunt_kite");
+        assertFalse(p.game.canSave());
+        p.drain(runtime -> assertFalse(runtime.progress().flag("medicine_package_available")));
+        sideCheckpoint(p, "held-medicine", "将梁婶托付的药包交给周师傅。", Set.of("medicine_package"));
+        p.repeatDialogue("aunt", "npc_aunt_medicine_waiting", "药");
+        p.door("inn_door", "M02", "player");
+        p.roundTrip(directory.resolve("side-held-medicine-other-map.sav"));
+        p.door("exit_to_m01", "M01", "from_inn");
+        assertSide(p, TaskState.ACTIVE, "将梁婶托付的药包交给周师傅。", Set.of("medicine_package"));
+
+        p.interactActor("zhou");
+        p.expectEvent("zhou_medicine");
+        assertFalse(p.game.canSave());
+        assertSide(p, TaskState.ACTIVE, "将梁婶托付的药包交给周师傅。", Set.of("medicine_package"));
+        p.drain();
+        sideCheckpoint(p, "delivered", "回去告诉梁婶，周师傅已经收下药包。", Set.of());
+        p.repeatDialogue("zhou", "npc_zhou_medicine_received", "收下");
+        p.interactActor("aunt");
+        p.expectEvent("aunt_medicine_report");
+        assertFalse(p.game.canSave());
+        assertFalse(p.game.runtime().progress().flag("medicine_reported"));
+        p.drain();
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+        p.roundTrip(directory.resolve("side-complete-all-stages.sav"));
+        p.repeatDialogue("aunt", "npc_aunt_medicine_sent", "收下");
+        p.repeatDialogue("zhou", "npc_zhou_medicine_received", "收下");
+        p.repeatDialogue("kite_child", "npc_kite_child_returned", "谢谢");
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+        assertEquals(mainObjective, p.game.objective());
+        assertEquals(bag, p.game.bag());
+        assertEquals(silver, p.game.silver());
+        assertEquals(experience, p.game.experience());
+        assertFalse(p.game.runtime().progress().flag("warehouse_resolved"));
+        for (var key : List.of(new EventKey("M01", "kite_child_request"),
+            new EventKey("M04", "kite_tree"), new EventKey("M01", "kite_child_return"),
+            new EventKey("M01", "aunt_kite"), new EventKey("M01", "zhou_medicine"),
+            new EventKey("M01", "aunt_medicine_report"))) {
+            assertTrue(p.game.runtime().progress().completedOnce().contains(key), key.toString());
+        }
+    }
+
+    @Test void lateSideQuestWithHeldKiteDoesNotBlockEndingOrEndingSave() throws Exception {
+        var p = new Playthrough();
+        run(p, false, false, false, true);
+        assertSide(p, TaskState.ACTIVE, "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
+        p.roundTrip(directory.resolve("ending-unfinished-side.sav"));
+        assertEquals(GameSession.Mode.ENDING, p.game.mode());
+        assertTrue(p.game.completed());
+        assertSide(p, TaskState.ACTIVE, "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
+    }
+
+    private void sideCheckpoint(Playthrough p, String name, String objective, Set<String> items) throws Exception {
+        assertSide(p, TaskState.ACTIVE, objective, items);
+        p.roundTrip(directory.resolve("side-" + name + ".sav"));
+        assertSide(p, TaskState.ACTIVE, objective, items);
+    }
+
+    private static void assertSide(Playthrough p, TaskState state, String objective, Set<String> items) {
+        var task = p.game.storyTasks().stream().filter(view -> view.id().equals("kite")).findFirst().orElseThrow();
+        assertFalse(task.main());
+        assertEquals(state, task.state());
+        assertEquals(objective, task.objective());
+        var actual = p.game.storyItems().stream()
+            .map(item -> item.id()).filter(id -> id.equals("paper_kite") || id.equals("medicine_package")).toList();
+        assertEquals(items.size(), actual.size());
+        assertEquals(items, Set.copyOf(actual));
+    }
+
     @Test void installedContentCompletesFullChapterWithDiskCheckpoints() throws Exception {
         Path home = directory.resolve("安装内容 pack");
         String revision = ContentInstallation.initialize(home);
@@ -179,6 +309,10 @@ class ChapterOnePlaythroughTest {
     }
 
     private void run(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints) throws Exception {
+        run(p, dock, pharmacy, checkpoints, false);
+    }
+
+    private void run(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints, boolean lateSideQuest) throws Exception {
         assertEquals("在青溪村落脚，去药铺看看。", p.game.objective());
         assertTrue(p.game.storyItems().isEmpty());
         if (checkpoints) {
@@ -342,6 +476,16 @@ class ChapterOnePlaythroughTest {
             p.repeatDialogue("innkeeper", "npc_innkeeper_after_care", "照料");
         }
         p.door("exit_to_m01", "M01", "from_inn");
+        if (lateSideQuest) {
+            String objective = p.game.objective();
+            assertSide(p, TaskState.NOT_STARTED, "", Set.of());
+            p.talkActor("kite_child", "kite_child_request");
+            p.enter("east_exit");
+            p.talkRegion("kite_tree", "kite_tree");
+            p.enter("west_exit");
+            assertSide(p, TaskState.ACTIVE, "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
+            assertEquals(objective, p.game.objective());
+        }
         if (checkpoints) {
             p.enter("chapter_exit");
             p.expectEvent("chapter_finish");
@@ -382,7 +526,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(GameSession.Mode.ENDING, p.game.mode());
         assertTrue(p.game.completed());
         p.flag("story_finished");
-        assertFalse(p.game.runtime().progress().flag("paper_kite_requested"));
+        assertEquals(lateSideQuest, p.game.runtime().progress().flag("paper_kite_requested"));
         assertEquals(Set.of("M01", "M02", "M03", "M04", "M05"), p.visited);
     }
 

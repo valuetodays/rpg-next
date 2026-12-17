@@ -77,10 +77,13 @@ D24.04 protection rule: the rain-night opening is presentation-only before new-g
 D24.04 user verification: six of seven checks PASS, old-save title loading NOT TESTED. Do not require a standalone manual rerun; include it in the next consolidated acceptance. Issue #1 deferred at user request.
 
 
-## Current handoff entry (D24.05)
+## Historical handoff entry (D24.05)
 Read [D24.05 dialogue and exit handoff](docs/design/d24-05-dialogue-and-exit-handoff.md) for the current implementation scope and next steps. For a new conversation, persist the handoff in GitHub and give the user only the repository URL and handoff link; do not require copying long context prompts. Latest explicit decisions supersede historical entries. Issue #1 is deferred; Issue #2 is next. D24.04 6/7 manual PASS; old-save check remains NOT TESTED.
 
 ## Narrative knowledge boundary (2026-12-17)
 All characters and player-facing guidance must follow the user-confirmed rule 「未经历的事情不要猜」. Use only character-specific acquired knowledge and current evidence; grounded inference and ordinary planning are allowed, but no author-only foresight or unsupported guesses about future events, including indirect hints. Flags do not imply universal knowledge. Apply to main/side stories, NPC dialogue, quest objectives and map/system hints. See docs/design/character-creation-principles.md §8.1.
 
 Dialogue must be natural character-to-character communication, not author narration or a recurring evidence report. Let ordinary clues corroborate local facts without repeatedly steering players toward a hidden culprit or the final truth. See docs/design/character-creation-principles.md §8.2.
+
+## Current handoff entry (D24.06)
+Read [D24.06 side quest acceptance](docs/design/d24-06-side-quest-acceptance.md) and verify actual main/PR/CI before continuing. PR #4 merged; Issue #1 remains deferred. Do not start Chapter 02 or RC2; D24.07 is final first-chapter acceptance and freeze only after evidence and explicit pending-item disposition. Consolidate real player checks.
