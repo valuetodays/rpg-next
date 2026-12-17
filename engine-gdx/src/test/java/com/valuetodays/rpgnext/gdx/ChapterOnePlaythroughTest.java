@@ -425,7 +425,7 @@ class ChapterOnePlaythroughTest {
             map.M06.name=测试小屋
             map.M06.actors=fixture_keeper
             map.M06.actor.fixture_keeper.name=试验守屋人
-            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_reward,fixture_gain,fixture_pay,fixture_default
+            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_reward,fixture_gain,fixture_pay,fixture_take_item,fixture_item_short,fixture_money_short,fixture_gain_item,fixture_exp,fixture_default
             map.M06.event.fixture_exit.triggers=ENTER:exit_to_m01
             map.M06.event.fixture_exit.conditions=REGION:exit_to_m01
             map.M06.event.fixture_exit.actions=1
@@ -496,6 +496,65 @@ class ChapterOnePlaythroughTest {
             map.M06.event.fixture_pay.repeat=ONCE
             map.M06.event.fixture_pay.priority=60
             map.M06.event.fixture_pay.lock=ALL
+            map.M06.event.fixture_take_item.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_take_item.conditions=FLAG_TRUE:fixture_paid;FLAG_FALSE:fixture_item_taken;MONEY_AT_LEAST:4;ITEM_AT_LEAST:fixture_herb:1
+            map.M06.event.fixture_take_item.actions=3
+            map.M06.event.fixture_take_item.action.1.type=SAY
+            map.M06.event.fixture_take_item.action.1.speaker=试验守屋人
+            map.M06.event.fixture_take_item.action.1.text=请交给我一份测试药物。
+            map.M06.event.fixture_take_item.action.2.type=CONFIRM
+            map.M06.event.fixture_take_item.action.2.prompt=交付药物？
+            map.M06.event.fixture_take_item.action.3.type=TAKE_ITEM
+            map.M06.event.fixture_take_item.action.3.item=fixture_herb
+            map.M06.event.fixture_take_item.action.3.quantity=1
+            map.M06.event.fixture_take_item.action.3.expected=fixture_paid:true;fixture_item_taken:false
+            map.M06.event.fixture_take_item.action.3.updates=fixture_item_taken:true
+            map.M06.event.fixture_take_item.repeat=ONCE
+            map.M06.event.fixture_take_item.priority=55
+            map.M06.event.fixture_take_item.lock=ALL
+            map.M06.event.fixture_item_short.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_item_short.conditions=FLAG_TRUE:fixture_paid;FLAG_FALSE:fixture_item_taken;MONEY_AT_LEAST:4;ITEM_BELOW:fixture_herb:1
+            map.M06.event.fixture_item_short.actions=1
+            map.M06.event.fixture_item_short.action.1.type=SAY
+            map.M06.event.fixture_item_short.action.1.speaker=试验守屋人
+            map.M06.event.fixture_item_short.action.1.text=药物不够。
+            map.M06.event.fixture_item_short.repeat=REPEATABLE
+            map.M06.event.fixture_item_short.priority=54
+            map.M06.event.fixture_item_short.lock=PARTICIPANTS
+            map.M06.event.fixture_money_short.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_money_short.conditions=FLAG_TRUE:fixture_paid;FLAG_FALSE:fixture_item_taken;MONEY_BELOW:4
+            map.M06.event.fixture_money_short.actions=1
+            map.M06.event.fixture_money_short.action.1.type=SAY
+            map.M06.event.fixture_money_short.action.1.speaker=试验守屋人
+            map.M06.event.fixture_money_short.action.1.text=银两不够。
+            map.M06.event.fixture_money_short.repeat=REPEATABLE
+            map.M06.event.fixture_money_short.priority=56
+            map.M06.event.fixture_money_short.lock=PARTICIPANTS
+            map.M06.event.fixture_gain_item.triggers=REGION:inn_counter
+            map.M06.event.fixture_gain_item.conditions=FLAG_TRUE:fixture_item_taken
+            map.M06.event.fixture_gain_item.actions=1
+            map.M06.event.fixture_gain_item.action.1.type=GAIN_ITEM
+            map.M06.event.fixture_gain_item.action.1.item=fixture_herb
+            map.M06.event.fixture_gain_item.action.1.quantity=2
+            map.M06.event.fixture_gain_item.action.1.expected=fixture_item_gained:false
+            map.M06.event.fixture_gain_item.action.1.updates=fixture_item_gained:true
+            map.M06.event.fixture_gain_item.repeat=ONCE
+            map.M06.event.fixture_gain_item.priority=80
+            map.M06.event.fixture_gain_item.lock=ALL
+            map.M06.event.fixture_exp.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_exp.conditions=FLAG_TRUE:fixture_item_gained;FLAG_FALSE:fixture_exp_gained
+            map.M06.event.fixture_exp.actions=2
+            map.M06.event.fixture_exp.action.1.type=SAY
+            map.M06.event.fixture_exp.action.1.speaker=试验守屋人
+            map.M06.event.fixture_exp.action.1.text=这次学到了不少。
+            map.M06.event.fixture_exp.action.2.type=GAIN_EXP
+            map.M06.event.fixture_exp.action.2.target=PARTY
+            map.M06.event.fixture_exp.action.2.amount=20
+            map.M06.event.fixture_exp.action.2.expected=fixture_exp_gained:false
+            map.M06.event.fixture_exp.action.2.updates=fixture_exp_gained:true
+            map.M06.event.fixture_exp.repeat=ONCE
+            map.M06.event.fixture_exp.priority=55
+            map.M06.event.fixture_exp.lock=ALL
             map.M06.event.fixture_default.triggers=ACTOR:fixture_keeper
             map.M06.event.fixture_default.conditions=
             map.M06.event.fixture_default.actions=1
@@ -630,9 +689,65 @@ class ChapterOnePlaythroughTest {
         assertEquals(4, p.game.silver());
         p.flag("fixture_paid");
         assertTrue(p.game.runtime().progress().completedOnce().contains(payKey));
+        p.roundTrip(directory.resolve("fixture-money-done.sav"));
+
+        var resourceBaseline = p.game.snapshot();
+        var lowMoney = new com.valuetodays.rpgnext.core.content.GameSave(resourceBaseline.world(),
+            resourceBaseline.characters(), resourceBaseline.bag(), 3);
+        p.game.restore(lowMoney);
+        p.speed();
+        p.repeatDialogue("fixture_keeper", "fixture_money_short", "银两不够");
+        assertFalse(p.game.runtime().progress().flag("fixture_item_taken"));
+        var noItem = new com.valuetodays.rpgnext.core.content.GameSave(resourceBaseline.world(),
+            resourceBaseline.characters(), resourceBaseline.bag().remove("fixture_herb", 1), 4);
+        p.game.restore(noItem);
+        p.speed();
+        p.repeatDialogue("fixture_keeper", "fixture_item_short", "药物不够");
+        assertFalse(p.game.runtime().progress().flag("fixture_item_taken"));
+
+        p.game.restore(resourceBaseline);
+        p.speed();
+        p.interactActor("fixture_keeper");
+        p.expectEvent("fixture_take_item");
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertNotNull(p.game.runtime().choicePrompt());
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertEquals(1, p.game.bag().count("fixture_herb"));
+        assertFalse(p.game.runtime().progress().flag("fixture_item_taken"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M06", "fixture_take_item")));
+        p.talkActor("fixture_keeper", "fixture_take_item");
+        assertEquals(0, p.game.bag().count("fixture_herb"));
+        p.flag("fixture_item_taken");
+        p.roundTrip(directory.resolve("fixture-item-taken.sav"));
+
+        var emptyBag = p.game.snapshot();
+        var fullBag = new com.valuetodays.rpgnext.core.content.GameSave(emptyBag.world(), emptyBag.characters(),
+            emptyBag.bag().add("fixture_herb", 99), emptyBag.silver());
+        p.game.restore(fullBag);
+        p.speed();
+        p.interactRegion("inn_counter");
+        assertEquals(99, p.game.bag().count("fixture_herb"));
+        assertFalse(p.game.runtime().progress().flag("fixture_item_gained"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M06", "fixture_gain_item")));
+        p.game.restore(emptyBag);
+        p.speed();
+        p.interactRegion("inn_counter");
+        assertEquals(2, p.game.bag().count("fixture_herb"));
+        p.flag("fixture_item_gained");
+        p.roundTrip(directory.resolve("fixture-item-gained.sav"));
+        p.interactRegion("inn_counter");
+        assertEquals(2, p.game.bag().count("fixture_herb"));
+
+        long beforeXp = p.game.experience();
+        assertEquals(0, beforeXp);
+        p.talkActor("fixture_keeper", "fixture_exp");
+        assertEquals(20, p.game.experience());
+        assertEquals(2, p.game.heroState().level());
+        p.flag("fixture_exp_gained");
         p.roundTrip(directory.resolve("fixture-done.sav"));
         p.repeatDialogue("fixture_keeper", "fixture_default", "慢走");
-        assertEquals(1, p.game.bag().count("fixture_herb"));
+        assertEquals(20, p.game.experience());
+        assertEquals(2, p.game.bag().count("fixture_herb"));
         assertEquals(4, p.game.silver());
         assertEquals(mainObjective, p.game.objective());
         p.door("exit_to_m01", "M01", "from_inn");

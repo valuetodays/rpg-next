@@ -490,3 +490,7 @@ CI #211 / [50025069724](https://github.com/valuetodays/rpg-next/actions/runs/500
 ## D24.08 基础指令审查（2026-12-17）
 
 PR #6 已合并至 main `ec3dadedfb673a6d8ef7d16a122e097f1e43a700`，CI #212 SUCCESS；合并 CI #213 本次查询 in_progress/尚无结论。已对照实际解析/调度/会话/存档代码建立 22 个可配置动作、5 个触发、3 个条件 token 与 24 项能力矩阵，区分已有/有限/缺失；P1 候选为普通物品收支、只读银两/背包条件、剧情经验，P2 按需求评估定量恢复/属性等；已有 Flag 驱动队伍不重复造指令。详见 docs/design/d24-08-instruction-audit.md。审查仅文档，详细语义尚未批准；D24.09 指令参考手册、D24.10 集中验收与冻结取代早期 D24.07 冻结安排。实机待验收项及 Issue #1 暂缓不变，不开发第二章、不发布 RC2。
+
+## D24.08A P1 资源指令实现及第一章成品顺序（2026-12-17）
+
+PR #7 已合并至 main `25d9068846daf476987879d8c604e2f1dcfd53c6`，CI #213/#214 SUCCESS。用户批准先实施 P1，并明确第二章前要完成角色图片、武学特效、剧情特效等。实现 GAIN_ITEM/TAKE_ITEM/GAIN_EXP 与 MONEY_AT_LEAST/MONEY_BELOW/ITEM_AT_LEAST/ITEM_BELOW，统一资源事务与真实条件调度、旧档读取及标记语义。外置 M06 扩展测试已提交，CI 尚待验证；正式第一章剧情不变。详见 docs/design/d24-08a-resource-primitives.md 和 docs/design/chapter-01-production-roadmap.md。D24 工程基线不等于第一章成品；后续角色/战斗/特效/地图/UI 制作和集中验收完成后，才讨论第二章。
