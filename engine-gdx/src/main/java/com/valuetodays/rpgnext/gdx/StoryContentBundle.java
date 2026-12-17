@@ -32,14 +32,21 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
     }
 
     record Manifest(String revision, String base, String chapter, String art,
-                    Map<String, String> maps, List<String> assets) {
+                    Map<String, String> maps, List<String> assets, Map<String, String> rules) {
+        Manifest(String revision, String base, String chapter, String art,
+                 Map<String, String> maps, List<String> assets) {
+            this(revision, base, chapter, art, maps, assets, Map.of());
+        }
+
         Manifest {
             maps = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(maps));
             assets = List.copyOf(assets);
+            rules = Map.copyOf(rules);
         }
 
         List<String> files() {
             var paths = new ArrayList<>(List.of(MANIFEST, base, chapter, art));
+            rules.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> paths.add(e.getValue()));
             paths.addAll(maps.values());
             paths.addAll(assets);
             return List.copyOf(paths);
@@ -132,10 +139,20 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             maps.put(id, take(values, "map." + id));
         }
         var assets = List.of(take(values, "assets").split(",", -1));
+        var rules = new LinkedHashMap<String, String>();
+        for (String category : ClassifiedRuleFiles.CATEGORIES) {
+            String key = "rules." + category;
+            if (values.containsKey(key)) {
+                rules.put(category, take(values, key));
+            }
+        }
+        if (!rules.isEmpty() && rules.size() != ClassifiedRuleFiles.CATEGORIES.size()) {
+            throw new IllegalArgumentException("All classified rule files must be specified");
+        }
         if (!values.isEmpty()) {
             throw new IllegalArgumentException("Unknown manifest keys: " + values.keySet());
         }
-        var result = new Manifest(revision, base, chapter, art, maps, assets);
+        var result = new Manifest(revision, base, chapter, art, maps, assets, rules);
         var unique = new HashSet<String>();
         for (String path : result.files()) {
             validatePath(path);
@@ -162,7 +179,8 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         var manifest = manifest(source);
         ContentPack base;
         try (var reader = new InputStreamReader(source.open(manifest.base()), StandardCharsets.UTF_8)) {
-            base = ContentLoader.load(reader);
+            base = manifest.rules().isEmpty() ? ContentLoader.load(reader)
+                : ContentLoader.loadClassified(reader, ClassifiedRuleFiles.load(manifest.rules(), source));
         }
         var maps = ChapterOneTiledMaps.load(manifest.maps(), source);
         ChapterOneMapContent chapter;

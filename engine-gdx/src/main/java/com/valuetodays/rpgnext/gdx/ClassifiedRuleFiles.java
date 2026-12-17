@@ -1,0 +1,305 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Transport adapter only; all gameplay/reference validation remains in ContentLoader. */
+final class ClassifiedRuleFiles {
+    static final List<String> CATEGORIES = List.of("skills", "growth", "items", "encounters");
+    private static final int MAX_BYTES = 4 * 1024 * 1024;
+    private static final List<String> STATS = List.of("hp", "mp", "attack", "defense", "speed");
+    private final Map<String, String> values = new LinkedHashMap<>();
+
+    private ClassifiedRuleFiles() {}
+
+    static Map<String, String> load(Map<String, String> paths, StoryContentBundle.Source source) throws IOException {
+        if (!paths.keySet().equals(Set.copyOf(CATEGORIES))) {
+            throw new IllegalArgumentException("Incomplete classified rule files");
+        }
+        var reader = new ClassifiedRuleFiles();
+        for (String category : CATEGORIES) {
+            byte[] bytes;
+            try (var input = source.open(paths.get(category))) {
+                bytes = input.readNBytes(MAX_BYTES + 1);
+            }
+            if (bytes.length > MAX_BYTES) {
+                throw new IOException("Rule file too large: " + paths.get(category));
+            }
+            var decoder = StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
+            String json = decoder.decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+            var root = new JsonReader().parse(json);
+            switch (category) {
+                case "skills" -> reader.skills(root);
+                case "growth" -> reader.growth(root);
+                case "items" -> reader.items(root);
+                case "encounters" -> reader.encounters(root);
+                default -> throw new IllegalArgumentException("Unknown rule category");
+            }
+        }
+        return Map.copyOf(reader.values);
+    }
+
+    private void put(String key, String value) {
+        if (values.putIfAbsent(key, value) != null) {
+            throw new IllegalArgumentException("Duplicate rule key: " + key);
+        }
+    }
+
+    /** Reject duplicate and unknown members before traversing any object. */
+    private static void object(JsonValue value, String... allowed) {
+        if (value == null || !value.isObject()) {
+            throw new IllegalArgumentException("Expected JSON object");
+        }
+        var names = new HashSet<String>();
+        for (var child : value) {
+            if (child.name == null || !names.add(child.name)
+                || allowed.length > 0 && !List.of(allowed).contains(child.name)) {
+                throw new IllegalArgumentException("Duplicate or unknown JSON field: " + child.name);
+            }
+        }
+    }
+
+    private static JsonValue require(JsonValue object, String key) {
+        var value = object.get(key);
+        if (value == null || value.isNull()) {
+            throw new IllegalArgumentException("Missing JSON field: " + key);
+        }
+        return value;
+    }
+
+    private static List<JsonValue> array(JsonValue value) {
+        if (value == null || !value.isArray()) {
+            throw new IllegalArgumentException("Expected JSON array");
+        }
+        var result = new ArrayList<JsonValue>();
+        for (var element : value) {
+            result.add(element);
+        }
+        return result;
+    }
+
+    private static String text(JsonValue value) {
+        if (!value.isString() || value.asString().isBlank() || !value.asString().equals(value.asString().strip())
+            || value.asString().codePoints().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("Expected nonblank single-line JSON string");
+        }
+        return value.asString();
+    }
+
+    private static String id(JsonValue value) {
+        return id(text(value));
+    }
+
+    private static String id(String value) {
+        if (!value.matches("[A-Za-z0-9_-]+")) {
+            throw new IllegalArgumentException("Invalid rule ID: " + value);
+        }
+        return value;
+    }
+
+    private static String integer(JsonValue value) {
+        if (!value.isLong()) {
+            throw new IllegalArgumentException("Expected JSON integer");
+        }
+        return Long.toString(value.asLong());
+    }
+
+    private static String bool(JsonValue value) {
+        if (!value.isBoolean()) {
+            throw new IllegalArgumentException("Expected JSON boolean");
+        }
+        return Boolean.toString(value.asBoolean());
+    }
+
+    private static String ids(JsonValue value) {
+        var ids = array(value).stream().map(ClassifiedRuleFiles::id).toList();
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw new IllegalArgumentException("Duplicate rule IDs");
+        }
+        return String.join(",", ids);
+    }
+
+    private static String quantities(JsonValue value) {
+        object(value);
+        var pairs = new ArrayList<String>();
+        for (var child : value) {
+            pairs.add(id(child.name) + ":" + integer(child));
+        }
+        return String.join(";", pairs);
+    }
+
+    private void strings(JsonValue value, String prefix, String... keys) {
+        for (String key : keys) {
+            put(prefix + key, text(require(value, key)));
+        }
+    }
+
+    private void integers(JsonValue value, String prefix, String... keys) {
+        for (String key : keys) {
+            put(prefix + key, integer(require(value, key)));
+        }
+    }
+
+    private void optionalIntegers(JsonValue value, String prefix, String... keys) {
+        for (String key : keys) {
+            if (value.has(key)) {
+                put(prefix + key, integer(require(value, key)));
+            }
+        }
+    }
+
+    private void stats(JsonValue value, String prefix, boolean optional) {
+        object(value, STATS.toArray(String[]::new));
+        if (optional) {
+            optionalIntegers(value, prefix, STATS.toArray(String[]::new));
+        } else {
+            integers(value, prefix, STATS.toArray(String[]::new));
+        }
+    }
+
+    private static void version(JsonValue root, String... fields) {
+        var keys = new ArrayList<>(List.of(fields));
+        keys.add("format");
+        object(root, keys.toArray(String[]::new));
+        if (!"1".equals(integer(require(root, "format")))) {
+            throw new IllegalArgumentException("Unsupported classified rule format");
+        }
+    }
+
+    private List<JsonValue> entries(JsonValue value, String key) {
+        var list = array(value);
+        var ids = new ArrayList<String>();
+        for (var entry : list) {
+            object(entry);
+            ids.add(id(require(entry, "id")));
+        }
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw new IllegalArgumentException("Duplicate IDs: " + key);
+        }
+        put(key, String.join(",", ids));
+        return list;
+    }
+
+    private void skills(JsonValue root) {
+        version(root, "skills");
+        for (var skill : entries(require(root, "skills"), "skills")) {
+            object(skill, "id", "name", "mp", "effect", "power", "target", "turns",
+                "attackPercent", "defensePercent", "speedPercent");
+            String p = "skill." + id(require(skill, "id")) + ".";
+            strings(skill, p, "name", "effect");
+            integers(skill, p, "mp", "power");
+            if (skill.has("target")) {
+                strings(skill, p, "target");
+            }
+            optionalIntegers(skill, p, "turns", "attackPercent", "defensePercent", "speedPercent");
+        }
+    }
+
+    private void levels(JsonValue value, String prefix) {
+        var levels = array(value);
+        put(prefix + "levels", Integer.toString(levels.size()));
+        for (int i = 0; i < levels.size(); i++) {
+            var level = levels.get(i);
+            object(level, "xp", "hp", "mp", "attack", "defense", "speed", "learn");
+            String p = prefix + "level." + (i + 1) + ".";
+            integers(level, p, "xp", "hp", "mp", "attack", "defense", "speed");
+            put(p + "learn", ids(require(level, "learn")));
+        }
+    }
+
+    private void growth(JsonValue root) {
+        version(root, "hero", "companions");
+        var hero = require(root, "hero");
+        object(hero, "levels");
+        levels(require(hero, "levels"), "hero.");
+        for (var companion : entries(require(root, "companions"), "companions")) {
+            object(companion, "id", "name", "controlled", "startLevel", "flag", "levels");
+            String p = "companion." + id(require(companion, "id")) + ".";
+            strings(companion, p, "name", "flag");
+            put(p + "controlled", bool(require(companion, "controlled")));
+            integers(companion, p, "startLevel");
+            levels(require(companion, "levels"), p);
+        }
+    }
+
+    private void items(JsonValue root) {
+        version(root, "items", "initial", "shops");
+        for (var item : entries(require(root, "items"), "items")) {
+            String p = "item." + id(require(item, "id")) + ".";
+            String type = text(require(item, "type"));
+            strings(item, p, "name", "type");
+            switch (type) {
+                case "MEDICINE" -> {
+                    object(item, "id", "name", "type", "hp", "mp", "curePoison", "permanent");
+                    integers(item, p, "hp", "mp");
+                    put(p + "curePoison", bool(require(item, "curePoison")));
+                    stats(require(item, "permanent"), p + "permanent.", false);
+                }
+                case "EQUIPMENT" -> {
+                    object(item, "id", "name", "type", "slot", "allowed", "bonus", "percent");
+                    strings(item, p, "slot");
+                    put(p + "allowed", ids(require(item, "allowed")));
+                    stats(require(item, "bonus"), p + "bonus.", false);
+                    if (item.has("percent")) {
+                        stats(require(item, "percent"), p + "percent.", true);
+                    }
+                }
+                case "GOODS" -> {
+                    object(item, "id", "name", "type", "quest");
+                    put(p + "quest", bool(require(item, "quest")));
+                }
+                default -> throw new IllegalArgumentException("Unknown item type: " + type);
+            }
+        }
+        put("inventory.initial", quantities(require(root, "initial")));
+        for (var shop : entries(require(root, "shops"), "shops")) {
+            object(shop, "id", "name", "prices");
+            String p = "shop." + id(require(shop, "id")) + ".";
+            strings(shop, p, "name");
+            var prices = require(shop, "prices");
+            object(prices);
+            var ids = new ArrayList<String>();
+            for (var price : prices) {
+                String item = id(price.name);
+                ids.add(item);
+                object(price, "buy", "sell");
+                integers(price, p + item + ".", "buy", "sell");
+            }
+            put(p + "items", String.join(",", ids));
+        }
+    }
+
+    private void encounters(JsonValue root) {
+        version(root, "encounters");
+        for (var encounter : entries(require(root, "encounters"), "encounters")) {
+            object(encounter, "id", "name", "experience", "silver", "escapeChance", "drops", "enemies");
+            String p = "encounter." + id(require(encounter, "id")) + ".";
+            strings(encounter, p, "name");
+            integers(encounter, p, "experience", "silver");
+            optionalIntegers(encounter, p, "escapeChance");
+            put(p + "drops", quantities(require(encounter, "drops")));
+            for (var enemy : entries(require(encounter, "enemies"), p + "enemies")) {
+                object(enemy, "id", "name", "hp", "mp", "attack", "defense", "speed", "skills", "aiTarget");
+                String e = p + "enemy." + id(require(enemy, "id")) + ".";
+                strings(enemy, e, "name");
+                integers(enemy, e, "hp", "mp", "attack", "defense", "speed");
+                if (enemy.has("skills")) {
+                    put(e + "skills", ids(require(enemy, "skills")));
+                }
+                if (enemy.has("aiTarget")) {
+                    strings(enemy, e, "aiTarget");
+                }
+            }
+        }
+    }
+}

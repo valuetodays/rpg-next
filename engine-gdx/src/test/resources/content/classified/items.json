@@ -1,0 +1,170 @@
+{
+  "format": 1,
+  "items": [
+    {
+      "id": "herb",
+      "name": "金疮药",
+      "type": "MEDICINE",
+      "hp": 18,
+      "mp": 0,
+      "curePoison": false,
+      "permanent": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0
+      }
+    },
+    {
+      "id": "tonic",
+      "name": "回气丹",
+      "type": "MEDICINE",
+      "hp": 0,
+      "mp": 10,
+      "curePoison": false,
+      "permanent": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0
+      }
+    },
+    {
+      "id": "antidote",
+      "name": "解毒散",
+      "type": "MEDICINE",
+      "hp": 0,
+      "mp": 0,
+      "curePoison": true,
+      "permanent": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0
+      }
+    },
+    {
+      "id": "pill",
+      "name": "养元丹",
+      "type": "MEDICINE",
+      "hp": 0,
+      "mp": 0,
+      "curePoison": false,
+      "permanent": {
+        "hp": 3,
+        "mp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0
+      }
+    },
+    {
+      "id": "sword",
+      "name": "青锋剑",
+      "type": "EQUIPMENT",
+      "slot": "WEAPON",
+      "allowed": [
+        "player"
+      ],
+      "bonus": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 3,
+        "defense": 0,
+        "speed": 0
+      }
+    },
+    {
+      "id": "coat",
+      "name": "布衣",
+      "type": "EQUIPMENT",
+      "slot": "ARMOR",
+      "allowed": [],
+      "bonus": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 0,
+        "defense": 2,
+        "speed": 0
+      }
+    },
+    {
+      "id": "shoes",
+      "name": "轻履",
+      "type": "EQUIPMENT",
+      "slot": "SHOES",
+      "allowed": [],
+      "bonus": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 2
+      }
+    },
+    {
+      "id": "charm",
+      "name": "玉佩",
+      "type": "EQUIPMENT",
+      "slot": "ACCESSORY",
+      "allowed": [],
+      "bonus": {
+        "hp": 5,
+        "mp": 3,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0
+      }
+    },
+    {
+      "id": "letter",
+      "name": "密信",
+      "type": "GOODS",
+      "quest": true
+    }
+  ],
+  "initial": {
+    "herb": 2,
+    "tonic": 1,
+    "sword": 1
+  },
+  "shops": [
+    {
+      "id": "medicine",
+      "name": "青溪药铺",
+      "prices": {
+        "herb": {
+          "buy": 5,
+          "sell": 2
+        },
+        "tonic": {
+          "buy": 7,
+          "sell": 3
+        },
+        "antidote": {
+          "buy": 4,
+          "sell": 2
+        },
+        "sword": {
+          "buy": 18,
+          "sell": 9
+        },
+        "coat": {
+          "buy": 12,
+          "sell": 6
+        },
+        "shoes": {
+          "buy": 10,
+          "sell": 5
+        },
+        "charm": {
+          "buy": 20,
+          "sell": 10
+        }
+      }
+    }
+  ]
+}
