@@ -204,6 +204,17 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         var battleEffects = BattleEffectAssets.load(art.battleEffects(), manifest, source);
         var audioAssets = StoryAudioAssets.load(art.audioPlan(), manifest, source);
         validateReferences(base, chapter);
+        for (var catalog : List.of(base.catalog(), chapter.catalog())) {
+            for (var map : catalog.maps().values()) {
+                for (var event : map.events()) {
+                    for (var action : event.actions()) {
+                        if (action instanceof PlaySound sound && !art.audioPlan().scenes().containsKey(sound.soundId())) {
+                            throw new IllegalArgumentException("Unknown scene sound: " + sound.soundId());
+                        }
+                    }
+                }
+            }
+        }
         var portals = ChapterPortals.collect(chapter, maps.spatialCatalog(), base.ending().flag());
         var session = GameSession.forChapter(base, chapter);
         session.newGame();

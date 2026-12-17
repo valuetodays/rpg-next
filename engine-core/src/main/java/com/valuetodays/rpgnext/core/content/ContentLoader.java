@@ -492,6 +492,7 @@ public final class ContentLoader {
                 case "COMMIT_FLAGS" -> new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
                 case "PLAY_ANIMATION" -> new PlayAnimation(take(key + "actor"), animation(take(key + "clip")));
+                case "PLAY_SOUND" -> new PlaySound(take(key + "sound"));
                 case "FOCUS_CAMERA" -> new FocusCamera(take(key + "actor"));
                 case "FOCUS_TILE" -> new FocusTile(tile(take(key + "at")));
                 case "POSE" -> new PoseActor(take(key + "actor"), Pose.valueOf(take(key + "pose")));

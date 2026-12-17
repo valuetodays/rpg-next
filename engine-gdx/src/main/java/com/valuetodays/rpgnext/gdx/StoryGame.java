@@ -652,6 +652,11 @@ public final class StoryGame extends ApplicationAdapter {
                     audio.track(StoryAudioPlan.track(session.mode(), theme));
                     audio.rain(StoryAudioPlan.rainVolume(session.mode(), session.environment()));
                 }
+                if (session.runtime() != null) {
+                    for (String id : session.runtime().drainSceneSounds()) {
+                        audio.scene(id);
+                    }
+                }
                 if (nextDialogue != null && nextDialogue != previousDialogue) {
                     audio.cue(StoryAudioPlan.Cue.CONFIRM);
                 }

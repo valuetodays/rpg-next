@@ -34,7 +34,9 @@ final class StoryAudio implements AutoCloseable {
             for (var cue : Cue.values()) {
                 sounds.put(cue, Gdx.audio.newSound(assets.cue(cue)));
             }
-            for (String path : new java.util.HashSet<>(assets.plan().skills().values())) {
+            var customPaths = new java.util.HashSet<>(assets.plan().skills().values());
+            customPaths.addAll(assets.plan().scenes().values());
+            for (String path : customPaths) {
                 skillSounds.put(path, Gdx.audio.newSound(assets.file(path)));
             }
             rain = Gdx.audio.newMusic(assets.rain());
@@ -109,6 +111,21 @@ final class StoryAudio implements AutoCloseable {
         String path = assets.skillPath(action, fallback);
         if (path == null) {
             cue(fallback);
+            return;
+        }
+        try {
+            skillSounds.get(path).play(.55f);
+        } catch (RuntimeException failure) {
+            disable(failure);
+        }
+    }
+
+    void scene(String id) {
+        if (!available || muted) {
+            return;
+        }
+        String path = assets.plan().scenes().get(id);
+        if (path == null) {
             return;
         }
         try {
