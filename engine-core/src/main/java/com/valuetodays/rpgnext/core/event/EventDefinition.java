@@ -3,6 +3,7 @@ package com.valuetodays.rpgnext.core.event;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import java.util.List;
+import com.valuetodays.rpgnext.core.character.Attributes;
 import java.util.Map;
 import java.util.Objects;
 
@@ -242,7 +243,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     /** A terminal, session-owned resource transaction with an optional guarded story update. */
-    public sealed interface ResourceChange extends Action permits MoneyChange, ItemChange, ExperienceGain {
+    public sealed interface ResourceChange extends Action permits MoneyChange, ItemChange, ExperienceGain, Recovery, AttributeGain {
         CommitFlags transition();
         boolean requiresOnce();
     }
@@ -272,6 +273,28 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             requireId(target);
             if (amount <= 0) {
                 throw new IllegalArgumentException("Experience amount must be positive");
+            }
+        }
+        @Override public boolean requiresOnce() { return true; }
+    }
+
+    public record Recovery(String target, int hp, int mp, boolean curePoison, boolean revive,
+                           CommitFlags transition) implements ResourceChange {
+        public Recovery {
+            requireId(target);
+            if (hp < 0 || mp < 0 || revive && hp == 0 || hp == 0 && mp == 0 && !curePoison) {
+                throw new IllegalArgumentException("Invalid recovery");
+            }
+        }
+        @Override public boolean requiresOnce() { return transition != null; }
+    }
+
+    public record AttributeGain(String target, Attributes bonus, CommitFlags transition) implements ResourceChange {
+        public AttributeGain {
+            requireId(target);
+            Objects.requireNonNull(bonus);
+            if (bonus.equals(Attributes.ZERO)) {
+                throw new IllegalArgumentException("Empty attribute gain");
             }
         }
         @Override public boolean requiresOnce() { return true; }

@@ -94,5 +94,8 @@ Read [D24.07 engine readiness](docs/design/d24-07-engine-readiness.md). PR #5 me
 ## Historical handoff entry (D24.08)
 Read [D24.08 instruction audit](docs/design/d24-08-instruction-audit.md) and confirm actual main/PR/CI. PR #6 merged; audit is a documentation-only decision proposal, not implementation of all candidate commands. Prioritize only necessary content primitives; D24.09 is the reference manual and D24.10 consolidated acceptance/freeze. Keep Issue #1 deferred; no RC2 or Chapter 02 without approval. Do not claim player acceptance or final freeze from CI.
 
-## Current handoff entry (D24.08A)
+## Historical handoff entry (D24.08A)
 Read [resource primitives](docs/design/d24-08a-resource-primitives.md) and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify exact main/PR/CI first. User confirmed character images, martial-arts effects and story effects must be completed before Chapter 02. The engineering baseline is not the finished chapter. Keep Chapter 02/RC2 paused, Issue #1 deferred, temporary art explicitly temporary. Consolidate player acceptance; no final freeze claim from CI alone.
+
+## Current handoff entry (D24.08B)
+Read [character primitives](docs/design/d24-08b-character-primitives.md), [resource primitives](docs/design/d24-08a-resource-primitives.md), and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify main/PR/CI; P1 merged. Do not begin Chapter 02, RC2 or final-art production before agreed stage. D24.09 reference manual follows necessary instruction work; battle rules and presentation remain distinct. Keep Issue #1 deferred; consolidate actual player acceptance.

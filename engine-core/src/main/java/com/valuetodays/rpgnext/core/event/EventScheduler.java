@@ -628,6 +628,8 @@ public final class EventScheduler {
             case MoneyChange money -> money.gain() ? "GAIN_MONEY" : "SPEND_MONEY";
             case ItemChange item -> item.gain() ? "GAIN_ITEM" : "TAKE_ITEM";
             case ExperienceGain ignored -> "GAIN_EXP";
+            case Recovery ignored -> "RECOVER";
+            case AttributeGain ignored -> "GAIN_ATTRIBUTE";
             case RestParty ignored -> "REST_PARTY";
             case SetFlag ignored -> "SET_FLAG";
             case CommitFlags ignored -> "COMMIT_FLAGS";

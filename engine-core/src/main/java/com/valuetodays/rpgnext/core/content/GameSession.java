@@ -633,6 +633,35 @@ public final class GameSession {
         notice = "获得经验：" + xp.amount();
     }
 
+    private void changeCharacter(ResourceChange resource, String target,
+                                 java.util.function.UnaryOperator<CharacterState> operation,
+                                 String successNotice) {
+        if (!resourceGuard(resource)) {
+            return;
+        }
+        var targets = target.equals("PARTY") ? activeParty : List.of(target);
+        if (targets.isEmpty() || !activeParty.containsAll(targets)) {
+            notice = "人物不在队伍中";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        var next = new LinkedHashMap<String, CharacterState>();
+        try {
+            for (String id : targets) {
+                next.put(id, operation.apply(characters.get(id)));
+            }
+        } catch (ArithmeticException | IllegalArgumentException rejected) {
+            notice = "人物属性超限，无法提升";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        // A no-effect recovery succeeds intentionally (e.g. healthy party reaches a healer).
+        // Guarded story progression must not depend on whether healing happened to be necessary.
+        characters.putAll(next);
+        runtime.completeSessionAction(true);
+        notice = successNotice;
+    }
+
     private void collect(GrantLoot loot) {
         var next = bag;
         long nextSilver;
@@ -747,6 +776,15 @@ public final class GameSession {
             }
             if (runtime.sessionRequest() instanceof ExperienceGain xp) {
                 gainExperience(xp);
+                return;
+            }
+            if (runtime.sessionRequest() instanceof Recovery recovery) {
+                changeCharacter(recovery, recovery.target(), member -> member.recover(
+                    recovery.hp(), recovery.mp(), recovery.curePoison(), recovery.revive()), "人物恢复完成");
+                return;
+            }
+            if (runtime.sessionRequest() instanceof AttributeGain gain) {
+                changeCharacter(gain, gain.target(), member -> member.gainPermanent(gain.bonus()), "人物永久属性提升");
                 return;
             }
             if (runtime.sessionRequest() instanceof GrantLoot loot) {

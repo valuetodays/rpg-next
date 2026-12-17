@@ -53,6 +53,48 @@ class CharacterStateTest {
         assertThrows(IllegalArgumentException.class, () -> late.gainExperience(-1));
     }
 
+    @Test void scriptedRecoveryCapsResourcesAndPreservesOtherState() {
+        var base = CharacterState.start(growth("hero", 10, 30), 1)
+            .gainPermanent(new Attributes(3, 2, 1, 0, 0));
+        var damaged = new CharacterState(base.growth(), base.experience(), base.permanent(),
+            5, 1, Set.of(BattleEngine.Status.POISON), base.equipment());
+        var partial = damaged.recover(4, 2, false, false);
+        assertEquals(9, partial.hp());
+        assertEquals(3, partial.mp());
+        assertEquals(damaged.statuses(), partial.statuses());
+        var restored = partial.recover(Integer.MAX_VALUE, Integer.MAX_VALUE, true, false);
+        assertEquals(23, restored.hp());
+        assertEquals(7, restored.mp());
+        assertTrue(restored.statuses().isEmpty());
+        assertEquals(base.permanent(), restored.permanent());
+        assertEquals(base.experience(), restored.experience());
+        assertEquals(base.equipment(), restored.equipment());
+        assertEquals(restored, restored.recover(5, 5, true, false));
+        var fallen = new CharacterState(base.growth(), base.experience(), base.permanent(), 0, 1,
+            Set.of(BattleEngine.Status.POISON), base.equipment());
+        assertEquals(fallen, fallen.recover(9, 5, true, false));
+        var revived = fallen.recover(3, 2, true, true);
+        assertEquals(3, revived.hp());
+        assertEquals(3, revived.mp());
+        assertTrue(revived.statuses().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> fallen.recover(0, 1, true, true));
+        assertThrows(IllegalArgumentException.class, () -> fallen.recover(-1, 1, true, false));
+        assertThrows(IllegalArgumentException.class, () -> fallen.recover(0, 0, false, false));
+    }
+
+    @Test void permanentGainNeverRefillsAndRejectsOverflow() {
+        var before = CharacterState.start(growth("hero", 10, 30), 1);
+        var after = before.gainPermanent(new Attributes(2, 3, 4, 5, 6));
+        assertEquals(before.hp(), after.hp());
+        assertEquals(before.mp(), after.mp());
+        assertEquals(22, after.battleEntry().definition().maxHp());
+        assertEquals(8, after.battleEntry().definition().maxMp());
+        assertEquals(8, after.battleEntry().definition().attack());
+        assertEquals(7, after.battleEntry().definition().defense());
+        assertEquals(9, after.battleEntry().definition().speed());
+        assertThrows(ArithmeticException.class, () -> after.gainPermanent(new Attributes(Integer.MAX_VALUE, 0, 0, 0, 0)));
+    }
+
     @Test void invalidGrowthRejected() {
         var a = new Attributes(10, 2, 1, 1, 1);
         assertThrows(IllegalArgumentException.class, () -> new GrowthDefinition("x", "x", true,

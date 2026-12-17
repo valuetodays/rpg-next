@@ -494,3 +494,7 @@ PR #6 已合并至 main `ec3dadedfb673a6d8ef7d16a122e097f1e43a700`，CI #212 SUC
 ## D24.08A P1 资源指令实现及第一章成品顺序（2026-12-17）
 
 PR #7 已合并至 main `25d9068846daf476987879d8c604e2f1dcfd53c6`，CI #213/#214 SUCCESS。用户批准先实施 P1，并明确第二章前要完成角色图片、武学特效、剧情特效等。实现 GAIN_ITEM/TAKE_ITEM/GAIN_EXP 与 MONEY_AT_LEAST/MONEY_BELOW/ITEM_AT_LEAST/ITEM_BELOW，统一资源事务与真实条件调度、旧档读取及标记语义。外置 M06 扩展测试已提交，CI 尚待验证；正式第一章剧情不变。详见 docs/design/d24-08a-resource-primitives.md 和 docs/design/chapter-01-production-roadmap.md。D24 工程基线不等于第一章成品；后续角色/战斗/特效/地图/UI 制作和集中验收完成后，才讨论第二章。
+
+## D24.08B 人物基础剧情指令（2026-12-17）
+
+PR #8 / CI #216 SUCCESS 已合并至 main `83c72d124ebe908ba0972b8cbc94e96a26efaa80`；合并 CI #217 本次最初查询 in_progress。新增 RECOVER（HP/MP 定量恢复，可显式解毒、复活）与 GAIN_ATTRIBUTE（五种永久正向增量），复用 ResourceChange 终止事务与既有角色存档；外置 M06 探针及纯状态/事件校验测试已提交，CI 待验证。详见 docs/design/d24-08b-character-primitives.md。正式第一章剧情不变；暂不新增独立 LEARN_SKILL、战斗新机制和音效指令，先完成基础指令参考手册，再专项设计战斗。第二章不启动，第一章成品路线不变。
