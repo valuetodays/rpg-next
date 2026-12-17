@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.core.character;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
+import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Medicine;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
@@ -28,19 +29,38 @@ public record CharacterState(GrowthDefinition growth, long experience, Attribute
                 throw new IllegalArgumentException("Incompatible equipment");
             }
         }
-        var d = growth.combatant(experience, effectiveBonus(permanent, equipment));
+        var d = definition(growth, experience, permanent, equipment);
         if (hp < 0 || hp > d.maxHp() || mp < 0 || mp > d.maxMp()
             || statuses.stream().anyMatch(s -> s != BattleEngine.Status.POISON)) {
             throw new IllegalArgumentException("Invalid persistent character state");
         }
     }
 
-    private static Attributes effectiveBonus(Attributes permanent, Map<Slot, Equipment> equipment) {
-        var result = permanent;
+    private static Attributes base(GrowthDefinition growth, long xp, Attributes permanent) {
+        return growth.levels().get(growth.level(xp) - 1).attributes().plus(permanent);
+    }
+
+    private static Attributes fixed(Map<Slot, Equipment> equipment) {
+        var result = Attributes.ZERO;
         for (var gear : equipment.values()) {
             result = result.plus(gear.bonus());
         }
         return result;
+    }
+
+    private static Attributes percent(Map<Slot, Equipment> equipment) {
+        var result = Attributes.ZERO;
+        for (var gear : equipment.values()) {
+            result = result.plus(gear.percent());
+        }
+        return result;
+    }
+
+    private static CombatantDefinition definition(GrowthDefinition growth, long xp, Attributes permanent,
+                                                   Map<Slot, Equipment> equipment) {
+        var a = AttributeMath.persistent(base(growth, xp, permanent), fixed(equipment), percent(equipment));
+        return new CombatantDefinition(growth.id(), growth.name(), CombatantDefinition.Side.PARTY,
+            growth.playerControlled(), a.hp(), a.mp(), a.attack(), a.defense(), a.speed());
     }
 
     public static CharacterState start(GrowthDefinition growth, int level) {
@@ -55,8 +75,8 @@ public record CharacterState(GrowthDefinition growth, long experience, Attribute
     public int level() { return growth.level(experience); }
 
     public BattleEngine.Entry battleEntry() {
-        return new BattleEngine.Entry(growth.combatant(experience, effectiveBonus(permanent, equipment)), hp, mp,
-            statuses, growth.skills(experience), growth.levels().get(level() - 1).attributes().plus(permanent));
+        return new BattleEngine.Entry(definition(growth, experience, permanent, equipment), hp, mp,
+            statuses, growth.skills(experience), base(growth, experience, permanent), fixed(equipment), percent(equipment));
     }
 
     public CharacterState afterBattle(BattleEngine.View view) {
@@ -125,7 +145,7 @@ public record CharacterState(GrowthDefinition growth, long experience, Attribute
             throw new IllegalArgumentException("Medicine does not revive");
         }
         var bonus = permanent.plus(medicine.permanent());
-        var d = growth.combatant(experience, effectiveBonus(bonus, equipment));
+        var d = definition(growth, experience, bonus, equipment);
         var next = new CharacterState(growth, experience, bonus,
             (int) Math.min(d.maxHp(), (long) hp + medicine.hp()),
             (int) Math.min(d.maxMp(), (long) mp + medicine.mp()),
@@ -137,7 +157,7 @@ public record CharacterState(GrowthDefinition growth, long experience, Attribute
     }
 
     private CharacterState recalculate(long xp, Attributes bonus, Map<Slot, Equipment> gear) {
-        var d = growth.combatant(xp, effectiveBonus(bonus, gear));
+        var d = definition(growth, xp, bonus, gear);
         return new CharacterState(growth, xp, bonus, Math.min(hp, d.maxHp()),
             Math.min(mp, d.maxMp()), statuses, gear);
     }

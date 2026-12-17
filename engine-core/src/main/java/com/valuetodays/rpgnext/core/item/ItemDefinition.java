@@ -22,11 +22,20 @@ public sealed interface ItemDefinition permits ItemDefinition.Medicine, ItemDefi
     }
 
     record Equipment(String id, String name, Slot slot, Attributes bonus,
-                     Set<String> allowedCharacters) implements ItemDefinition {
+                     Set<String> allowedCharacters, Attributes percent) implements ItemDefinition {
+        public Equipment(String id, String name, Slot slot, Attributes bonus, Set<String> allowedCharacters) {
+            this(id, name, slot, bonus, allowedCharacters, Attributes.ZERO);
+        }
+
         public Equipment {
             identity(id, name);
             Objects.requireNonNull(slot);
             Objects.requireNonNull(bonus);
+            Objects.requireNonNull(percent);
+            if (percent.hp() > 100 || percent.mp() > 100 || percent.attack() > 100
+                || percent.defense() > 100 || percent.speed() > 100) {
+                throw new IllegalArgumentException("Equipment percentage must be 0..100");
+            }
             allowedCharacters = Set.copyOf(allowedCharacters);
             if (slot == Slot.WEAPON && allowedCharacters.isEmpty()) {
                 throw new IllegalArgumentException("Weapon requires compatible character IDs");
