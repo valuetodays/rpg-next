@@ -542,3 +542,7 @@ A PR #19 / CI #236 SUCCESS 合并至 main `80ae002daedd5b09f167e5c2340af518609dc
 ## D25.05C1 分类 JSON 规则加载（2026-12-17）
 
 B PR #20 / CI #238 SUCCESS 已合并至 main `b7731b17b927692e61f474d593a4166d6e0f751d`。C1 新增四类可选外置 JSON 文件及统一校验，生成现有第一章等价规则测试夹具、逐键/存档兼容回归，正式 bundled 模板仍为旧格式。详见 docs/design/d25-05c1-classified-rules.md。CI 待核验；C2 默认模板迁移、安装/回滚及表现配置和外置音频后续。无第二章、RC2 或最终冻结。
+
+## D25.05C2 正式分类 JSON 内容包（2026-12-17）
+
+C1 PR #21 / CI #240 SUCCESS 已合并至 main `e475e91a3637c6163fd6ce9b0d61e96f1aa2b19e`。C2 将四类等价 JSON 升级为正式内容源，新默认 revision=chapter-01-classified-v1；旧单文件保留作兼容回归基线，不再是正式编辑入口。M06 内容实验改为 JSON，新增旧版→新版→旧版磁盘存档及安装回滚测试。详见 docs/design/d25-05c2-production-json.md。CI 待确认，后续表现数据/外置音频及正式美术；不开发第二章、RC2 或宣称最终冻结。

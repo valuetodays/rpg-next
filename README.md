@@ -85,3 +85,7 @@ D24.01 verified: [CI #186 / 49858739556](https://github.com/valuetodays/rpg-next
 ### Content authoring — D24.09
 
 Read the [engine instruction reference](docs/design/engine-instruction-reference.md) before editing events, and the [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md) for current scope. The reference covers 27 actions, 7 conditions and 5 triggers; it supersedes historical instruction counts, not runtime behavior. PR #9 / CI #218 passed. Chapter 02 and RC2 remain paused until the appropriate product decisions and first-chapter production/acceptance. Temporary art and effects are not final assets.
+
+### Chapter 01 classified rule content
+
+The default content pack `chapter-01-classified-v1` declares `content/skills.json`, `content/growth.json`, `content/items.json`, and `content/encounters.json` in its manifest. Edit these JSON files in the exported pack for rule-content updates; the existing map/event and art files retain their roles. The old `content/prologue.properties` resource is a legacy compatibility/scenario baseline, not the new production editing target. The current engine still loads old manifests. See [classified JSON format](docs/design/d25-05c1-classified-rules.md) and [production migration](docs/design/d25-05c2-production-json.md).

@@ -130,5 +130,8 @@ Read [battle presentation timeline](docs/design/d25-05a-battle-presentation.md),
 ## Historical handoff entry (D25.05B)
 Read [external battle effects](docs/design/d25-05b-battle-effects.md), [battle presentation](docs/design/d25-05a-battle-presentation.md) and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI. A merged, B awaits CI; next category-separated rule files and external audio. No formal asset completion or real GL acceptance claim. No Chapter 02, RC2 or final freeze; Issue #13 awaits concentrated actual play, Issue #1 deferred.
 
-## Current handoff entry (D25.05C1)
+## Historical handoff entry (D25.05C1)
 Read [classified JSON rules](docs/design/d25-05c1-classified-rules.md), [external battle effects](docs/design/d25-05b-battle-effects.md), and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify actual main/PR/CI. B merged, C1 awaits CI. C2 migrate default template after adapting tests, verify install/rollback; later presentation JSON and external audio. No formal asset completion or real desktop acceptance claim. No Chapter 02, RC2 or final freeze; Issue #13 awaits consolidated actual play, Issue #1 deferred.
+
+## Current handoff entry (D25.05C2)
+Read [production JSON migration](docs/design/d25-05c2-production-json.md), [classified JSON contract](docs/design/d25-05c1-classified-rules.md), [battle effects](docs/design/d25-05b-battle-effects.md), and [Chapter 01 production roadmap](docs/design/chapter-01-production-roadmap.md). Verify main/PR/CI. C1 merged; C2 awaits CI. Production rule edits use the four manifest JSON files; core prologue.properties is frozen legacy scenario baseline. Next presentation data and external audio, then formal art. No Chapter 02, RC2 or final freeze; Issue #13 awaits consolidated actual play, Issue #1 deferred.
