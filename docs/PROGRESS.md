@@ -534,3 +534,7 @@ B1 PR #17 / CI #232 SUCCESS 合并至 main `2d43d3143a4b1a75f7c7062d7e7cac12ea30
 ## D25.05A 武学表现时间轴（2026-12-17）
 
 D25.04B2 PR #18 / CI #234 SUCCESS 已合并至 main `ebf0a852d32e9a8a1cfeae2eafcdaeb84287124e`。A 新增可选外置武学起手/飞行/恢复时间、运动方式及既有音效映射，实际桌面播放使用该配置；旧内容时间轴兼容，规则及存档不变。新增外置包与混合时长回放回归，CI 待核验。详见 docs/design/d25-05a-battle-presentation.md。真实 PNG/外部音频、分类规则文件迁移留后续，不宣称正式特效完成；第二章、RC2 暂停。
+
+## D25.05B 外置武学特效（2026-12-17）
+
+A PR #19 / CI #236 SUCCESS 合并至 main `80ae002daedd5b09f167e5c2340af518609dce95`。B 实现 manifest 声明的透明 PNG clip、三阶段绑定、群体轨迹/命中位置、桌面绘制及纹理释放。新增外置包及纯位置回归，CI 待确认；正式资产/武学未改变。详见 docs/design/d25-05b-battle-effects.md。下一步分类数据文件及外置音频；无正式特效验收、第二章或 RC2。
