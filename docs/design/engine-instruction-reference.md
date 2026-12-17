@@ -249,3 +249,7 @@ CI PASS 是工程证据，不代表所有组合、正式美术、真实窗口或
 ## 10. 维护规则
 
 任何新增、改名、删除 token 或调整参数/语义须同步更新本手册、实际解析/执行测试、内容兼容说明。当前文档覆盖 27 动作、7 条件、5 触发；后续扩展应按实际源码核对计数，不能把 Java 内部动作、待设计能力写成可用配置。下一步进入战斗系统与武学规则专项审查，先整理产品规则与技术差距，不直接生产最终人物美术或第二章。
+
+## D25.05D2 新增指令：PLAY_SOUND
+
+`type=PLAY_SOUND` + `sound=<stable-id>`，PLAYER/ALL 事件，立即发出非阻塞短音效请求；等待另用 WAIT。声音由 art 的 `audio.scene.ID` 或独立 presentation.json 的 `audio.scenes` 声明，必须引用 manifest 内有效 WAV。不是剧情 Flag、存档或奖励动作；静音不阻塞事件，取消不执行后续指令。详见 [剧情声音与表现 JSON](d25-05d2-scene-presentation.md)。
