@@ -52,3 +52,18 @@ map.M01.event.chapter_finish.action.6.prompt=离开青溪村，结束第一章�
 ## D22.03.05 固定镜头及分段环境
 
 FOCUS_TILE 指令参数 at=x,y（地图逻辑格坐标，允许非可行走格，禁止越界）；要求 PLAYER + ALL 锁。与 FOCUS_CAMERA 互相覆盖，事件结束、取消、失败或切图后恢复玩家镜头；现有平滑跟随和边界约束不变。通过 WAIT 控制镜头停留。环境规则可选 fromAction=N（从 1 开始，与 properties 动作编号一致，要求 event=map:event，且不超出动作数），仅在匹配事件达到指定动作阶段后生效；未配置默认 1，持久状态和存档格式不变。S09 用于确认后停雨及回望客栈。实际视觉待 D24。
+
+## 剧情银两收支（D24.07，2026-12-17）
+
+- `GAIN_MONEY` / `SPEND_MONEY`：`amount` 为正整数银两（Java long），不使用负数。玩家、ALL 锁、必须是事件最后动作；此前仅允许 SAY、CONFIRM、WAIT。GAIN_MONEY 与含 Flag 转换的收支事件必须 ONCE；纯消费可 REPEATABLE。
+- 可选 `expected` 和 `updates` 必须同时给出，沿用 COMMIT_FLAGS 格式。校验余额/溢出及所有守卫后同帧更新余额、Flag 和 ONCE。余额不足、溢出、守卫失败或取消确认不改变余额、不提交 Flag、不消费 ONCE。旧银两存档字段不变。
+- 示例（某个 ALL/ONCE 事件的最后动作）：
+
+```properties
+map.M06.event.pay.action.3.type=SPEND_MONEY
+map.M06.event.pay.action.3.amount=6
+map.M06.event.pay.action.3.expected=paid:false
+map.M06.event.pay.action.3.updates=paid:true
+```
+
+这是普通银两；任务代管款仍用 StoryJournal custody，不混入可消费钱包。LOOT 仍为独立一次性动作，商店/休整规则不变。禁止在扣款前用 SET_FLAG 提前完成剧情。新 CI 待核验。

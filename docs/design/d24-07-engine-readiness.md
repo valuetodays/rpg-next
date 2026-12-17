@@ -31,3 +31,7 @@
 ## D24.07 探针首次 CI 失败及修正（2026-12-17）
 
 CI #209 / [50021227170](https://github.com/valuetodays/rpg-next/actions/runs/50021227170) FAILURE，engine-gdx 97 项中 1 项失败。下载 test-reports artifact 17098404636，XML 根因 `Scene action requires player-only ALL lock: fixture_take`（EventDefinition.java:284）。代码核查亦发现原探针将 LOOT 混入对白及 COMMIT_FLAGS，违反现有单动作、玩家、ALL、ONCE 的奖励契约；该第二个问题是静态检查发现，并非本次已观察到的第二个 CI 异常。修正探针：演出及提交事件 ALL；归还与独立一次性奖励分开，增加归还后领取前存档、奖励 ONCE 记录及重复交互防重断言。未放松引擎校验，未修改正式内容；新 CI 待核验。D24.06 合并后 CI #208 / 50020450627 SUCCESS。
+
+## D24.07 金钱指令及探针修正（2026-12-17）
+
+CI #210 / 50023420979 FAILURE：test-reports 17099864116 的 XML 显示 fixture_reward 在 M06 已即时完成，而测试 expectEvent 要求 activeEvent 非空。改为同帧交互后检查余额/背包与 ONCE 记录，不改变 LOOT 契约。用户指出缺少剧情金钱收支指令：新增 GAIN_MONEY、SPEND_MONEY，正 long amount，ALL、玩家、最后一个动作；可在 SAY/CONFIRM/WAIT 后执行，奖励及带 Flag 原子转换的事件必须 ONCE，纯消费可 REPEATABLE。可选 expected/updates 同时提供，校验余额、溢出、Flag 守卫，失败不扣款/发钱/提交/消费 ONCE；确认取消不变，余额使用既有存档字段。新增外置探针覆盖不足、溢出、重试、重复领取、确认取消、成功及存档。无正式剧情修改；新 CI 待核验。普通物品 LOOT 仍为独立事件，非本次扩大范围。

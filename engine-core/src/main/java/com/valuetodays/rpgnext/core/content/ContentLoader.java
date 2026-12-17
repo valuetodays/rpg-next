@@ -220,7 +220,9 @@ public final class ContentLoader {
         for (var map : maps.values()) {
             for (var event : map.events()) {
                 for (var action : event.actions()) {
-                    if (action instanceof CommitFlags commit && !declaredFlags.containsAll(commit.expected().keySet())) {
+                    CommitFlags commit = action instanceof CommitFlags direct ? direct
+                        : action instanceof MoneyChange money ? money.transition() : null;
+                    if (commit != null && !declaredFlags.containsAll(commit.expected().keySet())) {
                         throw new IllegalArgumentException("Unknown story transition guard: " + event.id());
                     }
                 }
@@ -478,6 +480,14 @@ public final class ContentLoader {
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));
                 case "SHOP" -> new OpenShop(take(key + "shop"));
                 case "REST" -> new RestParty(Long.parseLong(take(key + "price")));
+                case "GAIN_MONEY", "SPEND_MONEY" -> {
+                    long amount = Long.parseLong(take(key + "amount"));
+                    CommitFlags transition = null;
+                    if (data.containsKey(key + "expected") || data.containsKey(key + "updates")) {
+                        transition = new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
+                    }
+                    yield new MoneyChange(type.equals("GAIN_MONEY"), amount, transition);
+                }
                 case "LOOT" -> new GrantLoot(quantities(key + "items"), Long.parseLong(take(key + "silver")));
                 case "TRANSFER", "SCENE_TRANSFER" -> {
                     String mapId = take(key + "map");

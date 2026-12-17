@@ -331,7 +331,7 @@ class ChapterOnePlaythroughTest {
             map.M06.name=测试小屋
             map.M06.actors=fixture_keeper
             map.M06.actor.fixture_keeper.name=试验守屋人
-            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_reward,fixture_default
+            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_reward,fixture_gain,fixture_pay,fixture_default
             map.M06.event.fixture_exit.triggers=ENTER:exit_to_m01
             map.M06.event.fixture_exit.conditions=REGION:exit_to_m01
             map.M06.event.fixture_exit.actions=1
@@ -377,6 +377,31 @@ class ChapterOnePlaythroughTest {
             map.M06.event.fixture_reward.repeat=ONCE
             map.M06.event.fixture_reward.priority=70
             map.M06.event.fixture_reward.lock=ALL
+            map.M06.event.fixture_gain.triggers=REGION:rest_point
+            map.M06.event.fixture_gain.conditions=FLAG_TRUE:fixture_returned
+            map.M06.event.fixture_gain.actions=1
+            map.M06.event.fixture_gain.action.1.type=GAIN_MONEY
+            map.M06.event.fixture_gain.action.1.amount=10
+            map.M06.event.fixture_gain.action.1.expected=fixture_funded:false
+            map.M06.event.fixture_gain.action.1.updates=fixture_funded:true
+            map.M06.event.fixture_gain.repeat=ONCE
+            map.M06.event.fixture_gain.priority=80
+            map.M06.event.fixture_gain.lock=ALL
+            map.M06.event.fixture_pay.triggers=ACTOR:fixture_keeper
+            map.M06.event.fixture_pay.conditions=FLAG_TRUE:fixture_returned;FLAG_FALSE:fixture_paid
+            map.M06.event.fixture_pay.actions=3
+            map.M06.event.fixture_pay.action.1.type=SAY
+            map.M06.event.fixture_pay.action.1.speaker=试验守屋人
+            map.M06.event.fixture_pay.action.1.text=付六两银子即可。
+            map.M06.event.fixture_pay.action.2.type=CONFIRM
+            map.M06.event.fixture_pay.action.2.prompt=支付六两？
+            map.M06.event.fixture_pay.action.3.type=SPEND_MONEY
+            map.M06.event.fixture_pay.action.3.amount=6
+            map.M06.event.fixture_pay.action.3.expected=fixture_returned:true;fixture_paid:false
+            map.M06.event.fixture_pay.action.3.updates=fixture_paid:true
+            map.M06.event.fixture_pay.repeat=ONCE
+            map.M06.event.fixture_pay.priority=60
+            map.M06.event.fixture_pay.lock=ALL
             map.M06.event.fixture_default.triggers=ACTOR:fixture_keeper
             map.M06.event.fixture_default.conditions=
             map.M06.event.fixture_default.actions=1
@@ -462,12 +487,59 @@ class ChapterOnePlaythroughTest {
         assertTrue(p.game.storyItems().isEmpty());
         assertEquals(0, p.game.bag().count("fixture_herb"));
         p.roundTrip(directory.resolve("fixture-returned-before-reward.sav"));
-        p.talkActor("fixture_keeper", "fixture_reward");
+        // Single-action LOOT is serviced and completed by the same GameSession.update.
+        p.interactActor("fixture_keeper");
+        assertNull(p.game.runtime().activeEvent());
         assertEquals(1, p.game.bag().count("fixture_herb"));
         assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M06", "fixture_reward")));
+
+        var payKey = new EventKey("M06", "fixture_pay");
+        var gainKey = new EventKey("M06", "fixture_gain");
+        long beforeMoney = p.game.silver();
+        assertEquals(0, beforeMoney);
+        p.talkActor("fixture_keeper", "fixture_pay");
+        assertEquals(0, p.game.silver());
+        assertEquals("银两不足，无法支付", p.game.notice());
+        assertFalse(p.game.runtime().progress().flag("fixture_paid"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(payKey));
+        assertTrue(p.game.canSave());
+
+        // Overflow fault injection through a valid disk-save DTO, not authored gameplay.
+        var beforeGain = p.game.snapshot();
+        var max = new com.valuetodays.rpgnext.core.content.GameSave(beforeGain.world(),
+            beforeGain.characters(), beforeGain.bag(), Long.MAX_VALUE);
+        p.game.restore(max);
+        p.speed();
+        p.interactRegion("rest_point");
+        assertEquals(Long.MAX_VALUE, p.game.silver());
+        assertFalse(p.game.runtime().progress().flag("fixture_funded"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(gainKey));
+        p.game.restore(beforeGain);
+        p.speed();
+        p.interactRegion("rest_point");
+        assertEquals(10, p.game.silver());
+        p.flag("fixture_funded");
+        assertTrue(p.game.runtime().progress().completedOnce().contains(gainKey));
+        p.roundTrip(directory.resolve("fixture-money-held.sav"));
+        p.interactRegion("rest_point");
+        assertEquals(10, p.game.silver());
+
+        p.interactActor("fixture_keeper");
+        p.expectEvent("fixture_pay");
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertNotNull(p.game.runtime().choicePrompt());
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertEquals(10, p.game.silver());
+        assertFalse(p.game.runtime().progress().flag("fixture_paid"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(payKey));
+        p.talkActor("fixture_keeper", "fixture_pay");
+        assertEquals(4, p.game.silver());
+        p.flag("fixture_paid");
+        assertTrue(p.game.runtime().progress().completedOnce().contains(payKey));
         p.roundTrip(directory.resolve("fixture-done.sav"));
         p.repeatDialogue("fixture_keeper", "fixture_default", "慢走");
         assertEquals(1, p.game.bag().count("fixture_herb"));
+        assertEquals(4, p.game.silver());
         assertEquals(mainObjective, p.game.objective());
         p.door("exit_to_m01", "M01", "from_inn");
 
