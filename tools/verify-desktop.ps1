@@ -31,7 +31,13 @@ function Run-Check([string]$Label, [string]$Image, [string]$Mode, [string]$Expec
             $process.WaitForExit()
             throw "$Label timed out"
         }
-        if ($process.ExitCode -ne 0) { throw "$Label exit=$($process.ExitCode)" }
+        if ($process.ExitCode -ne 0) {
+            $diagnostic = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { '' }
+            if ($Mode -eq '--desktop-smoke' -and $diagnostic -match 'GLFW_API_UNAVAILABLE|WGL: The driver does not appear to support OpenGL') {
+                return 'BLOCKED_ENVIRONMENT: runner has no usable WGL/OpenGL driver'
+            }
+            throw "$Label exit=$($process.ExitCode)"
+        }
         if (!(Test-Path $receipt)) { throw "$Label missing receipt" }
         $lines = @(Get-Content $receipt)
         $revision = (Get-Content (Join-Path $Image 'game-content/active.txt') -Raw).Trim()
@@ -52,14 +58,20 @@ function Run-Check([string]$Label, [string]$Image, [string]$Mode, [string]$Expec
     } finally {
         $process.Dispose()
         foreach ($log in @($stdout,$stderr)) {
-            if (Test-Path $log) { Get-Content $log -Tail 30 }
+            if (Test-Path $log) {
+                Get-Content $log -Tail 30 | ForEach-Object { Write-Host $_ }
+            }
         }
     }
 }
 function Record-Check([string]$Label, [scriptblock]$Action) {
     try {
-        & $Action
-        $results[$Label] = 'PASS'
+        $outcome = & $Action
+        if ($outcome -is [string] -and $outcome.StartsWith('BLOCKED_ENVIRONMENT:')) {
+            $results[$Label] = $outcome
+        } else {
+            $results[$Label] = 'PASS'
+        }
     } catch {
         $results[$Label] = "FAIL: $($_.Exception.Message)"
     }
@@ -73,7 +85,7 @@ try {
     # Independent path check: a desktop failure must not skip the Unicode headless check.
     Record-Check 'unicode-self-check' {
         New-Item $unicode -ItemType Directory | Out-Null
-        Move-Item $image (Join-Path $unicode 'RpgNext')
+        Copy-Item $image (Join-Path $unicode 'RpgNext') -Recurse -Force
         Run-Check 'unicode-self-check' (Join-Path $unicode 'RpgNext') '--self-check' 'SELF_CHECK_PASS'
     }
     if ($results['unicode-self-check'] -eq 'PASS') {
@@ -91,6 +103,22 @@ try {
     if (Test-Path $unicode) { Remove-Item $unicode -Recurse -Force }
     if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 }
-if ($results.Count -ne 3 -or @($results.Values | Where-Object { $_ -ne 'PASS' }).Count -gt 0) {
-    throw 'Desktop evidence incomplete; see results.txt (separate from headless CI)'
+$failures = @($results.Values | Where-Object { $_.StartsWith('FAIL:') })
+$blocked = @($results.Values | Where-Object { $_.StartsWith('BLOCKED_ENVIRONMENT:') })
+if ($env:GITHUB_STEP_SUMMARY) {
+    Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '## D24.02 desktop evidence'
+    Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ''
+    Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '| Check | Result |'
+    Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '|---|---|'
+    foreach ($entry in $results.GetEnumerator()) {
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "| $($entry.Key) | $($entry.Value) |"
+    }
+    Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ''
+    Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value 'A blocked window test is not a desktop PASS; run the same script on a Windows machine with a usable OpenGL driver.'
+}
+if ($failures.Count -gt 0) {
+    throw 'Desktop evidence contains failures; see results.txt and logs'
+}
+if ($blocked.Count -gt 0) {
+    Write-Warning 'Desktop window evidence is BLOCKED by the runner graphics environment; Unicode runtime checks remain independently required.'
 }

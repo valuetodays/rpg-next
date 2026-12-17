@@ -400,3 +400,6 @@ D24.01 已核验：836137873e03a417dc4f08d78b7e78b8cdeb45f6，[CI #186 / 4985873
 
 
 D24.02A 实施：前置文档 CI [#187 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49860266846)。增强实际 desktop smoke（真实 GL framebuffer、标题/探索/暂停/恢复截图、注入按键通过正常 update、独立临时磁盘存档和清理、音频后端状态、DPI/renderer、明确回执），原生 app-image 空格/中文路径测试单独记录、证据上传和清理；不发布 RC2。新 CI 待核验，desktop 步骤非阻塞，不可把总体绿色误记为桌面通过。物理键盘、可听声音、实际玩家体验仍待集中验收。
+
+
+D24.02A 检查 CI #188 / 49946148027：Build/test、JAR 和 native EXE 更新/回退 PASS；desktop step 被 continue-on-error 掩盖，artifact 17068060336 显示 WGL/OpenGL 不可用，未产生截图。Unicode 安装路径 self-check 报 could not find java.dll，已定位 jpackage ANSI path 代码页问题。D24.02B 实施 activeCodePage=UTF-8 manifest patch，并将 hosted runner 的无 OpenGL 情况分类为 BLOCKED_ENVIRONMENT；只有中文路径自检 PASS 才能完成路径验收，实际桌面仍须在有图形驱动的 Windows 机器验证。CI #188 总体绿色不代表桌面通过。

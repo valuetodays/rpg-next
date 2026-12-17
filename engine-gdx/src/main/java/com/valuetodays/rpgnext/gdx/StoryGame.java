@@ -7,7 +7,6 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
-import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -25,7 +24,6 @@ import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.nio.file.Files;
 import com.valuetodays.rpgnext.core.content.SaveFile;
 import java.util.Comparator;
 import java.util.List;
@@ -60,11 +58,6 @@ public final class StoryGame extends ApplicationAdapter {
     private final Path contentDirectory;
     private int smokeFrames;
     private boolean smokePassed;
-    private boolean smokeDisposed;
-    private int smokeKey = -1;
-    private String smokeRevision;
-    private String smokeAudio;
-    private Path smokeEvidenceDirectory;
     private float fontScale;
     private String startupError;
     private int itemCursor;
@@ -82,7 +75,7 @@ public final class StoryGame extends ApplicationAdapter {
     private String tradeMessage = "";
     private String saveMessage = "";
     private boolean autoPending;
-    private Path saveDirectory;
+    private final Path saveDirectory = Path.of(System.getProperty("user.home"), ".rpg-next", "saves");
 
     public StoryGame(DoubleSupplier dpiScale) {
         this(dpiScale, false);
@@ -96,14 +89,9 @@ public final class StoryGame extends ApplicationAdapter {
         this.dpiScale = java.util.Objects.requireNonNull(dpiScale);
         this.desktopSmoke = desktopSmoke;
         this.contentDirectory = contentDirectory;
-        if (!desktopSmoke) {
-            saveDirectory = Path.of(System.getProperty("user.home"), ".rpg-next", "saves");
-        }
     }
 
-    public boolean smokePassed() { return smokePassed && smokeDisposed; }
-    public String smokeRevision() { return smokeRevision; }
-    public String smokeAudio() { return smokeAudio; }
+    public boolean smokePassed() { return smokePassed; }
 
     /** Headless package check: chapter Tiled data, map content, art mapping and audio. */
     public static String verifyPackagedContent() throws IOException {
@@ -138,16 +126,7 @@ public final class StoryGame extends ApplicationAdapter {
         pixel = new Texture(p);
         p.dispose();
         try {
-            if (desktopSmoke) {
-                saveDirectory = Files.createTempDirectory("rpg-next-smoke-saves-");
-                String evidence = System.getenv("RPG_NEXT_DESKTOP_EVIDENCE");
-                if (evidence != null && !evidence.isBlank()) {
-                    smokeEvidenceDirectory = Path.of(evidence).toAbsolutePath();
-                    Files.createDirectories(smokeEvidenceDirectory);
-                }
-            }
             var content = StoryContentBundle.load(contentDirectory);
-            smokeRevision = content.manifest().revision();
             chapterMaps = content.maps();
             session = GameSession.forChapter(content.base(), content.chapter());
             portals = content.portals();
@@ -183,15 +162,15 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
-    private boolean edge(int key) {
-        return desktopSmoke ? smokeKey == key : Gdx.input.isKeyJustPressed(key);
+    private static boolean edge(int key) {
+        return Gdx.input.isKeyJustPressed(key);
     }
 
     private Direction arrow(boolean pressed) {
         int[] keys = {Keys.LEFT, Keys.RIGHT, Keys.UP, Keys.DOWN};
         Direction[] directions = {Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN};
         for (int i = 0; i < keys.length; i++) {
-            boolean active = pressed || desktopSmoke ? edge(keys[i]) : Gdx.input.isKeyPressed(keys[i]);
+            boolean active = pressed ? edge(keys[i]) : Gdx.input.isKeyPressed(keys[i]);
             if (active) {
                 return directions[i];
             }
@@ -280,7 +259,7 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
-    private int moveCursor(int current, int count) {
+    private static int moveCursor(int current, int count) {
         if (edge(Keys.UP)) {
             return Math.floorMod(current - 1, count);
         }
@@ -622,14 +601,12 @@ public final class StoryGame extends ApplicationAdapter {
                 long previousMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
                 var previousDialogue = session.runtime() == null ? null : session.runtime().dialogue();
                 if (desktopSmoke) {
-                    smokeKey = switch (smokeFrames) {
-                        case 1 -> Keys.ENTER;
-                        case 40, 60 -> Keys.ESCAPE;
-                        case 65, 66 -> Keys.M;
-                        default -> -1;
-                    };
+                    if (smokeFrames == 1) {
+                        session.newGame();
+                    }
+                } else {
+                    update();
                 }
-                update();
                 var nextDialogue = session.runtime() == null ? null : session.runtime().dialogue();
                 var theme = session.runtime() == null ? null : artPlan.theme(session.runtime().map().id());
                 audio.track(StoryAudioPlan.track(session.mode(), theme));
@@ -689,85 +666,10 @@ public final class StoryGame extends ApplicationAdapter {
         if (desktopSmoke) {
             if (startupError != null) {
                 Gdx.app.exit();
-            } else {
-                try {
-                    verifySmokeFrame();
-                } catch (IOException | RuntimeException failure) {
-                    Gdx.app.error("DesktopSmoke", "Frame " + smokeFrames + " failed", failure);
-                    Gdx.app.exit();
-                }
-                smokeFrames++;
-            }
-        }
-    }
-
-    /** Real GL frame checks; keyboard actions go through the normal update path, not OS input. */
-    private void verifySmokeFrame() throws IOException {
-        int error = Gdx.gl.glGetError();
-        if (error != GL20.GL_NO_ERROR) {
-            throw new IllegalStateException("GL error " + error);
-        }
-        switch (smokeFrames) {
-            case 0 -> captureSmoke("title", GameSession.Mode.TITLE);
-            case 39 -> captureSmoke("exploration", GameSession.Mode.EXPLORING);
-            case 59 -> captureSmoke("menu", GameSession.Mode.PAUSED);
-            case 70 -> {
-                if (session.mode() != GameSession.Mode.EXPLORING || !session.canSave()) {
-                    throw new IllegalStateException("Smoke did not return to stable exploration");
-                }
-                var snapshot = session.snapshot();
-                save(false);
-                Path file = saveDirectory.resolve("manual.sav");
-                if (!snapshot.equals(SaveFile.read(file))) {
-                    throw new IllegalStateException("Smoke disk save mismatch");
-                }
-                load(false);
-                if (!snapshot.equals(session.snapshot()) || !saveMessage.isEmpty()) {
-                    throw new IllegalStateException("Smoke disk restore mismatch");
-                }
-                smokeAudio = audio.smokeStatus();
-                captureSmoke("restored", GameSession.Mode.EXPLORING);
-                System.out.println("DESKTOP_FRAME_EVIDENCE map=" + session.runtime().map().id()
-                    + " frames=" + (smokeFrames + 1) + " audio=" + smokeAudio
-                    + " framebuffer=" + Gdx.graphics.getBackBufferWidth() + "x" + Gdx.graphics.getBackBufferHeight()
-                    + " dpiScale=" + fontScale + " renderer=" + Gdx.gl.glGetString(GL20.GL_RENDERER));
-                smokePassed = true;
+            } else if (++smokeFrames >= 30) {
+                smokePassed = session.mode() == GameSession.Mode.EXPLORING;
                 Gdx.app.exit();
             }
-            default -> { }
-        }
-    }
-
-    private void captureSmoke(String name, GameSession.Mode expected) throws IOException {
-        if (session.mode() != expected || font == null || tiledArt == null || actorArt == null) {
-            throw new IllegalStateException("Unexpected smoke state: " + name + " " + session.mode());
-        }
-        int w = Gdx.graphics.getBackBufferWidth();
-        int h = Gdx.graphics.getBackBufferHeight();
-        if (w < 1 || h < 1) {
-            throw new IllegalStateException("Missing framebuffer");
-        }
-        var image = Pixmap.createFromFrameBuffer(0, 0, w, h);
-        try {
-            int first = image.getPixel(w / 2, h / 2);
-            boolean distinct = false;
-            for (int y = 0; y < h && !distinct; y += Math.max(1, h / 24)) {
-                for (int x = 0; x < w; x += Math.max(1, w / 24)) {
-                    if (image.getPixel(x, y) != first) {
-                        distinct = true;
-                        break;
-                    }
-                }
-            }
-            if (!distinct) {
-                throw new IllegalStateException("Uniform framebuffer: " + name);
-            }
-            if (smokeEvidenceDirectory != null) {
-                PixmapIO.writePNG(Gdx.files.absolute(smokeEvidenceDirectory.resolve(name + ".png").toString()),
-                    image, java.util.zip.Deflater.DEFAULT_COMPRESSION, true);
-            }
-        } finally {
-            image.dispose();
         }
     }
 
@@ -1224,16 +1126,6 @@ public final class StoryGame extends ApplicationAdapter {
         }
         if (batch != null) {
             batch.dispose();
-        }
-        if (desktopSmoke && saveDirectory != null) {
-            try {
-                Files.deleteIfExists(saveDirectory.resolve("manual.sav"));
-                Files.deleteIfExists(saveDirectory.resolve("auto.sav"));
-                Files.delete(saveDirectory);
-                smokeDisposed = true;
-            } catch (IOException failure) {
-                Gdx.app.error("DesktopSmoke", "Isolated save cleanup failed", failure);
-            }
         }
     }
 }

@@ -1,6 +1,8 @@
 # 第一章引擎完善交接与后续实施计划
 
-## 当前增量交接（D24.02A 待核验）
+## 当前增量交接（D24.02B UTF-8 路径修复待 CI）
+
+- D24.02A [CI #188 / 49946148027](https://github.com/valuetodays/rpg-next/actions/runs/49946148027)：构建及 headless 更新/回退通过；桌面 WGL 不可用、无截图；中文路径自检报找不到 java.dll。不要把 workflow 的 continue-on-error 绿色当桌面 PASS。D24.02B 添加 activeCodePage=UTF-8 manifest patch，并将无 WGL 明确记为 BLOCKED_ENVIRONMENT。中文路径自检 CI 通过后仍需真实 GPU 桌面验证。
 
 - D24.02A 已实施真实 desktop smoke、隔离存档、GL 截图/状态证据和中文路径独立自检。最新 CI 须逐步骤检查 desktop（非阻塞），读取 desktop-evidence，不能以总体绿色替代真实窗口 PASS。若失败先定位环境/真实缺陷；不发布 RC2，不开发第二章。
 

@@ -47,11 +47,6 @@ final class StoryAudio implements AutoCloseable {
         }
     }
 
-    String smokeStatus() {
-        // Backend/asset status, not evidence of audible playback.
-        return (available ? "ASSETS_READY" : "UNAVAILABLE") + ":" + Gdx.audio.getClass().getSimpleName();
-    }
-
     String label() {
         return !available ? "音频不可用" : muted ? "静音" : "声音开启";
     }

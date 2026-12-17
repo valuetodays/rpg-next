@@ -51,8 +51,7 @@ jobs:
             launcher-desktop/build/native-content-evidence/*.log
           if-no-files-found: warn
           retention-days: 14
-      - name: D24 actual desktop and Unicode path (separate evidence)
-        continue-on-error: true
+      - name: D24 actual desktop and Unicode path (graphics may be blocked by hosted runner)
         shell: pwsh
         run: ./tools/verify-desktop.ps1
       - name: Upload D24 desktop evidence

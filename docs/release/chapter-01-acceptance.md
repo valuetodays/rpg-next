@@ -37,3 +37,10 @@ D24.01 不重新造一套测试驱动；既有四条主线和支线等测试全�
 ## D24.02A 实际桌面实验实施
 
 文档基线 CI #187 [49860266846 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49860266846)。增强现有 --desktop-smoke：通过正常 update() 输入处理注入 Enter、Esc、M（非 OS 键盘测试）；实际 GL 渲染标题/探索/暂停/恢复，检查 GL error 与非均匀 framebuffer、保存 PNG（可选证据目录）；稳定探索时使用独立临时存档目录调用正常 save/load 并比对 DTO，退出后删除临时存档目录，不访问真实用户存档；记录实际 revision、audio backend/asset 状态、DPI 与 renderer，成功回执要求 dispose 完成。声音资产初始化不代表实际可听。原生工程实验保留临时 app-image 供单独 desktop 步骤使用，验证含空格路径、中文路径独立 headless self-check 及中文路径窗口，最终清理程序，只上传回执、截图和日志。desktop 步骤非阻塞于既有 headless CI，但任何失败/超时/未运行必须如实记录，不以总体绿色替代桌面通过。新 CI 待核验，不发布 RC2；实际物理输入、声音听感、不同 DPI 与完整通关体验仍须集中验证。
+
+
+## D24.02A 真实桌面实验结果（CI #188）
+
+[CI #188 / 49946148027](https://github.com/valuetodays/rpg-next/actions/runs/49946148027) 的 Build and test、JAR 更新/回退、原生 EXE 更新/回退均通过；desktop step 因 workflow `continue-on-error` 被 job 级绿色状态掩盖，必须以 artifact `desktop-evidence`（ID 17068060336）和日志为准。实际桌面启动失败：`GLFW_API_UNAVAILABLE` / `WGL: The driver does not appear to support OpenGL`，说明 hosted Windows runner 无可用 WGL/OpenGL 驱动，不能据此判断玩家机器。未生成四张截图。
+
+中文路径 headless 自检失败：`Error: could not find java.dll`。原生 app-image 在 ASCII/空格路径可正常定位内置 runtime；复制到 `install 游戏/RpgNext` 后失败。根因符合 jpackage Windows launcher 通过 ANSI 路径 API 定位 bundled runtime、路径超出系统活动代码页时无法解析的已知问题。参考修复案例 [Kototoro UTF-8 launcher manifest](https://github.com/Kototoro-app/Kototoro/commit/f89d7d6376169684b09bbfd5f07eb43099671ffb)。D24.02B 为三个 launcher/runtime EXE 的 manifest 写入 `activeCodePage=UTF-8`，重新验证中文路径；桌面 smoke 对 WGL 不可用应明确记为 BLOCKED_ENVIRONMENT，不能 PASS，也不应让可预测的 hosted runner 图形限制掩盖真正回归。CI #188 overall success 不代表 D24.02 通过。

@@ -86,6 +86,8 @@ try {
         '--add-modules','java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets')
     & $jpackage @packageArgs
     if ($LASTEXITCODE -ne 0 -or !(Test-Path $exe)) { throw 'Engineering jpackage failed' }
+    & (Join-Path $repo 'tools/enable-windows-utf8-paths.ps1') -ImageDirectory $image
+    if ($LASTEXITCODE -ne 0) { throw 'Could not enable UTF-8 Windows launcher paths' }
     $before = @(Engine-Hashes)
     $before | Set-Content (Join-Path $root 'engine-before.txt')
     # No installed JDK available to the child process.
