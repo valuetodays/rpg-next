@@ -414,3 +414,6 @@ D24.02A/B 实机 PASS：CI #191 [49948999977](https://github.com/valuetodays/rpg
 
 
 D24.02C CI #192 / [49958586886 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49958586886)，基线 `b1e39e551f9a2cca941fd6c2003c85846a1ded33`：Build/test（含内存 WAV）、JAR/native 更新回退、中文路径自检 PASS，hosted Windows 两个实际窗口 BLOCKED_ENVIRONMENT。D24.03 待用户一次集中实机回归和完整试玩。音频实机修复尚未确认，不发布 RC2 或开发第二章。
+
+
+D24.03 玩家试玩发现待定位问题：[Issue #1 — M05 旧仓房持续按住右方向键会中断，单步移动正常](https://github.com/valuetodays/rpg-next/issues/1)。用户确认发生时相关对话已结束、没有正在显示的对话；单步按下/松开右方向键正常，持续按住则在仓房内某处停止，重复单步仍可继续。当前只记录现象，不认定为碰撞或剧情输入锁问题，也未修改代码。后续用用户对应任务进度和 M05 Tiled 地图建立集成复现，记录停止前后 tile、held/pressed、移动请求结果、当前事件/锁及 collision；修复需同时覆盖连续 held、真实障碍和剧情锁结束行为。D24.03 暂不 PASS，完整试玩可在问题定位修复后继续。

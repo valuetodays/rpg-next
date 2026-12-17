@@ -105,3 +105,6 @@ S03 的动画曾因测试推进次数不足而隔离，已恢复；S04 回访完
 
 
 - D24.02B CI #190 [49948394233 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49948394233)：UTF-8 manifest patch、headless native update/rollback 通过；该 run 的 workflow 未包含 D24 desktop step，故中文路径与窗口未测。已恢复 D24.02A 桌面运行逻辑、截图/存档隔离、WGL blocked 分类及 CI step，下一轮确认 Unicode self-check；真实桌面仍须有 GPU 的 Windows 设备。
+
+
+D24.03 玩家试玩发现待定位问题：[Issue #1 — M05 旧仓房持续按住右方向键会中断，单步移动正常](https://github.com/valuetodays/rpg-next/issues/1)。用户确认发生时相关对话已结束、没有正在显示的对话；单步按下/松开右方向键正常，持续按住则在仓房内某处停止，重复单步仍可继续。当前只记录现象，不认定为碰撞或剧情输入锁问题，也未修改代码。后续用用户对应任务进度和 M05 Tiled 地图建立集成复现，记录停止前后 tile、held/pressed、移动请求结果、当前事件/锁及 collision；修复需同时覆盖连续 held、真实障碍和剧情锁结束行为。D24.03 暂不 PASS，完整试玩可在问题定位修复后继续。

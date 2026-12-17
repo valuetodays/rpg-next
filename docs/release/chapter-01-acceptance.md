@@ -71,3 +71,6 @@ CI #190 / [49948394233 SUCCESS](https://github.com/valuetodays/rpg-next/actions/
 D24.02C CI #192 / [49958586886 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49958586886)，基线 `b1e39e551f9a2cca941fd6c2003c85846a1ded33`：Build/test（含内存 WAV）、JAR/native 更新回退、中文路径自检 PASS，hosted Windows 两个实际窗口 BLOCKED_ENVIRONMENT。D24.03 待用户一次集中实机回归和完整试玩。音频实机修复尚未确认，不发布 RC2 或开发第二章。
 
 集中验收入口：关闭游戏，在仓库根目录进入 PowerShell 7（`pwsh -NoProfile -ExecutionPolicy Bypass`），fast-forward 拉取 main，执行 installDist、verify-native-content.ps1 -KeepImage，复制临时工程 app-image 到独立试玩目录（active chapter-01-v1），再执行 verify-desktop.ps1（会删除原测试镜像）。三项结果必须全部 PASS。备份用户目录 .rpg-next/saves 后启动保留的 RpgNext.exe，正常游玩第一章并完成一次手动存档、退出重启及读档；最后提供 desktop-evidence、native-content-evidence ZIP 和集中反馈。不上传个人存档，不生成 RC2。Windows PowerShell 5.1 不支持此脚本，使用 pwsh，避免跨版本嵌套引号。
+
+
+D24.03 玩家试玩发现待定位问题：[Issue #1 — M05 旧仓房持续按住右方向键会中断，单步移动正常](https://github.com/valuetodays/rpg-next/issues/1)。用户确认发生时相关对话已结束、没有正在显示的对话；单步按下/松开右方向键正常，持续按住则在仓房内某处停止，重复单步仍可继续。当前只记录现象，不认定为碰撞或剧情输入锁问题，也未修改代码。后续用用户对应任务进度和 M05 Tiled 地图建立集成复现，记录停止前后 tile、held/pressed、移动请求结果、当前事件/锁及 collision；修复需同时覆盖连续 held、真实障碍和剧情锁结束行为。D24.03 暂不 PASS，完整试玩可在问题定位修复后继续。
