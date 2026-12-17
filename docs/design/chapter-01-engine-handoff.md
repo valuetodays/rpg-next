@@ -129,3 +129,6 @@ D24.03 当前验收边界：第一章主线完整通关 PASS；工程/桌面回�
 ## D24.04 当前续接：独立雨夜开场序章
 
 用户已批准在标题界面新游戏之前增加约 12 秒的雨夜序章。正式规范见 [opening-cinematic.md](opening-cinematic.md)。核心约束：序章仅属 engine-gdx 表现层；不创建/修改 GameSession runtime、Flag、任务、背包、人物状态或存档；完成/跳过后调用原 `session.newGame()`；M01 原开场必须保持不变。使用独立相机，复用 M01/M02 Tiled 地图、现有雨夜表现与占位角色，增加雷声 cue。实现后必须跑状态机/音频单元测试、desktop smoke 开场隔离断言和 CI；不得把自动化证据误称为真实视觉/听感验收。
+
+
+D24.04 当前实现证据（PR #3）：分支 `codex/d24-04-opening-cinematic`，head `09678ac434faddf271f183b19aedf723e2841ee0`。CI #197 / [49982354016 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49982354016)：clean test build、内容包更新/回退、原生 EXE 更新/回退 PASS；Unicode 路径 headless self-check PASS。Hosted Windows runner 无 WGL/OpenGL 驱动，desktop-spaces 与 desktop-unicode 窗口证据均 BLOCKED_ENVIRONMENT；workflow_dispatch 候选打包/实际 desktop smoke 未执行。自动化工程回归通过，但新序章真实视觉、动画节奏、实际音效听感尚未验证。PR 尚未合并，main 未改变。

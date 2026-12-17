@@ -100,3 +100,6 @@ D24.03 当前验收边界：第一章主线完整通关 PASS；工程/桌面回�
 - A12 音频：雷声 WAV 确定性与结构测试通过；音频不可用不得阻断开场或正式游戏。
 
 本阶段自动化/CI 通过后，D24.04 仅记工程回归 PASS；序章实际视觉、节奏与听感留到 Windows 实机集中体验，不替代第一章最终产品验收。
+
+
+D24.04 CI 结果：PR #3，CI #197 / [49982354016 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49982354016)。Build/test、内容包更新/回退、原生 EXE 更新/回退 PASS；Unicode headless self-check PASS。Hosted runner 的 WGL/OpenGL 不可用，desktop-spaces 与 desktop-unicode 窗口均为 BLOCKED_ENVIRONMENT；候选打包/实际 desktop smoke 未运行。D24.04 自动化工程回归 PASS，实际视觉/听感/用户体验仍待有 GPU 的 Windows 实机集中验收。

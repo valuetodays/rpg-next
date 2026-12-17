@@ -435,4 +435,4 @@ D24.03 当前验收边界：第一章主线完整通关 PASS；工程/桌面回�
 
 ## D24.04 独立雨夜开场序章（实施中）
 
-用户确认新增约 12 秒的独立开场：沈舟雨夜赶路、闪电照出不具名黑影、进入临溪客栈、显示「次日清晨」，之后进入原有 M01 开场。硬性约束：不改 `initialMap=M01`、M01 出生点/剧情/事件/NPC/任务/Flag，不改存档；序章播放期间不创建正式 GameSession runtime，结束或跳过后复用原 `session.newGame()`。从标题界面读档不播放序章。实施与 CI 证据待补。
+用户确认新增约 12 秒的独立开场：沈舟雨夜赶路、闪电照出不具名黑影、进入临溪客栈、显示「次日清晨」，之后进入原有 M01 开场。硬性约束：不改 `initialMap=M01`、M01 出生点/剧情/事件/NPC/任务/Flag，不改存档；序章播放期间不创建正式 GameSession runtime，结束或跳过后复用原 `session.newGame()`。从标题界面读档不播放序章。实现提交见 [PR #3](https://github.com/valuetodays/rpg-next/pull/3)，分支 `codex/d24-04-opening-cinematic`，head `09678ac434faddf271f183b19aedf723e2841ee0`。CI #197 / [49982354016 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49982354016)：clean test build、内容更新/回退、原生 EXE 更新/回退均 PASS；Unicode 路径 self-check PASS。Hosted Windows runner 的 WGL/OpenGL 窗口启动为 BLOCKED_ENVIRONMENT，workflow_dispatch 的实际桌面 smoke 未执行。故自动化工程回归 PASS，序章实际视觉、动画节奏和声音听感仍未验收；PR 尚未合并。
