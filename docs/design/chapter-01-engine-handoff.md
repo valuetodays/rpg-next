@@ -1,6 +1,10 @@
 # 第一章引擎完善交接与后续实施计划
 
-## 当前增量交接（D24.03 待用户集中验收）
+## 当前交接 · 2026-12-18
+
+从 [OBJ-01 · 制作第二章无需修改 Java](obj-01-content-only-chapters.md) 恢复上下文。美术图片生成已暂停。下方为历史记录，后续研发顺序以 OBJ-01 和用户最新决定为准。
+
+## 历史交接（D24.03）
 
 - [CI #191](https://github.com/valuetodays/rpg-next/actions/runs/49948999977) SUCCESS；Unicode headless PASS、hosted WGL BLOCKED。用户实机证据 d24-evidence.zip 已核对，RTX 3070、JDK 25.0.5.1、1280×720、DPI 1.0、OpenAL，3/3 路径 PASS、8/8 PNG、62 项程序哈希相同、隔离存档恢复 PASS。具体证据及 SHA-256 见 [集中验收](../release/chapter-01-acceptance.md)。
 - 两次退出均出现未播放 music-BATTLE.wav 文件锁，D24.02C 按 libGDX 1.14.2 源码修复为内存 WAV 流；修正 restored.png 在读档后下一实际渲染帧截图；CI #192 已通过 Build/test、JAR/native 回退及 Unicode 自检；hosted 窗口 BLOCKED_ENVIRONMENT。下一步用户集中实机回归与试玩，音频修复仍待实机验证。正式人物资源仍未制作，不发布 RC2、不开发第二章。
@@ -143,6 +147,6 @@ D24.04 当前实现证据（PR #3）：分支 `codex/d24-04-opening-cinematic`�
 后续按用户最新决定：Issue #1 M05 长按移动暂缓，等待其它地图观察，不修改移动引擎；优先 Issue #2 许砚/客栈老板剧情进度台词及章节出口可理解性，不改变现有开场和已通关主线条件；再整理支线集中验收，最后决定第一章冻结。不开发第二章、不打包 RC2。
 
 
-## 当前研发入口：D24.05
+## 历史交接（D24.05）
 
-详见 [D24.05 剧情体验完善与收尾](d24-05-dialogue-and-exit-handoff.md)。该文档汇总最新决定、任务范围、测试条件和跨对话交接规则；后续新对话直接从此入口恢复。以最新条目为准，不重复历史阶段。
+详见 [D24.05 剧情体验完善与收尾](d24-05-dialogue-and-exit-handoff.md)。此处保留当时的任务范围与测试条件。

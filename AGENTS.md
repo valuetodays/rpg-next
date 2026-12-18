@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current priority · OBJ-01 (2026-12-18)
+
+Read [the Chapter 01 engine handoff and acceptance plan](docs/design/obj-01-content-only-chapters.md) first. It supersedes earlier next-step notes on art production. The user paused image generation pending discussion. Keep existing placeholders. Ordinary Chapter 02 content should ship through external data and assets with unchanged Java, JARs and EXE, including continuation from a Chapter 01 completion save. This is an open acceptance goal. E01–E05 are proposals. Verify actual main, PRs and CI before resuming. No Chapter 02 production, RC2 or final freeze.
+
 ## Mission
 Build a small, complete 2D Chinese wuxia RPG and reusable core RPG engine as an AI-led engineering experiment. Finish a playable game before expanding scope.
 
@@ -14,7 +18,7 @@ Build a small, complete 2D Chinese wuxia RPG and reusable core RPG engine as an 
 - launcher-desktop owns LWJGL3 startup and packaging.
 - Keep game content separate from reusable engine rules.
 - All current character images, sprites and pose frames are temporary placeholders, not approved final art. Produce actual character artwork in a dedicated character-design phase; preserve stable character IDs and separate replaceable art references from gameplay. See docs/design/character-art-production-policy.md.
-- Chapter 01 must establish reusable engine capabilities; Chapter 02 and later should be authorable by changing maps, events, animation, martial arts, skills and other data/assets, without new Java code for ordinary content. Plan external versioned content packages independent of the executable/classes, so content-only updates do not require rebuilding Java. This is a product goal, not a claim that external loading already exists.
+- Chapter 01 must establish reusable engine capabilities; Chapter 02 and later should be authorable by changing maps, events, animation, martial arts, skills and other data/assets, without new Java code for ordinary content. Plan external versioned content packages independent of the executable/classes, so content-only updates do not require rebuilding Java. External pack loading exists. Cross-chapter continuation and the combined acceptance test are still pending.
 - Scripted scene movement uses normal grid reservations and committed arrivals; FACE/MOVE/CONFIRM must be data-driven, never bypass collision or consume a cancelled ONCE. See docs/design/scene-actions.md.
 - Authored NPC anchors are not live occupants. Flag-driven presence, collision occupancy, dialogue eligibility and saves must agree; defer blocked appearances and do not remove actors during an active event. See docs/design/npc-lifecycle.md.
 - NPC interaction selects exactly one eligible priority branch; each authored chapter NPC must have an unconditional repeatable, side-effect-free daily dialogue. Completed plot events must never make an NPC permanently silent. See docs/design/npc-dialogue-dispatch.md.
