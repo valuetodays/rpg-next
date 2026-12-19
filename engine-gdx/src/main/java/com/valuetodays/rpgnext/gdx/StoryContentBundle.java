@@ -221,6 +221,10 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             for (var map : catalog.maps().values()) {
                 for (var event : map.events()) {
                     for (var action : event.actions()) {
+                        if (action instanceof Say line && line.portraitActor() != null
+                            && !art.characterArt().knowsActor(line.portraitActor())) {
+                            throw new IllegalArgumentException("Unknown dialogue portrait actor: " + line.portraitActor());
+                        }
                         if (action instanceof PlaySound sound && !art.audioPlan().scenes().containsKey(sound.soundId())) {
                             throw new IllegalArgumentException("Unknown scene sound: " + sound.soundId());
                         }

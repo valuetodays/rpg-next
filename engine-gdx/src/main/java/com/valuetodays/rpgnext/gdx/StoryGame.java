@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.FitViewport;
@@ -42,6 +43,7 @@ public final class StoryGame extends ApplicationAdapter {
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final ExplorationCamera explorationCamera = new ExplorationCamera();
     private final ExplorationCamera openingCamera = new ExplorationCamera();
+    private final GlyphLayout dialogueTextLayout = new GlyphLayout();
     private OpeningCinematic openingCinematic;
     private OrthographicCamera mapCamera;
     private final DoubleSupplier dpiScale;
@@ -82,6 +84,7 @@ public final class StoryGame extends ApplicationAdapter {
     private int slotCursor;
     private int gearCursor;
     private boolean choosingGear;
+    private boolean illustrationView;
     private int subCursor;
     private MenuPage menuPage = MenuPage.MAIN;
     private enum MenuPage { MAIN, CHARACTERS, SETTINGS, SAVE, EXIT }
@@ -320,6 +323,10 @@ public final class StoryGame extends ApplicationAdapter {
 
     private void updatePauseMenu() {
         if (edge(Keys.ESCAPE)) {
+            if (menuPage == MenuPage.CHARACTERS && illustrationView) {
+                illustrationView = false;
+                return;
+            }
             if (menuPage == MenuPage.CHARACTERS && choosingGear) {
                 choosingGear = false;
                 saveMessage = "";
@@ -348,6 +355,7 @@ public final class StoryGame extends ApplicationAdapter {
                         slotCursor = 0;
                         gearCursor = 0;
                         choosingGear = false;
+                        illustrationView = false;
                         menuPage = MenuPage.CHARACTERS;
                     }
                     case 1 -> {
@@ -428,6 +436,17 @@ public final class StoryGame extends ApplicationAdapter {
         } else if (edge(Keys.RIGHT)) {
             characterCursor = (characterCursor + 1) % session.party().size();
             saveMessage = "";
+        }
+        String illustration = artPlan.characterArt().illustration(selectedCharacter().growth().id());
+        if (illustrationView) {
+            if (edge(Keys.P) || illustration == null) {
+                illustrationView = false;
+            }
+            return;
+        }
+        if (edge(Keys.P) && illustration != null) {
+            illustrationView = true;
+            return;
         }
         int nextSlot = moveCursor(slotCursor, Slot.values().length);
         if (nextSlot != slotCursor) {
@@ -884,6 +903,11 @@ public final class StoryGame extends ApplicationAdapter {
 
     private void characterScreen() {
         var member = selectedCharacter();
+        String illustration = artPlan.characterArt().illustration(member.growth().id());
+        if (illustrationView && illustration != null) {
+            characterIllustrationScreen(member, illustration);
+            return;
+        }
         var stats = member.battleEntry().definition();
         var slot = Slot.values()[slotCursor];
         var current = member.equipment().get(slot);
@@ -891,7 +915,12 @@ public final class StoryGame extends ApplicationAdapter {
             24, 511, 912, Align.center, Color.valueOf("eacb92"));
         rect(24, 80, 410, 398, Color.valueOf("172c30"));
         rect(450, 80, 486, 398, Color.valueOf("172c30"));
-        actorArt.drawPerson(batch, member.growth().id(), Direction.DOWN, 0, 77, 363, 43);
+        String portrait = artPlan.characterArt().portrait(member.growth().id(), null);
+        if (portrait == null) {
+            actorArt.drawPerson(batch, member.growth().id(), Direction.DOWN, 0, 77, 363, 43);
+        } else {
+            staticImageArt.contain(batch, portrait, 45, 385, 64, 64);
+        }
         text(member.growth().name() + "  Lv." + member.level(), 130, 452, 292, Align.left, Color.WHITE);
         text("经验 " + member.experience(), 130, 424, 292, Align.left, Color.LIGHT_GRAY);
         text("HP " + member.hp() + "/" + stats.maxHp() + "  MP " + member.mp() + "/" + stats.maxMp(),
@@ -946,7 +975,18 @@ public final class StoryGame extends ApplicationAdapter {
         }
         text(saveMessage, 44, 74, 872, Align.left, Color.valueOf("eacb92"));
         text(choosingGear ? "上下选择装备  Enter 确认  Esc 返回" : "左右人物  上下部位  Enter 更换  Esc 返回",
-            44, 38, 872, Align.left, Color.LIGHT_GRAY);
+            44, 38, !choosingGear && illustration != null ? 710 : 872, Align.left, Color.LIGHT_GRAY);
+        if (!choosingGear && illustration != null) {
+            text("P 查看立绘", 754, 38, 162, Align.right, Color.LIGHT_GRAY);
+        }
+    }
+
+    private void characterIllustrationScreen(CharacterState member, String illustration) {
+        text("人物  /  " + member.growth().name() + "  (" + (characterCursor + 1) + "/" + session.party().size() + ")",
+            24, 511, 912, Align.center, Color.valueOf("eacb92"));
+        rect(264, 80, 432, 398, Color.valueOf("172c30"));
+        staticImageArt.contain(batch, illustration, 368, 104, 224, 336);
+        text("左右人物  P / Esc 返回", 44, 38, 872, Align.center, Color.LIGHT_GRAY);
     }
 
     private void applyExplorationViewport() {
@@ -1161,7 +1201,14 @@ public final class StoryGame extends ApplicationAdapter {
         batch.begin();
         drawWeather();
         var line = r.dialogue();
-        rect(24, 16, WIDTH - 48, 113, Color.valueOf("172c30"));
+        String portrait = line == null ? null
+            : artPlan.characterArt().portrait(line.portraitActor(), line.expression());
+        float extra = 0;
+        if (portrait != null && r.prop() == null && r.choicePrompt() == null) {
+            dialogueTextLayout.setText(font, line.text(), Color.WHITE, 792, Align.left, true);
+            extra = Math.max(0, dialogueTextLayout.height - 36);
+        }
+        rect(24, 16, WIDTH - 48, 113 + extra, Color.valueOf("172c30"));
         if (r.prop() != null) {
             var prop = r.prop();
             rect(148, 168, WIDTH - 296, 320, Color.valueOf("172c30"));
@@ -1173,8 +1220,14 @@ public final class StoryGame extends ApplicationAdapter {
             text(r.choicePrompt().prompt(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  确认     Esc  取消", 44, 60, 872, Align.left, Color.WHITE);
         } else if (line != null) {
-            text(line.speaker(), 44, 112, 220, Align.left, Color.valueOf("eacb92"));
-            text(line.text(), 44, 81, 872, Align.left, Color.WHITE);
+            if (portrait != null) {
+                staticImageArt.contain(batch, portrait, 44, 45, 64, 64);
+                text(line.speaker(), 124, 112 + extra, 792, Align.left, Color.valueOf("eacb92"));
+                text(line.text(), 124, 81 + extra, 792, Align.left, Color.WHITE);
+            } else {
+                text(line.speaker(), 44, 112, 220, Align.left, Color.valueOf("eacb92"));
+                text(line.text(), 44, 81, 872, Align.left, Color.WHITE);
+            }
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
         } else {
             text(session.objective(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));

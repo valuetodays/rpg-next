@@ -13,7 +13,7 @@ final class PresentationFile {
 
     static Map<String, String> load(String path, StoryContentBundle.Source source) throws IOException {
         var root = readJson(path, source);
-        version(root, "effects", "skills", "audio", "battleActors", "staticImages");
+        version(root, "effects", "skills", "audio", "battleActors", "staticImages", "characterArt");
         var result = new LinkedHashMap<String, String>();
         if (root.has("effects")) {
             var effects = require(root, "effects");
@@ -105,6 +105,33 @@ final class PresentationFile {
                 result.put("staticImages", String.join(",", ids));
             }
         }
+        if (root.has("characterArt")) {
+            var actors = require(root, "characterArt");
+            object(actors);
+            var ids = new ArrayList<String>();
+            for (var actor : actors) {
+                String key = id(actor.name);
+                ids.add(key);
+                String prefix = "characterArt." + key + ".";
+                object(actor, "portraits", "illustration");
+                if (actor.has("portraits")) {
+                    var portraits = require(actor, "portraits");
+                    object(portraits);
+                    if (portraits.size == 0) {
+                        throw new IllegalArgumentException("Empty character portraits: " + key);
+                    }
+                    for (var expression : portraits) {
+                        result.put(prefix + "portrait." + id(expression.name), text(expression));
+                    }
+                }
+                if (actor.has("illustration")) {
+                    result.put(prefix + "illustration", text(require(actor, "illustration")));
+                }
+            }
+            if (!ids.isEmpty()) {
+                result.put("characterArt", String.join(",", ids));
+            }
+        }
         if (root.has("audio")) {
             var audio = require(root, "audio");
             object(audio, "tracks", "cues", "skills", "scenes", "rain");
@@ -129,7 +156,8 @@ final class PresentationFile {
     static boolean isPresentationKey(String key) {
         return key.equals("battleEffects") || key.startsWith("battleEffect.")
             || key.startsWith("battleSkill.") || key.startsWith("audio.") || key.startsWith("battleActor.")
-            || key.equals("staticImages") || key.startsWith("staticImage.");
+            || key.equals("staticImages") || key.startsWith("staticImage.")
+            || key.equals("characterArt") || key.startsWith("characterArt.");
     }
 
     private static String numbers(JsonValue value, int count) {

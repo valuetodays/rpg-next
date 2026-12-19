@@ -46,6 +46,36 @@ class RuntimeCoordinatorTest {
             && x.outcome() == Outcome.SUCCESS).map(Trace::detail).toList();
     }
 
+    @Test void dialoguePresentationIsPerLineAndDoesNotEnterSaveState() {
+        var first = new Say("Player", "First", "player", "HAPPY");
+        var second = new Say("NPC", "Second", "npc", "WORRIED");
+        var withoutPortrait = new Say("Narrator", "Third");
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            first, second, withoutPortrait, new SetFlag("done", true));
+        var catalog = new EventCatalog(Map.of("a", map("a", scene)));
+        var r = new RuntimeCoordinator(catalog, "a");
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(first, r.dialogue());
+        assertFalse(r.canSnapshot());
+        var confirm = new RuntimeCoordinator.Input(null, null, false, true, List.of());
+        r.advanceFrame(0, confirm);
+        assertEquals(second, r.dialogue());
+        r.advanceFrame(0, confirm);
+        assertEquals(withoutPortrait, r.dialogue());
+        assertNull(r.dialogue().portraitActor());
+        assertNull(r.dialogue().expression());
+        r.advanceFrame(0, confirm);
+        assertTrue(r.progress().flag("done"));
+        assertNull(r.dialogue());
+        assertTrue(r.canSnapshot());
+        var saved = r.snapshot();
+        var restored = RuntimeCoordinator.restore(catalog, saved);
+        assertEquals(saved, restored.snapshot());
+        assertNull(restored.dialogue());
+        assertThrows(IllegalArgumentException.class, () -> new Say("Actor", "line", null, "HAPPY"));
+        assertThrows(IllegalArgumentException.class, () -> new Say("Actor", "line", "player", "bad expression"));
+    }
+
     @Test void sceneSoundsAreOrderedTransientAndDoNotReplayOnRestore() {
         var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
             new PlaySound("knock"), new PlaySound("steps"), new Wait(.125),

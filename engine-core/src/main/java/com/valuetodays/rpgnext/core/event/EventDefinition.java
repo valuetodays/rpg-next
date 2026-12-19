@@ -86,11 +86,21 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             Objects.requireNonNull(message);
         }
     }
-    /** A player-visible line, independent of the presentation layer. */
-    public record Say(String speaker, String text) implements Action {
+    /** A player-visible line with optional presentation identity and expression. */
+    public record Say(String speaker, String text, String portraitActor, String expression) implements Action {
+        public Say(String speaker, String text) {
+            this(speaker, text, null, null);
+        }
+
         public Say {
             requireId(speaker);
             requireId(text);
+            if (portraitActor != null && !portraitActor.matches("[A-Za-z0-9_-]{1,80}")) {
+                throw new IllegalArgumentException("Invalid dialogue portrait actor: " + portraitActor);
+            }
+            if (expression != null && (portraitActor == null || !expression.matches("[A-Za-z0-9_-]{1,80}"))) {
+                throw new IllegalArgumentException("Dialogue expression requires a valid portrait actor and ID");
+            }
         }
     }
 
