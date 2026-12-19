@@ -23,10 +23,12 @@ final class StoryArtPlan {
     private final Map<String, BattleEffectAssets.Clip> battleEffects;
     private final StoryAudioAssets.Plan audioPlan;
     private final Map<BattleActorAssets.Key, BattleActorAssets.Clip> battleActors;
+    private final Map<String, StaticImageAssets.Definition> staticImages;
 
     private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles, ActorSpriteAssets.Plan spritePlan,
                          BattlePresentationPlan battlePresentation, Map<String, BattleEffectAssets.Clip> battleEffects,
-                         StoryAudioAssets.Plan audioPlan, Map<BattleActorAssets.Key, BattleActorAssets.Clip> battleActors) {
+                         StoryAudioAssets.Plan audioPlan, Map<BattleActorAssets.Key, BattleActorAssets.Clip> battleActors,
+                         Map<String, StaticImageAssets.Definition> staticImages) {
         this.themes = Map.copyOf(themes);
         this.roles = Map.copyOf(roles);
         this.spritePlan = spritePlan;
@@ -34,6 +36,7 @@ final class StoryArtPlan {
         this.battleEffects = Map.copyOf(battleEffects);
         this.audioPlan = audioPlan;
         this.battleActors = Map.copyOf(battleActors);
+        this.staticImages = Map.copyOf(staticImages);
     }
 
     static StoryArtPlan load(ContentPack pack, Reader reader) throws IOException {
@@ -98,10 +101,12 @@ final class StoryArtPlan {
         var battlePresentation = BattlePresentationPlan.parse(p, pack, battleEffects);
         var audioPlan = StoryAudioAssets.Plan.parse(p, pack);
         var battleActors = BattleActorAssets.parse(p, pack);
+        var staticImages = StaticImageAssets.parse(p);
         if (!p.isEmpty()) {
             throw new IllegalArgumentException("Unreferenced art keys: " + p.keySet());
         }
-        return new StoryArtPlan(themes, roles, spritePlan, battlePresentation, battleEffects, audioPlan, battleActors);
+        return new StoryArtPlan(themes, roles, spritePlan, battlePresentation, battleEffects, audioPlan,
+            battleActors, staticImages);
     }
 
     private static void readRole(Properties p, Map<String, Role> roles, String id) {
@@ -123,6 +128,7 @@ final class StoryArtPlan {
     Map<String, BattleEffectAssets.Clip> battleEffects() { return battleEffects; }
     StoryAudioAssets.Plan audioPlan() { return audioPlan; }
     Map<BattleActorAssets.Key, BattleActorAssets.Clip> battleActors() { return battleActors; }
+    Map<String, StaticImageAssets.Definition> staticImages() { return staticImages; }
 
     Theme theme(String id) { return Objects.requireNonNull(themes.get(id), id); }
     Role role(String id) { return Objects.requireNonNull(roles.get(id), id); }

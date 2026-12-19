@@ -54,6 +54,7 @@ public final class StoryGame extends ApplicationAdapter {
     private ActorSpriteArt actorArt;
     private BattleEffectArt battleEffectArt;
     private BattleActorArt battleActorArt;
+    private StaticImageArt staticImageArt;
     private double battleVisualSeconds;
     private TiledAtlasArt tiledArt;
     private ChapterOneTiledMaps chapterMaps;
@@ -163,6 +164,7 @@ public final class StoryGame extends ApplicationAdapter {
             actorArt = new ActorSpriteArt(content.actorSprites(), artPlan, art);
             battleEffectArt = new BattleEffectArt(content.battleEffects());
             battleActorArt = new BattleActorArt(content.battleActors());
+            staticImageArt = new StaticImageArt(content.staticImages());
             tiledArt = new TiledAtlasArt(content.atlases());
             refreshFont();
             audio = new StoryAudio(content.audioAssets());
@@ -1388,6 +1390,9 @@ public final class StoryGame extends ApplicationAdapter {
         }
         if (battleActorArt != null) {
             battleActorArt.close();
+        }
+        if (staticImageArt != null) {
+            staticImageArt.close();
         }
         if (actorArt != null) {
             actorArt.close();

@@ -24,6 +24,7 @@ import java.util.Objects;
 record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapContent chapter,
                           ChapterOneTiledMaps maps, StoryArtPlan art, TiledAtlasAssets atlases, ActorSpriteAssets actorSprites,
                           BattleEffectAssets battleEffects, StoryAudioAssets audioAssets, BattleActorAssets battleActors,
+                          StaticImageAssets staticImages,
                           Map<String, List<ChapterPortals.Marker>> portals) {
     static final String MANIFEST = "content-pack.properties";
 
@@ -214,6 +215,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         var battleEffects = BattleEffectAssets.load(art.battleEffects(), manifest, source);
         var audioAssets = StoryAudioAssets.load(art.audioPlan(), manifest, source);
         var battleActors = BattleActorAssets.load(art.battleActors(), manifest, source);
+        var staticImages = StaticImageAssets.load(art.staticImages(), manifest, source);
         validateReferences(base, chapter);
         for (var catalog : List.of(base.catalog(), chapter.catalog())) {
             for (var map : catalog.maps().values()) {
@@ -233,7 +235,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             || !chapter.initialMap().equals(session.runtime().map().id())) {
             throw new IllegalArgumentException("Content failed new-game check");
         }
-        return new StoryContentBundle(manifest, base, chapter, maps, art, atlases, actorSprites, battleEffects, audioAssets, battleActors, portals);
+        return new StoryContentBundle(manifest, base, chapter, maps, art, atlases, actorSprites, battleEffects, audioAssets, battleActors, staticImages, portals);
     }
 
     private static void validateReferences(ContentPack base, ChapterOneMapContent chapter) {

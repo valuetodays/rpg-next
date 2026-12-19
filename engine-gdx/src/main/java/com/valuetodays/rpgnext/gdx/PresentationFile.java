@@ -13,7 +13,7 @@ final class PresentationFile {
 
     static Map<String, String> load(String path, StoryContentBundle.Source source) throws IOException {
         var root = readJson(path, source);
-        version(root, "effects", "skills", "audio", "battleActors");
+        version(root, "effects", "skills", "audio", "battleActors", "staticImages");
         var result = new LinkedHashMap<String, String>();
         if (root.has("effects")) {
             var effects = require(root, "effects");
@@ -83,6 +83,28 @@ final class PresentationFile {
                 }
             }
         }
+        if (root.has("staticImages")) {
+            var entries = require(root, "staticImages");
+            object(entries);
+            var ids = new ArrayList<String>();
+            for (var entry : entries) {
+                String key = id(entry.name);
+                ids.add(key);
+                String prefix = "staticImage." + key + ".";
+                object(entry, "image", "size", "region", "drawSize", "anchor", "sampling");
+                result.put(prefix + "image", text(require(entry, "image")));
+                result.put(prefix + "size", numbers(require(entry, "size"), 2));
+                result.put(prefix + "region", numbers(require(entry, "region"), 4));
+                result.put(prefix + "drawSize", numbers(require(entry, "drawSize"), 2));
+                result.put(prefix + "anchor", numbers(require(entry, "anchor"), 2));
+                if (entry.has("sampling")) {
+                    result.put(prefix + "sampling", text(require(entry, "sampling")));
+                }
+            }
+            if (!ids.isEmpty()) {
+                result.put("staticImages", String.join(",", ids));
+            }
+        }
         if (root.has("audio")) {
             var audio = require(root, "audio");
             object(audio, "tracks", "cues", "skills", "scenes", "rain");
@@ -106,7 +128,8 @@ final class PresentationFile {
 
     static boolean isPresentationKey(String key) {
         return key.equals("battleEffects") || key.startsWith("battleEffect.")
-            || key.startsWith("battleSkill.") || key.startsWith("audio.") || key.startsWith("battleActor.");
+            || key.startsWith("battleSkill.") || key.startsWith("audio.") || key.startsWith("battleActor.")
+            || key.equals("staticImages") || key.startsWith("staticImage.");
     }
 
     private static String numbers(JsonValue value, int count) {
