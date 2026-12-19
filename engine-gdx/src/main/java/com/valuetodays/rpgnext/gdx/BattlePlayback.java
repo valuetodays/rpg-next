@@ -43,6 +43,8 @@ final class BattlePlayback {
         }
         return plan.profile(active());
     }
+    double actionElapsed() { return finished() ? 0 : elapsed; }
+    double recoveryElapsed() { return impacted() ? Math.max(0, elapsed - profile().impact()) : 0; }
     double progress() { return finished() ? 1 : Math.min(1, elapsed / profile().duration()); }
     boolean impacted() { return !finished() && elapsed + EPSILON >= profile().impact(); }
 

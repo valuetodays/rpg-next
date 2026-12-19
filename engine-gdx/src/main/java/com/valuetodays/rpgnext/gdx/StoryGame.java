@@ -53,6 +53,8 @@ public final class StoryGame extends ApplicationAdapter {
     private StoryArt art;
     private ActorSpriteArt actorArt;
     private BattleEffectArt battleEffectArt;
+    private BattleActorArt battleActorArt;
+    private double battleVisualSeconds;
     private TiledAtlasArt tiledArt;
     private ChapterOneTiledMaps chapterMaps;
     private Map<String, List<ChapterPortals.Marker>> portals = Map.of();
@@ -160,6 +162,7 @@ public final class StoryGame extends ApplicationAdapter {
             art = new StoryArt();
             actorArt = new ActorSpriteArt(content.actorSprites(), artPlan, art);
             battleEffectArt = new BattleEffectArt(content.battleEffects());
+            battleActorArt = new BattleActorArt(content.battleActors());
             tiledArt = new TiledAtlasArt(content.atlases());
             refreshFont();
             audio = new StoryAudio(content.audioAssets());
@@ -1228,6 +1231,7 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void battleScreen() {
+        battleVisualSeconds += Math.max(0, Gdx.graphics.getDeltaTime());
         var b = session.battle();
         boolean playing = playback != null && !playback.finished();
         var active = playing ? playback.active() : null;
@@ -1262,12 +1266,15 @@ public final class StoryGame extends ApplicationAdapter {
                 && (active.outcome() == BattleEngine.Outcome.ATTACK
                 || active.outcome() == BattleEngine.Outcome.SKILL)
                 ? (float) Math.sin(Math.PI * playback.progress()) * (ally ? 12 : -12) : 0;
-            if (v.hp() == 0) {
-                batch.setColor(.47f, .47f, .47f, .7f);
-            }
             effectAnchors.put(id, new BattleEffectAssets.Point(x + 31 + lunge, y - 11));
-            actorArt.drawPerson(batch, id, ally ? Direction.RIGHT : Direction.LEFT,
-                acting ? 1 : 0, x + 31 + lunge, y - 42, 31);
+            var animation = BattleActorAssets.state(v, playback, battleVisualSeconds);
+            if (!battleActorArt.draw(batch, id, animation, x + 31 + lunge, y - 42, !ally)) {
+                if (v.hp() == 0) {
+                    batch.setColor(.47f, .47f, .47f, .7f);
+                }
+                actorArt.drawPerson(batch, id, ally ? Direction.RIGHT : Direction.LEFT,
+                    acting ? 1 : 0, x + 31 + lunge, y - 42, 31);
+            }
             batch.setColor(Color.WHITE);
             String status = statusText(v);
             text(v.definition().name() + (status.isEmpty() ? "" : "  " + status), x + 61, y + 16, 313, Align.left, Color.WHITE);
@@ -1378,6 +1385,9 @@ public final class StoryGame extends ApplicationAdapter {
         }
         if (battleEffectArt != null) {
             battleEffectArt.close();
+        }
+        if (battleActorArt != null) {
+            battleActorArt.close();
         }
         if (actorArt != null) {
             actorArt.close();

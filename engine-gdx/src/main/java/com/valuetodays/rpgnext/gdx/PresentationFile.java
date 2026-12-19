@@ -13,7 +13,7 @@ final class PresentationFile {
 
     static Map<String, String> load(String path, StoryContentBundle.Source source) throws IOException {
         var root = readJson(path, source);
-        version(root, "effects", "skills", "audio");
+        version(root, "effects", "skills", "audio", "battleActors");
         var result = new LinkedHashMap<String, String>();
         if (root.has("effects")) {
             var effects = require(root, "effects");
@@ -53,6 +53,36 @@ final class PresentationFile {
                 }
             }
         }
+        if (root.has("battleActors")) {
+            var actors = require(root, "battleActors");
+            object(actors);
+            for (var actor : actors) {
+                object(actor);
+                if (actor.size == 0) {
+                    throw new IllegalArgumentException("Empty battle actor: " + actor.name);
+                }
+                for (var entry : actor) {
+                    String prefix = "battleActor." + id(actor.name) + "."
+                        + BattleActorAssets.Action.valueOf(entry.name).name() + ".";
+                    object(entry, "image", "size", "frames", "drawSize", "anchor", "loop");
+                    result.put(prefix + "image", text(require(entry, "image")));
+                    result.put(prefix + "size", numbers(require(entry, "size"), 2));
+                    result.put(prefix + "drawSize", numbers(require(entry, "drawSize"), 2));
+                    result.put(prefix + "anchor", numbers(require(entry, "anchor"), 2));
+                    var loop = require(entry, "loop");
+                    if (!loop.isBoolean()) {
+                        throw new IllegalArgumentException("Expected battle actor loop boolean");
+                    }
+                    result.put(prefix + "loop", Boolean.toString(loop.asBoolean()));
+                    var frames = array(require(entry, "frames"));
+                    if (frames.isEmpty() || frames.size() > 64) {
+                        throw new IllegalArgumentException("Invalid battle actor frame count");
+                    }
+                    result.put(prefix + "frames", String.join(";", frames.stream()
+                        .map(frame -> numbers(frame, 5)).toList()));
+                }
+            }
+        }
         if (root.has("audio")) {
             var audio = require(root, "audio");
             object(audio, "tracks", "cues", "skills", "scenes", "rain");
@@ -76,7 +106,7 @@ final class PresentationFile {
 
     static boolean isPresentationKey(String key) {
         return key.equals("battleEffects") || key.startsWith("battleEffect.")
-            || key.startsWith("battleSkill.") || key.startsWith("audio.");
+            || key.startsWith("battleSkill.") || key.startsWith("audio.") || key.startsWith("battleActor.");
     }
 
     private static String numbers(JsonValue value, int count) {

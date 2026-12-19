@@ -1,10 +1,14 @@
 # RPG Next Progress
 
-Updated: 2026-12-18
+Updated: 2026-12-19
 
 ## 当前交接 · OBJ-01
 
 [第二章仅更新外置内容的目标、差距与验收方案](design/obj-01-content-only-chapters.md)。D25.05D2 已合并，main 566941ce 的 CI #248 成功。M06 外置扩展和同一程序更新回退已分别验证，跨章节续玩与 E05 综合验收尚未完成。用户暂停美术图片生成，保留现有临时素材。下一项建议 E01 独立战斗动作。本次只记录目标和方案。下方为历史进度。
+
+## OBJ-01 E01A · 独立战斗人物动作（2026-12-19）
+
+PR #26 已合并（CI #250 SUCCESS），PR #25 暂留美术草案。E01A 新增可选 presentation.battleActors、独立 PNG 帧序列/时长/循环/绘制脚底锚点、八种战斗动作及回放接入；无新图片、无 engine-core/正式内容或存档修改。新增外置包、安装、非法配置与回放测试，当前 CI 待核验。详见 [E01A](design/obj-01-e01a-battle-actor-animation.md)。E01 其余表现资源、E02–E05 和最终玩家集中验收仍待完成。
 
 ## 第一章 Tiled Blockout 与预览器 — 2026-12-16
 
