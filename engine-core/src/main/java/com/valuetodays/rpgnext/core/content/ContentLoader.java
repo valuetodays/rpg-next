@@ -487,7 +487,8 @@ public final class ContentLoader {
             String key = prefix + "action." + i + ".";
             String type = take(key + "type");
             actions.add(switch (type) {
-                case "SAY" -> new Say(take(key + "speaker"), take(key + "text"));
+                case "SAY" -> new Say(take(key + "speaker"), take(key + "text"),
+                    data.remove(key + "portraitActor"), data.remove(key + "expression"));
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
                 case "COMMIT_FLAGS" -> new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
