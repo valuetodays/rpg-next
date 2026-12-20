@@ -17,7 +17,12 @@ public final class BattleCommandSelection {
     private final List<Command> chosen = new ArrayList<>();
     private int cursor;
     public enum Stage { CATEGORY, ABILITY, TARGET, READY }
-    public record MenuEntry(String label, boolean enabled) {}
+    /** Ability entries carry rule identity, independently of translated display labels. */
+    public record MenuEntry(String label, boolean enabled, Kind abilityKind, String abilityId) {
+        public MenuEntry(String label, boolean enabled) {
+            this(label, enabled, null, null);
+        }
+    }
     private Kind category;
     private String ability;
     private int menuCursor;
@@ -140,7 +145,7 @@ public final class BattleCommandSelection {
                     available.stream().anyMatch(o -> o.command().kind() == kind))).toList();
             }
             case ABILITY -> abilities().stream().map(o -> new MenuEntry(o.skillName()
-                + (category == Kind.SKILL ? "  MP " + o.mpCost() : ""), true)).toList();
+                + (category == Kind.SKILL ? "  MP " + o.mpCost() : ""), true, category, abilityId(o))).toList();
             case TARGET -> targetOptions().stream().map(o -> new MenuEntry(o.targetName(), true)).toList();
             case READY -> List.of();
         };

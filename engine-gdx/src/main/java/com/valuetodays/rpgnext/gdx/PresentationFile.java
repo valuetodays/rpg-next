@@ -13,7 +13,7 @@ final class PresentationFile {
 
     static Map<String, String> load(String path, StoryContentBundle.Source source) throws IOException {
         var root = readJson(path, source);
-        version(root, "effects", "skills", "audio", "battleActors", "staticImages", "characterArt");
+        version(root, "effects", "skills", "audio", "battleActors", "staticImages", "characterArt", "itemIcons", "skillIcons");
         var result = new LinkedHashMap<String, String>();
         if (root.has("effects")) {
             var effects = require(root, "effects");
@@ -105,6 +105,17 @@ final class PresentationFile {
                 result.put("staticImages", String.join(",", ids));
             }
         }
+        for (String group : java.util.List.of("itemIcons", "skillIcons")) {
+            if (!root.has(group)) {
+                continue;
+            }
+            var entries = require(root, group);
+            object(entries);
+            String prefix = group.substring(0, group.length() - 1) + ".";
+            for (var entry : entries) {
+                result.put(prefix + id(entry.name), text(entry));
+            }
+        }
         if (root.has("characterArt")) {
             var actors = require(root, "characterArt");
             object(actors);
@@ -157,7 +168,8 @@ final class PresentationFile {
         return key.equals("battleEffects") || key.startsWith("battleEffect.")
             || key.startsWith("battleSkill.") || key.startsWith("audio.") || key.startsWith("battleActor.")
             || key.equals("staticImages") || key.startsWith("staticImage.")
-            || key.equals("characterArt") || key.startsWith("characterArt.");
+            || key.equals("characterArt") || key.startsWith("characterArt.")
+            || key.startsWith("itemIcon.") || key.startsWith("skillIcon.");
     }
 
     private static String numbers(JsonValue value, int count) {

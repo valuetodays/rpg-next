@@ -490,6 +490,23 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    // A missing optional icon keeps the old text position and never becomes an input target.
+    private void iconText(String image, String label, float x, float top, float width, Color color) {
+        if (image != null) {
+            staticImageArt.contain(batch, image, x, top - 28, 32, 32);
+            x += 38;
+            width -= 38;
+        }
+        text(label, x, top, width, Align.left, color);
+    }
+
+    private void detailIcon(String itemId, float x, float y) {
+        String image = artPlan.iconArt().item(itemId);
+        if (image != null) {
+            staticImageArt.contain(batch, image, x, y, 64, 64);
+        }
+    }
+
     private void shopScreen() {
         text(session.shop().name() + "  /  银两 " + session.silver(), 24, 510, 912, Align.center, Color.valueOf("eacb92"));
         var options = session.tradeOptions();
@@ -502,8 +519,9 @@ public final class StoryGame extends ApplicationAdapter {
             if (i == shopCursor) {
                 rect(36, top - 28, 386, 32, Color.valueOf("395a56"));
             }
-            text((option.buy() ? "购买 " : "出售 ") + session.content().inventory().item(option.itemId()).name()
-                + "    " + option.price(), 44, top, 370, Align.left, Color.WHITE);
+            iconText(artPlan.iconArt().item(option.itemId()),
+                (option.buy() ? "购买 " : "出售 ") + session.content().inventory().item(option.itemId()).name()
+                + "    " + option.price(), 44, top, 370, Color.WHITE);
         }
         if (!options.isEmpty()) {
             var option = options.get(Math.min(shopCursor, options.size() - 1));
@@ -512,6 +530,7 @@ public final class StoryGame extends ApplicationAdapter {
             text("价格 " + option.price() + " 银两  背包 " + session.bag().count(item.id()),
                 468, 414, 450, Align.left, Color.WHITE);
             itemDetails(item, 468, 372);
+            detailIcon(item.id(), 854, 120);
         }
         text(tradeMessage, 44, 91, 872, Align.left, Color.valueOf("eacb92"));
         text("上下选择  Enter 交易一件  Esc 离开", 44, 49, 872, Align.left, Color.LIGHT_GRAY);
@@ -578,12 +597,14 @@ public final class StoryGame extends ApplicationAdapter {
                 if (i == selected) {
                     rect(36, top - 28, 386, 32, Color.valueOf("395a56"));
                 }
-                text(session.content().inventory().item(row.itemId()).name() + " x" + row.quantity(), 44, top, 370, Align.left, Color.WHITE);
+                iconText(artPlan.iconArt().item(row.itemId()), session.content().inventory().item(row.itemId()).name()
+                    + " x" + row.quantity(), 44, top, 370, Color.WHITE);
             }
             var row = rows.get(selected);
             var item = session.content().inventory().item(row.itemId());
             text(item.name(), 468, 452, 450, Align.left, Color.valueOf("eacb92"));
             itemDetails(item, 468, 417);
+            detailIcon(item.id(), 854, 115);
             var actions = ItemPresentation.actions(session, row);
             if (actions.isEmpty()) {
                 text(item instanceof Equipment ? "请在人物菜单中装备" : "当前没有可用操作",
@@ -936,14 +957,16 @@ public final class StoryGame extends ApplicationAdapter {
             if (i == slotCursor) {
                 rect(36, top - 28, 386, 36, Color.valueOf("395a56"));
             }
-            text(ItemPresentation.slot(part) + "  /  " + (gear == null ? "未装备" : gear.name()),
-                44, top, 370, Align.left, Color.WHITE);
+            iconText(gear == null ? null : artPlan.iconArt().item(gear.id()),
+                ItemPresentation.slot(part) + "  /  " + (gear == null ? "未装备" : gear.name()),
+                44, top, 370, Color.WHITE);
         }
         if (!choosingGear) {
             text(ItemPresentation.slot(slot) + "  /  " + (current == null ? "未装备" : current.name()),
                 468, 452, 450, Align.left, Color.valueOf("eacb92"));
             if (current != null) {
                 itemDetails(current, 468, 412);
+                detailIcon(current.id(), 854, 105);
             }
             text("Enter 查看可用装备", 468, 242, 450, Align.left, Color.LIGHT_GRAY);
         } else {
@@ -953,15 +976,17 @@ public final class StoryGame extends ApplicationAdapter {
                 int start = Math.max(0, Math.min(selected - 1, options.size() - 3));
                 text("选择" + ItemPresentation.slot(slot) + "  (" + (selected + 1) + "/" + options.size() + ")",
                     468, 461, 450, Align.left, Color.valueOf("eacb92"));
+                boolean icons = options.stream().anyMatch(option -> artPlan.iconArt().item(option.itemId()) != null);
                 for (int i = start; i < Math.min(start + 3, options.size()); i++) {
                     var option = options.get(i);
                     var gear = (Equipment) session.content().inventory().item(option.itemId());
-                    float top = 426 - (i - start) * 30;
+                    float top = 426 - (i - start) * (icons ? 34 : 30);
                     if (i == selected) {
-                        rect(462, top - 25, 462, 29, Color.valueOf("395a56"));
+                        rect(462, top - (icons ? 28 : 25), 462, icons ? 32 : 29, Color.valueOf("395a56"));
                     }
-                    text(option.unequip() ? "卸下 " + gear.name() : gear.name() + "  x" + session.bag().count(gear.id()),
-                        468, top, 450, Align.left, Color.WHITE);
+                    iconText(artPlan.iconArt().item(gear.id()),
+                        option.unequip() ? "卸下 " + gear.name() : gear.name() + "  x" + session.bag().count(gear.id()),
+                        468, top, 450, Color.WHITE);
                 }
                 var option = options.get(selected);
                 var gear = (Equipment) session.content().inventory().item(option.itemId());
@@ -1352,7 +1377,7 @@ public final class StoryGame extends ApplicationAdapter {
         }
         rect(24, 18, 912, 200, Color.valueOf("172c30"));
         if (playing) {
-            text(actionText(active), 44, 191, 872, Align.left, Color.WHITE);
+            iconText(artPlan.iconArt().skill(active.skillId()), actionText(active), 44, 191, 872, Color.WHITE);
             text("行动 " + (playback.index() + 1) + "/" + playback.count(), 44, 142, 872, Align.left, Color.LIGHT_GRAY);
             rect(44, 105, 872, 6, Color.valueOf("263d41"));
             rect(44, 105, 872 * (float) ((playback.index() + playback.progress()) / playback.count()), 6,
@@ -1388,6 +1413,7 @@ public final class StoryGame extends ApplicationAdapter {
                 text("指令已选 " + selection.chosen().size() + "  Enter 执行整轮 / Esc 撤回",
                     44, 191, 872, Align.left, Color.valueOf("eacb92"));
                 int i = 0;
+                boolean icons = selection.chosen().stream().anyMatch(command -> artPlan.iconArt().command(command) != null);
                 for (var command : selection.chosen()) {
                     String name = b.combatant(command.actorId()).definition().name();
                     String label = switch (command.kind()) {
@@ -1402,7 +1428,8 @@ public final class StoryGame extends ApplicationAdapter {
                     String target = command.targetId() != null
                         ? " / " + b.combatant(command.targetId()).definition().name()
                         : "";
-                    text(name + "  " + label + target, 44, 155 - 27 * i++, 872, Align.left, Color.WHITE);
+                    iconText(artPlan.iconArt().command(command), name + "  " + label + target,
+                        44, 155 - (icons ? 34 : 27) * i++, 872, Color.WHITE);
                 }
             } else {
                 var options = selection.menuEntries();
@@ -1415,15 +1442,19 @@ public final class StoryGame extends ApplicationAdapter {
                 text(b.combatant(selection.actorId()).definition().name() + "  /  " + stage
                     + "   " + (selection.menuCursor() + 1) + "/" + options.size(),
                     44, 201, 872, Align.left, Color.valueOf("eacb92"));
-                int first = Math.max(0, Math.min(selection.menuCursor() - 3, options.size() - 5));
-                for (int i = first; i < Math.min(first + 5, options.size()); i++) {
-                    float rowY = 170 - 24 * (i - first);
+                boolean icons = options.stream().anyMatch(entry ->
+                    artPlan.iconArt().ability(entry.abilityKind(), entry.abilityId()) != null);
+                int rows = icons ? 3 : 5;
+                int first = Math.max(0, Math.min(selection.menuCursor() - (icons ? 1 : 3), options.size() - rows));
+                for (int i = first; i < Math.min(first + rows, options.size()); i++) {
+                    float rowY = 170 - (icons ? 34 : 24) * (i - first);
                     if (i == selection.menuCursor()) {
-                        rect(42, rowY - 19, 876, 23, Color.valueOf("4a6256"));
+                        rect(42, rowY - (icons ? 28 : 19), 876, icons ? 32 : 23, Color.valueOf("4a6256"));
                     }
                     var entry = options.get(i);
-                    text(entry.label() + (entry.enabled() ? "" : "  不可用"), 54, rowY, 850,
-                        Align.left, entry.enabled() ? Color.WHITE : Color.GRAY);
+                    iconText(artPlan.iconArt().ability(entry.abilityKind(), entry.abilityId()),
+                        entry.label() + (entry.enabled() ? "" : "  不可用"), 54, rowY, 850,
+                        entry.enabled() ? Color.WHITE : Color.GRAY);
                 }
                 text("上下选择  Enter 确认  Esc 返回", 44, 43, 872, Align.left, Color.LIGHT_GRAY);
             }

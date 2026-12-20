@@ -1,8 +1,13 @@
 # RPG Next Progress
 
-Updated: 2026-12-19
+Updated: 2026-12-20
 
 ## 当前交接 · OBJ-01
+
+### E01B 资源能力续接（2026-12-20）
+
+E01B.01 PR #29 与 E01B.02 PR #30 已合并，main f21b8dc21d6c0ec2f15f9c7407d9df8caceea54f 的 CI #260 SUCCESS；[人物头像、表情、立绘](design/obj-01-e01b-02-character-portraits.md) 的实际画面仍待集中验证。新增 [E01B.03 物品/装备/武学图标](design/obj-01-e01b-03-item-skill-icons.md) 实现与自动化测试，待本次 PR CI 核验。E01B.04 剧情道具图片及剧情特效下一步。正式美术暂停，第二章、RC2、最终冻结未开始。跨章节续玩及 E05 综合验收仍待完成。
+
 
 [第二章仅更新外置内容的目标、差距与验收方案](design/obj-01-content-only-chapters.md)。D25.05D2 已合并，main 566941ce 的 CI #248 成功。M06 外置扩展和同一程序更新回退已分别验证，跨章节续玩与 E05 综合验收尚未完成。用户暂停美术图片生成，保留现有临时素材。下一项建议 E01 独立战斗动作。本次只记录目标和方案。下方为历史进度。
 
