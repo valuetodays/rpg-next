@@ -76,6 +76,57 @@ class RuntimeCoordinatorTest {
         assertThrows(IllegalArgumentException.class, () -> new Say("Actor", "line", "player", "bad expression"));
     }
 
+    @Test void timedSceneEffectsUseLogicalTimeAndLeaveNoSaveState() {
+        var first = new PlayEffect("spark", "npc", null, false, .25);
+        var second = new PlayEffect("smoke", null, t(0, 3), false, .125);
+        var third = new PlayEffect("flash", null, null, true, .25);
+        var prop = new ShowProp(PropStyle.PAPER, "Letter", "Text", "letter_image");
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            first, second, third, prop, new SetFlag("done", true));
+        var catalog = new EventCatalog(Map.of("a", map("a", scene)));
+        var r = new RuntimeCoordinator(catalog, "a");
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(first, r.sceneEffect().action());
+        assertEquals(0, r.sceneEffect().elapsedSeconds(), 1e-9);
+        var positions = r.movement().positions();
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(.125, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertEquals(.125, r.sceneEffect().elapsedSeconds(), 1e-9);
+        assertFalse(r.progress().flag("done"));
+        r.advanceFrame(.125, NONE);
+        assertEquals(second, r.sceneEffect().action());
+        assertEquals(0, r.sceneEffect().elapsedSeconds(), 1e-9);
+        r.advanceFrame(.125, NONE);
+        assertEquals(third, r.sceneEffect().action());
+        r.advanceFrame(.25, NONE);
+        assertNull(r.sceneEffect());
+        assertEquals(prop, r.prop());
+        assertEquals(positions, r.movement().positions());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertNull(r.prop());
+        assertTrue(r.progress().flag("done"));
+        assertTrue(r.canSnapshot());
+        var saved = r.snapshot();
+        var restored = RuntimeCoordinator.restore(catalog, saved);
+        assertEquals(saved, restored.snapshot());
+        assertNull(restored.sceneEffect());
+        assertNull(restored.prop());
+    }
+
+    @Test void sceneEffectsRejectAmbiguousTargetsInvalidDurationAndUnknownMapAnchors() {
+        assertThrows(IllegalArgumentException.class, () -> new PlayEffect("spark", null, null, false, .1));
+        assertThrows(IllegalArgumentException.class, () -> new PlayEffect("spark", "npc", t(0, 3), false, .1));
+        assertThrows(IllegalArgumentException.class, () -> new PlayEffect("spark", null, null, true, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> map("a",
+            event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+                new PlayEffect("spark", null, t(99, 99), false, .1))));
+        assertThrows(IllegalArgumentException.class, () -> map("a",
+            event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+                new PlayEffect("spark", "missing", null, false, .1))));
+        assertThrows(IllegalArgumentException.class, () -> event("scene", "gate", LockScope.NONE,
+            Repeat.ONCE, Eligibility.PLAYER, new PlayEffect("spark", null, null, true, .1)));
+    }
+
     @Test void sceneSoundsAreOrderedTransientAndDoNotReplayOnRestore() {
         var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
             new PlaySound("knock"), new PlaySound("steps"), new Wait(.125),

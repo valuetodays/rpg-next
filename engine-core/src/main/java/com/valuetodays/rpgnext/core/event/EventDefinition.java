@@ -80,7 +80,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange,
-        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound {}
+        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -169,6 +169,19 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
+    /** Timed presentation only. Script duration is independent of the external image sequence. */
+    public record PlayEffect(String effectId, String actorId, TilePosition tile, boolean screen,
+                             double seconds) implements Action {
+        public PlayEffect {
+            if (effectId == null || !effectId.matches("[A-Za-z0-9_-]{1,80}")
+                || (actorId == null ? 0 : 1) + (tile == null ? 0 : 1) + (screen ? 1 : 0) != 1
+                || actorId != null && !actorId.matches("[A-Za-z0-9_-]{1,80}")
+                || !Double.isFinite(seconds) || seconds < .02 || seconds > 120) {
+                throw new IllegalArgumentException("Invalid scene effect request");
+            }
+        }
+    }
+
     /** Follow an existing actor until another focus action or event completion. */
     public record FocusCamera(String actorId) implements Action {
         public FocusCamera {
@@ -191,11 +204,18 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     /** Read-only prop panel; confirmation advances the event without granting an item. */
-    public record ShowProp(PropStyle style, String title, String text) implements Action {
+    public record ShowProp(PropStyle style, String title, String text, String imageId) implements Action {
+        public ShowProp(PropStyle style, String title, String text) {
+            this(style, title, text, null);
+        }
+
         public ShowProp {
             Objects.requireNonNull(style);
             requireId(title);
             requireId(text);
+            if (imageId != null && !imageId.matches("[A-Za-z0-9_-]+")) {
+                throw new IllegalArgumentException("Invalid prop image ID");
+            }
             if (title.length() > 48 || text.length() > 180) {
                 throw new IllegalArgumentException("Prop panel text exceeds layout budget");
             }
@@ -393,7 +413,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 || actions.get(i) instanceof ConfirmChoice || actions.get(i) instanceof SpawnActor
                 || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
                 || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation
-                || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile || actions.get(i) instanceof PlaySound)
+                || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile || actions.get(i) instanceof PlaySound
+                || actions.get(i) instanceof PlayEffect)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }

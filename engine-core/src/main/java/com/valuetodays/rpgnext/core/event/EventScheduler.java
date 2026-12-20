@@ -103,6 +103,17 @@ public final class EventScheduler {
         return null;
     }
 
+    public record EffectView(PlayEffect action, double elapsedSeconds) {}
+
+    /** View derives from the current logical action, never persisted or driven by graphics FPS. */
+    public EffectView sceneEffect() {
+        if (active != null && active.phase == Phase.TIMED_WAIT
+            && active.definition.actions().get(active.index) instanceof PlayEffect effect) {
+            return new EffectView(effect, Math.max(0, active.timedDuration - active.remaining));
+        }
+        return null;
+    }
+
     public String cameraActor() {
         return active == null ? EventMap.PLAYER_ID : active.cameraActor;
     }
@@ -461,6 +472,16 @@ public final class EventScheduler {
                         context.playSound(sound);
                         actionSucceeded(e, "sound " + sound.soundId());
                     }
+                    case PlayEffect effect -> {
+                        if (effect.actorId() != null && (!e.locks.contains(effect.actorId())
+                            || !context.positions().containsKey(effect.actorId()))) {
+                            throw new IllegalStateException("Effect actor must be present and locked: " + effect.actorId());
+                        }
+                        e.timedDuration = effect.seconds();
+                        e.remaining = e.timedDuration;
+                        e.phase = Phase.TIMED_WAIT;
+                        log(e, Outcome.RUNNING, "effect " + effect.effectId());
+                    }
                     case PlayAnimation play -> {
                         if (!e.locks.contains(play.actorId()) || !context.positions().containsKey(play.actorId())
                             || !context.idle(play.actorId())) {
@@ -637,6 +658,7 @@ public final class EventScheduler {
             case Say ignored -> "SAY";
             case PlayAnimation ignored -> "PLAY_ANIMATION";
             case PlaySound ignored -> "PLAY_SOUND";
+            case PlayEffect ignored -> "PLAY_EFFECT";
             case FocusCamera ignored -> "FOCUS_CAMERA";
             case FocusTile ignored -> "FOCUS_TILE";
             case PoseActor ignored -> "POSE";

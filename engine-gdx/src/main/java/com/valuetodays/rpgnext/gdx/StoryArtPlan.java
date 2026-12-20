@@ -3,6 +3,7 @@ package com.valuetodays.rpgnext.gdx;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.content.ContentPack;
 import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
+import com.valuetodays.rpgnext.core.content.StoryJournal;
 import com.valuetodays.rpgnext.core.event.EventCatalog;
 import java.io.IOException;
 import java.io.Reader;
@@ -26,12 +27,13 @@ final class StoryArtPlan {
     private final Map<String, StaticImageAssets.Definition> staticImages;
     private final CharacterArtPlan characterArt;
     private final IconArtPlan iconArt;
+    private final SceneArtPlan sceneArt;
 
     private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles, ActorSpriteAssets.Plan spritePlan,
                          BattlePresentationPlan battlePresentation, Map<String, BattleEffectAssets.Clip> battleEffects,
                          StoryAudioAssets.Plan audioPlan, Map<BattleActorAssets.Key, BattleActorAssets.Clip> battleActors,
                          Map<String, StaticImageAssets.Definition> staticImages, CharacterArtPlan characterArt,
-                         IconArtPlan iconArt) {
+                         IconArtPlan iconArt, SceneArtPlan sceneArt) {
         this.themes = Map.copyOf(themes);
         this.roles = Map.copyOf(roles);
         this.spritePlan = spritePlan;
@@ -42,29 +44,25 @@ final class StoryArtPlan {
         this.staticImages = Map.copyOf(staticImages);
         this.characterArt = characterArt;
         this.iconArt = iconArt;
+        this.sceneArt = sceneArt;
     }
 
     static StoryArtPlan load(ContentPack pack, Reader reader) throws IOException {
-        return load(pack, pack.catalog(), reader);
+        return load(pack, pack.catalog(), StoryJournal.empty(), reader, null);
     }
 
     static StoryArtPlan load(ContentPack pack, ChapterOneMapContent chapter, Reader reader)
         throws IOException {
-        return load(pack, chapter.catalog(), reader);
+        return load(pack, chapter.catalog(), chapter.journal(), reader, null);
     }
 
     static StoryArtPlan load(ContentPack pack, ChapterOneMapContent chapter, Reader reader,
                              Map<String, String> presentation) throws IOException {
-        return load(pack, chapter.catalog(), reader, presentation);
+        return load(pack, chapter.catalog(), chapter.journal(), reader, presentation);
     }
 
-    private static StoryArtPlan load(ContentPack pack, EventCatalog catalog, Reader reader)
-        throws IOException {
-        return load(pack, catalog, reader, null);
-    }
-
-    private static StoryArtPlan load(ContentPack pack, EventCatalog catalog, Reader reader,
-                                     Map<String, String> presentation) throws IOException {
+    private static StoryArtPlan load(ContentPack pack, EventCatalog catalog, StoryJournal journal,
+                                     Reader reader, Map<String, String> presentation) throws IOException {
         var p = new Properties() {
             @Override public synchronized Object put(Object key, Object value) {
                 if (containsKey(key)) {
@@ -113,11 +111,12 @@ final class StoryArtPlan {
         pack.catalog().maps().values().forEach(map -> known.addAll(map.npcSpawns().keySet()));
         var characterArt = CharacterArtPlan.parse(p, known, staticImages);
         var iconArt = IconArtPlan.parse(p, pack, staticImages);
+        var sceneArt = SceneArtPlan.parse(p, catalog, journal, staticImages);
         if (!p.isEmpty()) {
             throw new IllegalArgumentException("Unreferenced art keys: " + p.keySet());
         }
         return new StoryArtPlan(themes, roles, spritePlan, battlePresentation, battleEffects, audioPlan,
-            battleActors, staticImages, characterArt, iconArt);
+            battleActors, staticImages, characterArt, iconArt, sceneArt);
     }
 
     private static void readRole(Properties p, Map<String, Role> roles, String id) {
@@ -142,6 +141,7 @@ final class StoryArtPlan {
     Map<String, StaticImageAssets.Definition> staticImages() { return staticImages; }
     CharacterArtPlan characterArt() { return characterArt; }
     IconArtPlan iconArt() { return iconArt; }
+    SceneArtPlan sceneArt() { return sceneArt; }
 
     Theme theme(String id) { return Objects.requireNonNull(themes.get(id), id); }
     Role role(String id) { return Objects.requireNonNull(roles.get(id), id); }
