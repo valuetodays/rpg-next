@@ -374,6 +374,7 @@ public final class RuntimeCoordinator {
         return movement().renderAnchor(cameraActor());
     }
     public EventDefinition.ShowProp prop() { return current.scheduler.prop(); }
+    public EventScheduler.EffectView sceneEffect() { return current.scheduler.sceneEffect(); }
     public EventDefinition.ConfirmChoice choicePrompt() { return current.scheduler.choicePrompt(); }
     public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }
     public void completeBattle(boolean victory) {

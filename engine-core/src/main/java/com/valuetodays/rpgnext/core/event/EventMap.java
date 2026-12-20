@@ -128,6 +128,10 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     && !collision.grid().contains(focus.tile().x(), focus.tile().y())) {
                     throw new IllegalArgumentException("Camera tile outside map: " + id + "/" + event.id());
                 }
+                if (action instanceof PlayEffect effect && effect.tile() != null
+                    && !collision.grid().contains(effect.tile().x(), effect.tile().y())) {
+                    throw new IllegalArgumentException("Effect tile outside map: " + id + "/" + event.id());
+                }
                 String actorId = switch (action) {
                     case FaceActor face -> face.actorId();
                     case MoveActor move -> move.actorId();
@@ -136,6 +140,7 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     case PoseActor pose -> pose.actorId();
                     case PlayAnimation animation -> animation.actorId();
                     case FocusCamera focus -> focus.actorId();
+                    case PlayEffect effect -> effect.actorId();
                     default -> null;
                 };
                 if (actorId != null && !PLAYER_ID.equals(actorId) && !npcSpawns.containsKey(actorId)) {

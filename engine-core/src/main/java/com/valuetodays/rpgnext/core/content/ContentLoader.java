@@ -494,11 +494,18 @@ public final class ContentLoader {
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
                 case "PLAY_ANIMATION" -> new PlayAnimation(take(key + "actor"), animation(take(key + "clip")));
                 case "PLAY_SOUND" -> new PlaySound(take(key + "sound"));
+                case "PLAY_EFFECT" -> {
+                    String actor = data.remove(key + "actor");
+                    String at = data.remove(key + "at");
+                    String screen = data.remove(key + "screen");
+                    yield new PlayEffect(take(key + "effect"), actor, at == null ? null : tile(at),
+                        screen != null && bool(screen), Double.parseDouble(take(key + "seconds")));
+                }
                 case "FOCUS_CAMERA" -> new FocusCamera(take(key + "actor"));
                 case "FOCUS_TILE" -> new FocusTile(tile(take(key + "at")));
                 case "POSE" -> new PoseActor(take(key + "actor"), Pose.valueOf(take(key + "pose")));
                 case "SHOW_PROP" -> new ShowProp(PropStyle.valueOf(take(key + "style")),
-                    take(key + "title"), take(key + "text"));
+                    take(key + "title"), take(key + "text"), data.remove(key + "image"));
                 case "SPAWN_ACTOR" -> new SpawnActor(take(key + "actor"), tile(take(key + "at")),
                     com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")));
                 case "DESPAWN_ACTOR" -> new DespawnActor(take(key + "actor"));

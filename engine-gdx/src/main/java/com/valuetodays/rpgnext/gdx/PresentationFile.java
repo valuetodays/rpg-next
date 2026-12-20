@@ -13,7 +13,7 @@ final class PresentationFile {
 
     static Map<String, String> load(String path, StoryContentBundle.Source source) throws IOException {
         var root = readJson(path, source);
-        version(root, "effects", "skills", "audio", "battleActors", "staticImages", "characterArt", "itemIcons", "skillIcons");
+        version(root, "effects", "skills", "audio", "battleActors", "staticImages", "characterArt", "itemIcons", "skillIcons", "storyItemIcons", "mapProps", "sceneEffects");
         var result = new LinkedHashMap<String, String>();
         if (root.has("effects")) {
             var effects = require(root, "effects");
@@ -105,7 +105,7 @@ final class PresentationFile {
                 result.put("staticImages", String.join(",", ids));
             }
         }
-        for (String group : java.util.List.of("itemIcons", "skillIcons")) {
+        for (String group : java.util.List.of("itemIcons", "skillIcons", "storyItemIcons")) {
             if (!root.has(group)) {
                 continue;
             }
@@ -114,6 +114,48 @@ final class PresentationFile {
             String prefix = group.substring(0, group.length() - 1) + ".";
             for (var entry : entries) {
                 result.put(prefix + id(entry.name), text(entry));
+            }
+        }
+        if (root.has("mapProps")) {
+            var maps = require(root, "mapProps");
+            object(maps);
+            for (var map : maps) {
+                object(map);
+                for (var entry : map) {
+                    object(entry, "image", "tile", "offset", "layer", "visibleWhen");
+                    String prefix = "mapProp." + id(map.name) + "." + id(entry.name) + ".";
+                    result.put(prefix + "image", text(require(entry, "image")));
+                    result.put(prefix + "tile", numbers(require(entry, "tile"), 2));
+                    result.put(prefix + "offset", numbers(require(entry, "offset"), 2));
+                    result.put(prefix + "layer", text(require(entry, "layer")));
+                    if (entry.has("visibleWhen")) {
+                        var condition = require(entry, "visibleWhen");
+                        object(condition, "flag", "expected");
+                        result.put(prefix + "flag", text(require(condition, "flag")));
+                        result.put(prefix + "expected", booleanValue(require(condition, "expected")));
+                    }
+                }
+            }
+        }
+        if (root.has("sceneEffects")) {
+            var effects = require(root, "sceneEffects");
+            object(effects);
+            for (var entry : effects) {
+                object(entry, "frames", "loop", "layer", "offset");
+                String prefix = "sceneEffect." + id(entry.name) + ".";
+                var frames = array(require(entry, "frames"));
+                if (frames.isEmpty() || frames.size() > 64) {
+                    throw new IllegalArgumentException("Invalid scene effect frame count");
+                }
+                var rows = new ArrayList<String>();
+                for (var frame : frames) {
+                    object(frame, "image", "ms");
+                    rows.add(id(text(require(frame, "image"))) + ":" + integer(require(frame, "ms")));
+                }
+                result.put(prefix + "frames", String.join(";", rows));
+                result.put(prefix + "loop", booleanValue(require(entry, "loop")));
+                result.put(prefix + "layer", text(require(entry, "layer")));
+                result.put(prefix + "offset", numbers(require(entry, "offset"), 2));
             }
         }
         if (root.has("characterArt")) {
@@ -169,7 +211,15 @@ final class PresentationFile {
             || key.startsWith("battleSkill.") || key.startsWith("audio.") || key.startsWith("battleActor.")
             || key.equals("staticImages") || key.startsWith("staticImage.")
             || key.equals("characterArt") || key.startsWith("characterArt.")
-            || key.startsWith("itemIcon.") || key.startsWith("skillIcon.");
+            || key.startsWith("itemIcon.") || key.startsWith("skillIcon.")
+            || key.startsWith("storyItemIcon.") || key.startsWith("mapProp.") || key.startsWith("sceneEffect.");
+    }
+
+    private static String booleanValue(JsonValue value) {
+        if (!value.isBoolean()) {
+            throw new IllegalArgumentException("Expected presentation boolean");
+        }
+        return Boolean.toString(value.asBoolean());
     }
 
     private static String numbers(JsonValue value, int count) {

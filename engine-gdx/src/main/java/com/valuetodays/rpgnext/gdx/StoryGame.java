@@ -78,6 +78,8 @@ public final class StoryGame extends ApplicationAdapter {
     private float fontScale;
     private String startupError;
     private int itemCursor;
+    private int storyItemCursor;
+    private boolean storyItemsView;
     private int itemTarget;
     private int menuCursor;
     private int characterCursor;
@@ -363,6 +365,8 @@ public final class StoryGame extends ApplicationAdapter {
                         if (session.mode() == GameSession.Mode.INVENTORY) {
                             itemCursor = 0;
                             itemTarget = 0;
+                            storyItemsView = false;
+                            storyItemCursor = 0;
                             tradeMessage = "";
                         } else {
                             saveMessage = "当前无法使用物品";
@@ -543,7 +547,25 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    private boolean hasStoryItemIcons() {
+        return session.storyItems().stream().anyMatch(item -> artPlan.sceneArt().storyIcon(item.id()) != null);
+    }
+
     private void updateInventory() {
+        if (storyItemsView) {
+            if (edge(Keys.ESCAPE) || edge(Keys.J) || !hasStoryItemIcons()) {
+                storyItemsView = false;
+            } else {
+                storyItemCursor = moveCursor(Math.min(storyItemCursor, session.storyItems().size() - 1),
+                    session.storyItems().size());
+            }
+            return;
+        }
+        if (edge(Keys.J) && hasStoryItemIcons()) {
+            storyItemsView = true;
+            storyItemCursor = 0;
+            return;
+        }
         var rows = ItemPresentation.rows(session);
         if (edge(Keys.ESCAPE)) {
             session.closeInventory();
@@ -580,8 +602,14 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void inventoryScreen() {
+        if (storyItemsView && hasStoryItemIcons()) {
+            storyItemScreen();
+            return;
+        }
         var story = session.storyItems().stream().map(item -> item.name()).collect(java.util.stream.Collectors.joining("、"));
-        text("共享背包  /  银两 " + session.silver() + (story.isEmpty() ? "" : "  /  剧情：" + story),
+        String storyHeader = hasStoryItemIcons() ? "  /  J 剧情物品 (" + session.storyItems().size() + ")"
+            : (story.isEmpty() ? "" : "  /  剧情：" + story);
+        text("共享背包  /  银两 " + session.silver() + storyHeader,
             24, 511, 912, Align.center, Color.valueOf("eacb92"));
         rect(24, 100, 410, 378, Color.valueOf("172c30"));
         rect(450, 100, 486, 378, Color.valueOf("172c30"));
@@ -618,6 +646,34 @@ public final class StoryGame extends ApplicationAdapter {
         }
         text(tradeMessage, 44, 86, 872, Align.left, Color.valueOf("eacb92"));
         text("上下物品  左右人物  Enter 确认  Esc 返回", 44, 49, 872, Align.left, Color.WHITE);
+    }
+
+    /** Read-only custody/quest ledger; never merges these items into the tradeable bag. */
+    private void storyItemScreen() {
+        var items = session.storyItems();
+        int selected = Math.min(storyItemCursor, items.size() - 1);
+        int start = Math.max(0, Math.min(selected - 3, items.size() - 9));
+        text("剧情物品  (" + (selected + 1) + "/" + items.size() + ")", 24, 511, 912, Align.center,
+            Color.valueOf("eacb92"));
+        rect(24, 100, 410, 378, Color.valueOf("172c30"));
+        rect(450, 100, 486, 378, Color.valueOf("172c30"));
+        for (int i = start; i < Math.min(start + 9, items.size()); i++) {
+            float top = 458 - (i - start) * 40;
+            if (i == selected) {
+                rect(36, top - 28, 386, 32, Color.valueOf("395a56"));
+            }
+            var item = items.get(i);
+            iconText(artPlan.sceneArt().storyIcon(item.id()), item.name(), 44, top, 370, Color.WHITE);
+        }
+        var item = items.get(selected);
+        text(item.name(), 468, 452, 450, Align.left, Color.valueOf("eacb92"));
+        String image = artPlan.sceneArt().storyIcon(item.id());
+        if (image != null) {
+            staticImageArt.contain(batch, image, 661, 325, 64, 64);
+        }
+        text(item.kind() == com.valuetodays.rpgnext.core.content.StoryJournal.Kind.CUSTODY
+            ? "托管物品，不可交易" : "任务物品，不可交易", 468, 285, 450, Align.left, Color.WHITE);
+        text("上下选择  J / Esc 返回", 44, 49, 872, Align.left, Color.WHITE);
     }
 
     private void updateBattle() {
@@ -1134,6 +1190,43 @@ public final class StoryGame extends ApplicationAdapter {
         rect(x + 3, y, 7, 10, shadow);
     }
 
+    private void drawSceneArt(RuntimeCoordinator runtime, TileMap grid, SceneArtPlan.Layer layer) {
+        if (layer != SceneArtPlan.Layer.SCREEN) {
+            var flags = runtime.progress().flags();
+            for (var prop : artPlan.sceneArt().placements(runtime.map().id())) {
+                if (prop.layer() == layer && prop.visible(flags)) {
+                    var anchor = GroundAnchor.atTile(grid, prop.tile().x(), prop.tile().y());
+                    staticImageArt.anchored(batch, prop.image(), anchor.x() + prop.offsetX(), anchor.y() + prop.offsetY());
+                }
+            }
+        }
+        var view = runtime.sceneEffect();
+        if (view == null) {
+            return;
+        }
+        var effect = view.action();
+        var clip = artPlan.sceneArt().effect(effect.effectId());
+        if (clip.layer() != layer) {
+            return;
+        }
+        String image = clip.frameAt(view.elapsedSeconds());
+        if (image == null) {
+            return;
+        }
+        GroundAnchor anchor;
+        if (effect.screen()) {
+            anchor = new GroundAnchor(WIDTH / 2, HEIGHT / 2);
+        } else if (effect.tile() != null) {
+            anchor = GroundAnchor.atTile(grid, effect.tile().x(), effect.tile().y());
+        } else {
+            if (!runtime.movement().positions().containsKey(effect.actorId())) {
+                return;
+            }
+            anchor = runtime.movement().renderAnchor(effect.actorId());
+        }
+        staticImageArt.anchored(batch, image, anchor.x() + clip.offsetX(), anchor.y() + clip.offsetY());
+    }
+
     private void exploration() {
         var r = session.runtime();
         var map = r.map();
@@ -1155,6 +1248,7 @@ public final class StoryGame extends ApplicationAdapter {
 
         float size = grid.tileSize();
         drawTiledLayers(tiledMap, grid, Set.of("Ground", "Ground Decoration", "Entities"));
+        drawSceneArt(r, grid, SceneArtPlan.Layer.BELOW_ACTORS);
 
         for (var marker : session.investigationMarkers()) {
             for (var pos : marker.tiles()) {
@@ -1208,6 +1302,7 @@ public final class StoryGame extends ApplicationAdapter {
             text(player ? session.playerName() : view.npcNames().get(id),
                 x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
         }
+        drawSceneArt(r, grid, SceneArtPlan.Layer.ABOVE_ACTORS);
         drawTiledLayers(tiledMap, grid, Set.of("Foreground"));
 
         // Draw the actual activation tile above the environment so door art cannot obscure it.
@@ -1225,6 +1320,7 @@ public final class StoryGame extends ApplicationAdapter {
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
         drawWeather();
+        drawSceneArt(r, grid, SceneArtPlan.Layer.SCREEN);
         var line = r.dialogue();
         String portrait = line == null ? null
             : artPlan.characterArt().portrait(line.portraitActor(), line.expression());
@@ -1237,7 +1333,11 @@ public final class StoryGame extends ApplicationAdapter {
         if (r.prop() != null) {
             var prop = r.prop();
             rect(148, 168, WIDTH - 296, 320, Color.valueOf("172c30"));
-            art.drawProp(batch, prop.style(), WIDTH / 2f - 52, 342, 104);
+            if (prop.imageId() == null) {
+                art.drawProp(batch, prop.style(), WIDTH / 2f - 52, 342, 104);
+            } else {
+                staticImageArt.contain(batch, prop.imageId(), WIDTH / 2f - 52, 342, 104, 104);
+            }
             text(prop.title(), 172, 328, WIDTH - 344, Align.center, Color.valueOf("eacb92"));
             text(prop.text(), 188, 282, WIDTH - 376, Align.center, Color.WHITE);
             text("Space / Enter / E  继续", 44, 60, 872, Align.center, Color.LIGHT_GRAY);

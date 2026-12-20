@@ -225,6 +225,15 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
                             && !art.characterArt().knowsActor(line.portraitActor())) {
                             throw new IllegalArgumentException("Unknown dialogue portrait actor: " + line.portraitActor());
                         }
+                        if (action instanceof ShowProp prop && prop.imageId() != null) {
+                            staticImages.require(prop.imageId());
+                        }
+                        if (action instanceof PlayEffect effect) {
+                            var clip = art.sceneArt().effect(effect.effectId());
+                            if (effect.screen() != (clip.layer() == SceneArtPlan.Layer.SCREEN)) {
+                                throw new IllegalArgumentException("Scene effect target/layer mismatch: " + effect.effectId());
+                            }
+                        }
                         if (action instanceof PlaySound sound && !art.audioPlan().scenes().containsKey(sound.soundId())) {
                             throw new IllegalArgumentException("Unknown scene sound: " + sound.soundId());
                         }

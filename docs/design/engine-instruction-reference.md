@@ -95,7 +95,7 @@ expected/updates 格式示例：`expected=parcel_held:true;delivered:false`、`u
 | MOVE | actor, direction, steps | 1..64 格直线；不寻路、不穿墙、等待移动完成 |
 | POSE | actor, pose | STANDING/WOUNDED/COLLAPSED/RESTING/TREATING/OFFERING；仅表现，不改 HP |
 | PLAY_ANIMATION | actor, clip | 运行已有外置动画 ID，等待完成，不修改人物生命或装备 |
-| SHOW_PROP | style, title, text | PAPER/TOKEN/PARCEL/KITE；title 最长48、text 最长180（Java String.length）；确认后继续，不授予物品 |
+| SHOW_PROP | style, title, text, image（可选） | PAPER/TOKEN/PARCEL/KITE；title 最长48、text 最长180（Java String.length）；可选 image 引用 staticImages，确认后继续，不授予物品 |
 | FOCUS_CAMERA | actor | 镜头跟随人物 |
 | FOCUS_TILE | at | x,y 地图逻辑格，允许不可走但不可越界；用 WAIT 控制停留 |
 
@@ -253,3 +253,7 @@ CI PASS 是工程证据，不代表所有组合、正式美术、真实窗口或
 ## D25.05D2 新增指令：PLAY_SOUND
 
 `type=PLAY_SOUND` + `sound=<stable-id>`，PLAYER/ALL 事件，立即发出非阻塞短音效请求；等待另用 WAIT。声音由 art 的 `audio.scene.ID` 或独立 presentation.json 的 `audio.scenes` 声明，必须引用 manifest 内有效 WAV。不是剧情 Flag、存档或奖励动作；静音不阻塞事件，取消不执行后续指令。详见 [剧情声音与表现 JSON](d25-05d2-scene-presentation.md)。
+
+## OBJ-01 E01B.04 新增指令：PLAY_EFFECT
+
+`type=PLAY_EFFECT` + effect、seconds、actor/at/screen 三选一。PLAYER + ALL，seconds 0.02..120；logical timed wait 不受 FPS、图片帧次数或确认键改变，不持久化表现数据。actor 为当前场景已存在角色；at 为地图逻辑格（可位于不可行走的格子，但不可越界）；screen=true 表示画面中心。效果在 sceneEffects 中配置帧、持续时间、循环、图层与偏移，未知 ID/目标/图层不匹配拒绝加载。SHOW_PROP 另有可选 image。详见 [剧情道具与特效](obj-01-e01b-04-scene-art.md)。
