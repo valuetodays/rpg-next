@@ -34,15 +34,20 @@ class BattleMenuTest {
         var s = new BattleCommandSelection(b);
         assertEquals(CATEGORY, s.stage());
         assertEquals(5, s.menuEntries().size());
+        assertTrue(s.menuEntries().stream().allMatch(e -> e.abilityKind() == null && e.abilityId() == null));
         s.menuMove(1);
         assertTrue(s.menuChoose());
         assertEquals(ABILITY, s.stage());
         assertEquals(List.of("Sweep  MP 3", "Heal  MP 2"), s.menuEntries().stream()
             .map(BattleCommandSelection.MenuEntry::label).toList());
+        assertEquals(List.of("sweep", "heal"), s.menuEntries().stream()
+            .map(BattleCommandSelection.MenuEntry::abilityId).toList());
+        assertTrue(s.menuEntries().stream().allMatch(e -> e.abilityKind() == Kind.SKILL));
         s.menuMove(1);
         s.menuChoose();
         assertEquals(TARGET, s.stage());
         assertEquals(2, s.menuEntries().size());
+        assertTrue(s.menuEntries().stream().allMatch(e -> e.abilityKind() == null && e.abilityId() == null));
         s.menuBack();
         assertEquals(ABILITY, s.stage());
         assertEquals(1, s.menuCursor());
@@ -85,6 +90,8 @@ class BattleMenuTest {
         s.menuMove(1);
         assertTrue(s.menuChoose());
         assertEquals(ABILITY, s.stage());
+        assertEquals(Kind.ITEM, s.menuEntries().getFirst().abilityKind());
+        assertEquals("herb", s.menuEntries().getFirst().abilityId());
         s.menuChoose();
         assertEquals(TARGET, s.stage());
         s.menuChoose();
