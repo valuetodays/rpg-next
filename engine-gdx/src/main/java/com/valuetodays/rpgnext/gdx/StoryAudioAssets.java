@@ -18,12 +18,18 @@ final class StoryAudioAssets {
     private static final long MAX_TOTAL = 96L * 1024 * 1024;
 
     record Plan(Map<Track, String> tracks, Map<Cue, String> cues, Map<String, String> skills,
-                Map<String, String> scenes, String rain) {
+                Map<String, String> scenes, String rain, Map<String, String> music, Map<String, String> ambience) {
+        Plan(Map<Track, String> tracks, Map<Cue, String> cues, Map<String, String> skills,
+             Map<String, String> scenes, String rain) {
+            this(tracks, cues, skills, scenes, rain, Map.of(), Map.of());
+        }
         Plan {
             tracks = Map.copyOf(tracks);
             cues = Map.copyOf(cues);
             skills = Map.copyOf(skills);
             scenes = Map.copyOf(scenes);
+            music = Map.copyOf(music);
+            ambience = Map.copyOf(ambience);
         }
 
         static Plan parse(Properties properties, ContentPack content) {
@@ -62,7 +68,21 @@ final class StoryAudioAssets {
                 }
                 scenes.put(id, optional(properties, key));
             }
-            return new Plan(tracks, cues, skills, scenes, optional(properties, "audio.rain"));
+            return new Plan(tracks, cues, skills, scenes, optional(properties, "audio.rain"),
+                namedLoops(properties, "audio.music."), namedLoops(properties, "audio.ambience."));
+        }
+
+        private static Map<String, String> namedLoops(Properties p, String prefix) {
+            var result = new HashMap<String, String>();
+            for (String key : p.stringPropertyNames().stream().filter(k -> k.startsWith(prefix)).sorted().toList()) {
+                String id = key.substring(prefix.length());
+                if (!id.matches("[A-Za-z0-9_-]{1,80}") || id.equals("AUTO") || id.equals("SILENT")
+                    || result.size() >= 64) {
+                    throw new IllegalArgumentException("Invalid environment loop ID: " + id);
+                }
+                result.put(id, optional(p, key));
+            }
+            return result;
         }
 
         private static String optional(Properties p, String key) {
@@ -93,6 +113,8 @@ final class StoryAudioAssets {
         soundPaths.addAll(plan.scenes().values());
         var paths = new HashSet<>(soundPaths);
         paths.addAll(plan.tracks().values());
+        paths.addAll(plan.music().values());
+        paths.addAll(plan.ambience().values());
         if (plan.rain() != null) {
             paths.add(plan.rain());
         }

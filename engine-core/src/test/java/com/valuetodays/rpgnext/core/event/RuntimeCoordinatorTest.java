@@ -46,6 +46,64 @@ class RuntimeCoordinatorTest {
             && x.outcome() == Outcome.SUCCESS).map(Trace::detail).toList();
     }
 
+    @Test void environmentCueTracksDelayMergeResetAndCancellationWithoutSaveState() {
+        var weather = com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.RAIN;
+        var light = com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.NIGHT;
+        var base = new com.valuetodays.rpgnext.core.content.SceneEnvironment.State(
+            com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR,
+            com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.DAY, true);
+        var group = new Parallel(List.of(new ParallelStep(.1, new EnvironmentCue(null, light, "night", null, false)),
+            new ParallelStep(0, new Wait(.3))), false);
+        var r = runtime(event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new EnvironmentCue(weather, null, null, "wind", false), group,
+            new ConfirmChoice("continue"), new EnvironmentCue(null, null, null, null, true),
+            new Wait(.1), new SetFlag("done", true)));
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(weather, base.apply(r.environmentCue()).weather());
+        assertEquals(base.light(), base.apply(r.environmentCue()).light());
+        r.advanceFrame(.1, NONE);
+        var changed = base.apply(r.environmentCue());
+        assertEquals(weather, changed.weather());
+        assertEquals(light, changed.light());
+        assertEquals("night", changed.music());
+        assertEquals("wind", changed.ambience());
+        r.advanceFrame(.2, NONE);
+        assertNotNull(r.choicePrompt());
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertNull(r.environmentCue());
+        assertTrue(r.canSnapshot());
+        assertTrue(r.progress().completedOnce().isEmpty());
+
+        var reset = runtime(event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new EnvironmentCue(weather, light, "night", "wind", false),
+            new EnvironmentCue(null, null, null, null, true), new Wait(.1)));
+        reset.advanceFrame(.2, held(RIGHT));
+        assertNull(reset.environmentCue());
+        reset.advanceFrame(.1, NONE);
+        assertTrue(reset.canSnapshot());
+        assertThrows(IllegalArgumentException.class, () -> new EnvironmentCue(null, null, null, null, false));
+        assertThrows(IllegalArgumentException.class, () -> new EnvironmentCue(weather, null, null, null, true));
+        assertThrows(IllegalArgumentException.class, () -> event("scene", "gate", LockScope.NONE,
+            Repeat.ONCE, Eligibility.PLAYER, new EnvironmentCue(weather, null, null, null, false)));
+    }
+
+    @Test void skippedEnvironmentTrackAppliesFinalStateAndClearsOnExit() {
+        var cue = new EnvironmentCue(null, null, "SILENT", "SILENT", false);
+        var group = new Parallel(List.of(new ParallelStep(.5, cue), new ParallelStep(0, new Wait(1))), true);
+        var r = runtime(event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            group, new Say("NPC", "continue")));
+        r.advanceFrame(.2, held(RIGHT));
+        assertNull(r.environmentCue());
+        var confirm = new RuntimeCoordinator.Input(null, null, false, true, List.of());
+        r.advanceFrame(0, confirm);
+        assertEquals(cue, r.environmentCue());
+        assertNotNull(r.dialogue());
+        r.advanceFrame(0, confirm);
+        assertNull(r.environmentCue());
+        assertTrue(r.canSnapshot());
+    }
+
     @Test void parallelMovementAndDelayedPresentationJoinOnLongestTrack() {
         var group = new Parallel(List.of(
             new ParallelStep(0, new MoveActor("npc", RIGHT, 2)),

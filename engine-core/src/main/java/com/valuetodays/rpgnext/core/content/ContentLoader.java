@@ -262,7 +262,11 @@ public final class ContentLoader {
         for (String id : ids("environment.rules")) {
             String prefix = "environment.rule." + id + ".";
             String scope = take(prefix + "event");
+            String mapScope = data.remove(prefix + "map");
             String[] pair = scope.isEmpty() ? null : parts(scope, ":", 2);
+            if (pair != null && mapScope != null) {
+                throw new IllegalArgumentException("Environment rule cannot combine event and map scopes: " + id);
+            }
             var conditions = new ArrayList<FlagCondition>();
             for (String value : list(take(prefix + "conditions"), ";")) {
                 var condition = parts(value, ":", 2);
@@ -273,12 +277,18 @@ public final class ContentLoader {
                 });
             }
             String fromAction = data.remove(prefix + "fromAction");
-            rules.add(new SceneEnvironment.Rule(id, pair == null ? null : pair[0], pair == null ? null : pair[1],
+            rules.add(new SceneEnvironment.Rule(id, pair == null ? mapScope : pair[0], pair == null ? null : pair[1],
                 conditions, SceneEnvironment.Weather.valueOf(take(prefix + "weather")),
                 SceneEnvironment.Light.valueOf(take(prefix + "light")),
-                fromAction == null ? 1 : Integer.parseInt(fromAction)));
+                fromAction == null ? 1 : Integer.parseInt(fromAction),
+                optionalEnvironmentAudio(prefix + "music"), optionalEnvironmentAudio(prefix + "ambience")));
         }
         return new SceneEnvironment(outdoors, rules);
+    }
+
+    private String optionalEnvironmentAudio(String key) {
+        String value = data.remove(key);
+        return value == null ? SceneEnvironment.AUTO : value;
     }
 
     private void readAnimations() {
@@ -520,6 +530,14 @@ public final class ContentLoader {
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
                 case "PLAY_ANIMATION" -> new PlayAnimation(take(key + "actor"), animation(take(key + "clip")));
                 case "PLAY_SOUND" -> new PlaySound(take(key + "sound"));
+                case "SET_ENVIRONMENT" -> {
+                    String weather = data.remove(key + "weather");
+                    String light = data.remove(key + "light");
+                    String reset = data.remove(key + "reset");
+                    yield new EnvironmentCue(weather == null ? null : SceneEnvironment.Weather.valueOf(weather),
+                        light == null ? null : SceneEnvironment.Light.valueOf(light), data.remove(key + "music"),
+                        data.remove(key + "ambience"), reset != null && bool(reset));
+                }
                 case "SCREEN_CUE" -> new ScreenCue(ScreenCueKind.valueOf(take(key + "kind")),
                     Double.parseDouble(take(key + "seconds")), Double.parseDouble(take(key + "strength")));
                 case "PLAY_EFFECT" -> {

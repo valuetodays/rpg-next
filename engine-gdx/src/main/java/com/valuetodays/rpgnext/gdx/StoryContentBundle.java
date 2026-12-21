@@ -218,6 +218,9 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         var battleActors = BattleActorAssets.load(art.battleActors(), manifest, source);
         var staticImages = StaticImageAssets.load(art.staticImages(), manifest, source);
         validateReferences(base, chapter);
+        for (var rule : chapter.environment().rules()) {
+            validateEnvironmentAudio(art.audioPlan(), rule.music(), rule.ambience());
+        }
         for (var catalog : List.of(base.catalog(), chapter.catalog())) {
             for (var map : catalog.maps().values()) {
                 for (var event : map.events()) {
@@ -235,6 +238,9 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
                                 throw new IllegalArgumentException("Scene effect target/layer mismatch: " + effect.effectId());
                             }
                         }
+                        if (action instanceof EnvironmentCue cue) {
+                            validateEnvironmentAudio(art.audioPlan(), cue.music(), cue.ambience());
+                        }
                         if (action instanceof PlaySound sound && !art.audioPlan().scenes().containsKey(sound.soundId())) {
                             throw new IllegalArgumentException("Unknown scene sound: " + sound.soundId());
                         }
@@ -250,6 +256,15 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             throw new IllegalArgumentException("Content failed new-game check");
         }
         return new StoryContentBundle(manifest, base, chapter, maps, art, atlases, actorSprites, battleEffects, audioAssets, battleActors, staticImages, portals);
+    }
+
+    private static void validateEnvironmentAudio(StoryAudioAssets.Plan plan, String music, String ambience) {
+        if (music != null && !music.equals("AUTO") && !music.equals("SILENT") && !plan.music().containsKey(music)) {
+            throw new IllegalArgumentException("Unknown environment music: " + music);
+        }
+        if (ambience != null && !ambience.equals("AUTO") && !ambience.equals("SILENT") && !plan.ambience().containsKey(ambience)) {
+            throw new IllegalArgumentException("Unknown environment ambience: " + ambience);
+        }
     }
 
     private static void validateReferences(ContentPack base, ChapterOneMapContent chapter) {

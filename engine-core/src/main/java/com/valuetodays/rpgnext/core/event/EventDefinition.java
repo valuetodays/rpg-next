@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.core.event;
 
 import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.content.SceneEnvironment;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import java.util.List;
 import com.valuetodays.rpgnext.core.character.Attributes;
@@ -80,7 +81,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange,
-        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel {}
+        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -182,6 +183,32 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
+    /** Overrides presentation until event exit; null fields leave previous overrides alone. */
+    public record EnvironmentCue(SceneEnvironment.Weather weather, SceneEnvironment.Light light,
+                                 String music, String ambience, boolean reset) implements Action {
+        public EnvironmentCue {
+            boolean empty = weather == null && light == null && music == null && ambience == null;
+            if (reset != empty) {
+                throw new IllegalArgumentException("SET_ENVIRONMENT requires fields or reset alone");
+            }
+            if (music != null) {
+                SceneEnvironment.audioId(music);
+            }
+            if (ambience != null) {
+                SceneEnvironment.audioId(ambience);
+            }
+        }
+
+        public EnvironmentCue merge(EnvironmentCue previous) {
+            if (reset || previous == null) {
+                return reset ? null : this;
+            }
+            return new EnvironmentCue(weather == null ? previous.weather() : weather,
+                light == null ? previous.light() : light, music == null ? previous.music() : music,
+                ambience == null ? previous.ambience() : ambience, false);
+        }
+    }
+
     /** One delayed action in a parallel group. Offsets are relative to group entry. */
     public record ParallelStep(double delay, Action action) {
         public ParallelStep {
@@ -192,7 +219,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             if (!(action instanceof Wait || action instanceof MoveActor || action instanceof FaceActor
                 || action instanceof PoseActor || action instanceof PlayAnimation || action instanceof PlayEffect
                 || action instanceof PlaySound || action instanceof ScreenCue
-                || action instanceof FocusCamera || action instanceof FocusTile)) {
+                || action instanceof FocusCamera || action instanceof FocusTile || action instanceof EnvironmentCue)) {
                 throw new IllegalArgumentException("Unsupported parallel action: " + action);
             }
             if (action instanceof Wait wait && wait.seconds() > 120) {
@@ -220,13 +247,14 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                     case FocusTile ignored -> "camera";
                     case PlayEffect ignored -> "effect";
                     case ScreenCue ignored -> "screen";
+                    case EnvironmentCue ignored -> "environment";
                     default -> null;
                 };
                 if (channel != null && !channels.add(channel)) {
                     throw new IllegalArgumentException("Conflicting parallel channel: " + channel);
                 }
                 if (skippable && !(action instanceof Wait || action instanceof PlayAnimation
-                    || action instanceof PlayEffect || action instanceof PlaySound || action instanceof ScreenCue)) {
+                    || action instanceof PlayEffect || action instanceof PlaySound || action instanceof ScreenCue || action instanceof EnvironmentCue)) {
                     throw new IllegalArgumentException("Skippable group must be presentation-only");
                 }
             }
@@ -486,7 +514,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
                 || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation
                 || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile || actions.get(i) instanceof PlaySound
-                || actions.get(i) instanceof PlayEffect || actions.get(i) instanceof ScreenCue || actions.get(i) instanceof Parallel)
+                || actions.get(i) instanceof PlayEffect || actions.get(i) instanceof ScreenCue || actions.get(i) instanceof Parallel || actions.get(i) instanceof EnvironmentCue)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }

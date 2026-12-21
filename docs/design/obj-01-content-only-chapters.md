@@ -65,3 +65,7 @@ BattleContent 当前最多允许定义两名伙伴，需区分全游戏伙伴名
 ## 2026-12-21 E02 续接
 
 E02.01 PR #33 已合并，main `a1f2b4536ab9336154cbd306a0092393d51fe0aa`，[CI #266](https://github.com/valuetodays/rpg-next/actions/runs/50699053784) SUCCESS。E02.02 [通用剧情时间轴](obj-01-e02-02-parallel-timeline.md) 实现及测试提交，CI 待核验。正式美术与第二章暂停，第一章原开场不变。未来环境控制、跨图演出、开场配置化与综合验收继续分步完成。
+
+## 2026-12-21 E02.03 续接
+
+E02.02 PR #34 已合并，main `f8ac8a8df112293a634b285e0c4a1add2ef6088a`，[CI #268](https://github.com/valuetodays/rpg-next/actions/runs/50739282006) SUCCESS。E02.03 [剧情环境控制](obj-01-e02-03-environment-control.md) 实现与测试提交，CI 待核验；E02.04 跨图演出及原开场配置化后续。第一章正式内容及美术不变。

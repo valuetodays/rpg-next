@@ -29,6 +29,8 @@ class PresentationFileTest {
         battleSkill.slash.impactEffect=flash
         audio.scene.door=audio/door.wav
         audio.skill.slash=audio/door.wav
+        audio.music.night=audio/door.wav
+        audio.ambience.wind=audio/door.wav
         """;
     private static final String JSON = """
         {
@@ -42,7 +44,9 @@ class PresentationFileTest {
           },
           "audio": {
             "scenes":{"door":"audio/door.wav"},
-            "skills":{"slash":"audio/door.wav"}
+            "skills":{"slash":"audio/door.wav"},
+            "music":{"night":"audio/door.wav"},
+            "ambience":{"wind":"audio/door.wav"}
           }
         }
         """;
@@ -94,6 +98,8 @@ class PresentationFileTest {
         assertArrayEquals(wav, independent.audioAssets().file(independent.audioAssets().plan().scenes().get("door")).readBytes());
         assertEquals(before.base().battle(), independent.base().battle());
         assertEquals(1, independent.audioAssets().fileCount());
+        assertEquals("audio/door.wav", independent.audioAssets().plan().music().get("night"));
+        assertEquals("audio/door.wav", independent.audioAssets().plan().ambience().get("wind"));
 
         Path home = directory.resolve("home");
         String installed = ContentInstallation.install(home, root);

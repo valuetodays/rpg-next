@@ -32,6 +32,50 @@ class StoryContentBundleTest {
         assertThrows(IOException.class, () -> StoryContentBundle.exportBundled(root));
     }
 
+    @Test void environmentRulesAndTimelineAudioReferencesLoadWithoutChangingBundledContent() throws Exception {
+        Path root = directory.resolve("environment");
+        StoryContentBundle.exportBundled(root);
+        var before = StoryContentBundle.load(root);
+        Path file = root.resolve(before.manifest().chapter());
+        Path manifest = root.resolve(StoryContentBundle.MANIFEST);
+        Path art = root.resolve(before.manifest().art());
+        Files.createDirectories(root.resolve("audio"));
+        Files.write(root.resolve("audio/loop.wav"), StoryWave.effect(StoryAudioPlan.Cue.HIT));
+        Files.writeString(manifest, Files.readString(manifest).stripTrailing() + ",audio/loop.wav\n");
+        Files.writeString(art, Files.readString(art) + "\naudio.music.night=audio/loop.wav\naudio.ambience.wind=audio/loop.wav\n");
+        String original = Files.readString(file);
+        String prefix = "map.M02.event.night_scene.action.6.";
+        String replacement = prefix + "type=PARALLEL\n"
+            + prefix + "count=2\n"
+            + prefix + "parallel.1.delay=0\n"
+            + prefix + "parallel.1.type=WAIT\n"
+            + prefix + "parallel.1.seconds=0.3\n"
+            + prefix + "parallel.2.delay=0.1\n"
+            + prefix + "parallel.2.type=SET_ENVIRONMENT\n"
+            + prefix + "parallel.2.light=NIGHT\n"
+            + prefix + "parallel.2.music=night\n"
+            + prefix + "parallel.2.ambience=wind";
+        String changed = original.replace(prefix + "type=WAIT", replacement).replace(prefix + "seconds=0.3", "")
+            .replace("environment.rules=ending,", "environment.rules=map_test,ending,")
+            + "\nenvironment.rule.map_test.event=\nenvironment.rule.map_test.map=M04\n"
+            + "environment.rule.map_test.conditions=\nenvironment.rule.map_test.weather=CLEAR\n"
+            + "environment.rule.map_test.light=NIGHT\nenvironment.rule.map_test.music=night\n"
+            + "environment.rule.map_test.ambience=wind\n";
+        Files.writeString(file, changed);
+        var loaded = StoryContentBundle.load(root);
+        var env = loaded.chapter().environment().resolve("M04", null, java.util.Map.of());
+        assertEquals("night", env.music());
+        assertEquals("wind", env.ambience());
+        assertEquals("AUTO", before.chapter().environment().resolve("M04", null, java.util.Map.of()).music());
+        for (String invalid : java.util.List.of(changed.replace("parallel.2.music=night", "parallel.2.music=unknown"),
+            changed.replace("environment.rule.map_test.ambience=wind", "environment.rule.map_test.ambience=unknown"),
+            changed.replace("environment.rule.map_test.map=M04", "environment.rule.map_test.map=M99"))) {
+            assertNotEquals(changed, invalid);
+            Files.writeString(file, invalid);
+            assertThrows(IOException.class, () -> StoryContentBundle.load(root));
+        }
+    }
+
     @Test void externalParallelGroupLoadsAndRejectsNestedOrUnknownReferences() throws Exception {
         Path root = directory.resolve("external-parallel");
         StoryContentBundle.exportBundled(root);

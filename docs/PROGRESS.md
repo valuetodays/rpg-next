@@ -4,7 +4,7 @@ Updated: 2026-12-21
 
 ## 当前交接 · OBJ-01
 
-E02.01 PR #33 已合并；main a1f2b4536ab9336154cbd306a0092393d51fe0aa 的 CI #266 SUCCESS。E02.02 [通用剧情时间轴与并行指令](design/obj-01-e02-02-parallel-timeline.md) 实现及测试提交，CI 待核验。正式剧情与美术不变；集中实机验收待执行。
+E02.02 PR #34 已合并；main f8ac8a8df112293a634b285e0c4a1add2ef6088a 的 CI #268 SUCCESS。E02.03 [剧情环境控制](design/obj-01-e02-03-environment-control.md) 实现与测试提交，CI 待核验。正式剧情与美术不变；集中实机验收待执行。
 
 ### E01B 资源能力续接（2026-12-20）
 

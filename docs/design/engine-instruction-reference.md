@@ -274,3 +274,7 @@ strength=4
 ## OBJ-01 E02.02 并行演出
 
 `PARALLEL` 使用 `count` (2–32)、可选 `skippable`（默认 false），每个 `parallel.N` 子指令使用 `delay`（逻辑秒）及原有 `type`、参数。PLAYER + ALL；全组完成后才进入下一顶层动作。不可嵌套或并行结算剧情状态。纯表现组可跳过，含走位组不可跳过。详见 [E02.02 时间轴契约](obj-01-e02-02-parallel-timeline.md)。
+
+## OBJ-01 E02.03 剧情环境控制
+
+`SET_ENVIRONMENT` PLAYER + ALL，瞬时且事件内有效，weather/light/music/ambience 至少一项，或 reset=true 单独使用。可置于 PARALLEL 子轨道延迟执行；允许纯表现组跳过并保留正常末状态。新增 map 规则、music/ambience 命名循环层；Flag 继续承担跨场景持久状态。详见 [E02.03 契约](obj-01-e02-03-environment-control.md)。

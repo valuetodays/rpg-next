@@ -753,8 +753,9 @@ public final class StoryGame extends ApplicationAdapter {
                     audio.track(StoryAudioPlan.Track.TRAIL);
                     audio.rain(openingCinematic.frame().rainVolume());
                 } else {
-                    audio.track(StoryAudioPlan.track(session.mode(), theme));
-                    audio.rain(StoryAudioPlan.rainVolume(session.mode(), session.environment()));
+                    var route = StoryAudioPlan.route(session.mode(), theme, session.environment());
+                    audio.track(route.fallback(), route.music());
+                    audio.ambience(route.ambience(), route.ambienceVolume());
                 }
                 if (session.runtime() != null) {
                     for (String id : session.runtime().drainSceneSounds()) {

@@ -114,13 +114,14 @@ public final class GameSession {
     public RuntimeCoordinator runtime() { return runtime; }
 
     public SceneEnvironment.State environment() {
-        if (runtime == null || chapterMapContent == null) {
+        if (runtime == null) {
             return new SceneEnvironment.State(SceneEnvironment.Weather.CLEAR, SceneEnvironment.Light.DAY, false);
         }
         var active = runtime.activeEvent();
-        return chapterMapContent.environment().resolve(runtime.map().id(),
+        var policy = chapterMapContent == null ? SceneEnvironment.empty() : chapterMapContent.environment();
+        return policy.resolve(runtime.map().id(),
             active == null ? null : active.eventId(), active == null ? 0 : active.actionIndex() + 1,
-            runtime.progress().flags());
+            runtime.progress().flags()).apply(runtime.environmentCue());
     }
     public Entry hero() { return heroState() == null ? null : heroState().battleEntry(); }
     public CharacterState heroState() { return characters.get(content.battle().heroGrowth().id()); }

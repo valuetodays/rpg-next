@@ -16,6 +16,25 @@ import static com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StoryAudioTest {
+    @Test void namedMusicAndAmbienceRespectModeAndSilence() {
+        var environment = new SceneEnvironment.State(SceneEnvironment.Weather.RAIN,
+            SceneEnvironment.Light.NIGHT, true, "night", "wind");
+        var selected = route(Mode.EXPLORING, StoryArtPlan.Theme.VILLAGE, environment);
+        assertEquals(Track.VILLAGE, selected.fallback());
+        assertEquals("night", selected.music());
+        assertEquals("wind", selected.ambience());
+        assertEquals(.35f, selected.ambienceVolume(), .0001f);
+        assertEquals(selected, route(Mode.PAUSED, StoryArtPlan.Theme.VILLAGE, environment));
+        var battle = route(Mode.BATTLE, StoryArtPlan.Theme.VILLAGE, environment);
+        assertEquals(Track.BATTLE, battle.fallback());
+        assertEquals(SceneEnvironment.AUTO, battle.music());
+        assertEquals(0f, battle.ambienceVolume());
+        var silent = route(Mode.EXPLORING, StoryArtPlan.Theme.VILLAGE,
+            new SceneEnvironment.State(environment.weather(), environment.light(), true, "SILENT", "SILENT"));
+        assertEquals("SILENT", silent.music());
+        assertEquals(0f, silent.ambienceVolume());
+    }
+
     @Test void everyOriginalTrackAndCueIsBoundedDeterministicAndValidPcm() {
         var hashes = new HashSet<Integer>();
         for (var track : Track.values()) {
