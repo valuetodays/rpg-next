@@ -1381,6 +1381,14 @@ class ChapterOnePlaythroughTest {
         Path save = directory.resolve("legacy-ending.sav");
         SaveFile.write(save, ending);
         var resumed = new Playthrough(bundle);
+        var initial = resumed.game.snapshot();
+        var world = initial.world();
+        var impossible = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
+            world.flags(), Set.of(new EventKey("M02", "arrival")), world.completedPerLoad());
+        assertThrows(IllegalArgumentException.class, () -> resumed.game.restore(
+            new com.valuetodays.rpgnext.core.content.GameSave(impossible, initial.characters(),
+                initial.bag(), initial.silver())));
+        assertEquals(initial, resumed.game.snapshot());
         resumed.game.restore(SaveFile.read(save));
         resumed.speed();
         resumed.assertSpawn("M02", "player");

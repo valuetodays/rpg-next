@@ -93,10 +93,11 @@ public record ChapterRoute(List<Entry> entries, String endingMessage) {
     }
 
     /** Validate the whole persisted prefix before publishing a new map. */
-    void resume(RuntimeCoordinator world) {
+    String resume(RuntimeCoordinator world, String terminal) {
         var progress = world.progress();
         var completed = progress.completedOnce();
         Entry pending = null;
+        String next = entries.isEmpty() ? terminal : entries.getFirst().task().startFlag();
         for (var entry : entries) {
             boolean unlocked = progress.flag(entry.task().startFlag());
             boolean entered = completed.contains(entry.key());
@@ -104,12 +105,19 @@ public record ChapterRoute(List<Entry> entries, String endingMessage) {
                 .anyMatch(step -> progress.flag(step.doneFlag()))) {
                 throw new IllegalArgumentException("Inconsistent chapter history: " + entry.task().id());
             }
-            if (unlocked && !entered) {
-                pending = entry;
+            if (unlocked) {
+                if (pending != null || !next.equals(entry.task().startFlag())) {
+                    throw new IllegalArgumentException("Skipped chapter: " + entry.task().id());
+                }
+                next = finish(entry.task());
+                if (!entered) {
+                    pending = entry;
+                }
             }
         }
         if (pending != null) {
             world.enterChapter(pending.transfer());
         }
+        return next;
     }
 }
