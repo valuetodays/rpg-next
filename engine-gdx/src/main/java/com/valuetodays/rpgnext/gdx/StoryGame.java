@@ -946,7 +946,9 @@ public final class StoryGame extends ApplicationAdapter {
         rect(90, 70, 780, 400, Color.valueOf("1c3435"));
         text(session.content().ending().title(), 120, 420, 720, Align.center, Color.valueOf("eacb92"));
         text(session.content().ending().text(), 150, 340, 660, Align.center, Color.WHITE);
-        text("主线完成 · " + ChapterPortals.ENDING_MESSAGE, 120, 200, 720, Align.center, Color.valueOf("eacb92"));
+        var route = session.chapterMapContent().journal().route();
+        String message = route.entries().isEmpty() ? ChapterPortals.ENDING_MESSAGE : route.endingMessage();
+        text("主线完成 · " + message, 120, 200, 720, Align.center, Color.valueOf("eacb92"));
         text("Enter / Esc  返回菜单", 120, 130, 720, Align.center, Color.LIGHT_GRAY);
     }
 

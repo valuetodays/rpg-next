@@ -222,7 +222,7 @@ public final class ContentLoader {
                 npcs, spatial.regions(), events, presence, sceneOnly));
             views.put(id, new ContentPack.MapView(name, names));
         }
-        var journal = storyJournal();
+        var journal = storyJournal(spatialCatalog);
         var environment = environment();
         if (!data.isEmpty()) {
             throw new IllegalArgumentException("Unknown chapter map content keys: " + data.keySet());
@@ -325,7 +325,7 @@ public final class ContentLoader {
         return clip;
     }
 
-    private StoryJournal storyJournal() {
+    private StoryJournal storyJournal(MapSpatialCatalog spatialCatalog) {
         if (!data.containsKey("story.items") && !data.containsKey("story.tasks")) {
             return StoryJournal.empty();
         }
@@ -358,7 +358,18 @@ public final class ContentLoader {
                 migrations.add(new StoryJournal.Migration(pair[0], pair[1]));
             }
         }
-        return new StoryJournal(items, tasks, migrations);
+        var entries = new ArrayList<ChapterRoute.Entry>();
+        var mains = tasks.stream().filter(StoryJournal.Task::main).toList();
+        for (int i = 1; i < mains.size(); i++) {
+            var task = mains.get(i);
+            String prefix = "story.task." + task.id() + ".entry.";
+            String map = take(prefix + "map");
+            var spawn = spatialCatalog.map(map).spawnPoint(take(prefix + "spawn"));
+            entries.add(new ChapterRoute.Entry(task, new TransferMap(map, spawn, take(prefix + "event"))));
+        }
+        var route = entries.isEmpty() ? ChapterRoute.single()
+            : new ChapterRoute(entries, take("story.endingMessage"));
+        return new StoryJournal(items, tasks, migrations, route);
     }
 
     /** All authored chapter NPCs need one side-effect-free unconditional fallback. */

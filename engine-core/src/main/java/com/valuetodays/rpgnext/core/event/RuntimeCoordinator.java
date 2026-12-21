@@ -433,6 +433,16 @@ public final class RuntimeCoordinator {
         current.movement.setConfig(config);
     }
 
+    /** Enqueue a chapter opener using the same prepare/commit boundary as a scene transfer. */
+    public void enterChapter(EventDefinition.TransferMap entry) {
+        if (!canSnapshot() || entry.nextEvent() == null) {
+            throw new IllegalStateException("Chapter entry requires an idle world and a continuation");
+        }
+        var prepared = current.prepareTransfer(entry);
+        current.scheduler.close("chapter completed");
+        prepared.commit();
+    }
+
     /** Diagnostic replacement is not a gameplay transfer. Prepare before cancelling old work. */
     public void resetMap(String mapId, TilePosition spawn) {
         var old = current;

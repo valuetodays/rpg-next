@@ -8,7 +8,8 @@ import java.util.Set;
 /** Immutable definitions; existing persisted plot flags are the sole runtime source of truth.
  * Story custody never enters the spendable inventory or silver balance.
  */
-public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> migrations) {
+public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> migrations,
+                           ChapterRoute route) {
     public enum Kind { ITEM, CUSTODY }
     public enum ItemState { NOT_ACQUIRED, HELD, RELEASED }
     public enum TaskState { NOT_STARTED, ACTIVE, COMPLETE }
@@ -93,7 +94,12 @@ public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> m
         this(items, tasks, List.of());
     }
 
+    public StoryJournal(List<Item> items, List<Task> tasks, List<Migration> migrations) {
+        this(items, tasks, migrations, ChapterRoute.single());
+    }
+
     public StoryJournal {
+        route.validateTasks(tasks);
         items = List.copyOf(items);
         tasks = List.copyOf(tasks);
         migrations = List.copyOf(migrations);
@@ -101,8 +107,7 @@ public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> m
             throw new IllegalArgumentException("Duplicate migration target");
         }
         if (items.stream().map(Item::id).distinct().count() != items.size()
-            || tasks.stream().map(Task::id).distinct().count() != tasks.size()
-            || (!tasks.isEmpty() && tasks.stream().filter(Task::main).count() != 1)) {
+            || tasks.stream().map(Task::id).distinct().count() != tasks.size()) {
             throw new IllegalArgumentException("Duplicate story ID or invalid main task count");
         }
     }

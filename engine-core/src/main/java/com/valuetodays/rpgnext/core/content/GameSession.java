@@ -32,6 +32,10 @@ public final class GameSession {
 
     private final ContentPack content;
     private final ChapterOneMapContent chapterMapContent;
+    private final ChapterRoute route;
+    private final String endingFlag;
+    // Derived from the save on load. Only check one flag per frame between chapters.
+    private String nextBoundary;
     private final BattleEngine.Choice choice;
     private Mode mode = Mode.TITLE;
     private RuntimeCoordinator runtime;
@@ -101,6 +105,8 @@ public final class GameSession {
                         BattleEngine.Choice choice) {
         this.content = Objects.requireNonNull(content);
         this.chapterMapContent = chapterMapContent;
+        route = chapterMapContent == null ? ChapterRoute.single() : chapterMapContent.journal().route();
+        endingFlag = route.endingFlag(content.ending().flag());
         this.choice = Objects.requireNonNull(choice);
         if (chapterMapContent != null) {
             ContentPack.validateResourceReferences(chapterMapContent.catalog(), content.battle(), content.inventory());
@@ -226,11 +232,17 @@ public final class GameSession {
     }
 
     public boolean completed() {
-        return runtime != null && runtime.progress().flag(content.ending().flag());
+        return runtime != null && runtime.progress().flag(endingFlag);
     }
 
     private void enterEndingIfReady() {
-        if (completed() && runtime.canSnapshot()) {
+        if (!runtime.progress().flag(nextBoundary) || !runtime.canSnapshot()) {
+            return;
+        }
+        if (!route.entries().isEmpty()) {
+            nextBoundary = route.resume(runtime, endingFlag);
+        }
+        if (completed()) {
             mode = Mode.ENDING;
         }
     }
@@ -310,6 +322,7 @@ public final class GameSession {
         }
         nextRoster.characters.putAll(restored);
         nextRoster.activeParty = nextParty;
+        nextBoundary = route.resume(nextRuntime, endingFlag);
         runtime = nextRuntime;
         roster = nextRoster;
         bag = save.bag();
@@ -317,8 +330,7 @@ public final class GameSession {
         shop = null;
         notice = "";
         clearBattle();
-        mode = Mode.EXPLORING;
-        enterEndingIfReady();
+        mode = completed() ? Mode.ENDING : Mode.EXPLORING;
     }
 
     public void newGame() {
@@ -326,6 +338,7 @@ public final class GameSession {
         var hero = CharacterState.start(content.battle().heroGrowth(), 1);
         nextRoster.characters.put(hero.growth().id(), hero);
         nextRoster.applyFlags(Map.of());
+        nextBoundary = content.ending().flag();
         runtime = new RuntimeCoordinator(activeCatalog(), activeInitialMap(), (destination, spawn) -> {},
             this::resources, nextRoster::applyFlags);
         roster = nextRoster;

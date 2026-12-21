@@ -573,3 +573,7 @@ D1 PR #23 / CI #245 SUCCESS 已合并至 main `3db23853db2b4514b2bf66c889bdc4b83
 ## 2026-12-21 E03.02 · 武学、装备与战斗效果配置审查
 
 PR #38 已合并至 main `1e7a5d5f52a3ac9b14c38b36b07d1c94ae800f39`，[CI #279](https://github.com/valuetodays/rpg-next/actions/runs/50802004175) SUCCESS。基于实际代码核查已支持单体/群体武学、复活、状态/回合修正、成长学习链、四槽装备固定及百分比属性、敌人 AI/技能、外置表现；复合武学、装备免疫/回合恢复、Boss 分阶段仍缺少通用定义。本轮不臆造新脚本或改变正式战斗规则，提交配置兼容及非法引用自动化测试、严格重复校验和正式 [E03.02 能力矩阵](design/obj-01-e03-02-battle-content-audit.md)。新 CI 结果尚待核验，不能把 main #279 当作新分支证据。后续 E04/E05；正式美术、第二章、RC2 与集中玩家验收仍未开始。
+
+## 2026-12-21 E04 · 线性章节与完成档续接
+
+PR #39 已合并，main `46ed7033` 的 [CI #281](https://github.com/valuetodays/rpg-next/actions/runs/50804173345) SUCCESS。本轮 [E04](design/obj-01-e04-chapter-continuation.md) 沿用存档格式和事件队列，加入外置主线串联、入口验证、连续游玩及旧完成档续接回归测试。验证结果以本次 PR 的 Actions 为准。E05 综合演练与集中实机验收待办，正式美术及第二章仍暂停。
