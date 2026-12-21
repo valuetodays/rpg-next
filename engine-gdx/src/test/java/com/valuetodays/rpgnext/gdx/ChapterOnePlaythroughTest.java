@@ -429,7 +429,8 @@ class ChapterOnePlaythroughTest {
         assertNull(p.game.runtime().environmentCue());
         assertEquals(0, p.game.runtime().screenView().blackout(), 1e-9);
         Files.writeString(chapter, data.replace("carryBlackout=true", "carryBlackout=invalid"));
-        assertThrows(IllegalArgumentException.class, () -> StoryContentBundle.load(source));
+        var invalid = assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(source));
+        assertTrue(invalid.getMessage().contains("Invalid boolean: invalid"));
     }
 
     @Test void externalContentCanAddMapNpcTaskAnimationItemAndSkillWithoutEngineChanges() throws Exception {
