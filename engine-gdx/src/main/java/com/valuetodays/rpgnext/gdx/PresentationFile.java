@@ -187,17 +187,18 @@ final class PresentationFile {
         }
         if (root.has("audio")) {
             var audio = require(root, "audio");
-            object(audio, "tracks", "cues", "skills", "scenes", "rain");
+            object(audio, "tracks", "cues", "skills", "scenes", "rain", "music", "ambience");
             if (audio.has("rain")) {
                 result.put("audio.rain", text(require(audio, "rain")));
             }
-            for (String group : java.util.List.of("tracks", "cues", "skills", "scenes")) {
+            for (String group : java.util.List.of("tracks", "cues", "skills", "scenes", "music", "ambience")) {
                 if (!audio.has(group)) {
                     continue;
                 }
                 var entries = require(audio, group);
                 object(entries);
-                String prefix = "audio." + group.substring(0, group.length() - 1) + ".";
+                String prefix = "audio." + (group.equals("music") || group.equals("ambience")
+                    ? group : group.substring(0, group.length() - 1)) + ".";
                 for (var entry : entries) {
                     result.put(prefix + id(entry.name), text(entry));
                 }

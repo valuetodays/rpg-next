@@ -24,6 +24,21 @@ final class StoryAudioPlan {
         };
     }
 
+    record Route(Track fallback, String music, String ambience, float ambienceVolume) {}
+
+    static Route route(Mode mode, StoryArtPlan.Theme theme, SceneEnvironment.State environment) {
+        Track fallback = track(mode, theme);
+        if (mode == Mode.TITLE || mode == Mode.BATTLE || mode == Mode.ENDING || environment == null) {
+            return new Route(fallback, SceneEnvironment.AUTO, SceneEnvironment.AUTO, 0);
+        }
+        float volume = switch (environment.ambience()) {
+            case SceneEnvironment.AUTO -> rainVolume(mode, environment);
+            case SceneEnvironment.SILENT -> 0;
+            default -> .35f;
+        };
+        return new Route(fallback, environment.music(), environment.ambience(), volume);
+    }
+
     /** Rain is a separate ambience layer, not a replacement for scene music. */
     static float rainVolume(Mode mode, SceneEnvironment.State environment) {
         if (mode == Mode.TITLE || mode == Mode.BATTLE || mode == Mode.ENDING || environment == null) {

@@ -41,6 +41,7 @@ public final class EventScheduler {
         TilePosition cameraTile;
         double timedDuration;
         double blackout;
+        EnvironmentCue environment;
         List<Track> tracks = List.of();
         RuntimeException parallelFailure;
         boolean skipParallel;
@@ -148,6 +149,10 @@ public final class EventScheduler {
 
     public record ScreenView(double blackout, double flash, double shakeX, double shakeY) {
         private static final ScreenView CLEAR = new ScreenView(0, 0, 0, 0);
+    }
+
+    public EnvironmentCue environmentCue() {
+        return active == null ? null : active.environment;
     }
 
     public ScreenView screenView() {
@@ -576,6 +581,10 @@ public final class EventScheduler {
                         context.playSound(sound);
                         actionSucceeded(e, "sound " + sound.soundId());
                     }
+                    case EnvironmentCue cue -> {
+                        e.environment = cue.merge(e.environment);
+                        actionSucceeded(e, "environment changed");
+                    }
                     case ScreenCue cue -> {
                         e.timedDuration = cue.seconds();
                         e.remaining = e.timedDuration;
@@ -669,7 +678,9 @@ public final class EventScheduler {
     }
 
     private void completePresentation(Execution e, Action action) {
-        if (action instanceof PlayAnimation play) {
+        if (action instanceof EnvironmentCue cue) {
+            e.environment = cue.merge(e.environment);
+        } else if (action instanceof PlayAnimation play) {
             e.poses.put(play.actorId(), play.clip().frames().getLast().pose());
         } else if (action instanceof ScreenCue cue) {
             if (cue.kind() == ScreenCueKind.FADE_TO_BLACK) {
@@ -687,6 +698,7 @@ public final class EventScheduler {
             case PlayAnimation play -> play.clip().duration();
             case PlayEffect effect -> effect.seconds();
             case ScreenCue cue -> cue.seconds();
+            case EnvironmentCue ignored -> 0;
             case PlaySound sound -> {
                 context.playSound(sound);
                 yield 0;
@@ -756,6 +768,7 @@ public final class EventScheduler {
             } catch (RuntimeException failure) {
                 e.parallelFailure = failure;
                 e.blackout = 0;
+                e.environment = null;
                 e.poses.clear();
             }
         }
@@ -920,6 +933,7 @@ public final class EventScheduler {
             case PlaySound ignored -> "PLAY_SOUND";
             case PlayEffect ignored -> "PLAY_EFFECT";
             case ScreenCue ignored -> "SCREEN_CUE";
+            case EnvironmentCue ignored -> "SET_ENVIRONMENT";
             case Parallel ignored -> "PARALLEL";
             case FocusCamera ignored -> "FOCUS_CAMERA";
             case FocusTile ignored -> "FOCUS_TILE";

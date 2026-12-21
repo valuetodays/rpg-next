@@ -13,7 +13,10 @@ final class StoryAudio implements AutoCloseable {
     private final Map<Cue, Sound> sounds = new EnumMap<>(Cue.class);
     private final StoryAudioAssets assets;
     private final Map<String, Sound> skillSounds = new java.util.HashMap<>();
-    private Track current;
+    private Music current;
+    private final Map<String, Music> namedMusic = new java.util.HashMap<>();
+    private final Map<String, Music> namedAmbience = new java.util.HashMap<>();
+    private Music currentAmbience;
     private Music rain;
     private float rainVolume;
     private boolean muted;
@@ -39,6 +42,20 @@ final class StoryAudio implements AutoCloseable {
             for (String path : customPaths) {
                 skillSounds.put(path, Gdx.audio.newSound(assets.file(path)));
             }
+            var musicByPath = new java.util.HashMap<String, Music>();
+            for (var entry : assets.plan().music().entrySet()) {
+                Music asset = musicByPath.computeIfAbsent(entry.getValue(), path -> Gdx.audio.newMusic(assets.file(path)));
+                namedMusic.put(entry.getKey(), asset);
+                asset.setLooping(true);
+                asset.setVolume(.38f);
+            }
+            // The layers use distinct playback objects, even when they share the same WAV.
+            var ambienceByPath = new java.util.HashMap<String, Music>();
+            for (var entry : assets.plan().ambience().entrySet()) {
+                Music asset = ambienceByPath.computeIfAbsent(entry.getValue(), path -> Gdx.audio.newMusic(assets.file(path)));
+                namedAmbience.put(entry.getKey(), asset);
+                asset.setLooping(true);
+            }
             rain = Gdx.audio.newMusic(assets.rain());
             rain.setLooping(true);
             available = true;
@@ -57,16 +74,28 @@ final class StoryAudio implements AutoCloseable {
     }
 
     void track(Track next) {
-        if (!available || current == next) {
+        track(next, "AUTO");
+    }
+
+    void track(Track fallback, String id) {
+        if (!available) {
+            return;
+        }
+        Music next = switch (id) {
+            case "AUTO" -> music.get(fallback);
+            case "SILENT" -> null;
+            default -> namedMusic.get(id);
+        };
+        if (current == next) {
             return;
         }
         try {
             if (current != null) {
-                music.get(current).stop();
+                current.stop();
             }
             current = next;
-            if (!muted) {
-                music.get(next).play();
+            if (current != null && !muted) {
+                current.play();
             }
         } catch (RuntimeException failure) {
             disable(failure);
@@ -74,18 +103,32 @@ final class StoryAudio implements AutoCloseable {
     }
 
     void rain(float nextVolume) {
-        if (!available || rainVolume == nextVolume) {
+        ambience("AUTO", nextVolume);
+    }
+
+    void ambience(String id, float nextVolume) {
+        if (!available) {
+            return;
+        }
+        Music next = nextVolume == 0 ? null : switch (id) {
+            case "AUTO" -> rain;
+            case "SILENT" -> null;
+            default -> namedAmbience.get(id);
+        };
+        if (currentAmbience == next && rainVolume == nextVolume) {
             return;
         }
         try {
-            float previous = rainVolume;
+            boolean changed = currentAmbience != next;
+            if (changed && currentAmbience != null) {
+                currentAmbience.stop();
+            }
+            currentAmbience = next;
             rainVolume = nextVolume;
-            if (nextVolume == 0) {
-                rain.stop();
-            } else {
-                rain.setVolume(nextVolume);
-                if (!muted && previous == 0) {
-                    rain.play();
+            if (next != null) {
+                next.setVolume(nextVolume);
+                if (!muted && changed) {
+                    next.play();
                 }
             }
         } catch (RuntimeException failure) {
@@ -145,17 +188,17 @@ final class StoryAudio implements AutoCloseable {
                 sounds.values().forEach(Sound::stop);
                 skillSounds.values().forEach(Sound::stop);
                 if (current != null) {
-                    music.get(current).pause();
+                    current.pause();
                 }
-                if (rainVolume > 0) {
-                    rain.pause();
+                if (currentAmbience != null) {
+                    currentAmbience.pause();
                 }
             } else {
                 if (current != null) {
-                    music.get(current).play();
+                    current.play();
                 }
-                if (rainVolume > 0) {
-                    rain.play();
+                if (currentAmbience != null) {
+                    currentAmbience.play();
                 }
             }
         } catch (RuntimeException failure) {
@@ -171,6 +214,7 @@ final class StoryAudio implements AutoCloseable {
     @Override public void close() {
         available = false;
         current = null;
+        currentAmbience = null;
         rainVolume = 0;
         if (rain != null) {
             try {
@@ -180,7 +224,10 @@ final class StoryAudio implements AutoCloseable {
             }
             rain = null;
         }
-        for (var track : music.values()) {
+        var loops = new java.util.HashSet<>(music.values());
+        loops.addAll(namedMusic.values());
+        loops.addAll(namedAmbience.values());
+        for (var track : loops) {
             try {
                 track.dispose();
             } catch (RuntimeException failure) {
@@ -188,6 +235,8 @@ final class StoryAudio implements AutoCloseable {
             }
         }
         music.clear();
+        namedMusic.clear();
+        namedAmbience.clear();
         for (var cue : sounds.values()) {
             try {
                 cue.dispose();

@@ -374,6 +374,7 @@ public final class RuntimeCoordinator {
         return movement().renderAnchor(cameraActor());
     }
     public EventDefinition.ShowProp prop() { return current.scheduler.prop(); }
+    public EventDefinition.EnvironmentCue environmentCue() { return current.scheduler.environmentCue(); }
     public EventScheduler.ScreenView screenView() { return current.scheduler.screenView(); }
     public boolean canSkipParallel() { return current.scheduler.canSkipParallel(); }
     public EventScheduler.EffectView sceneEffect() { return current.scheduler.sceneEffect(); }
