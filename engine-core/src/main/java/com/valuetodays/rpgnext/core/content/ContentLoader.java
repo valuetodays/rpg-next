@@ -714,7 +714,9 @@ public final class ContentLoader {
                 case "GOODS" -> new ItemDefinition.Goods(id, name, bool(take(p + "quest")));
                 default -> throw new IllegalArgumentException("Unknown item type: " + id);
             };
-            items.put(id, item);
+            if (items.putIfAbsent(id, item) != null) {
+                throw new IllegalArgumentException("Duplicate item definition: " + id);
+            }
         }
         var drops = new HashMap<String, Map<String, Integer>>();
         for (String encounter : battle.encounters().keySet()) {
