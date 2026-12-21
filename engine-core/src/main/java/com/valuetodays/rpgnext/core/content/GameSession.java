@@ -39,8 +39,10 @@ public final class GameSession {
         final Map<String, CharacterState> characters = new LinkedHashMap<>();
         List<String> activeParty = List.of();
 
-        /** Prepare new arrivals and validate capacity before the flag commit is published. */
-        void applyFlags(Map<String, Boolean> nextFlags) {
+        record Membership(List<String> active, Map<String, CharacterState> arrivals) {}
+
+        /** Prepare new arrivals and validate the prospective party before the flag commit. */
+        Membership prepareFlags(Map<String, Boolean> nextFlags) {
             var nextParty = content.battle().activePartyIds(nextFlags);
             var arrivals = new LinkedHashMap<String, CharacterState>();
             for (var companion : content.battle().companions()) {
@@ -49,8 +51,17 @@ public final class GameSession {
                     arrivals.put(id, CharacterState.start(companion.growth(), companion.startingLevel()));
                 }
             }
-            characters.putAll(arrivals);
-            activeParty = nextParty;
+            if (!nextParty.equals(activeParty) && nextParty.stream().noneMatch(id ->
+                arrivals.getOrDefault(id, characters.get(id)).hp() > 0)) {
+                throw new IllegalArgumentException("Membership change would leave no living party member");
+            }
+            return new Membership(nextParty, arrivals);
+        }
+
+        void applyFlags(Map<String, Boolean> nextFlags) {
+            var membership = prepareFlags(nextFlags);
+            characters.putAll(membership.arrivals());
+            activeParty = membership.active();
         }
     }
     private PartyRoster roster = new PartyRoster();
@@ -567,9 +578,9 @@ public final class GameSession {
         var projected = new LinkedHashMap<>(runtime.progress().flags());
         projected.putAll(resource.transition().updates());
         try {
-            content.battle().activePartyIds(projected);
+            roster.prepareFlags(projected);
         } catch (IllegalArgumentException rejected) {
-            notice = "队伍人数已满";
+            notice = "队伍变更不符合条件";
             runtime.completeSessionAction(false);
             return false;
         }
@@ -854,8 +865,9 @@ public final class GameSession {
                 // All participating party members receive full XP, including fallen allies.
                 updated.put(member.growth().id(), member.afterBattle(view).gainExperience(encounter.experience()));
             }
-            runtime.completeBattle(true);
+            // Victory has already resolved. Membership changes after the battle must see actual HP.
             roster.characters.putAll(updated);
+            runtime.completeBattle(true);
             silver = nextSilver;
             bag = nextBag;
             mode = Mode.EXPLORING;

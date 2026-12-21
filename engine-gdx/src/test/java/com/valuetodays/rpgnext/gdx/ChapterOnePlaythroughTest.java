@@ -496,6 +496,8 @@ class ChapterOnePlaythroughTest {
         events.put("fixture_rejoin", rosterEvent("elder", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_gamma;FLAG_TRUE:fixture_party_xp", 120,
             "COMMIT_FLAGS", "expected=fixture_alpha:false;fixture_gamma:true",
             "updates=fixture_alpha:true;fixture_gamma:false"));
+        events.put("fixture_last_living", rosterEvent("porter", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_alpha;FLAG_FALSE:fixture_gamma", 100,
+            "SET_FLAG", "flag=fixture_alpha", "value=false"));
         String eventLine = original.lines().filter(line -> line.startsWith("map.M01.events=")).findFirst().orElseThrow();
         String changed = replaceFixture(original, eventLine, eventLine + "," + String.join(",", events.keySet()));
         var chapterText = new StringBuilder(changed);
@@ -573,6 +575,20 @@ class ChapterOnePlaythroughTest {
         assertEquals(1, p.game.characters().get("alpha").equipment().size());
         assertEquals(List.of("thrust", "wind"), p.game.characters().get("alpha").battleEntry().skills().stream()
             .map(com.valuetodays.rpgnext.core.battle.SkillDefinition::id).toList());
+        var beforeLeave = p.game.snapshot();
+        var fallen = new HashMap<>(beforeLeave.characters());
+        for (String id : List.of("player", "beta")) {
+            var person = fallen.get(id);
+            fallen.put(id, new com.valuetodays.rpgnext.core.content.GameSave.Person(person.experience(),
+                person.permanent(), 0, person.mp(), person.statuses(), person.equipment()));
+        }
+        p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(
+            beforeLeave.world(), fallen, beforeLeave.bag(), beforeLeave.silver()));
+        p.speed();
+        p.talkActor("porter", "fixture_last_living");
+        assertEquals(List.of("player", "alpha", "beta"), partyIds(p));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_last_living")));
+        p.roundTrip(directory.resolve("last-living.sav"));
         p.game.newGame();
         assertEquals(Set.of("player"), p.game.characters().keySet());
 
