@@ -69,3 +69,7 @@ E02.01 PR #33 已合并，main `a1f2b4536ab9336154cbd306a0092393d51fe0aa`，[CI 
 ## 2026-12-21 E02.03 续接
 
 E02.02 PR #34 已合并，main `f8ac8a8df112293a634b285e0c4a1add2ef6088a`，[CI #268](https://github.com/valuetodays/rpg-next/actions/runs/50739282006) SUCCESS。E02.03 [剧情环境控制](obj-01-e02-03-environment-control.md) 实现与测试提交，CI 待核验；E02.04 跨图演出及原开场配置化后续。第一章正式内容及美术不变。
+
+## 2026-12-21 E02.04 续接
+
+PR #35 已合并，main 32609e8ce81dcc9b66955689dd5d5acef45f4683，[CI #270](https://github.com/valuetodays/rpg-next/actions/runs/50749829753) SUCCESS。E02.04 [跨图演出](obj-01-e02-04-cross-map-presentation.md) 实现及测试提交，CI 待核验。E02.05 原开场配置化下一步。正式剧情和美术不变。

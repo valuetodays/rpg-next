@@ -586,7 +586,11 @@ public final class ContentLoader {
                         spawn = spatialCatalog.map(mapId).spawnPoint(spawnName);
                     }
                     String nextEvent = type.equals("SCENE_TRANSFER") ? take(key + "nextEvent") : null;
-                    yield new TransferMap(mapId, spawn, nextEvent);
+                    boolean carryBlackout = nextEvent != null && data.containsKey(key + "carryBlackout")
+                        && bool(take(key + "carryBlackout"));
+                    boolean carryEnvironment = nextEvent != null && data.containsKey(key + "carryEnvironment")
+                        && bool(take(key + "carryEnvironment"));
+                    yield new TransferMap(mapId, spawn, nextEvent, carryBlackout, carryEnvironment);
                 }
                 default -> throw new IllegalArgumentException("Unknown action type: " + type);
         };

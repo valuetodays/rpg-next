@@ -766,7 +766,10 @@ public final class StoryGame extends ApplicationAdapter {
                     audio.cue(StoryAudioPlan.Cue.CONFIRM);
                 }
                 long nextMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
-                if (previousMode != session.mode() || previousMap != nextMap) {
+                if (previousMode == session.mode() && previousMap != nextMap
+                    && session.runtime() != null && session.runtime().scriptedArrival()) {
+                    sceneFade = 0;
+                } else if (previousMode != session.mode() || previousMap != nextMap) {
                     sceneFade = .24f;
                     audio.cue(StoryAudioPlan.Cue.TRANSFER);
                 } else {

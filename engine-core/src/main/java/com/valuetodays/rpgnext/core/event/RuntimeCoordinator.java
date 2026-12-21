@@ -84,6 +84,7 @@ public final class RuntimeCoordinator {
         final Set<String> sceneSpawned = new HashSet<>();
         Direction buffered;
         boolean suppressArrows;
+        boolean scriptedArrival;
 
         MapRuntime(EventMap map, TilePosition spawn, long loadId) {
             this(map, map.initialPositions(spawn, progress.flags()), loadId);
@@ -235,7 +236,10 @@ public final class RuntimeCoordinator {
         public PreparedTransfer prepareTransfer(EventDefinition.TransferMap action) {
             var next = prepare(action.mapId(), action.spawn());
             if (action.nextEvent() != null) {
-                next.scheduler.prepareContinuation(action.nextEvent());
+                next.scheduler.prepareContinuation(action.nextEvent(), action.carryBlackout() || action.carryEnvironment(),
+                    action.carryBlackout() ? scheduler.screenView().blackout() : 0,
+                    action.carryEnvironment() ? scheduler.environmentCue() : null);
+                next.scriptedArrival = action.carryBlackout();
             }
             return () -> publish(this, next);
         }
@@ -360,6 +364,8 @@ public final class RuntimeCoordinator {
     public GridMovement movement() { return current.movement; }
     public GameProgress progress() { return progress; }
     public EventScheduler.ExecutionView activeEvent() { return current.scheduler.active(); }
+    public EventScheduler.ExecutionView presentationEvent() { return current.scheduler.presentationEvent(); }
+    public boolean scriptedArrival() { return current.scriptedArrival; }
     public EventDefinition.Say dialogue() { return current.scheduler.dialogue(); }
     public EventDefinition.Pose pose(String actorId) { return current.scheduler.pose(actorId); }
     public SceneAnimation.Frame animationFrame(String actorId) { return current.scheduler.animationFrame(actorId); }
@@ -401,7 +407,10 @@ public final class RuntimeCoordinator {
     public Set<String> completedPerLoad() { return current.scheduler.completedPerLoad(); }
     public Direction facing(String actorId) { return current.facing.get(actorId); }
     public Direction buffered() { return current.buffered; }
-    public boolean locked(String actorId) { return current.locks.contains(actorId); }
+    public boolean locked(String actorId) {
+        return current.locks.contains(actorId) || current.scheduler.continuationPending()
+            && current.movement.positions().containsKey(actorId);
+    }
     public boolean suppressingArrows() { return current.suppressArrows; }
     public Attempt lastRequest(String actorId) { return current.requests.get(actorId); }
     public Attempt lastCompletion(String actorId) { return current.completions.get(actorId); }
@@ -481,6 +490,9 @@ public final class RuntimeCoordinator {
         // Do not replay source-map input or accept a new input edge on the continuation's first frame.
         if (r.scheduler.continuationPending()) {
             r.scheduler.drain();
+            if (current == r) {
+                r.reconcileNpcPresence();
+            }
             return;
         }
         // Observe a real all-up sample before accepting any future press.

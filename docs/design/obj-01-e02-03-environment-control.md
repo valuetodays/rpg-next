@@ -39,3 +39,5 @@ art 可配置 audio.music.ID=路径.wav、audio.ambience.ID=路径.wav；独立 
 ## 4. 自动化验收
 
 RuntimeCoordinatorTest 覆盖延迟、合并、reset、取消清除、纯表现跳过及稳定边界；StoryAudioTest 覆盖模式优先级、AUTO/SILENT 及自定义路由；StoryContentBundleTest 使用导出外置包校验 map 规则、并行指令、未知引用；PresentationFileTest 验证新旧配置等价。CI 未观察通过前不宣称成功。实际 Windows 音画、切换听感待集中试玩。后续 E02.04 跨地图连续演出、E02.05 开场配置化、E02.06 综合验证。
+
+E02.04 增加显式跨图覆盖继承，见 [跨图演出](obj-01-e02-04-cross-map-presentation.md)。未启用则保留原事件作用域。

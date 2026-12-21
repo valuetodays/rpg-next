@@ -799,6 +799,74 @@ class RuntimeCoordinatorTest {
             Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.ALL);
     }
 
+    @Test void crossMapPresentationCarriesThroughPendingFrameAndClearsOnCompletion() {
+        var cue = new EnvironmentCue(null, null, "SILENT", "SILENT", false);
+        var start = event("start", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            cue, new ScreenCue(ScreenCueKind.FADE_TO_BLACK, .3, 1),
+            new TransferMap("b", t(0, 1), "arrival", true, true));
+        var arrival = continuation("arrival", List.of(), new ScreenCue(ScreenCueKind.FADE_FROM_BLACK, .4, 1),
+            new Say("NPC", "Arrived"));
+        var catalog = new EventCatalog(Map.of("a", map("a", start), "b", map("b", arrival)));
+        var r = new RuntimeCoordinator(catalog, "a");
+        r.advanceFrame(.2, held(RIGHT));
+        r.advanceFrame(.3, NONE);
+        assertEquals("b", r.map().id());
+        assertNull(r.activeEvent());
+        assertTrue(r.scriptedArrival());
+        assertEquals("arrival", r.presentationEvent().eventId());
+        assertEquals(1, r.screenView().blackout(), 1e-9);
+        assertEquals(cue, r.environmentCue());
+        assertTrue(r.locked("player"));
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(1, new RuntimeCoordinator.Input(RIGHT, RIGHT, true, true, List.of()));
+        assertEquals(1, r.screenView().blackout(), 1e-9);
+        r.advanceFrame(.2, NONE);
+        assertEquals(.5, r.screenView().blackout(), 1e-9);
+        r.advanceFrame(.2, NONE);
+        assertEquals(0, r.screenView().blackout(), 1e-9);
+        assertNotNull(r.dialogue());
+        assertEquals(cue, r.environmentCue());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertNull(r.environmentCue());
+        assertNull(r.presentationEvent());
+        assertTrue(r.canSnapshot());
+        var restored = RuntimeCoordinator.restore(catalog, r.snapshot());
+        assertFalse(restored.scriptedArrival());
+        assertEquals(new ScreenView(0, 0, 0, 0), restored.screenView());
+        assertNull(restored.environmentCue());
+    }
+
+    @Test void crossMapPresentationIsOptInAndClearsAfterFailureOrReset() {
+        var cue = new EnvironmentCue(null, null, "SILENT", "SILENT", false);
+        var arrival = continuation("arrival", List.of(), new MoveActor("npc", DOWN, 1));
+        for (boolean carry : List.of(false, true)) {
+            var start = event("start", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+                cue, new ScreenCue(ScreenCueKind.FADE_TO_BLACK, .2, 1),
+                new TransferMap("b", t(0, 1), "arrival", carry, carry));
+            var catalog = new EventCatalog(Map.of("a", map("a", start), "b", map("b", arrival)));
+            var r = new RuntimeCoordinator(catalog, "a");
+            r.advanceFrame(.2, held(RIGHT));
+            r.advanceFrame(.2, NONE);
+            assertEquals("b", r.map().id());
+            assertEquals(carry ? 1 : 0, r.screenView().blackout(), 1e-9);
+            assertEquals(carry ? cue : null, r.environmentCue());
+            assertEquals(carry, r.scriptedArrival());
+            r.advanceFrame(0, NONE);
+            assertNull(r.presentationEvent());
+            assertNull(r.environmentCue());
+            assertEquals(new ScreenView(0, 0, 0, 0), r.screenView());
+            assertTrue(r.canSnapshot());
+            var reset = new RuntimeCoordinator(catalog, "a");
+            reset.advanceFrame(.2, held(RIGHT));
+            reset.advanceFrame(.2, NONE);
+            reset.resetMap("a", t(0, 1));
+            assertNull(reset.environmentCue());
+            assertFalse(reset.scriptedArrival());
+            assertEquals(new ScreenView(0, 0, 0, 0), reset.screenView());
+        }
+        assertThrows(IllegalArgumentException.class, () -> new TransferMap("b", t(0, 1), null, true, false));
+    }
+
     @Test void linkedSceneStartsOnNextFrameAndDoesNotReuseInputOrSaveBetweenSegments() {
         var start = event("start", "gate", LockScope.ALL, Repeat.REPEATABLE, Eligibility.PLAYER,
             new SetFlag("ready", true), new TransferMap("b", t(1, 1), "arrival"));
