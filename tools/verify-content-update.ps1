@@ -23,7 +23,12 @@ function Invoke-Game([string[]]$GameArgs, [bool]$ExpectSuccess = $true) {
 }
 function Check-Revision([string]$Revision) {
     Remove-Item $receipt -Force -ErrorAction SilentlyContinue
-    Invoke-Game @("--content-home=$homeDir", '--self-check')
+    $output = @(Invoke-Game @("--content-home=$homeDir", '--self-check'))
+    $output | Write-Output
+    $expectedSeconds = if ($Revision -eq 'chapter-01-update-test') { '13.0' } else { '12.0' }
+    if (($output -join "`n") -notmatch "openingSeconds=$expectedSeconds") {
+        throw "Wrong opening duration: $Revision"
+    }
     $lines = @(Get-Content $receipt)
     if ($lines[0] -ne 'SELF_CHECK_PASS' -or $lines -notcontains 'content.source=external' -or $lines -notcontains "content.revision=$Revision") {
         throw "Wrong active content: $Revision"
@@ -49,6 +54,11 @@ try {
     $raw.Replace("revision=$first", 'revision=chapter-01-update-test') | Set-Content $manifest -Encoding utf8NoBOM -NoNewline
     $chapter = Join-Path $source 'content/chapter-01-map-content.properties'
     (Get-Content $chapter -Raw).Replace('map.M01.name=青溪村', 'map.M01.name=新版青溪村') | Set-Content $chapter -Encoding utf8NoBOM -NoNewline
+    $opening = Join-Path $source 'content/opening.properties'
+    $raw = Get-Content $opening -Raw
+    $changed = $raw.Replace('shot.rainy_approach.seconds=4.2', 'shot.rainy_approach.seconds=5.2')
+    if ($changed -eq $raw) { throw 'Missing opening duration' }
+    $changed | Set-Content $opening -Encoding utf8NoBOM -NoNewline
     Invoke-Game @("--content-home=$homeDir", "--install-content=$source")
     Check-Revision $first
     Invoke-Game @("--content-home=$homeDir", '--activate-content=chapter-01-update-test')
