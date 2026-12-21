@@ -577,3 +577,9 @@ PR #38 已合并至 main `1e7a5d5f52a3ac9b14c38b36b07d1c94ae800f39`，[CI #279](
 ## 2026-12-21 E04 · 线性章节与完成档续接
 
 PR #39 已合并，main `46ed7033` 的 [CI #281](https://github.com/valuetodays/rpg-next/actions/runs/50804173345) SUCCESS。本轮 [E04](design/obj-01-e04-chapter-continuation.md) 沿用存档格式和事件队列，加入外置主线串联、入口验证、连续游玩及旧完成档续接回归测试。验证结果以本次 PR 的 Actions 为准。E05 综合演练与集中实机验收待办，正式美术及第二章仍暂停。
+
+## 2026-12-21 E05 · 固定引擎的跨章节综合验收
+
+PR #40 已合并，main `731d453b` 的 [CI #284](https://github.com/valuetodays/rpg-next/actions/runs/50819181164) SUCCESS。新增 [E05 验收驱动和证据说明](design/obj-01-e05-frozen-engine.md)，在同一 Windows 工程镜像上验证临时资源包、两条续玩路径、跨进程读档、非法包拒绝和原档回退。本轮证据见 [PR #41](https://github.com/valuetodays/rpg-next/pull/41) 对应 Actions 和 native-content-evidence。图形实机、成品集中试玩、正式美术和第二章仍待后续安排。
+
+[首轮 CI #285](https://github.com/valuetodays/rpg-next/actions/runs/50823189323) SUCCESS，六个阶段通过，错误入口被拒绝，原版本及两份旧档恢复成功。补充生产 Java 和安装内容哈希核对后，以最新 CI 为准。

@@ -37,7 +37,8 @@ function Engine-Hashes {
     }
 }
 
-function Invoke-Native([string]$Label, [string[]]$GameArgs, [bool]$ExpectSuccess = $true) {
+function Invoke-Native([string]$Label, [string[]]$GameArgs, [bool]$ExpectSuccess = $true,
+                       [string]$ExpectedError = 'CONTENT_COMMAND_FAILED: Missing or linked content revision: missing') {
     $stdout = Join-Path $root "$Label.stdout.log"
     $stderr = Join-Path $root "$Label.stderr.log"
     # Start-Process joins ArgumentList; quote each complete argument to preserve spaces.
@@ -54,7 +55,7 @@ function Invoke-Native([string]$Label, [string[]]$GameArgs, [bool]$ExpectSuccess
         if (!$ExpectSuccess) {
             if ($code -ne 2) { throw "Wrong native rejection status: $Label exit=$code" }
             $diagnostic = Get-Content $stderr -Raw
-            if ($diagnostic -notmatch 'CONTENT_COMMAND_FAILED: Missing or linked content revision: missing') {
+            if ($diagnostic -notmatch $ExpectedError) {
                 throw "Missing expected native rejection diagnostic: $Label"
             }
         }
@@ -136,6 +137,9 @@ try {
     Check-Revision 'after-rejection' 'native-update-test'
     Invoke-Native 'rollback' @("--activate-content=$first")
     Check-Revision 'rolled-back' $first
+    if ($KeepImage) {
+        & (Join-Path $repo 'tools/e05/verify.ps1') -Image $image -Root $root -JavaHome $oldJava -Original $first
+    }
     $after = @(Engine-Hashes)
     $after | Set-Content (Join-Path $root 'engine-after.txt')
     if (Compare-Object $before $after) { throw 'Native executable or app files changed' }
