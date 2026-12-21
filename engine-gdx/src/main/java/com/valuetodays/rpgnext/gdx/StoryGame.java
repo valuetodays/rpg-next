@@ -278,9 +278,11 @@ public final class StoryGame extends ApplicationAdapter {
                     return;
                 }
                 boolean inDialogue = session.runtime().dialogue() != null || session.runtime().prop() != null;
-                boolean confirm = (inDialogue || choosing) && (edge(Keys.SPACE) || edge(Keys.ENTER) || edge(Keys.E));
+                boolean skipping = session.runtime().canSkipParallel();
+                boolean confirm = (inDialogue || choosing) && (edge(Keys.SPACE) || edge(Keys.ENTER) || edge(Keys.E))
+                    || skipping && (edge(Keys.SPACE) || edge(Keys.ENTER));
                 boolean cancel = choosing && edge(Keys.ESCAPE);
-                boolean interact = !inDialogue && !choosing && edge(Keys.E);
+                boolean interact = !inDialogue && !choosing && !skipping && edge(Keys.E);
                 long beforeLoad = session.runtime().mapLoadId();
                 session.update(Gdx.graphics.getDeltaTime(), new RuntimeCoordinator.Input(
                     arrow(true), arrow(false), interact, confirm, List.of(), cancel));
@@ -1364,6 +1366,8 @@ public final class StoryGame extends ApplicationAdapter {
                 text(line.text(), 44, 81, 872, Align.left, Color.WHITE);
             }
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
+        } else if (r.canSkipParallel()) {
+            text("Space / Enter  跳过演出", 44, 60, 872, Align.center, Color.LIGHT_GRAY);
         } else {
             text(session.objective(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
             var side = session.storyTasks().stream().filter(task -> !task.main()

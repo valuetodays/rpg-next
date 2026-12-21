@@ -13,7 +13,7 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 /** One active execution per map load. All methods run on the owning update thread. */
 public final class EventScheduler {
     public enum State { PENDING, RUNNING, COMPLETED, FAILED, CANCELLED }
-    public enum Phase { SETTLING, READY, TIMED_WAIT, MOVE_WAIT, CONFIRM_WAIT, BATTLE_WAIT, SESSION_WAIT }
+    public enum Phase { SETTLING, READY, TIMED_WAIT, MOVE_WAIT, CONFIRM_WAIT, BATTLE_WAIT, SESSION_WAIT, PARALLEL_WAIT }
     public enum Outcome { RUNNING, SUCCESS, FAILED }
 
     public record ExecutionView(long id, String eventId, TriggerFact fact, State state,
@@ -41,6 +41,9 @@ public final class EventScheduler {
         TilePosition cameraTile;
         double timedDuration;
         double blackout;
+        List<Track> tracks = List.of();
+        RuntimeException parallelFailure;
+        boolean skipParallel;
         final java.util.Map<String, Pose> poses = new java.util.HashMap<>();
         Set<String> locks = Set.of();
 
@@ -53,6 +56,41 @@ public final class EventScheduler {
         ExecutionView view() {
             return new ExecutionView(id, definition.id(), fact, state, index, phase, locks);
         }
+    }
+
+    private enum TrackState { DELAY, RUNNING, DONE }
+
+    private static final class Track {
+        final Action action;
+        TrackState state = TrackState.DELAY;
+        double remaining;
+        double duration;
+        int steps;
+
+        Track(ParallelStep step) {
+            action = step.action();
+            remaining = step.delay();
+        }
+
+        boolean timed() {
+            return state == TrackState.DELAY || state == TrackState.RUNNING && !(action instanceof MoveActor);
+        }
+
+        boolean moving() {
+            return state == TrackState.RUNNING && action instanceof MoveActor;
+        }
+
+        double elapsed() {
+            return Math.max(0, duration - remaining);
+        }
+    }
+
+    private Track runningTrack(java.util.function.Predicate<Action> filter) {
+        if (active == null || active.phase != Phase.PARALLEL_WAIT || active.parallelFailure != null) {
+            return null;
+        }
+        return active.tracks.stream().filter(t -> t.state == TrackState.RUNNING && filter.test(t.action))
+            .findFirst().orElse(null);
     }
 
     private final EventMap map;
@@ -96,6 +134,10 @@ public final class EventScheduler {
     }
 
     public SceneAnimation.Frame animationFrame(String actorId) {
+        var track = runningTrack(action -> action instanceof PlayAnimation play && play.actorId().equals(actorId));
+        if (track != null) {
+            return ((PlayAnimation) track.action).clip().frameAt(track.elapsed());
+        }
         if (active != null && active.phase == Phase.TIMED_WAIT
             && active.definition.actions().get(active.index) instanceof PlayAnimation play
             && play.actorId().equals(actorId)) {
@@ -113,11 +155,19 @@ public final class EventScheduler {
             return ScreenView.CLEAR;
         }
         double blackout = active.blackout;
-        if (active.phase != Phase.TIMED_WAIT
-            || !(active.definition.actions().get(active.index) instanceof ScreenCue cue)) {
+        var track = runningTrack(ScreenCue.class::isInstance);
+        ScreenCue cue;
+        double elapsed;
+        if (track != null) {
+            cue = (ScreenCue) track.action;
+            elapsed = track.elapsed();
+        } else if (active.phase == Phase.TIMED_WAIT
+            && active.definition.actions().get(active.index) instanceof ScreenCue sequential) {
+            cue = sequential;
+            elapsed = Math.max(0, active.timedDuration - active.remaining);
+        } else {
             return blackout == 0 ? ScreenView.CLEAR : new ScreenView(blackout, 0, 0, 0);
         }
-        double elapsed = Math.max(0, active.timedDuration - active.remaining);
         double fraction = Math.min(1, elapsed / cue.seconds());
         return switch (cue.kind()) {
             case FADE_TO_BLACK -> new ScreenView(blackout + (cue.strength() - blackout) * fraction, 0, 0, 0);
@@ -135,6 +185,10 @@ public final class EventScheduler {
 
     /** View derives from the current logical action, never persisted or driven by graphics FPS. */
     public EffectView sceneEffect() {
+        var track = runningTrack(PlayEffect.class::isInstance);
+        if (track != null) {
+            return new EffectView((PlayEffect) track.action, track.elapsed());
+        }
         if (active != null && active.phase == Phase.TIMED_WAIT
             && active.definition.actions().get(active.index) instanceof PlayEffect effect) {
             return new EffectView(effect, Math.max(0, active.timedDuration - active.remaining));
@@ -392,6 +446,12 @@ public final class EventScheduler {
             if (e.phase == Phase.BATTLE_WAIT || e.phase == Phase.SESSION_WAIT) {
                 return;
             }
+            if (e.phase == Phase.PARALLEL_WAIT) {
+                if (!drainParallel(e)) {
+                    return;
+                }
+                continue;
+            }
             if (e.phase == Phase.TIMED_WAIT) {
                 if (e.remaining > 0) {
                     return;
@@ -443,6 +503,15 @@ public final class EventScheduler {
             }
             try {
                 switch (action) {
+                    case Parallel parallel -> {
+                        e.tracks = parallel.steps().stream().map(Track::new).toList();
+                        // Validate every actor up front, before any sound, pose or movement begins.
+                        for (var track : e.tracks) {
+                            validateParallelActor(e, track.action);
+                        }
+                        e.phase = Phase.PARALLEL_WAIT;
+                        log(e, Outcome.RUNNING, "parallel group started");
+                    }
                     case ShowMessage message -> actionSucceeded(e, message.message());
                     case SetFlag flag -> {
                         progress.setFlag(flag.flagId(), flag.value());
@@ -583,6 +652,130 @@ public final class EventScheduler {
         }
     }
 
+    private void validateParallelActor(Execution e, Action action) {
+        String actor = switch (action) {
+            case MoveActor move -> move.actorId();
+            case FaceActor face -> face.actorId();
+            case PoseActor pose -> pose.actorId();
+            case PlayAnimation play -> play.actorId();
+            case PlayEffect effect -> effect.actorId();
+            case FocusCamera focus -> focus.actorId();
+            default -> null;
+        };
+        if (actor != null && (!e.locks.contains(actor) || !context.positions().containsKey(actor)
+            || !context.idle(actor))) {
+            throw new IllegalStateException("Parallel actor must be present, locked and idle: " + actor);
+        }
+    }
+
+    private void completePresentation(Execution e, Action action) {
+        if (action instanceof PlayAnimation play) {
+            e.poses.put(play.actorId(), play.clip().frames().getLast().pose());
+        } else if (action instanceof ScreenCue cue) {
+            if (cue.kind() == ScreenCueKind.FADE_TO_BLACK) {
+                e.blackout = cue.strength();
+            } else if (cue.kind() == ScreenCueKind.FADE_FROM_BLACK) {
+                e.blackout = 0;
+            }
+        }
+    }
+
+    private void startTrack(Execution e, Track track) {
+        track.state = TrackState.RUNNING;
+        double duration = switch (track.action) {
+            case Wait wait -> wait.seconds();
+            case PlayAnimation play -> play.clip().duration();
+            case PlayEffect effect -> effect.seconds();
+            case ScreenCue cue -> cue.seconds();
+            case PlaySound sound -> {
+                context.playSound(sound);
+                yield 0;
+            }
+            case MoveActor move -> {
+                context.startSceneStep(move);
+                e.poses.remove(move.actorId());
+                track.steps = move.steps();
+                yield 0;
+            }
+            case FaceActor face -> {
+                context.faceActor(face);
+                yield 0;
+            }
+            case PoseActor pose -> {
+                e.poses.put(pose.actorId(), pose.pose());
+                yield 0;
+            }
+            case FocusCamera focus -> {
+                e.cameraActor = focus.actorId();
+                e.cameraTile = null;
+                yield 0;
+            }
+            case FocusTile focus -> {
+                e.cameraTile = focus.tile();
+                e.cameraActor = EventMap.PLAYER_ID;
+                yield 0;
+            }
+            default -> throw new IllegalStateException("Invalid parallel action");
+        };
+        track.duration = duration;
+        track.remaining = duration;
+        if (!(track.action instanceof MoveActor) && duration == 0) {
+            completePresentation(e, track.action);
+            track.state = TrackState.DONE;
+        }
+    }
+
+    /** Finish already reserved grid steps before releasing locks on failure. Never launch another step. */
+    private boolean drainParallel(Execution e) {
+        if (e.skipParallel) {
+            for (var track : e.tracks) {
+                completePresentation(e, track.action);
+                track.state = TrackState.DONE;
+            }
+        }
+        for (var track : e.tracks) {
+            if (e.parallelFailure != null) {
+                break;
+            }
+            try {
+                if (track.state == TrackState.DELAY && track.remaining == 0) {
+                    startTrack(e, track);
+                } else if (track.moving()) {
+                    var move = (MoveActor) track.action;
+                    if (context.idle(move.actorId())) {
+                        if (--track.steps == 0) {
+                            track.state = TrackState.DONE;
+                        } else {
+                            context.startSceneStep(move);
+                        }
+                    }
+                } else if (track.state == TrackState.RUNNING && track.remaining == 0) {
+                    completePresentation(e, track.action);
+                    track.state = TrackState.DONE;
+                }
+            } catch (RuntimeException failure) {
+                e.parallelFailure = failure;
+                e.blackout = 0;
+                e.poses.clear();
+            }
+        }
+        if (e.parallelFailure != null) {
+            if (e.tracks.stream().anyMatch(track -> track.moving()
+                && !context.idle(((MoveActor) track.action).actorId()))) {
+                return false;
+            }
+            fail(e.parallelFailure);
+            return true;
+        }
+        if (e.tracks.stream().anyMatch(track -> track.state != TrackState.DONE)) {
+            return false;
+        }
+        e.tracks = List.of();
+        e.skipParallel = false;
+        actionSucceeded(e, "parallel group joined");
+        return true;
+    }
+
     private void transfer(Execution e, TransferMap action) {
         EventContext.PreparedTransfer prepared;
         try {
@@ -616,6 +809,10 @@ public final class EventScheduler {
 
     /** Infinite if no active timed action; the coordinator caps its offered slice at this value. */
     public double remainingWait() {
+        if (active != null && active.phase == Phase.PARALLEL_WAIT && active.parallelFailure == null) {
+            return active.tracks.stream().filter(Track::timed).mapToDouble(t -> t.remaining)
+                .min().orElse(Double.POSITIVE_INFINITY);
+        }
         return active != null && active.phase == Phase.TIMED_WAIT
             ? active.remaining : Double.POSITIVE_INFINITY;
     }
@@ -624,6 +821,19 @@ public final class EventScheduler {
     public void advanceWait(double elapsed) {
         if (!Double.isFinite(elapsed) || elapsed < 0) {
             throw new IllegalArgumentException("Invalid elapsed time");
+        }
+        if (active != null && active.phase == Phase.PARALLEL_WAIT && active.parallelFailure == null) {
+            if (elapsed > remainingWait() + 1e-12) {
+                throw new IllegalArgumentException("Elapsed time crosses parallel boundary");
+            }
+            for (var track : active.tracks) {
+                if (track.timed()) {
+                    track.remaining = Math.max(0, track.remaining - elapsed);
+                    if (track.remaining <= 1e-12) {
+                        track.remaining = 0;
+                    }
+                }
+            }
         }
         if (active != null && active.phase == Phase.TIMED_WAIT) {
             double tolerance = Math.ulp(active.timedDuration) * 8;
@@ -636,7 +846,16 @@ public final class EventScheduler {
     }
 
     /** One sampled edge can satisfy only an already active confirmation action. */
+    public boolean canSkipParallel() {
+        return active != null && active.phase == Phase.PARALLEL_WAIT && active.parallelFailure == null
+            && active.definition.actions().get(active.index) instanceof Parallel group && group.skippable();
+    }
+
     public boolean confirm() {
+        if (canSkipParallel() && !active.skipParallel) {
+            active.skipParallel = true;
+            return true;
+        }
         if (active == null || active.phase != Phase.CONFIRM_WAIT || active.confirmed) {
             return false;
         }
@@ -701,6 +920,7 @@ public final class EventScheduler {
             case PlaySound ignored -> "PLAY_SOUND";
             case PlayEffect ignored -> "PLAY_EFFECT";
             case ScreenCue ignored -> "SCREEN_CUE";
+            case Parallel ignored -> "PARALLEL";
             case FocusCamera ignored -> "FOCUS_CAMERA";
             case FocusTile ignored -> "FOCUS_TILE";
             case PoseActor ignored -> "POSE";

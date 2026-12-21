@@ -485,8 +485,34 @@ public final class ContentLoader {
         var actions = new ArrayList<Action>();
         for (int i = 1; i <= count; i++) {
             String key = prefix + "action." + i + ".";
-            String type = take(key + "type");
-            actions.add(switch (type) {
+            actions.add(action(key, spatialCatalog));
+        }
+        return new EventDefinition(id, triggers, conditions, actions, Eligibility.PLAYER,
+            Repeat.valueOf(take(prefix + "repeat")), Integer.parseInt(take(prefix + "priority")),
+            LockScope.valueOf(take(prefix + "lock")));
+    }
+
+    private Action action(String key, MapSpatialCatalog spatialCatalog) {
+        String type = take(key + "type");
+        return switch (type) {
+                case "PARALLEL" -> {
+                    int count = Integer.parseInt(take(key + "count"));
+                    if (count < 2 || count > 32) {
+                        throw new IllegalArgumentException("Invalid parallel action count: " + key);
+                    }
+                    String skip = data.remove(key + "skippable");
+                    var steps = new ArrayList<ParallelStep>();
+                    for (int i = 1; i <= count; i++) {
+                        String child = key + "parallel." + i + ".";
+                        double delay = Double.parseDouble(take(child + "delay"));
+                        // Reject nesting before recursion, including maliciously deep content.
+                        if ("PARALLEL".equals(data.get(child + "type"))) {
+                            throw new IllegalArgumentException("Nested parallel group: " + child);
+                        }
+                        steps.add(new ParallelStep(delay, action(child, spatialCatalog)));
+                    }
+                    yield new Parallel(steps, skip != null && bool(skip));
+                }
                 case "SAY" -> new Say(take(key + "speaker"), take(key + "text"),
                     data.remove(key + "portraitActor"), data.remove(key + "expression"));
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
@@ -545,11 +571,7 @@ public final class ContentLoader {
                     yield new TransferMap(mapId, spawn, nextEvent);
                 }
                 default -> throw new IllegalArgumentException("Unknown action type: " + type);
-            });
-        }
-        return new EventDefinition(id, triggers, conditions, actions, Eligibility.PLAYER,
-            Repeat.valueOf(take(prefix + "repeat")), Integer.parseInt(take(prefix + "priority")),
-            LockScope.valueOf(take(prefix + "lock")));
+        };
     }
 
     private CommitFlags optionalTransition(String key) {
