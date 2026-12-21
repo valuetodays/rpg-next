@@ -25,7 +25,7 @@ import java.util.Objects;
 record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapContent chapter,
                           ChapterOneTiledMaps maps, StoryArtPlan art, TiledAtlasAssets atlases, ActorSpriteAssets actorSprites,
                           BattleEffectAssets battleEffects, StoryAudioAssets audioAssets, BattleActorAssets battleActors,
-                          StaticImageAssets staticImages,
+                          StaticImageAssets staticImages, OpeningPlan opening,
                           Map<String, List<ChapterPortals.Marker>> portals) {
     static final String MANIFEST = "content-pack.properties";
 
@@ -35,15 +35,15 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
     }
 
     record Manifest(String revision, String base, String chapter, String art,
-                    Map<String, String> maps, List<String> assets, Map<String, String> rules, String presentation) {
+                    Map<String, String> maps, List<String> assets, Map<String, String> rules, String presentation, String opening) {
         Manifest(String revision, String base, String chapter, String art,
                  Map<String, String> maps, List<String> assets) {
-            this(revision, base, chapter, art, maps, assets, Map.of(), null);
+            this(revision, base, chapter, art, maps, assets, Map.of(), null, null);
         }
 
         Manifest(String revision, String base, String chapter, String art,
                  Map<String, String> maps, List<String> assets, Map<String, String> rules) {
-            this(revision, base, chapter, art, maps, assets, rules, null);
+            this(revision, base, chapter, art, maps, assets, rules, null, null);
         }
 
         Manifest {
@@ -57,6 +57,9 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             rules.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> paths.add(e.getValue()));
             if (presentation != null) {
                 paths.add(presentation);
+            }
+            if (opening != null) {
+                paths.add(opening);
             }
             paths.addAll(maps.values());
             paths.addAll(assets);
@@ -143,6 +146,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         String chapter = take(values, "chapter");
         String art = take(values, "art");
         String presentation = values.containsKey("presentation") ? take(values, "presentation") : null;
+        String opening = values.containsKey("opening") ? take(values, "opening") : null;
         var maps = new LinkedHashMap<String, String>();
         for (String id : take(values, "maps").split(",", -1)) {
             if (!id.matches("[A-Za-z0-9_-]+") || maps.containsKey(id)) {
@@ -164,7 +168,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         if (!values.isEmpty()) {
             throw new IllegalArgumentException("Unknown manifest keys: " + values.keySet());
         }
-        var result = new Manifest(revision, base, chapter, art, maps, assets, rules, presentation);
+        var result = new Manifest(revision, base, chapter, art, maps, assets, rules, presentation, opening);
         var unique = new HashSet<String>();
         for (String path : result.files()) {
             validatePath(path);
@@ -195,6 +199,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
                 : ContentLoader.loadClassified(reader, ClassifiedRuleFiles.load(manifest.rules(), source));
         }
         var maps = ChapterOneTiledMaps.load(manifest.maps(), source);
+        var opening = OpeningPlan.load(manifest.opening(), source, maps);
         ChapterOneMapContent chapter;
         try (var reader = new InputStreamReader(source.open(manifest.chapter()), StandardCharsets.UTF_8)) {
             chapter = ContentLoader.loadChapterMaps(reader, maps.spatialCatalog());
@@ -255,7 +260,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             || !chapter.initialMap().equals(session.runtime().map().id())) {
             throw new IllegalArgumentException("Content failed new-game check");
         }
-        return new StoryContentBundle(manifest, base, chapter, maps, art, atlases, actorSprites, battleEffects, audioAssets, battleActors, staticImages, portals);
+        return new StoryContentBundle(manifest, base, chapter, maps, art, atlases, actorSprites, battleEffects, audioAssets, battleActors, staticImages, opening, portals);
     }
 
     private static void validateEnvironmentAudio(StoryAudioAssets.Plan plan, String music, String ambience) {

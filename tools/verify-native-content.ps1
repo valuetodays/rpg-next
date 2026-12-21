@@ -75,6 +75,10 @@ function Check-Revision([string]$Label, [string]$Revision) {
         $lines -notcontains "content.revision=$Revision" -or $lines -notcontains 'os.arch=amd64') {
         throw "Wrong native content: $Label"
     }
+    $expectedSeconds = if ($Revision -eq 'native-update-test') { '13.0' } else { '12.0' }
+    if ((Get-Content (Join-Path $root "$Label.stdout.log") -Raw) -notmatch "openingSeconds=$expectedSeconds") {
+        throw "Wrong native opening duration: $Label"
+    }
     $runtimeLine = @($lines | Where-Object { $_ -like 'java.home=*' })
     if ($runtimeLine.Count -ne 1) { throw 'Missing native runtime evidence' }
     if ([IO.Path]::GetFullPath($runtimeLine[0].Substring('java.home='.Length)) -ne
@@ -114,6 +118,11 @@ try {
     $changed = $raw.Replace('map.M01.name=青溪村', 'map.M01.name=Native Update Test')
     if ($changed -eq $raw) { throw 'Missing initial map name' }
     $changed | Set-Content $chapter -Encoding utf8NoBOM -NoNewline
+    $opening = Join-Path $source 'content/opening.properties'
+    $raw = Get-Content $opening -Raw
+    $changed = $raw.Replace('shot.rainy_approach.seconds=4.2', 'shot.rainy_approach.seconds=5.2')
+    if ($changed -eq $raw) { throw 'Missing opening duration' }
+    $changed | Set-Content $opening -Encoding utf8NoBOM -NoNewline
     Invoke-Native 'install' @("--install-content=$source")
     Check-Revision 'before-activation' $first
     Invoke-Native 'activate' @('--activate-content=native-update-test')

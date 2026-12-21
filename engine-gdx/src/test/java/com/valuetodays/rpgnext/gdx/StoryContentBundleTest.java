@@ -115,6 +115,89 @@ class StoryContentBundleTest {
         assertTrue(error.getMessage().contains("Unknown scene sound"), error.getMessage());
     }
 
+    @Test void openingTimelineIsExternalAndCannotMutateNewGameState() throws Exception {
+        var baseline = StoryContentBundle.load((Path) null);
+        Path root = directory.resolve("opening");
+        StoryContentBundle.exportBundled(root);
+        var original = StoryContentBundle.load(root);
+        assertEquals(baseline.opening(), original.opening());
+        Path opening = root.resolve(original.manifest().opening());
+        String valid = Files.readString(opening);
+        // Arbitrary shot order, map, camera, subtitle, timing and cue, without editing Java.
+        String replacement = """
+            format=1
+            shots=other,card
+            shot.other.seconds=1
+            shot.other.map=M03
+            shot.other.hero=3,3,1,0
+            shot.other.camera=4,4,0,1
+            shot.other.cameraCut=true
+            shot.other.facing=RIGHT
+            shot.other.walking=true
+            shot.other.weather=CLEAR
+            shot.other.light=DAY
+            shot.other.outdoors=false
+            shot.other.rain=0,0
+            shot.other.fade=0.2,0.2
+            shot.other.sound=SELECT,0.25
+            shot.other.music=VILLAGE
+            shot.other.subtitle=测试镜头
+            shot.card.seconds=2
+            shot.card.music=TITLE
+            shot.card.sound=CONFIRM,0.5
+            shot.card.subtitle=测试字幕
+            """;
+        Files.writeString(opening, replacement);
+        var loaded = StoryContentBundle.load(root);
+        var game = GameSession.forChapter(loaded.base(), loaded.chapter());
+        assertEquals(GameSession.Mode.TITLE, game.mode());
+        assertNull(game.runtime());
+        var player = new OpeningCinematic(loaded.opening());
+        var frame = player.frame();
+        assertEquals("M03", frame.mapId());
+        assertEquals("测试镜头", frame.subtitle());
+        assertEquals(StoryAudioPlan.Track.VILLAGE, frame.music());
+        int size = loaded.maps().map("M03").collision().grid().tileSize();
+        assertEquals(3f * size, frame.heroX());
+        assertEquals(4f * size, frame.cameraX());
+        assertEquals(1f, frame.fadeAlpha());
+        assertEquals(java.util.List.of(StoryAudioPlan.Cue.SELECT),
+            player.advance(.5, false).cues());
+        assertEquals(3.5f * size, player.frame().heroX());
+        assertEquals(4.5f * size, player.frame().cameraY());
+        assertEquals(0f, player.frame().fadeAlpha());
+        assertTrue(player.advance(.5, false).cues().isEmpty());
+        assertEquals("测试字幕", player.frame().subtitle());
+        assertTrue(player.frame().titleCard());
+        assertEquals(java.util.List.of(StoryAudioPlan.Cue.CONFIRM), player.advance(2, false).cues());
+        assertTrue(player.completed());
+        assertNull(game.runtime());
+        game.newGame();
+        var before = GameSession.forChapter(baseline.base(), baseline.chapter());
+        before.newGame();
+        assertEquals(before.snapshot(), game.snapshot());
+        assertEquals(baseline.opening(), StoryContentBundle.load((Path) null).opening());
+
+        for (String invalid : java.util.List.of(
+            replacement.replace("map=M03", "map=M99"),
+            replacement.replace("hero=3,3,1,0", "hero=3,3,10000,0"),
+            replacement.replace("seconds=1", "seconds=NaN"),
+            replacement.replace("sound=SELECT,0.25", "sound=UNKNOWN,0.25"),
+            replacement.replace("sound=SELECT,0.25", "sound=SELECT,2"),
+            replacement.replace("fade=0.2,0.2", "fade=0.8,0.8"),
+            replacement.replace("walking=true", "walking=maybe"),
+            replacement + "shot.card.unknown=1\n",
+            replacement + "shot.card.seconds=3\n")) {
+            Files.writeString(opening, invalid);
+            assertThrows(IOException.class, () -> StoryContentBundle.load(root));
+        }
+        Files.delete(opening);
+        assertThrows(IOException.class, () -> StoryContentBundle.load(root));
+        Path manifest = root.resolve(StoryContentBundle.MANIFEST);
+        Files.writeString(manifest, Files.readString(manifest).replace("opening=content/opening.properties\n", ""));
+        assertEquals(baseline.opening(), StoryContentBundle.load(root).opening());
+    }
+
     @Test void missingExternalFileNeverFallsBackToBundledResources() throws Exception {
         Path root = directory.resolve("external");
         StoryContentBundle.exportBundled(root);

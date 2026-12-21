@@ -5,67 +5,98 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class OpeningCinematicTest {
-    @Test void timelineMovesFromRainyVillageToInnThenMorningCard() {
-        var opening = new OpeningCinematic();
+    private static OpeningCinematic opening() throws Exception {
+        return new OpeningCinematic(StoryContentBundle.load((java.nio.file.Path) null).opening());
+    }
+    @Test void timelineMovesFromRainyVillageToInnThenMorningCard() throws Exception {
+        var opening = opening();
 
         var start = opening.frame();
-        assertEquals(OpeningCinematic.Shot.RAINY_APPROACH, start.shot());
+        assertEquals("rainy_approach", start.shot());
         assertEquals("M01", start.mapId());
         assertTrue(start.outdoors());
         assertTrue(start.walking());
         assertEquals(Direction.LEFT, start.facing());
         assertEquals(.48f, start.rainVolume(), .0001f);
         assertFalse(start.titleCard());
+        assertEquals(39.5f * 32, start.heroX());
+        assertEquals(20.5f * 32, start.heroY());
+        assertEquals(start.heroX(), start.cameraX());
+        assertEquals(start.heroY(), start.cameraY());
+        assertEquals(StoryAudioPlan.Track.TRAIL, start.music());
 
-        var approach = opening.advance(OpeningCinematic.RAINY_APPROACH_SECONDS, false);
-        assertFalse(approach.thunder());
+        var approach = opening.advance(4.2, false);
+        assertTrue(approach.cues().isEmpty());
         var shadow = opening.frame();
-        assertEquals(OpeningCinematic.Shot.LIGHTNING_SHADOW, shadow.shot());
+        assertEquals("lightning_shadow", shadow.shot());
         assertEquals("M01", shadow.mapId());
         assertFalse(shadow.walking());
+        assertEquals(start.mapVisit(), shadow.mapVisit());
+        assertEquals(34f * 32, shadow.heroX());
+        assertEquals(38.5f * 32, shadow.shadowX());
 
         var flash = opening.advance(.35, false);
-        assertTrue(flash.thunder());
+        assertEquals(java.util.List.of(StoryAudioPlan.Cue.THUNDER), flash.cues());
         assertTrue(opening.frame().lightningAlpha() > 0);
         assertTrue(opening.frame().shadowAlpha() > 0);
 
-        opening.advance(OpeningCinematic.LIGHTNING_SHADOW_SECONDS - .35, false);
+        opening.advance(2.3 - .35, false);
         var inn = opening.frame();
-        assertEquals(OpeningCinematic.Shot.INN_ENTRY, inn.shot());
+        assertEquals("inn_entry", inn.shot());
         assertEquals("M02", inn.mapId());
         assertFalse(inn.outdoors());
+        assertNotEquals(start.mapVisit(), inn.mapVisit());
+        assertEquals(10.5f * 32, inn.heroX());
+        assertEquals(1.5f * 32, inn.heroY());
         assertEquals(Direction.UP, inn.facing());
         assertEquals(.168f, inn.rainVolume(), .0001f);
         assertTrue(inn.fadeAlpha() > .99f);
 
-        opening.advance(OpeningCinematic.INN_ENTRY_SECONDS, false);
+        opening.advance(3.2, false);
         var morning = opening.frame();
-        assertEquals(OpeningCinematic.Shot.MORNING_CARD, morning.shot());
+        assertEquals("morning_card", morning.shot());
         assertTrue(morning.titleCard());
         assertNull(morning.mapId());
         assertEquals("次日清晨", morning.subtitle());
         assertEquals(0f, morning.rainVolume(), .0001f);
 
-        var done = opening.advance(OpeningCinematic.MORNING_CARD_SECONDS, false);
+        var done = opening.advance(2.3, false);
         assertTrue(done.completed());
         assertTrue(opening.completed());
     }
 
-    @Test void thunderIsEmittedExactlyOnceAndSkipDoesNotEmitIt() {
-        var opening = new OpeningCinematic();
-        assertTrue(opening.advance(OpeningCinematic.THUNDER_AT_SECONDS, false).thunder());
-        assertFalse(opening.advance(.01, false).thunder());
+    @Test void thunderIsEmittedExactlyOnceAndSkipDoesNotEmitIt() throws Exception {
+        var opening = opening();
+        assertEquals(java.util.List.of(StoryAudioPlan.Cue.THUNDER), opening.advance(4.45, false).cues());
+        assertTrue(opening.advance(.01, false).cues().isEmpty());
 
-        var skipped = new OpeningCinematic();
+        var skipped = opening();
         var result = skipped.advance(0, true);
-        assertFalse(result.thunder());
+        assertTrue(result.cues().isEmpty());
         assertTrue(result.completed());
         assertTrue(skipped.frame().titleCard());
         assertTrue(skipped.advance(1, false).completed());
     }
 
-    @Test void rejectsInvalidTimeAndKeepsAllFramesWithinVisualRanges() {
-        var opening = new OpeningCinematic();
+    @Test void bundledAndUnspecifiedLegacyOpeningAreIdentical() throws Exception {
+        var bundle = StoryContentBundle.load((java.nio.file.Path) null);
+        var legacy = OpeningPlan.load(null, path -> { throw new java.io.IOException("No fallback read"); }, bundle.maps());
+        assertEquals(legacy, bundle.opening());
+        assertEquals(12, bundle.opening().totalSeconds(), 1e-9);
+        var player = new OpeningCinematic(bundle.opening());
+        var previous = new OpeningCinematic(legacy);
+        for (int i = 0; i < 121; i++) {
+            assertEquals(previous.frame(), player.frame());
+            assertEquals(previous.advance(.1, false), player.advance(.1, false));
+        }
+        var large = new OpeningCinematic(bundle.opening());
+        assertEquals(java.util.List.of(StoryAudioPlan.Cue.THUNDER), large.advance(120, false).cues());
+        assertTrue(large.completed());
+        assertTrue(large.advance(1, false).cues().isEmpty());
+    }
+
+    @Test void rejectsInvalidTimeAndKeepsAllFramesWithinVisualRanges() throws Exception {
+        var opening = opening();
         assertThrows(IllegalArgumentException.class, () -> opening.advance(-.1, false));
         assertThrows(IllegalArgumentException.class, () -> opening.advance(Double.NaN, false));
 

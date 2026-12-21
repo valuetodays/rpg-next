@@ -48,3 +48,7 @@ D23.03B 错误路径修正：CI 49856142337 首次原生实验在 missing 激活
 
 
 D23.03B 修复 CI [49857536421 SUCCESS](https://github.com/valuetodays/rpg-next/actions/runs/49857536421)，headless CLI 拒绝退出 2、原生 EXE 更新/回退及程序 SHA-256 比对已验证；native-content-evidence artifact 17026504907。D23 工程完成，桌面实际窗口、中文安装路径及玩家体验仍需 D24。参阅 [集中验收规范](../release/chapter-01-acceptance.md)。
+
+## OBJ-01 E02.05
+
+可选 opening 指向严格 UTF-8 镜头列表，随清单导出、安装、激活、回滚，旧清单默认原版；显式缺文件拒绝。详见 [序章配置化](obj-01-e02-05-opening-configuration.md)。

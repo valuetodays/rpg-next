@@ -42,7 +42,8 @@ public final class StoryGame extends ApplicationAdapter {
     private static final float HEIGHT = 540;
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final ExplorationCamera explorationCamera = new ExplorationCamera();
-    private final ExplorationCamera openingCamera = new ExplorationCamera();
+    private ExplorationCamera openingCamera;
+    private OpeningPlan openingPlan;
     private final GlyphLayout dialogueTextLayout = new GlyphLayout();
     private OpeningCinematic openingCinematic;
     private OrthographicCamera mapCamera;
@@ -135,7 +136,8 @@ public final class StoryGame extends ApplicationAdapter {
             }
         }
         System.out.println("CONTENT_CHECK_PASS revision=" + content.manifest().revision()
-            + " initialMapName=" + content.chapter().views().get(content.chapter().initialMap()).name());
+            + " initialMapName=" + content.chapter().views().get(content.chapter().initialMap()).name()
+            + " openingSeconds=" + content.opening().totalSeconds());
         return content.manifest().revision();
     }
 
@@ -163,6 +165,7 @@ public final class StoryGame extends ApplicationAdapter {
             var content = StoryContentBundle.load(contentDirectory);
             smokeRevision = content.manifest().revision();
             chapterMaps = content.maps();
+            openingPlan = content.opening();
             session = GameSession.forChapter(content.base(), content.chapter());
             portals = content.portals();
             artPlan = content.art();
@@ -254,7 +257,8 @@ public final class StoryGame extends ApplicationAdapter {
                 } else if (edge(Keys.A)) {
                     load(true);
                 } else if (edge(Keys.ENTER)) {
-                    openingCinematic = new OpeningCinematic();
+                    openingCamera = new ExplorationCamera();
+                    openingCinematic = new OpeningCinematic(openingPlan);
                 } else if (edge(Keys.Q) || edge(Keys.ESCAPE)) {
                     Gdx.app.exit();
                 }
@@ -304,8 +308,8 @@ public final class StoryGame extends ApplicationAdapter {
     private void updateOpeningCinematic() {
         var update = openingCinematic.advance(Gdx.graphics.getDeltaTime(),
             edge(Keys.ENTER) || edge(Keys.SPACE) || edge(Keys.ESCAPE));
-        if (update.thunder()) {
-            audio.cue(StoryAudioPlan.Cue.THUNDER);
+        for (var cue : update.cues()) {
+            audio.cue(cue);
         }
         if (update.completed()) {
             openingCinematic = null;
@@ -750,8 +754,9 @@ public final class StoryGame extends ApplicationAdapter {
                 var nextDialogue = session.runtime() == null ? null : session.runtime().dialogue();
                 var theme = session.runtime() == null ? null : artPlan.theme(session.runtime().map().id());
                 if (openingCinematic != null) {
-                    audio.track(StoryAudioPlan.Track.TRAIL);
-                    audio.rain(openingCinematic.frame().rainVolume());
+                    var frame = openingCinematic.frame();
+                    audio.track(frame.music());
+                    audio.rain(frame.rainVolume());
                 } else {
                     var route = StoryAudioPlan.route(session.mode(), theme, session.environment());
                     audio.track(route.fallback(), route.music());
@@ -1145,15 +1150,15 @@ public final class StoryGame extends ApplicationAdapter {
         var frame = openingCinematic.frame();
         if (frame.titleCard()) {
             rect(0, 0, WIDTH, HEIGHT, Color.BLACK);
-            text("次日清晨", 0, 306, WIDTH, Align.center, Color.valueOf("eacb92"));
+            text(frame.subtitle(), 0, 306, WIDTH, Align.center, Color.valueOf("eacb92"));
             text("Enter / Space / Esc  跳过序章", 0, 90, WIDTH, Align.center, Color.LIGHT_GRAY);
             return;
         }
 
         var tiledMap = chapterMaps.map(frame.mapId());
         var grid = tiledMap.collision().grid();
-        openingCamera.update(grid, new GroundAnchor(frame.heroX(), frame.heroY()), frame.mapId(),
-            frame.mapId().equals("M01") ? 1 : 2, Gdx.graphics.getDeltaTime());
+        openingCamera.update(grid, new GroundAnchor(frame.cameraX(), frame.cameraY()), frame.mapId(),
+            frame.mapVisit(), Gdx.graphics.getDeltaTime());
         mapCamera.position.set(openingCamera.x(), openingCamera.y(), 0f);
         mapCamera.update();
 
@@ -1176,8 +1181,7 @@ public final class StoryGame extends ApplicationAdapter {
         viewport.apply();
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
-        drawWeather(new SceneEnvironment.State(SceneEnvironment.Weather.RAIN,
-            SceneEnvironment.Light.NIGHT, frame.outdoors()));
+        drawWeather(new SceneEnvironment.State(frame.weather(), frame.light(), frame.outdoors()));
         if (frame.lightningAlpha() > 0) {
             rect(ExplorationCamera.VIEW_LEFT, ExplorationCamera.VIEW_BOTTOM,
                 ExplorationCamera.VIEW_WIDTH, ExplorationCamera.VIEW_HEIGHT,
