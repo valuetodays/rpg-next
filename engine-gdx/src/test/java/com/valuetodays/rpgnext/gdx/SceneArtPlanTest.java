@@ -70,6 +70,27 @@ class SceneArtPlanTest {
         return source;
     }
 
+    @Test void screenCueLoadsFromExternalScriptAndRejectsInvalidStrength() throws Exception {
+        var source = configure(directory.resolve("pack"), "screen-cue");
+        var bundle = StoryContentBundle.load(source);
+        var chapter = source.resolve(bundle.manifest().chapter());
+        var script = Files.readString(chapter).replace(EVENT + "actions=7", EVENT + "actions=8") + """
+            map.M01.event.net_mender_chat.action.8.type=SCREEN_CUE
+            map.M01.event.net_mender_chat.action.8.kind=SHAKE
+            map.M01.event.net_mender_chat.action.8.seconds=0.5
+            map.M01.event.net_mender_chat.action.8.strength=4
+            """;
+        Files.writeString(chapter, script);
+        var updated = StoryContentBundle.load(source);
+        var dialogue = updated.chapter().catalog().map("M01").events().stream()
+            .filter(e -> e.id().equals("net_mender_chat")).findFirst().orElseThrow();
+        var cue = (com.valuetodays.rpgnext.core.event.EventDefinition.ScreenCue) dialogue.actions().getLast();
+        assertEquals("SHAKE", cue.kind().name());
+        assertEquals(4d, cue.strength());
+        Files.writeString(chapter, script.replace("action.8.strength=4", "action.8.strength=17"));
+        assertThrows(IOException.class, () -> StoryContentBundle.load(source));
+    }
+
     @Test void externalClipPlacementsAndStoryIconsReuseValidSharedImageRegions() throws Exception {
         var bundle = StoryContentBundle.load(configure(directory.resolve("pack"), "scene-art"));
         var art = bundle.art().sceneArt();

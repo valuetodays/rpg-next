@@ -40,6 +40,7 @@ public final class EventScheduler {
         String cameraActor = EventMap.PLAYER_ID;
         TilePosition cameraTile;
         double timedDuration;
+        double blackout;
         final java.util.Map<String, Pose> poses = new java.util.HashMap<>();
         Set<String> locks = Set.of();
 
@@ -101,6 +102,33 @@ public final class EventScheduler {
             return play.clip().frameAt(Math.max(0, active.timedDuration - active.remaining));
         }
         return null;
+    }
+
+    public record ScreenView(double blackout, double flash, double shakeX, double shakeY) {
+        private static final ScreenView CLEAR = new ScreenView(0, 0, 0, 0);
+    }
+
+    public ScreenView screenView() {
+        if (active == null) {
+            return ScreenView.CLEAR;
+        }
+        double blackout = active.blackout;
+        if (active.phase != Phase.TIMED_WAIT
+            || !(active.definition.actions().get(active.index) instanceof ScreenCue cue)) {
+            return blackout == 0 ? ScreenView.CLEAR : new ScreenView(blackout, 0, 0, 0);
+        }
+        double elapsed = Math.max(0, active.timedDuration - active.remaining);
+        double fraction = Math.min(1, elapsed / cue.seconds());
+        return switch (cue.kind()) {
+            case FADE_TO_BLACK -> new ScreenView(blackout + (cue.strength() - blackout) * fraction, 0, 0, 0);
+            case FADE_FROM_BLACK -> new ScreenView(Math.max(blackout, cue.strength()) * (1 - fraction), 0, 0, 0);
+            case FLASH -> new ScreenView(blackout, cue.strength() * (1 - Math.abs(2 * fraction - 1)), 0, 0);
+            case SHAKE -> {
+                double angle = elapsed * 2 * Math.PI * 10;
+                double decay = cue.strength() * (1 - fraction);
+                yield new ScreenView(blackout, 0, Math.sin(angle) * decay, Math.sin(angle * 0.7) * decay);
+            }
+        };
     }
 
     public record EffectView(PlayEffect action, double elapsedSeconds) {}
@@ -371,6 +399,13 @@ public final class EventScheduler {
                 if (e.definition.actions().get(e.index) instanceof PlayAnimation play) {
                     e.poses.put(play.actorId(), play.clip().frames().getLast().pose());
                 }
+                if (e.definition.actions().get(e.index) instanceof ScreenCue cue) {
+                    if (cue.kind() == ScreenCueKind.FADE_TO_BLACK) {
+                        e.blackout = cue.strength();
+                    } else if (cue.kind() == ScreenCueKind.FADE_FROM_BLACK) {
+                        e.blackout = 0;
+                    }
+                }
                 actionSucceeded(e, "elapsed");
                 continue;
             }
@@ -471,6 +506,12 @@ public final class EventScheduler {
                     case PlaySound sound -> {
                         context.playSound(sound);
                         actionSucceeded(e, "sound " + sound.soundId());
+                    }
+                    case ScreenCue cue -> {
+                        e.timedDuration = cue.seconds();
+                        e.remaining = e.timedDuration;
+                        e.phase = Phase.TIMED_WAIT;
+                        log(e, Outcome.RUNNING, "screen cue " + cue.kind());
                     }
                     case PlayEffect effect -> {
                         if (effect.actorId() != null && (!e.locks.contains(effect.actorId())
@@ -659,6 +700,7 @@ public final class EventScheduler {
             case PlayAnimation ignored -> "PLAY_ANIMATION";
             case PlaySound ignored -> "PLAY_SOUND";
             case PlayEffect ignored -> "PLAY_EFFECT";
+            case ScreenCue ignored -> "SCREEN_CUE";
             case FocusCamera ignored -> "FOCUS_CAMERA";
             case FocusTile ignored -> "FOCUS_TILE";
             case PoseActor ignored -> "POSE";

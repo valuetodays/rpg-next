@@ -66,6 +66,7 @@ public final class StoryGame extends ApplicationAdapter {
     private StoryAudio audio;
     private BattlePlayback playback;
     private float sceneFade;
+    private final Color screenOverlay = new Color();
     private final boolean desktopSmoke;
     private final Path contentDirectory;
     private int smokeFrames;
@@ -804,6 +805,13 @@ public final class StoryGame extends ApplicationAdapter {
             endingScreen();
         } else {
             exploration();
+            var cue = session.runtime().screenView();
+            if (cue.blackout() > 0) {
+                rect(0, 0, WIDTH, HEIGHT, screenOverlay.set(0, 0, 0, (float) cue.blackout()));
+            }
+            if (cue.flash() > 0) {
+                rect(0, 0, WIDTH, HEIGHT, screenOverlay.set(1, 1, 1, (float) cue.flash()));
+            }
             if (session.mode() == GameSession.Mode.PAUSED) {
                 menu(true);
             }
@@ -1241,7 +1249,9 @@ public final class StoryGame extends ApplicationAdapter {
         applyExplorationViewport();
         explorationCamera.update(grid, r.cameraAnchor(), map.id(), r.mapLoadId(),
             Gdx.graphics.getDeltaTime());
-        mapCamera.position.set(explorationCamera.x(), explorationCamera.y(), 0f);
+        var cue = r.screenView();
+        mapCamera.position.set(explorationCamera.x() + (float) cue.shakeX(),
+            explorationCamera.y() + (float) cue.shakeY(), 0f);
         mapCamera.update();
         batch.setProjectionMatrix(mapCamera.combined);
         batch.begin();
