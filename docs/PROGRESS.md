@@ -4,7 +4,7 @@ Updated: 2026-12-21
 
 ## 当前交接 · OBJ-01
 
-E02.04 PR #36 已合并；main 6966a545dbf7654801959a4469c426394fddd178 的 CI #273 SUCCESS。E02.05 [原序章配置化](design/obj-01-e02-05-opening-configuration.md) 实现与测试提交，CI 待核验。正式剧情与美术不变；集中实机验收待执行。
+E02.05 PR #37 已合并；main dff0cf2209bd833c2097ee8b2634cedf5e6716c8 的 CI #276 SUCCESS。E03.01 [伙伴名册及生命周期](design/obj-01-e03-01-companion-roster.md) 实现与测试提交，CI 待核验。正式剧情与美术不变；集中实机验收待执行。
 
 ### E01B 资源能力续接（2026-12-20）
 

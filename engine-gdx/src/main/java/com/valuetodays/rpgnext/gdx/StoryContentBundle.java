@@ -195,7 +195,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         var manifest = manifest(source);
         ContentPack base;
         try (var reader = new InputStreamReader(source.open(manifest.base()), StandardCharsets.UTF_8)) {
-            base = manifest.rules().isEmpty() ? ContentLoader.load(reader)
+            base = manifest.rules().isEmpty() ? ContentLoader.loadChapterBase(reader)
                 : ContentLoader.loadClassified(reader, ClassifiedRuleFiles.load(manifest.rules(), source));
         }
         var maps = ChapterOneTiledMaps.load(manifest.maps(), source);

@@ -10,6 +10,31 @@ import static com.valuetodays.rpgnext.core.GridMovement.Direction.RIGHT;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GameSessionTest {
+    @Test void rosterCapacityIsIndependentOfTheActivePartyLimit() throws Exception {
+        try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
+            assertNotNull(stream);
+            var base = ContentLoader.load(new InputStreamReader(stream, StandardCharsets.UTF_8)).battle();
+            var roster = new java.util.ArrayList<BattleContent.Companion>();
+            var template = base.companions().getFirst().growth();
+            for (int i = 1; i < BattleContent.MAX_ROSTER; i++) {
+                var growth = new com.valuetodays.rpgnext.core.character.GrowthDefinition(
+                    "member_" + i, template.name(), template.playerControlled(), template.levels());
+                roster.add(new BattleContent.Companion(growth, 1, "joined_" + i));
+            }
+            var battle = new BattleContent(base.heroGrowth(), base.encounters(), roster);
+            assertEquals(98, battle.companions().size());
+            assertEquals(List.of("player", "member_5", "member_98"),
+                battle.activePartyIds(java.util.Map.of("joined_98", true, "joined_5", true)));
+            assertThrows(IllegalArgumentException.class, () ->
+                battle.activePartyIds(java.util.Map.of("joined_5", true, "joined_6", true, "joined_98", true)));
+            roster.add(new BattleContent.Companion(new com.valuetodays.rpgnext.core.character.GrowthDefinition(
+                "member_99", template.name(), template.playerControlled(), template.levels()), 1, "joined_99"));
+            assertThrows(IllegalArgumentException.class, () -> new BattleContent(base.heroGrowth(), base.encounters(), roster));
+            assertThrows(IllegalArgumentException.class, () -> new BattleContent(base.heroGrowth(), base.encounters(),
+                List.of(roster.getFirst(), roster.getFirst())));
+        }
+    }
+
     @Test void menuPauseResumeAndNewGameUseFreshSessionState() throws Exception {
         try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
             assertNotNull(stream);

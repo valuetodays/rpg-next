@@ -110,11 +110,6 @@ public record ContentPack(String title, String playerName, String initialMap,
         if (!flags.contains(ending.flag())) {
             throw new IllegalArgumentException("Unknown ending flag: " + ending.flag());
         }
-        for (var companion : battle.companions()) {
-            if (!flags.contains(companion.membershipFlag())) {
-                throw new IllegalArgumentException("Unknown membership flag: " + companion.membershipFlag());
-            }
-        }
         for (int i = 0; i < objectives.size(); i++) {
             var objective = objectives.get(i);
             if (i < objectives.size() - 1 && objective.fallback()) {
@@ -136,6 +131,25 @@ public record ContentPack(String title, String playerName, String initialMap,
         for (var entry : views.entrySet()) {
             if (!entry.getValue().npcNames().keySet().equals(catalog.map(entry.getKey()).npcSpawns().keySet())) {
                 throw new IllegalArgumentException("NPC presentation keys differ: " + entry.getKey());
+            }
+        }
+    }
+
+    /** Chapter-only companions must not require edits to the legacy base scenario. */
+    public void validateMembershipReferences(EventCatalog... catalogs) {
+        var flags = new HashSet<String>();
+        for (var catalog : catalogs) {
+            for (var map : catalog.maps().values()) {
+                for (var event : map.events()) {
+                    for (var action : event.actions()) {
+                        flags.addAll(com.valuetodays.rpgnext.core.event.EventDefinition.writtenFlags(action));
+                    }
+                }
+            }
+        }
+        for (var companion : battle.companions()) {
+            if (!flags.contains(companion.membershipFlag())) {
+                throw new IllegalArgumentException("Unknown membership flag: " + companion.membershipFlag());
             }
         }
     }

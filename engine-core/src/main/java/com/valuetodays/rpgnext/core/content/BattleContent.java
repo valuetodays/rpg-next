@@ -11,6 +11,10 @@ import java.util.HashSet;
 
 /** Initial party and encounter definitions, independent of session HP/MP and reward totals. */
 public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions) {
+    /** The roster is independent of the existing three-person battle layout. */
+    public static final int MAX_ROSTER = 99;
+    public static final int MAX_ACTIVE_PARTY = 3;
+
     public record Companion(GrowthDefinition growth, int startingLevel, String membershipFlag) {
         public Companion {
             Objects.requireNonNull(growth);
@@ -44,8 +48,8 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
         var hero = CharacterState.start(heroGrowth, 1).battleEntry();
         encounters = Map.copyOf(encounters);
         companions = List.copyOf(companions);
-        if (companions.size() > 2) {
-            throw new IllegalArgumentException("First version supports three party members");
+        if (companions.size() >= MAX_ROSTER) {
+            throw new IllegalArgumentException("Character roster exceeds " + MAX_ROSTER);
         }
         var ids = new HashSet<String>();
         ids.add(heroGrowth.id());
@@ -63,6 +67,21 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
                 throw new IllegalArgumentException("Enemy and hero ID collision");
             }
         }
+    }
+
+    /** Stable order: hero first, then active companions in authored roster order. */
+    public List<String> activePartyIds(Map<String, Boolean> flags) {
+        var ids = new java.util.ArrayList<String>();
+        ids.add(heroGrowth.id());
+        for (var companion : companions) {
+            if (flags.getOrDefault(companion.membershipFlag(), false)) {
+                ids.add(companion.growth().id());
+            }
+        }
+        if (ids.size() > MAX_ACTIVE_PARTY) {
+            throw new IllegalArgumentException("Active party exceeds " + MAX_ACTIVE_PARTY);
+        }
+        return List.copyOf(ids);
     }
 
     public Entry hero() { return CharacterState.start(heroGrowth, 1).battleEntry(); }

@@ -77,3 +77,7 @@ PR #35 已合并，main 32609e8ce81dcc9b66955689dd5d5acef45f4683，[CI #270](htt
 ## 2026-12-21 E02.05 续接
 
 PR #36 已合并，main 6966a545dbf7654801959a4469c426394fddd178，[CI #273](https://github.com/valuetodays/rpg-next/actions/runs/50795164583) SUCCESS。E02.05 [原序章配置化](obj-01-e02-05-opening-configuration.md) 实现及测试提交，CI 待核验。下一步 E03 伙伴名册与生命周期。正式剧情及美术不变，第二章暂停。
+
+## 2026-12-21 E03.01 续接
+
+PR #37 已合并，main dff0cf2209bd833c2097ee8b2634cedf5e6716c8，[CI #276](https://github.com/valuetodays/rpg-next/actions/runs/50798719596) SUCCESS。E03.01 [伙伴名册及生命周期](obj-01-e03-01-companion-roster.md) 实现及测试提交，CI 待核验。E03.02 审核武学、装备、效果需求，随后 E04/E05。正式剧情与美术不变。
