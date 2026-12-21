@@ -1308,6 +1308,13 @@ class ChapterOnePlaythroughTest {
             }
         });
         assertEquals(List.of(new TilePosition(36, 24), new TilePosition(46, 14)), shots);
+        if (!p.chapter.journal().route().entries().isEmpty()) {
+            p.assertSpawn("M02", "player");
+            assertEquals(GameSession.Mode.EXPLORING, p.game.mode());
+            assertFalse(p.game.completed());
+            assertEquals("与客栈老板交谈。", p.game.objective());
+            return;
+        }
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         assertNull(p.game.runtime().cameraTile());
         assertTrue(p.game.canSave());
@@ -1316,6 +1323,89 @@ class ChapterOnePlaythroughTest {
         p.flag("story_finished");
         assertEquals(lateSideQuest, p.game.runtime().progress().flag("paper_kite_requested"));
         assertEquals(Set.of("M01", "M02", "M03", "M04", "M05"), p.visited);
+    }
+
+    @Test void chapterRouteContinuesLiveAndFromLegacyEndingWithoutReplaying() throws Exception {
+        Path source = directory.resolve("chapter-route");
+        StoryContentBundle.exportBundled(source);
+        Path chapter = source.resolve(StoryContentBundle.load(source).manifest().chapter());
+        String data = replaceFixture(Files.readString(chapter), "story.tasks=main,kite,kite_repair",
+            "story.tasks=main,kite,kite_repair,trial");
+        data = replaceFixture(data, "map.M02.events=exit_inn,", "map.M02.events=arrival,trial_end,exit_inn,");
+        data += """
+
+            story.endingMessage=测试结束
+            story.task.trial.name=续接测试
+            story.task.trial.main=true
+            story.task.trial.start=story_finished
+            story.task.trial.steps=finish
+            story.task.trial.finish.done=trial_finished
+            story.task.trial.finish.objective=与客栈老板交谈。
+            story.task.trial.entry.map=M02
+            story.task.trial.entry.spawn=player
+            story.task.trial.entry.event=arrival
+            map.M02.event.arrival.triggers=CONTINUATION:arrival
+            map.M02.event.arrival.conditions=
+            map.M02.event.arrival.actions=1
+            map.M02.event.arrival.action.1.type=SAY
+            map.M02.event.arrival.action.1.speaker=测试
+            map.M02.event.arrival.action.1.text=续接成功。
+            map.M02.event.arrival.repeat=ONCE
+            map.M02.event.arrival.priority=100
+            map.M02.event.arrival.lock=ALL
+            map.M02.event.trial_end.triggers=ACTOR:innkeeper
+            map.M02.event.trial_end.conditions=FLAG_TRUE:story_finished
+            map.M02.event.trial_end.actions=2
+            map.M02.event.trial_end.action.1.type=SAY
+            map.M02.event.trial_end.action.1.speaker=测试
+            map.M02.event.trial_end.action.1.text=结束测试。
+            map.M02.event.trial_end.action.2.type=SET_FLAG
+            map.M02.event.trial_end.action.2.flag=trial_finished
+            map.M02.event.trial_end.action.2.value=true
+            map.M02.event.trial_end.repeat=ONCE
+            map.M02.event.trial_end.priority=1000
+            map.M02.event.trial_end.lock=ALL
+            """;
+        for (String invalid : List.of(data.replace("entry.spawn=player", "entry.spawn=missing"),
+            data.replace("entry.event=arrival", "entry.event=exit_inn"),
+            data.replace("arrival.repeat=ONCE", "arrival.repeat=REPEATABLE"),
+            data.replace("trial.start=story_finished", "trial.start=child_helped"))) {
+            Files.writeString(chapter, invalid);
+            assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(source));
+        }
+        Files.writeString(chapter, data);
+        var bundle = StoryContentBundle.load(source);
+        var old = new Playthrough();
+        run(old, false, false, false);
+        var ending = old.game.snapshot();
+        Path save = directory.resolve("legacy-ending.sav");
+        SaveFile.write(save, ending);
+        var resumed = new Playthrough(bundle);
+        resumed.game.restore(SaveFile.read(save));
+        resumed.speed();
+        resumed.assertSpawn("M02", "player");
+        assertFalse(resumed.game.canSave());
+        resumed.drain();
+        var arrived = resumed.game.snapshot();
+        assertEquals(ending.characters(), arrived.characters());
+        assertEquals(ending.silver(), arrived.silver());
+        assertEquals(ending.bag(), arrived.bag());
+        assertEquals(ending.world().flags(), arrived.world().flags());
+        var history = new HashSet<>(ending.world().completedOnce());
+        history.add(new EventKey("M02", "arrival"));
+        assertEquals(history, arrived.world().completedOnce());
+        var live = new Playthrough(bundle);
+        run(live, false, false, false);
+        assertEquals(arrived, live.game.snapshot());
+        resumed.door("exit_to_m01", "M01", "from_inn");
+        resumed.roundTrip(directory.resolve("revisit.sav"));
+        assertEquals("与客栈老板交谈。", resumed.game.objective());
+        resumed.door("inn_door", "M02", "player");
+        resumed.talkActor("innkeeper", "trial_end");
+        assertEquals(GameSession.Mode.ENDING, resumed.game.mode());
+        resumed.roundTrip(directory.resolve("terminal.sav"));
+        assertTrue(resumed.game.completed());
+        assertEquals(GameSession.Mode.ENDING, resumed.game.mode());
     }
 
     private static final class Playthrough {

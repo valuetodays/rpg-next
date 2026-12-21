@@ -73,6 +73,11 @@ final class StoryFont {
         }
         if (chapter != null) {
             add(chars, chapter.title());
+            add(chars, chapter.journal().route().endingMessage());
+            for (var task : chapter.journal().tasks()) {
+                add(chars, task.name());
+                task.steps().forEach(step -> add(chars, step.objective()));
+            }
             add(chars, chapter.playerName());
             chapter.views().values().forEach(map -> {
                 add(chars, map.name());

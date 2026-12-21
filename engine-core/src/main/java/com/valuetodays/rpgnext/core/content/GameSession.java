@@ -32,6 +32,8 @@ public final class GameSession {
 
     private final ContentPack content;
     private final ChapterOneMapContent chapterMapContent;
+    private final ChapterRoute route;
+    private final String endingFlag;
     private final BattleEngine.Choice choice;
     private Mode mode = Mode.TITLE;
     private RuntimeCoordinator runtime;
@@ -101,6 +103,8 @@ public final class GameSession {
                         BattleEngine.Choice choice) {
         this.content = Objects.requireNonNull(content);
         this.chapterMapContent = chapterMapContent;
+        route = chapterMapContent == null ? ChapterRoute.single() : chapterMapContent.journal().route();
+        endingFlag = route.endingFlag(content.ending().flag());
         this.choice = Objects.requireNonNull(choice);
         if (chapterMapContent != null) {
             ContentPack.validateResourceReferences(chapterMapContent.catalog(), content.battle(), content.inventory());
@@ -226,11 +230,17 @@ public final class GameSession {
     }
 
     public boolean completed() {
-        return runtime != null && runtime.progress().flag(content.ending().flag());
+        return runtime != null && runtime.progress().flag(endingFlag);
     }
 
     private void enterEndingIfReady() {
-        if (completed() && runtime.canSnapshot()) {
+        if (!runtime.progress().flag(content.ending().flag()) || !runtime.canSnapshot()) {
+            return;
+        }
+        if (!route.entries().isEmpty()) {
+            route.resume(runtime);
+        }
+        if (completed()) {
             mode = Mode.ENDING;
         }
     }
@@ -310,6 +320,7 @@ public final class GameSession {
         }
         nextRoster.characters.putAll(restored);
         nextRoster.activeParty = nextParty;
+        route.resume(nextRuntime);
         runtime = nextRuntime;
         roster = nextRoster;
         bag = save.bag();
@@ -317,8 +328,7 @@ public final class GameSession {
         shop = null;
         notice = "";
         clearBattle();
-        mode = Mode.EXPLORING;
-        enterEndingIfReady();
+        mode = completed() ? Mode.ENDING : Mode.EXPLORING;
     }
 
     public void newGame() {

@@ -244,7 +244,7 @@ action.2.updates=trained:true
 
 CI PASS 是工程证据，不代表所有组合、正式美术、真实窗口或玩家体验通过。
 
-仍未实现或尚未通用化：任意多选、任意独立习武 LEARN_SKILL、资源组合事务、动态地图碰撞、剧情指定音乐/音效、外置武学/剧情特效播放体系、跨章节连续机制、完全外置开场及结束表现。战斗中的群体技能、复活技能、Buff/Debuff、逃跑应在独立战斗设计阶段处理，不能从剧情 RECOVER 推断已支持。当前动画是人物姿态帧，不是通用粒子或武学特效系统。第二章不启动。
+仍未实现或尚未通用化：任意多选、任意独立习武 LEARN_SKILL、资源组合事务、动态地图碰撞、剧情指定音乐/音效、外置武学/剧情特效播放体系、分支章节、完全外置开场及结束表现。战斗中的群体技能、复活技能、Buff/Debuff、逃跑应在独立战斗设计阶段处理，不能从剧情 RECOVER 推断已支持。当前动画是人物姿态帧，不是通用粒子或武学特效系统。第二章不启动。
 
 ## 10. 维护规则
 
@@ -286,3 +286,7 @@ SCENE_TRANSFER 可选 carryBlackout、carryEnvironment（默认 false），详�
 ## OBJ-01 E03.01 伙伴名册
 
 原 SET_FLAG/COMMIT_FLAGS 继续控制入离队，第三位伙伴加入会超过 3 人（含主角）而被拒绝；换人使用原子 COMMIT_FLAGS。静态名册最多 99 人（含主角），离队状态保留。详见 [E03.01](obj-01-e03-01-companion-roster.md)。
+
+## 线性章节续接
+
+见 [E04](obj-01-e04-chapter-continuation.md)。后续主线使用 entry.map、entry.spawn、entry.event 指向专用 ONCE CONTINUATION。无需新增动作指令。
