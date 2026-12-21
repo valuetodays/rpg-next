@@ -38,6 +38,13 @@ public final class ContentLoader {
     private ContentLoader() {}
 
     public static ContentPack load(Reader reader) throws IOException {
+        var pack = loadChapterBase(reader);
+        pack.validateMembershipReferences(pack.catalog());
+        return pack;
+    }
+
+    /** Defer membership-reference checks until the complete chapter catalog is available. */
+    public static ContentPack loadChapterBase(Reader reader) throws IOException {
         var loader = new ContentLoader();
         loader.read(reader);
         return loader.parse();

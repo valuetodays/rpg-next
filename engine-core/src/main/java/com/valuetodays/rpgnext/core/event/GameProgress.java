@@ -14,6 +14,16 @@ public final class GameProgress {
         }
     }
 
+    private final java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit;
+
+    public GameProgress() {
+        this(flags -> {});
+    }
+
+    GameProgress(java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit) {
+        this.beforeFlagCommit = java.util.Objects.requireNonNull(beforeFlagCommit);
+    }
+
     private final Map<String, Boolean> flags = new HashMap<>();
     private final Set<EventKey> completed = new HashSet<>();
 
@@ -37,7 +47,7 @@ public final class GameProgress {
     }
 
     void setFlag(String id, boolean value) {
-        flags.put(id, value);
+        applyFlags(Map.of(id, value));
     }
 
     void commitFlags(EventDefinition.CommitFlags commit) {
@@ -46,7 +56,15 @@ public final class GameProgress {
                 throw new IllegalStateException("Story transition guard rejected: " + entry.getKey());
             }
         }
-        flags.putAll(commit.updates());
+        applyFlags(commit.updates());
+    }
+
+    private void applyFlags(Map<String, Boolean> updates) {
+        var projected = new HashMap<>(flags);
+        projected.putAll(updates);
+        // A rejected prospective state never publishes any of its flags.
+        beforeFlagCommit.accept(Map.copyOf(projected));
+        flags.putAll(updates);
     }
 
     boolean completed(EventKey key) {

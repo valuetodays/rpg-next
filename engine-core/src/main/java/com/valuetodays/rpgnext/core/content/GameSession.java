@@ -35,8 +35,25 @@ public final class GameSession {
     private final BattleEngine.Choice choice;
     private Mode mode = Mode.TITLE;
     private RuntimeCoordinator runtime;
-    private final Map<String, CharacterState> characters = new LinkedHashMap<>();
-    private List<String> activeParty = List.of();
+    private final class PartyRoster {
+        final Map<String, CharacterState> characters = new LinkedHashMap<>();
+        List<String> activeParty = List.of();
+
+        /** Prepare new arrivals and validate capacity before the flag commit is published. */
+        void applyFlags(Map<String, Boolean> nextFlags) {
+            var nextParty = content.battle().activePartyIds(nextFlags);
+            var arrivals = new LinkedHashMap<String, CharacterState>();
+            for (var companion : content.battle().companions()) {
+                String id = companion.growth().id();
+                if (nextParty.contains(id) && !characters.containsKey(id)) {
+                    arrivals.put(id, CharacterState.start(companion.growth(), companion.startingLevel()));
+                }
+            }
+            characters.putAll(arrivals);
+            activeParty = nextParty;
+        }
+    }
+    private PartyRoster roster = new PartyRoster();
     private BattleCommandSelection selection;
     private Mode inventoryReturn = Mode.EXPLORING;
     private BattleEngine battle;
@@ -76,6 +93,9 @@ public final class GameSession {
         this.choice = Objects.requireNonNull(choice);
         if (chapterMapContent != null) {
             ContentPack.validateResourceReferences(chapterMapContent.catalog(), content.battle(), content.inventory());
+            content.validateMembershipReferences(content.catalog(), chapterMapContent.catalog());
+        } else {
+            content.validateMembershipReferences(content.catalog());
         }
     }
 
@@ -124,17 +144,17 @@ public final class GameSession {
             runtime.progress().flags()).apply(runtime.environmentCue());
     }
     public Entry hero() { return heroState() == null ? null : heroState().battleEntry(); }
-    public CharacterState heroState() { return characters.get(content.battle().heroGrowth().id()); }
+    public CharacterState heroState() { return roster.characters.get(content.battle().heroGrowth().id()); }
     public long experience() { return heroState() == null ? 0 : heroState().experience(); }
-    public List<CharacterState> party() { return activeParty.stream().map(characters::get).toList(); }
-    public Map<String, CharacterState> characters() { return Map.copyOf(characters); }
+    public List<CharacterState> party() { return roster.activeParty.stream().map(roster.characters::get).toList(); }
+    public Map<String, CharacterState> characters() { return Map.copyOf(roster.characters); }
     public BattleCommandSelection selection() { return selection; }
     public long silver() { return silver; }
     public Inventory bag() { return bag; }
     public InventoryContent.Shop shop() { return shop; }
     public String notice() { return notice; }
     public int owned(String id) {
-        return bag.count(id) + (int) characters.values().stream().flatMap(a -> a.equipment().values().stream())
+        return bag.count(id) + (int) roster.characters.values().stream().flatMap(a -> a.equipment().values().stream())
             .filter(gear -> gear.id().equals(id)).count();
     }
     public BattleEngine battle() { return battle; }
@@ -209,8 +229,7 @@ public final class GameSession {
             throw new IllegalStateException("No completed game");
         }
         runtime = null;
-        characters.clear();
-        activeParty = List.of();
+        roster = new PartyRoster();
         bag = Inventory.empty();
         silver = 0;
         clearBattle();
@@ -227,7 +246,7 @@ public final class GameSession {
             throw new IllegalStateException("Game cannot be saved now");
         }
         var saved = new LinkedHashMap<String, GameSave.Person>();
-        characters.forEach((id, member) -> saved.put(id, GameSave.Person.of(member)));
+        roster.characters.forEach((id, member) -> saved.put(id, GameSave.Person.of(member)));
         return new GameSave(runtime.snapshot(), saved, bag, silver);
     }
 
@@ -245,17 +264,14 @@ public final class GameSession {
             world = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
                 flags, world.completedOnce(), world.completedPerLoad());
         }
-        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, this::resources);
+        var nextRoster = new PartyRoster();
+        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, this::resources, nextRoster::applyFlags);
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();
         String heroId = content.battle().heroGrowth().id();
         definitions.put(heroId, content.battle().heroGrowth());
-        var nextParty = new ArrayList<String>();
-        nextParty.add(heroId);
+        var nextParty = content.battle().activePartyIds(nextRuntime.progress().flags());
         for (var companion : content.battle().companions()) {
             definitions.put(companion.growth().id(), companion.growth());
-            if (nextRuntime.progress().flag(companion.membershipFlag())) {
-                nextParty.add(companion.growth().id());
-            }
         }
         if (!definitions.keySet().containsAll(save.characters().keySet())
             || !save.characters().keySet().containsAll(nextParty)) {
@@ -281,10 +297,10 @@ public final class GameSession {
             || nextParty.stream().noneMatch(id -> restored.get(id).hp() > 0)) {
             throw new IllegalArgumentException("Invalid saved ownership or defeated party");
         }
+        nextRoster.characters.putAll(restored);
+        nextRoster.activeParty = nextParty;
         runtime = nextRuntime;
-        characters.clear();
-        characters.putAll(restored);
-        activeParty = List.copyOf(nextParty);
+        roster = nextRoster;
         bag = save.bag();
         silver = save.silver();
         shop = null;
@@ -295,31 +311,19 @@ public final class GameSession {
     }
 
     public void newGame() {
-        runtime = new RuntimeCoordinator(activeCatalog(), activeInitialMap(), (destination, spawn) -> {}, this::resources);
-        characters.clear();
+        var nextRoster = new PartyRoster();
         var hero = CharacterState.start(content.battle().heroGrowth(), 1);
-        characters.put(hero.growth().id(), hero);
-        syncParty();
+        nextRoster.characters.put(hero.growth().id(), hero);
+        nextRoster.applyFlags(Map.of());
+        runtime = new RuntimeCoordinator(activeCatalog(), activeInitialMap(), (destination, spawn) -> {},
+            this::resources, nextRoster::applyFlags);
+        roster = nextRoster;
         silver = 0;
         bag = content.inventory().initial();
         shop = null;
         notice = "";
         clearBattle();
         mode = Mode.EXPLORING;
-    }
-
-    /** Plot flags control membership; departed characters retain their independent state. */
-    private void syncParty() {
-        var ids = new ArrayList<String>();
-        ids.add(content.battle().heroGrowth().id());
-        for (var companion : content.battle().companions()) {
-            if (runtime.progress().flag(companion.membershipFlag())) {
-                String id = companion.growth().id();
-                characters.computeIfAbsent(id, ignored -> CharacterState.start(companion.growth(), companion.startingLevel()));
-                ids.add(id);
-            }
-        }
-        activeParty = List.copyOf(ids);
     }
 
     public void openInventory() {
@@ -338,10 +342,10 @@ public final class GameSession {
     }
 
     private CharacterState inventoryMember(String id) {
-        if (mode != Mode.INVENTORY || !activeParty.contains(id)) {
+        if (mode != Mode.INVENTORY || !roster.activeParty.contains(id)) {
             throw new IllegalStateException("Inventory requires an active party member in inventory mode");
         }
-        return characters.get(id);
+        return roster.characters.get(id);
     }
 
     public void useItem(String itemId, String actorId) {
@@ -352,7 +356,7 @@ public final class GameSession {
         var nextBag = bag.remove(itemId, 1);
         var nextMember = member.use(medicine);
         bag = nextBag;
-        characters.put(actorId, nextMember);
+        roster.characters.put(actorId, nextMember);
     }
 
     /** Character equipment can be edited from the paused menu at a stable exploration boundary. */
@@ -362,10 +366,10 @@ public final class GameSession {
     }
 
     private CharacterState equipmentMember(String id) {
-        if (!canManageEquipment() || !activeParty.contains(id)) {
+        if (!canManageEquipment() || !roster.activeParty.contains(id)) {
             throw new IllegalStateException("Equipment requires an active party member at a safe boundary");
         }
-        return characters.get(id);
+        return roster.characters.get(id);
     }
 
     public void equip(String itemId, String actorId) {
@@ -380,7 +384,7 @@ public final class GameSession {
         }
         var nextMember = member.equip(gear);
         bag = nextBag;
-        characters.put(actorId, nextMember);
+        roster.characters.put(actorId, nextMember);
     }
 
     public void unequip(String actorId, Slot slot) {
@@ -392,7 +396,7 @@ public final class GameSession {
         var nextBag = bag.add(old.id(), 1);
         var nextMember = member.unequip(slot);
         bag = nextBag;
-        characters.put(actorId, nextMember);
+        roster.characters.put(actorId, nextMember);
     }
 
     public List<ItemOption> itemOptions() {
@@ -442,7 +446,7 @@ public final class GameSession {
     private Inventory victoryBag() {
         var next = bag;
         for (var drop : content.inventory().drops(encounterId).entrySet()) {
-            long equipped = characters.values().stream().flatMap(a -> a.equipment().values().stream())
+            long equipped = roster.characters.values().stream().flatMap(a -> a.equipment().values().stream())
                 .filter(gear -> gear.id().equals(drop.getKey())).count();
             int room = Inventory.LIMIT - next.count(drop.getKey()) - (int) equipped;
             next = next.add(drop.getKey(), Math.max(0, Math.min(room, drop.getValue())));
@@ -535,13 +539,13 @@ public final class GameSession {
         for (var member : party()) {
             next.put(member.growth().id(), member.restoredAtCamp());
         }
-        if (next.entrySet().stream().allMatch(e -> e.getValue().equals(characters.get(e.getKey())))) {
+        if (next.entrySet().stream().allMatch(e -> e.getValue().equals(roster.characters.get(e.getKey())))) {
             notice = "队伍状态良好，无需休整";
             runtime.completeSessionAction(true);
             return;
         }
         silver -= rest.price();
-        characters.putAll(next);
+        roster.characters.putAll(next);
         notice = "休整完成，队伍已恢复";
         runtime.completeSessionAction(true);
     }
@@ -551,9 +555,21 @@ public final class GameSession {
     }
 
     private boolean resourceGuard(ResourceChange resource) {
-        if (resource.transition() != null && resource.transition().expected().entrySet().stream()
+        if (resource.transition() == null) {
+            return true;
+        }
+        if (resource.transition().expected().entrySet().stream()
             .anyMatch(entry -> runtime.progress().flag(entry.getKey()) != entry.getValue())) {
             notice = "当前无法交易";
+            runtime.completeSessionAction(false);
+            return false;
+        }
+        var projected = new LinkedHashMap<>(runtime.progress().flags());
+        projected.putAll(resource.transition().updates());
+        try {
+            content.battle().activePartyIds(projected);
+        } catch (IllegalArgumentException rejected) {
+            notice = "队伍人数已满";
             runtime.completeSessionAction(false);
             return false;
         }
@@ -613,8 +629,8 @@ public final class GameSession {
         if (!resourceGuard(xp)) {
             return;
         }
-        var targets = xp.target().equals("PARTY") ? activeParty : List.of(xp.target());
-        if (!activeParty.containsAll(targets) || targets.isEmpty()) {
+        var targets = xp.target().equals("PARTY") ? roster.activeParty : List.of(xp.target());
+        if (!roster.activeParty.containsAll(targets) || targets.isEmpty()) {
             notice = "人物不在队伍中";
             runtime.completeSessionAction(false);
             return;
@@ -622,14 +638,14 @@ public final class GameSession {
         var next = new LinkedHashMap<String, CharacterState>();
         try {
             for (String id : targets) {
-                next.put(id, characters.get(id).gainExperience(xp.amount()));
+                next.put(id, roster.characters.get(id).gainExperience(xp.amount()));
             }
         } catch (ArithmeticException | IllegalArgumentException rejected) {
             notice = "经验超限，无法领取";
             runtime.completeSessionAction(false);
             return;
         }
-        characters.putAll(next);
+        roster.characters.putAll(next);
         runtime.completeSessionAction(true);
         notice = "获得经验：" + xp.amount();
     }
@@ -640,8 +656,8 @@ public final class GameSession {
         if (!resourceGuard(resource)) {
             return;
         }
-        var targets = target.equals("PARTY") ? activeParty : List.of(target);
-        if (targets.isEmpty() || !activeParty.containsAll(targets)) {
+        var targets = target.equals("PARTY") ? roster.activeParty : List.of(target);
+        if (targets.isEmpty() || !roster.activeParty.containsAll(targets)) {
             notice = "人物不在队伍中";
             runtime.completeSessionAction(false);
             return;
@@ -649,7 +665,7 @@ public final class GameSession {
         var next = new LinkedHashMap<String, CharacterState>();
         try {
             for (String id : targets) {
-                next.put(id, operation.apply(characters.get(id)));
+                next.put(id, operation.apply(roster.characters.get(id)));
             }
         } catch (ArithmeticException | IllegalArgumentException rejected) {
             notice = "人物属性超限，无法提升";
@@ -658,7 +674,7 @@ public final class GameSession {
         }
         // A no-effect recovery succeeds intentionally (e.g. healthy party reaches a healer).
         // Guarded story progression must not depend on whether healing happened to be necessary.
-        characters.putAll(next);
+        roster.characters.putAll(next);
         runtime.completeSessionAction(true);
         notice = successNotice;
     }
@@ -757,7 +773,6 @@ public final class GameSession {
                 notice = "";
             }
             runtime.advanceFrame(elapsed, input);
-            syncParty();
             if (runtime.sessionRequest() instanceof OpenShop open) {
                 shop = content.inventory().shop(open.shopId());
                 mode = Mode.SHOP;
@@ -840,8 +855,7 @@ public final class GameSession {
                 updated.put(member.growth().id(), member.afterBattle(view).gainExperience(encounter.experience()));
             }
             runtime.completeBattle(true);
-            characters.putAll(updated);
-            syncParty();
+            roster.characters.putAll(updated);
             silver = nextSilver;
             bag = nextBag;
             mode = Mode.EXPLORING;
@@ -851,14 +865,13 @@ public final class GameSession {
                 updated.put(member.growth().id(), member.afterBattle(battle.combatant(member.growth().id())));
             }
             runtime.escapeBattle();
-            characters.putAll(updated);
+            roster.characters.putAll(updated);
             bag = battle.bag();
             mode = Mode.EXPLORING;
         } else {
             runtime.completeBattle(false);
             runtime = null;
-            characters.clear();
-            activeParty = List.of();
+            roster = new PartyRoster();
             silver = 0;
             bag = Inventory.empty();
             mode = Mode.TITLE;

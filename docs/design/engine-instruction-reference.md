@@ -282,3 +282,7 @@ strength=4
 ## OBJ-01 E02.04 跨图演出
 
 SCENE_TRANSFER 可选 carryBlackout、carryEnvironment（默认 false），详见 [E02.04](obj-01-e02-04-cross-map-presentation.md)。
+
+## OBJ-01 E03.01 伙伴名册
+
+原 SET_FLAG/COMMIT_FLAGS 继续控制入离队，第三位伙伴加入会超过 3 人（含主角）而被拒绝；换人使用原子 COMMIT_FLAGS。静态名册最多 99 人（含主角），离队状态保留。详见 [E03.01](obj-01-e03-01-companion-roster.md)。
