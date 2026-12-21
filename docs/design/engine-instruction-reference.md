@@ -278,3 +278,7 @@ strength=4
 ## OBJ-01 E02.03 剧情环境控制
 
 `SET_ENVIRONMENT` PLAYER + ALL，瞬时且事件内有效，weather/light/music/ambience 至少一项，或 reset=true 单独使用。可置于 PARALLEL 子轨道延迟执行；允许纯表现组跳过并保留正常末状态。新增 map 规则、music/ambience 命名循环层；Flag 继续承担跨场景持久状态。详见 [E02.03 契约](obj-01-e02-03-environment-control.md)。
+
+## OBJ-01 E02.04 跨图演出
+
+SCENE_TRANSFER 可选 carryBlackout、carryEnvironment（默认 false），详见 [E02.04](obj-01-e02-04-cross-map-presentation.md)。

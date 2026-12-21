@@ -117,7 +117,7 @@ public final class GameSession {
         if (runtime == null) {
             return new SceneEnvironment.State(SceneEnvironment.Weather.CLEAR, SceneEnvironment.Light.DAY, false);
         }
-        var active = runtime.activeEvent();
+        var active = runtime.presentationEvent();
         var policy = chapterMapContent == null ? SceneEnvironment.empty() : chapterMapContent.environment();
         return policy.resolve(runtime.map().id(),
             active == null ? null : active.eventId(), active == null ? 0 : active.actionIndex() + 1,

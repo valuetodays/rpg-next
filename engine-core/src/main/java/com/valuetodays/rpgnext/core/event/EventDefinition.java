@@ -458,7 +458,12 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public record TransferMap(String mapId, TilePosition spawn, String nextEvent) implements Action {
+    public record TransferMap(String mapId, TilePosition spawn, String nextEvent,
+                              boolean carryBlackout, boolean carryEnvironment) implements Action {
+        public TransferMap(String mapId, TilePosition spawn, String nextEvent) {
+            this(mapId, spawn, nextEvent, false, false);
+        }
+
         public TransferMap(String mapId, TilePosition spawn) {
             this(mapId, spawn, null);
         }
@@ -468,6 +473,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             Objects.requireNonNull(spawn);
             if (nextEvent != null) {
                 requireId(nextEvent);
+            } else if (carryBlackout || carryEnvironment) {
+                throw new IllegalArgumentException("Presentation carry requires SCENE_TRANSFER");
             }
         }
     }

@@ -42,6 +42,7 @@ public final class EventScheduler {
         double timedDuration;
         double blackout;
         EnvironmentCue environment;
+        boolean presentationHandoff;
         List<Track> tracks = List.of();
         RuntimeException parallelFailure;
         boolean skipParallel;
@@ -151,13 +152,28 @@ public final class EventScheduler {
         private static final ScreenView CLEAR = new ScreenView(0, 0, 0, 0);
     }
 
+    private Execution presentationExecution() {
+        if (active != null) {
+            return active;
+        }
+        var pending = queue.peekFirst();
+        return pending != null && pending.presentationHandoff ? pending : null;
+    }
+
+    public ExecutionView presentationEvent() {
+        var execution = presentationExecution();
+        return execution == null ? null : execution.view();
+    }
+
     public EnvironmentCue environmentCue() {
-        return active == null ? null : active.environment;
+        var execution = presentationExecution();
+        return execution == null ? null : execution.environment;
     }
 
     public ScreenView screenView() {
         if (active == null) {
-            return ScreenView.CLEAR;
+            var execution = presentationExecution();
+            return execution == null ? ScreenView.CLEAR : new ScreenView(execution.blackout, 0, 0, 0);
         }
         double blackout = active.blackout;
         var track = runningTrack(ScreenCue.class::isInstance);
@@ -343,7 +359,10 @@ public final class EventScheduler {
     }
 
     /** Prepare a destination queue without executing any actions or changing story state. */
-    void prepareContinuation(String eventId) {
+    void prepareContinuation(String eventId, boolean handoff, double blackout, EnvironmentCue environment) {
+        if (!Double.isFinite(blackout) || blackout < 0 || blackout > 1) {
+            throw new IllegalArgumentException("Invalid carried blackout");
+        }
         var fact = new TriggerFact.Continuation(mapLoadId, eventId);
         var candidates = EventMatcher.candidates(map, fact);
         if (closed || active != null || !queue.isEmpty() || candidates.size() != 1) {
@@ -355,6 +374,10 @@ public final class EventScheduler {
             throw new IllegalStateException("Ineligible scene continuation: " + eventId);
         }
         enqueue(target, fact);
+        var execution = queue.getLast();
+        execution.presentationHandoff = handoff;
+        execution.blackout = blackout;
+        execution.environment = environment;
     }
 
     boolean continuationPending() {

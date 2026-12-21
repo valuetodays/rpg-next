@@ -381,6 +381,57 @@ class ChapterOnePlaythroughTest {
         assertEquals(items, Set.copyOf(actual));
     }
 
+    @Test void externalContentCanCarryPresentationAcrossExistingSceneTransfer() throws Exception {
+        Path source = directory.resolve("cross-map-presentation-fixture");
+        StoryContentBundle.exportBundled(source);
+        var manifest = StoryContentBundle.load(source).manifest();
+        Path chapter = source.resolve(manifest.chapter());
+        String data = Files.readString(chapter);
+        String from = "map.M02.event.xuyan_interview.";
+        String to = "map.M03.event.next_day_visit.";
+        data = replaceFixture(data, from + "actions=41", from + "actions=43");
+        data = data.replace(from + "action.41.", from + "action.43.");
+        data = replaceFixture(data, to + "actions=15", to + "actions=16");
+        for (int n = 15; n >= 3; n--) {
+            data = data.replace(to + "action." + n + ".", to + "action." + (n + 1) + ".");
+        }
+        data += "\n" + from + "action.41.type=SET_ENVIRONMENT\n"
+            + from + "action.41.music=SILENT\n" + from + "action.41.ambience=SILENT\n"
+            + from + "action.42.type=SCREEN_CUE\n" + from + "action.42.kind=FADE_TO_BLACK\n"
+            + from + "action.42.seconds=0.2\n" + from + "action.42.strength=1\n"
+            + from + "action.43.carryBlackout=true\n" + from + "action.43.carryEnvironment=true\n"
+            + to + "action.3.type=SCREEN_CUE\n" + to + "action.3.kind=FADE_FROM_BLACK\n"
+            + to + "action.3.seconds=0.3\n" + to + "action.3.strength=1\n";
+        Files.writeString(chapter, data);
+        var p = new Playthrough(StoryContentBundle.load(source));
+        var evidence = new HashSet<String>();
+        p.openInvestigation(runtime -> {
+            if (runtime.map().id().equals("M03")) {
+                assertEquals("SILENT", p.game.environment().music());
+                assertEquals("SILENT", p.game.environment().ambience());
+                double blackout = runtime.screenView().blackout();
+                if (runtime.activeEvent() == null) {
+                    assertEquals(1, blackout, 1e-9);
+                    assertTrue(runtime.scriptedArrival());
+                    evidence.add("pending");
+                } else if (blackout > 0 && blackout < 1) {
+                    evidence.add("fade");
+                } else if (runtime.dialogue() != null) {
+                    assertEquals(0, blackout, 1e-9);
+                    evidence.add("dialogue");
+                }
+            }
+        });
+        assertEquals(Set.of("pending", "fade", "dialogue"), evidence);
+        assertNull(p.game.runtime().environmentCue());
+        assertTrue(p.game.canSave());
+        p.roundTrip(directory.resolve("cross-map.sav"));
+        assertNull(p.game.runtime().environmentCue());
+        assertEquals(0, p.game.runtime().screenView().blackout(), 1e-9);
+        Files.writeString(chapter, data.replace("carryBlackout=true", "carryBlackout=invalid"));
+        assertThrows(IllegalArgumentException.class, () -> StoryContentBundle.load(source));
+    }
+
     @Test void externalContentCanAddMapNpcTaskAnimationItemAndSkillWithoutEngineChanges() throws Exception {
         Path home = directory.resolve("engine-readiness-home");
         String first = ContentInstallation.initialize(home);
@@ -1148,6 +1199,10 @@ class ChapterOnePlaythroughTest {
         }
 
         void openInvestigation() {
+            openInvestigation(runtime -> {});
+        }
+
+        void openInvestigation(Consumer<RuntimeCoordinator> observeVisit) {
             door("pharmacy_door", "M03", "player");
             assertTrue(game.runtime().movement().positions().containsKey("liuqinghe"));
             talkRegion("patient_area", "patient_scene");
@@ -1207,6 +1262,7 @@ class ChapterOnePlaythroughTest {
             var visitDialogue = new HashSet<String>();
             var sawPending = new boolean[1];
             drain(runtime -> {
+                observeVisit.accept(runtime);
                 assertFalse(game.canSave());
                 assertFalse(runtime.progress().flag("investigation_open"));
                 assertFalse(runtime.progress().flag("healer_joined"));

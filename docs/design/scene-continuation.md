@@ -19,3 +19,7 @@ map.M03.event.visit.lock=ALL
 ## 表现层集成补充
 
 SCENE_TRANSFER 不是探索地面传送点。ChapterPortals 只从 nextEvent 为空的普通 TRANSFER 生成六芒星标记，保留独立章节结束事件；剧情自动切图不得要求 ENTER 或额外生成地面标记。D22.03.04 CI 49844866320 中 engine-gdx 72 项测试仅 ChapterPortalsTest 失败，根因为标记收集未区分两种切图。修复过滤并增加真实内容断言，保留八处普通传送点与一处章节结束标记。新 CI 待核验。
+
+## E02.04 表现接续
+
+可选 carryBlackout/carryEnvironment，默认为 false，详见 [E02.04](obj-01-e02-04-cross-map-presentation.md)。
