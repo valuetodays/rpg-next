@@ -36,6 +36,7 @@ public sealed interface ItemDefinition permits ItemDefinition.Medicine, ItemDefi
                 || percent.defense() > 100 || percent.speed() > 100) {
                 throw new IllegalArgumentException("Equipment percentage must be 0..100");
             }
+            Objects.requireNonNull(allowedCharacters);
             allowedCharacters = Set.copyOf(allowedCharacters);
             if (slot == Slot.WEAPON && allowedCharacters.isEmpty()) {
                 throw new IllegalArgumentException("Weapon requires compatible character IDs");
