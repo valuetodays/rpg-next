@@ -630,7 +630,9 @@ public final class ContentLoader {
             var skill = new SkillDefinition(id, name, mp, effect, power,
                 target == null ? SkillDefinition.defaultTarget(effect) : SkillDefinition.Target.valueOf(target),
                 turns, attackPercent, defensePercent, speedPercent);
-            skills.put(id, skill);
+            if (skills.putIfAbsent(id, skill) != null) {
+                throw new IllegalArgumentException("Duplicate skill definition: " + id);
+            }
         }
         var hero = growth("player", playerName, true, "hero.", skills);
         var companions = new ArrayList<BattleContent.Companion>();
@@ -661,8 +663,10 @@ public final class ContentLoader {
                     : com.valuetodays.rpgnext.core.battle.BattleEngine.AiTarget.valueOf(target);
                 enemies.add(Entry.full(combatant(enemy, take(prefix + "name"), prefix, Side.ENEMY), learned, strategy));
             }
-            encounters.put(id, new BattleContent.Encounter(take(p + "name"), enemies,
-                Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver")), optionalInt(p + "escapeChance")));
+            if (encounters.putIfAbsent(id, new BattleContent.Encounter(take(p + "name"), enemies,
+                Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver")), optionalInt(p + "escapeChance"))) != null) {
+                throw new IllegalArgumentException("Duplicate encounter definition: " + id);
+            }
         }
         return new BattleContent(hero, encounters, companions);
     }
@@ -714,7 +718,9 @@ public final class ContentLoader {
                 case "GOODS" -> new ItemDefinition.Goods(id, name, bool(take(p + "quest")));
                 default -> throw new IllegalArgumentException("Unknown item type: " + id);
             };
-            items.put(id, item);
+            if (items.putIfAbsent(id, item) != null) {
+                throw new IllegalArgumentException("Duplicate item definition: " + id);
+            }
         }
         var drops = new HashMap<String, Map<String, Integer>>();
         for (String encounter : battle.encounters().keySet()) {
