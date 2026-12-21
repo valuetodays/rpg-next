@@ -375,6 +375,7 @@ public final class RuntimeCoordinator {
     }
     public EventDefinition.ShowProp prop() { return current.scheduler.prop(); }
     public EventScheduler.ScreenView screenView() { return current.scheduler.screenView(); }
+    public boolean canSkipParallel() { return current.scheduler.canSkipParallel(); }
     public EventScheduler.EffectView sceneEffect() { return current.scheduler.sceneEffect(); }
     public EventDefinition.ConfirmChoice choicePrompt() { return current.scheduler.choicePrompt(); }
     public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }

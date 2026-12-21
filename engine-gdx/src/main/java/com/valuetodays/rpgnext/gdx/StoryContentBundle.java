@@ -6,6 +6,7 @@ import com.valuetodays.rpgnext.core.content.ContentPack;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.event.EventDefinition.*;
 import static com.valuetodays.rpgnext.core.event.EventDefinition.writtenFlags;
+import static com.valuetodays.rpgnext.core.event.EventDefinition.expandedActions;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -220,7 +221,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         for (var catalog : List.of(base.catalog(), chapter.catalog())) {
             for (var map : catalog.maps().values()) {
                 for (var event : map.events()) {
-                    for (var action : event.actions()) {
+                    for (var action : expandedActions(event.actions())) {
                         if (action instanceof Say line && line.portraitActor() != null
                             && !art.characterArt().knowsActor(line.portraitActor())) {
                             throw new IllegalArgumentException("Unknown dialogue portrait actor: " + line.portraitActor());

@@ -98,7 +98,7 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                 }
             }
             var spawned = new HashMap<String, TilePosition>();
-            for (var action : event.actions()) {
+            for (var action : EventDefinition.expandedActions(event.actions())) {
                 if (action instanceof SpawnActor spawn) {
                     if ((!sceneOnly.contains(spawn.actorId()) && !npcPresence.containsKey(spawn.actorId()))
                         || !collision.isWalkable(spawn.tile()) || spawned.putIfAbsent(spawn.actorId(), spawn.tile()) != null) {

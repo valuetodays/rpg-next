@@ -270,3 +270,7 @@ kind=SHAKE
 seconds=0.5
 strength=4
 ```
+
+## OBJ-01 E02.02 并行演出
+
+`PARALLEL` 使用 `count` (2–32)、可选 `skippable`（默认 false），每个 `parallel.N` 子指令使用 `delay`（逻辑秒）及原有 `type`、参数。PLAYER + ALL；全组完成后才进入下一顶层动作。不可嵌套或并行结算剧情状态。纯表现组可跳过，含走位组不可跳过。详见 [E02.02 时间轴契约](obj-01-e02-02-parallel-timeline.md)。

@@ -46,6 +46,105 @@ class RuntimeCoordinatorTest {
             && x.outcome() == Outcome.SUCCESS).map(Trace::detail).toList();
     }
 
+    @Test void parallelMovementAndDelayedPresentationJoinOnLongestTrack() {
+        var group = new Parallel(List.of(
+            new ParallelStep(0, new MoveActor("npc", RIGHT, 2)),
+            new ParallelStep(0, new MoveActor("player", RIGHT, 1)),
+            new ParallelStep(.1, new PlayEffect("spark", "npc", null, false, .5)),
+            new ParallelStep(.2, new PlaySound("bell")),
+            new ParallelStep(0, new ScreenCue(ScreenCueKind.FADE_TO_BLACK, .25, .8))), false);
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            group, new SetFlag("done", true));
+        var r = runtime(scene);
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(Phase.PARALLEL_WAIT, r.activeEvent().phase());
+        assertNull(r.sceneEffect());
+        assertFalse(r.canSnapshot());
+        assertFalse(r.canSkipParallel());
+        r.advanceFrame(.1, NONE);
+        assertEquals(0, r.sceneEffect().elapsedSeconds(), 1e-9);
+        assertEquals(.32, r.screenView().blackout(), 1e-9);
+        r.advanceFrame(.1, NONE);
+        assertEquals(List.of("bell"), r.drainSceneSounds());
+        assertEquals(t(2, 1), r.movement().position("player"));
+        assertEquals(t(1, 4), r.movement().position("npc"));
+        r.advanceFrame(.2, NONE);
+        assertEquals(t(2, 4), r.movement().position("npc"));
+        assertFalse(r.progress().flag("done"));
+        r.advanceFrame(.2, NONE);
+        assertTrue(r.progress().flag("done"));
+        assertNull(r.sceneEffect());
+        assertEquals(new ScreenView(0, 0, 0, 0), r.screenView());
+        assertTrue(r.canSnapshot());
+        var large = runtime(scene);
+        large.advanceFrame(.8, held(RIGHT));
+        assertEquals(r.snapshot(), large.snapshot());
+    }
+
+    @Test void parallelFailureDrainsAcceptedMovementWithoutStartingMoreOrConsumingOnce() {
+        var group = new Parallel(List.of(
+            new ParallelStep(0, new MoveActor("player", RIGHT, 3)),
+            new ParallelStep(0, new MoveActor("npc", DOWN, 1)),
+            new ParallelStep(.1, new PlaySound("not-played"))), false);
+        var r = runtime(event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            group, new SetFlag("done", true)));
+        r.advanceFrame(.2, held(RIGHT));
+        assertTrue(r.locked("player"));
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(.2, NONE);
+        assertEquals(t(2, 1), r.movement().position("player"));
+        assertTrue(r.movement().reservations().isEmpty());
+        assertFalse(r.progress().flag("done"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertTrue(r.drainSceneSounds().isEmpty());
+        assertTrue(r.history().stream().anyMatch(x -> x.state() == State.FAILED));
+        assertTrue(r.canSnapshot());
+    }
+
+    @Test void skipOnlyPresentationGroupDoesNotSkipFollowingDialogueOrReplaySound() {
+        var clip = new SceneAnimation("gesture", List.of(new SceneAnimation.Frame(Pose.OFFERING, 0)),
+            .25, SceneAnimation.Mode.ONCE, 1);
+        var group = new Parallel(List.of(
+            new ParallelStep(0, new PlayAnimation("npc", clip)),
+            new ParallelStep(.2, new PlaySound("bell")),
+            new ParallelStep(.5, new PlayEffect("spark", "npc", null, false, .25)),
+            new ParallelStep(0, new ScreenCue(ScreenCueKind.SHAKE, .5, 4))), true);
+        var r = runtime(event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            group, new Say("NPC", "Continue"), new SetFlag("done", true)));
+        r.advanceFrame(.2, held(RIGHT));
+        assertNotNull(r.animationFrame("npc"));
+        assertTrue(r.canSkipParallel());
+        var confirm = new RuntimeCoordinator.Input(null, null, false, true, List.of());
+        r.advanceFrame(0, confirm);
+        assertNull(r.animationFrame("npc"));
+        assertEquals(Pose.OFFERING, r.pose("npc"));
+        assertNull(r.sceneEffect());
+        assertEquals(new ScreenView(0, 0, 0, 0), r.screenView());
+        assertTrue(r.drainSceneSounds().isEmpty());
+        assertEquals("Continue", r.dialogue().text());
+        assertFalse(r.progress().flag("done"));
+        r.advanceFrame(0, confirm);
+        assertTrue(r.progress().flag("done"));
+        assertEquals(Pose.STANDING, r.pose("npc"));
+        assertTrue(r.canSnapshot());
+    }
+
+    @Test void parallelRejectsConflictingWritersUnsafeSkipAndUnknownActors() {
+        assertThrows(IllegalArgumentException.class, () -> new Parallel(List.of(
+            new ParallelStep(0, new MoveActor("npc", RIGHT, 1)),
+            new ParallelStep(.1, new FaceActor("npc", LEFT))), false));
+        assertThrows(IllegalArgumentException.class, () -> new ParallelStep(0, new SetFlag("bad", true)));
+        assertThrows(IllegalArgumentException.class, () -> new ParallelStep(Double.NaN, new Wait(1)));
+        assertThrows(IllegalArgumentException.class, () -> new Parallel(List.of(
+            new ParallelStep(0, new MoveActor("npc", RIGHT, 1)), new ParallelStep(0, new Wait(1))), true));
+        var group = new Parallel(List.of(new ParallelStep(0, new MoveActor("missing", RIGHT, 1)),
+            new ParallelStep(0, new Wait(1))), false);
+        assertThrows(IllegalArgumentException.class, () -> runtime(event("scene", "gate", LockScope.ALL,
+            Repeat.ONCE, Eligibility.PLAYER, group)));
+        assertThrows(IllegalArgumentException.class, () -> event("scene", "gate", LockScope.NONE,
+            Repeat.ONCE, Eligibility.PLAYER, group));
+    }
+
     @Test void dialoguePresentationIsPerLineAndDoesNotEnterSaveState() {
         var first = new Say("Player", "First", "player", "HAPPY");
         var second = new Say("NPC", "Second", "npc", "WORRIED");

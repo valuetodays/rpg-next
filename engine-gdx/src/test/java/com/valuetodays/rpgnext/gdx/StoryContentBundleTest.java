@@ -32,6 +32,45 @@ class StoryContentBundleTest {
         assertThrows(IOException.class, () -> StoryContentBundle.exportBundled(root));
     }
 
+    @Test void externalParallelGroupLoadsAndRejectsNestedOrUnknownReferences() throws Exception {
+        Path root = directory.resolve("external-parallel");
+        StoryContentBundle.exportBundled(root);
+        Path file = root.resolve(StoryContentBundle.load(root).manifest().chapter());
+        String original = Files.readString(file);
+        String prefix = "map.M02.event.night_scene.action.6.";
+        String old = prefix + "type=WAIT";
+        String replacement = prefix + "type=PARALLEL\n"
+            + prefix + "count=2\n"
+            + prefix + "skippable=true\n"
+            + prefix + "parallel.1.delay=0\n"
+            + prefix + "parallel.1.type=WAIT\n"
+            + prefix + "parallel.1.seconds=0.3\n"
+            + prefix + "parallel.2.delay=0.1\n"
+            + prefix + "parallel.2.type=SCREEN_CUE\n"
+            + prefix + "parallel.2.kind=FLASH\n"
+            + prefix + "parallel.2.seconds=0.2\n"
+            + prefix + "parallel.2.strength=0.4";
+        String changed = original.replace(old, replacement).replace(prefix + "seconds=0.3", "");
+        assertNotEquals(original, changed);
+        Files.writeString(file, changed);
+        var loaded = StoryContentBundle.load(root);
+        var action = loaded.chapter().catalog().map("M02").events().stream()
+            .filter(event -> event.id().equals("night_scene")).findFirst().orElseThrow().actions().get(5);
+        assertInstanceOf(com.valuetodays.rpgnext.core.event.EventDefinition.Parallel.class, action);
+        String invalid = changed.replace(prefix + "parallel.2.type=SCREEN_CUE",
+            prefix + "parallel.2.type=PARALLEL");
+        Files.writeString(file, invalid);
+        assertThrows(IOException.class, () -> StoryContentBundle.load(root));
+        invalid = changed.replace(prefix + "parallel.2.type=SCREEN_CUE",
+            prefix + "parallel.2.type=PLAY_SOUND")
+            .replace(prefix + "parallel.2.kind=FLASH", prefix + "parallel.2.sound=missing_sound")
+            .replace(prefix + "parallel.2.seconds=0.2", "")
+            .replace(prefix + "parallel.2.strength=0.4", "");
+        Files.writeString(file, invalid);
+        var error = assertThrows(IOException.class, () -> StoryContentBundle.load(root));
+        assertTrue(error.getMessage().contains("Unknown scene sound"), error.getMessage());
+    }
+
     @Test void missingExternalFileNeverFallsBackToBundledResources() throws Exception {
         Path root = directory.resolve("external");
         StoryContentBundle.exportBundled(root);

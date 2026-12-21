@@ -80,7 +80,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange,
-        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue {}
+        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -180,6 +180,63 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 throw new IllegalArgumentException("Invalid scene effect request");
             }
         }
+    }
+
+    /** One delayed action in a parallel group. Offsets are relative to group entry. */
+    public record ParallelStep(double delay, Action action) {
+        public ParallelStep {
+            if (!Double.isFinite(delay) || delay < 0 || delay > 120) {
+                throw new IllegalArgumentException("Invalid parallel delay");
+            }
+            Objects.requireNonNull(action);
+            if (!(action instanceof Wait || action instanceof MoveActor || action instanceof FaceActor
+                || action instanceof PoseActor || action instanceof PlayAnimation || action instanceof PlayEffect
+                || action instanceof PlaySound || action instanceof ScreenCue
+                || action instanceof FocusCamera || action instanceof FocusTile)) {
+                throw new IllegalArgumentException("Unsupported parallel action: " + action);
+            }
+            if (action instanceof Wait wait && wait.seconds() > 120) {
+                throw new IllegalArgumentException("Parallel WAIT exceeds 120 seconds");
+            }
+        }
+    }
+
+    /** One writer per actor, camera, effect and screen cue channel for the entire group. */
+    public record Parallel(List<ParallelStep> steps, boolean skippable) implements Action {
+        public Parallel {
+            steps = List.copyOf(steps);
+            if (steps.size() < 2 || steps.size() > 32) {
+                throw new IllegalArgumentException("Parallel group requires 2..32 actions");
+            }
+            var channels = new java.util.HashSet<String>();
+            for (var step : steps) {
+                var action = step.action();
+                String channel = switch (action) {
+                    case MoveActor move -> "actor:" + move.actorId();
+                    case FaceActor face -> "actor:" + face.actorId();
+                    case PoseActor pose -> "actor:" + pose.actorId();
+                    case PlayAnimation play -> "actor:" + play.actorId();
+                    case FocusCamera ignored -> "camera";
+                    case FocusTile ignored -> "camera";
+                    case PlayEffect ignored -> "effect";
+                    case ScreenCue ignored -> "screen";
+                    default -> null;
+                };
+                if (channel != null && !channels.add(channel)) {
+                    throw new IllegalArgumentException("Conflicting parallel channel: " + channel);
+                }
+                if (skippable && !(action instanceof Wait || action instanceof PlayAnimation
+                    || action instanceof PlayEffect || action instanceof PlaySound || action instanceof ScreenCue)) {
+                    throw new IllegalArgumentException("Skippable group must be presentation-only");
+                }
+            }
+        }
+    }
+
+    /** Expanded list for static reference validation; group actions cannot contain another group. */
+    public static List<Action> expandedActions(List<Action> actions) {
+        return actions.stream().flatMap(action -> action instanceof Parallel group
+            ? group.steps().stream().map(ParallelStep::action) : java.util.stream.Stream.of(action)).toList();
     }
 
     public enum ScreenCueKind { FADE_TO_BLACK, FADE_FROM_BLACK, FLASH, SHAKE }
@@ -429,7 +486,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
                 || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation
                 || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile || actions.get(i) instanceof PlaySound
-                || actions.get(i) instanceof PlayEffect || actions.get(i) instanceof ScreenCue)
+                || actions.get(i) instanceof PlayEffect || actions.get(i) instanceof ScreenCue || actions.get(i) instanceof Parallel)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }
