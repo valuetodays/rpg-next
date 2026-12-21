@@ -20,6 +20,22 @@ function Tool-Hashes {
         "$($_.Name) $((Get-FileHash $_.FullName -Algorithm SHA256).Hash)"
     }
 }
+function Java-Hashes {
+    foreach ($module in @('engine-core','engine-gdx','launcher-desktop')) {
+        $dir = Join-Path $repo "$module/src/main/java"
+        Get-ChildItem $dir -Filter '*.java' -File -Recurse | Sort-Object FullName | ForEach-Object {
+            "$($_.FullName.Substring($repo.Length + 1)) $((Get-FileHash $_.FullName).Hash)"
+        }
+    }
+}
+function Content-Hashes([string]$Directory) {
+    Get-ChildItem $Directory -File -Recurse | Sort-Object FullName | ForEach-Object {
+        if ($_.Extension -notin @('.properties','.json','.tmj','.tsj','.png')) {
+            throw "Unexpected external file: $_"
+        }
+        "$($_.FullName.Substring($Directory.Length + 1)) $((Get-FileHash $_.FullName).Hash)"
+    }
+}
 function Test-Frozen {
     if (Compare-Object $before @(Engine-Hashes)) { throw 'E05 app changed' }
     if (Compare-Object $toolBaseline @(Tool-Hashes)) { throw 'E05 driver changed' }
@@ -80,23 +96,26 @@ function New-Trial {
         $data.$key = @($data.$key) + @($extra.$key)
         [IO.File]::WriteAllText($file, ($data | ConvertTo-Json -Depth 32))
     }
-    foreach ($file in Get-ChildItem $pack -Recurse -File) {
-        if ($file.Extension -notin @('.properties','.json','.tmj','.tsj','.png')) {
-            throw "Unexpected external file: $file"
-        }
-        "$($file.FullName.Substring($pack.Length + 1)) $((Get-FileHash $file.FullName).Hash)" |
-            Add-Content (Join-Path $Root 'e05-content.txt')
-    }
+
 }
 try {
     Record-E05 "START $([DateTimeOffset]::Now.ToString('o')) commit=$env:GITHUB_SHA"
+    foreach ($entry in $before) {
+        if ($entry -match '\.(exe|jar) ') { Record-E05 "BINARY $entry" }
+    }
+    $javaBaseline = @(Java-Hashes)
+    $javaBaseline | Set-Content (Join-Path $Root 'e05-java-before.txt')
     $toolBaseline = @(Tool-Hashes)
     $toolBaseline | Set-Content (Join-Path $Root 'e05-tools.txt')
     New-Item $saves -ItemType Directory | Out-Null
     Invoke-Phase 'baseline' $Original
     New-Trial
+    $expectedFiles = @(Content-Hashes $pack)
+    $expectedFiles | Set-Content (Join-Path $Root 'e05-content.txt')
     Invoke-Native 'e05-install' @("--install-content=$pack")
     Test-Active $Original
+    $installed = Join-Path $homeDir "versions/$trial"
+    if (Compare-Object $expectedFiles @(Content-Hashes $installed)) { throw 'Installed files differ' }
     Invoke-Native 'e05-activate' @("--activate-content=$trial")
     Check-Revision 'e05-updated' $trial
     Invoke-Phase 'live' $trial
@@ -116,6 +135,11 @@ try {
     Get-ChildItem $saves -File | Sort-Object Name | ForEach-Object {
         Record-E05 "SAVE $($_.Name) $((Get-FileHash $_.FullName).Hash)"
     }
+    $javaAfter = @(Java-Hashes)
+    $javaAfter | Set-Content (Join-Path $Root 'e05-java-after.txt')
+    if (Compare-Object $javaBaseline $javaAfter) { throw 'Production Java changed' }
+    if (Compare-Object $expectedFiles @(Content-Hashes $installed)) { throw 'Installed trial changed' }
+    Record-E05 "UNCHANGED java=$($javaAfter.Count) content=$($expectedFiles.Count) app=$($before.Count)"
     Record-E05 'E05_FROZEN_ENGINE_PASS'
 } catch {
     Record-E05 "FAIL $($_.Exception.Message)"
