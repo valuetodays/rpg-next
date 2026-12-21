@@ -1,0 +1,179 @@
+{
+  "skills": [
+    {
+      "id": "trial_hit1",
+      "name": "演练招式1",
+      "mp": 1,
+      "effect": "DAMAGE",
+      "power": 13
+    },
+    {
+      "id": "trial_hit2",
+      "name": "演练招式2",
+      "mp": 1,
+      "effect": "DAMAGE",
+      "power": 14
+    },
+    {
+      "id": "trial_hit3",
+      "name": "演练招式3",
+      "mp": 1,
+      "effect": "DAMAGE",
+      "power": 15
+    }
+  ],
+  "companions": [
+    {
+      "id": "trial_ally",
+      "name": "试练伙伴",
+      "controlled": true,
+      "startLevel": 1,
+      "flag": "trial_joined",
+      "levels": [
+        {
+          "xp": 0,
+          "hp": 80,
+          "mp": 30,
+          "attack": 17,
+          "defense": 12,
+          "speed": 30,
+          "learn": [
+            "trial_hit1",
+            "trial_hit2",
+            "trial_hit3"
+          ]
+        },
+        {
+          "xp": 100,
+          "hp": 85,
+          "mp": 32,
+          "attack": 18,
+          "defense": 13,
+          "speed": 31,
+          "learn": []
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "sample1",
+      "type": "MEDICINE",
+      "name": "演练药材1",
+      "hp": 11,
+      "mp": 0,
+      "curePoison": false,
+      "permanent": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0
+      }
+    },
+    {
+      "id": "sample2",
+      "type": "MEDICINE",
+      "name": "演练药材2",
+      "hp": 12,
+      "mp": 0,
+      "curePoison": false,
+      "permanent": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0
+      }
+    },
+    {
+      "id": "sample3",
+      "type": "MEDICINE",
+      "name": "演练药材3",
+      "hp": 13,
+      "mp": 0,
+      "curePoison": false,
+      "permanent": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0
+      }
+    },
+    {
+      "id": "sample4",
+      "type": "MEDICINE",
+      "name": "演练药材4",
+      "hp": 14,
+      "mp": 0,
+      "curePoison": false,
+      "permanent": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0
+      }
+    },
+    {
+      "id": "sample5",
+      "type": "MEDICINE",
+      "name": "演练药材5",
+      "hp": 15,
+      "mp": 0,
+      "curePoison": false,
+      "permanent": {
+        "hp": 0,
+        "mp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0
+      }
+    }
+  ],
+  "encounters": [
+    {
+      "id": "trial_duel",
+      "name": "演练对手",
+      "experience": 5,
+      "silver": 11,
+      "drops": {
+        "sample1": 1,
+        "sample2": 1
+      },
+      "enemies": [
+        {
+          "id": "trial_foe",
+          "name": "对手",
+          "hp": 16,
+          "mp": 0,
+          "attack": 2,
+          "defense": 1,
+          "speed": 2
+        }
+      ]
+    },
+    {
+      "id": "trial_boss",
+      "name": "演练首领",
+      "experience": 9,
+      "silver": 21,
+      "drops": {
+        "sample3": 1,
+        "sample4": 1
+      },
+      "enemies": [
+        {
+          "id": "trial_chief",
+          "name": "首领",
+          "hp": 75,
+          "mp": 0,
+          "attack": 5,
+          "defense": 1,
+          "speed": 2
+        }
+      ]
+    }
+  ]
+}

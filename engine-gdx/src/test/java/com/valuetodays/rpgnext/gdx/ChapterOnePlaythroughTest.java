@@ -1101,6 +1101,11 @@ class ChapterOnePlaythroughTest {
     }
 
     private void run(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints, boolean lateSideQuest) throws Exception {
+        playToExit(p, dock, pharmacy, checkpoints, lateSideQuest);
+        finishChapter(p, lateSideQuest);
+    }
+
+    void playToExit(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints, boolean lateSideQuest) throws Exception {
         assertEquals("在青溪村落脚，去药铺看看。", p.game.objective());
         assertTrue(p.game.storyItems().isEmpty());
         if (checkpoints) {
@@ -1292,6 +1297,9 @@ class ChapterOnePlaythroughTest {
             assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN,
                 p.game.environment().weather());
         }
+    }
+
+    private void finishChapter(Playthrough p, boolean lateSideQuest) {
         p.enter("chapter_exit");
         p.expectEvent("chapter_finish");
         var shots = new ArrayList<TilePosition>();
@@ -1416,7 +1424,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(GameSession.Mode.ENDING, resumed.game.mode());
     }
 
-    private static final class Playthrough {
+    static final class Playthrough {
         private static final double STEP = 0.01;
         // 0.01 s logical frames: a 120 s legal clip alone can require 12,000 updates.
         private static final int MAX_SCENE_UPDATES = 16_384;
@@ -1424,7 +1432,7 @@ class ChapterOnePlaythroughTest {
         private final ContentPack base;
         private final ChapterOneMapContent chapter;
         private final Set<String> visited = new HashSet<>();
-        private GameSession game;
+        GameSession game;
 
         private record Pose(TilePosition tile, Direction facing) {}
         private record Previous(Pose pose, Direction input) {}
@@ -1448,7 +1456,7 @@ class ChapterOnePlaythroughTest {
             return GameSession.forChapter(base, chapter, bound -> 0);
         }
 
-        private void speed() {
+        void speed() {
             game.runtime().setConfig(new MovementConfig(STEP));
         }
 
