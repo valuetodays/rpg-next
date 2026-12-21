@@ -194,7 +194,9 @@ class StoryContentBundleTest {
         Files.delete(opening);
         assertThrows(IOException.class, () -> StoryContentBundle.load(root));
         Path manifest = root.resolve(StoryContentBundle.MANIFEST);
-        Files.writeString(manifest, Files.readString(manifest).replace("opening=content/opening.properties\n", ""));
+        Files.writeString(manifest, Files.readString(manifest).lines()
+            .filter(line -> !line.startsWith("opening="))
+            .collect(java.util.stream.Collectors.joining("\n", "", "\n")));
         assertEquals(baseline.opening(), StoryContentBundle.load(root).opening());
     }
 
