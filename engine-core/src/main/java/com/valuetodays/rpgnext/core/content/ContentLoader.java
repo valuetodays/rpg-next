@@ -494,6 +494,8 @@ public final class ContentLoader {
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
                 case "PLAY_ANIMATION" -> new PlayAnimation(take(key + "actor"), animation(take(key + "clip")));
                 case "PLAY_SOUND" -> new PlaySound(take(key + "sound"));
+                case "SCREEN_CUE" -> new ScreenCue(ScreenCueKind.valueOf(take(key + "kind")),
+                    Double.parseDouble(take(key + "seconds")), Double.parseDouble(take(key + "strength")));
                 case "PLAY_EFFECT" -> {
                     String actor = data.remove(key + "actor");
                     String at = data.remove(key + "at");

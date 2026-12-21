@@ -80,7 +80,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange,
-        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect {}
+        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -178,6 +178,21 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 || actorId != null && !actorId.matches("[A-Za-z0-9_-]{1,80}")
                 || !Double.isFinite(seconds) || seconds < .02 || seconds > 120) {
                 throw new IllegalArgumentException("Invalid scene effect request");
+            }
+        }
+    }
+
+    public enum ScreenCueKind { FADE_TO_BLACK, FADE_FROM_BLACK, FLASH, SHAKE }
+
+    /** Duration and strength use logical seconds and either opacity or world units. */
+    public record ScreenCue(ScreenCueKind kind, double seconds, double strength) implements Action {
+        public ScreenCue {
+            Objects.requireNonNull(kind);
+            double maxSeconds = kind == ScreenCueKind.FLASH ? 1 : 10;
+            double maxStrength = kind == ScreenCueKind.SHAKE ? 16 : 1;
+            if (!Double.isFinite(seconds) || seconds < .1 || seconds > maxSeconds
+                || !Double.isFinite(strength) || strength < 0 || strength > maxStrength) {
+                throw new IllegalArgumentException("Invalid screen cue duration or strength");
             }
         }
     }
@@ -414,7 +429,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
                 || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation
                 || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile || actions.get(i) instanceof PlaySound
-                || actions.get(i) instanceof PlayEffect)
+                || actions.get(i) instanceof PlayEffect || actions.get(i) instanceof ScreenCue)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }

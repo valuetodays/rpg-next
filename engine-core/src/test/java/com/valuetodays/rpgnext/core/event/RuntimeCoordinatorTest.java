@@ -76,6 +76,35 @@ class RuntimeCoordinatorTest {
         assertThrows(IllegalArgumentException.class, () -> new Say("Actor", "line", "player", "bad expression"));
     }
 
+    @Test void screenCuesFollowLogicalTimeAndClearAfterScene() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new ScreenCue(ScreenCueKind.FADE_TO_BLACK, .25, .8),
+            new Wait(.125), new ScreenCue(ScreenCueKind.FADE_FROM_BLACK, .25, 0),
+            new ScreenCue(ScreenCueKind.FLASH, .25, .5),
+            new ScreenCue(ScreenCueKind.SHAKE, .25, 8), new SetFlag("done", true));
+        var r = runtime(scene);
+        r.advanceFrame(.2, held(RIGHT));
+        var positions = r.movement().positions();
+        r.advanceFrame(.125, NONE);
+        assertEquals(.4, r.screenView().blackout(), 1e-9);
+        r.advanceFrame(.125, NONE);
+        assertEquals(.8, r.screenView().blackout(), 1e-9);
+        r.advanceFrame(.25, NONE);
+        assertEquals(.4, r.screenView().blackout(), 1e-9);
+        r.advanceFrame(.25, NONE);
+        assertEquals(.5, r.screenView().flash(), 1e-9);
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(.15, NONE);
+        assertNotEquals(0d, r.screenView().shakeX());
+        assertEquals(positions, r.movement().positions());
+        r.advanceFrame(.25, NONE);
+        assertTrue(r.progress().flag("done"));
+        assertTrue(r.canSnapshot());
+        assertEquals(new ScreenView(0, 0, 0, 0), r.screenView());
+        assertThrows(IllegalArgumentException.class,
+            () -> new ScreenCue(ScreenCueKind.FLASH, 2, 1));
+    }
+
     @Test void timedSceneEffectsUseLogicalTimeAndLeaveNoSaveState() {
         var first = new PlayEffect("spark", "npc", null, false, .25);
         var second = new PlayEffect("smoke", null, t(0, 3), false, .125);

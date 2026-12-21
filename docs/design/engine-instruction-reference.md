@@ -257,3 +257,16 @@ CI PASS 是工程证据，不代表所有组合、正式美术、真实窗口或
 ## OBJ-01 E01B.04 新增指令：PLAY_EFFECT
 
 `type=PLAY_EFFECT` + effect、seconds、actor/at/screen 三选一。PLAYER + ALL，seconds 0.02..120；logical timed wait 不受 FPS、图片帧次数或确认键改变，不持久化表现数据。actor 为当前场景已存在角色；at 为地图逻辑格（可位于不可行走的格子，但不可越界）；screen=true 表示画面中心。效果在 sceneEffects 中配置帧、持续时间、循环、图层与偏移，未知 ID/目标/图层不匹配拒绝加载。SHOW_PROP 另有可选 image。详见 [剧情道具与特效](obj-01-e01b-04-scene-art.md)。
+
+## OBJ-01 E02.01 屏幕演出
+
+`type=SCREEN_CUE` 支持 `FADE_TO_BLACK`、`FADE_FROM_BLACK`、`FLASH`、`SHAKE` 四种 `kind`。另填 `seconds` 和 `strength`，事件使用 PLAYER + ALL。持续时间为 0.1–10 秒，闪烁为 0.1–1 秒。淡变和单次白闪的强度为 0–1，震动振幅为 0–16 个世界单位。
+
+淡出由当前黑幕透明度过渡到 strength，随后在同一事件内保持。淡入从当前透明度和 strength 中较高的值过渡到透明。可在两者之间插入 WAIT。黑幕在事件结束时清除，作用域限于同一事件。白闪为单次升降的透明度脉冲。震动幅度随时间衰减，只偏移地图绘制相机。每条指令使用逻辑时间，确认键无法跳过，效果视图在事件结束后清除。
+
+```properties
+type=SCREEN_CUE
+kind=SHAKE
+seconds=0.5
+strength=4
+```
