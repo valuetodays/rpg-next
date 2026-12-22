@@ -100,6 +100,39 @@ class PartyScenarioTest {
         return g;
     }
 
+    @Test void permanentIdentitiesPreserveLegacyPartySaveAndSurviveRename(@TempDir Path directory) throws Exception {
+        var original = throughRoadblock();
+        var legacy = original.snapshot();
+        var oldFile = directory.resolve("legacy.sav");
+        SaveFile.write(oldFile, legacy);
+        String source;
+        try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
+            assertNotNull(stream);
+            source = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        String configured = source.replace("companion.healer.name=柳清禾", "companion.healer.name=改名测试")
+            + "\nhero.characterId=char_a\ncompanion.healer.characterId=char_b\n";
+        var game = new GameSession(ContentLoader.load(new java.io.StringReader(configured)), n -> 0);
+        game.newGame();
+        assertTrue(game.isActiveIdentity("char_a"));
+        assertFalse(game.isActiveIdentity("char_b"));
+        game.restore(SaveFile.read(oldFile));
+        assertEquals(legacy, game.snapshot());
+        assertEquals("改名测试", game.characterByIdentity("char_b").orElseThrow().growth().name());
+        assertEquals("healer", game.characterByIdentity("char_b").orElseThrow().growth().id());
+        assertTrue(game.isActiveIdentity("char_b"));
+        assertTrue(game.characterByIdentity("char_c").isEmpty());
+        assertEquals(List.of("player", "healer", "guard"), game.party().stream().map(a -> a.growth().id()).toList());
+        var newFile = directory.resolve("current.sav");
+        SaveFile.write(newFile, game.snapshot());
+        assertArrayEquals(java.nio.file.Files.readAllBytes(oldFile), java.nio.file.Files.readAllBytes(newFile));
+        original.restore(SaveFile.read(newFile));
+        assertEquals(legacy, original.snapshot());
+        game.newGame();
+        assertFalse(game.isActiveIdentity("char_b"));
+        assertTrue(game.characterByIdentity("char_b").isEmpty());
+    }
+
     @Test void threeMemberRecruitmentAndWholeRoundCombat() throws Exception {
         var g = throughRoadblock();
         var saved = g.snapshot();

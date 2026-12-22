@@ -20,3 +20,7 @@
 ## 验收
 
 自动化覆盖非法/重复 ID、旧包缺省、新配置加载、任意人物名变更、双向查找、旧存档读写与重载、原主线与战斗语义不变。CI 证据与实际桌面验收分开记录；不得为此要求用户逐个技术步骤试玩。
+
+## F02.01A.01 实施记录（CI 待核验）
+
+既有 growth.json hero/companions 对象可选 characterId；ClassifiedRuleFiles 转入同前缀属性，ContentLoader 建立 CharacterIdentityRegistry，并在 BattleContent 校验与实际名册的关系。GameSession.characterByIdentity、isActiveIdentity 分别处理已取得人物状态及当前队伍成员，不修改姓名、存档、战斗或地图运行语义。旧版内容缺省字段仍可读取，但无显式绑定时不猜测身份。新字段对历史旧引擎的严格 JSON 解析不向前兼容；E05 回退应同时恢复旧内容包。本提交未开放新事件指令、演员关联或真实领队操作。

@@ -10,7 +10,12 @@ import java.util.Objects;
 import java.util.HashSet;
 
 /** Initial party and encounter definitions, independent of session HP/MP and reward totals. */
-public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions) {
+public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions,
+                            CharacterIdentityRegistry identities) {
+    public BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions) {
+        this(heroGrowth, encounters, companions, CharacterIdentityRegistry.empty());
+    }
+
     /** The roster is independent of the existing three-person battle layout. */
     public static final int MAX_ROSTER = 99;
     public static final int MAX_ACTIVE_PARTY = 3;
@@ -45,6 +50,7 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
 
     public BattleContent {
         Objects.requireNonNull(heroGrowth);
+        Objects.requireNonNull(identities);
         var hero = CharacterState.start(heroGrowth, 1).battleEntry();
         encounters = Map.copyOf(encounters);
         companions = List.copyOf(companions);
@@ -59,11 +65,12 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
                 throw new IllegalArgumentException("Duplicate companion or membership flag");
             }
         }
+        identities.validateAgainst(ids);
         if (hero.definition().side() != Side.PARTY || !hero.definition().playerControlled() || hero.hp() <= 0) {
             throw new IllegalArgumentException("Invalid initial hero");
         }
         for (var encounter : encounters.values()) {
-            if (encounter.enemies().stream().anyMatch(e -> ids.contains(e.definition().id()))) {
+            if (encounter.enemies().stream().anyMatch(e -> (ids.contains(e.definition().id()) || identities.growthKeys().containsKey(e.definition().id())))) {
                 throw new IllegalArgumentException("Enemy and hero ID collision");
             }
         }

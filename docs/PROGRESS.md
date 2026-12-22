@@ -603,3 +603,5 @@ PR #41 合并于 `223c8565`，[CI #287](https://github.com/valuetodays/rpg-next/
 ## 2026-12-22 F02.01A 人物身份规范
 
 用户确认永久人物 ID 使用 char_a、char_b，不依赖姓名、职业或数字编号。[人物身份规范与实施步骤](design/character-identity-standard.md)先于 F02.02。保留现有地图键、成长键和 v1 存档语义。此提交仅文档；实施及 CI 另记。
+
+F02.01A.01：实现外置 growth.json 的可选 characterId、严格一对一映射和 GameSession 身份查询。char_a/player、char_b/healer 保留原成长、地图与 v1 存档键；加入身份校验、改名及三人队伍旧档双向字节兼容测试。CI 待核验。演员绑定与其余 ID 分配仍待 F02.01A.02；旧引擎严格解析器不承诺加载含新字段的新版内容包，回退需同时回退内容包。尚未实现领队切换。
