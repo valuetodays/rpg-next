@@ -1,6 +1,6 @@
 # 剧情主导角色与地图领队切换
 
-2026-12-22 · 设计决定，尚未实现。适用于[第一章支线](chapter-01-side-stories-q02-q03.md)及后续内容设计。本稿不新增指令、不改变存档。
+2026-12-22 · 设计决定，尚未实现。适用于[第一章支线](chapter-01-side-stories-q02-q03.md)及后续内容设计。本稿不新增指令、不改变存档。已完成[F02.01 实际引擎审查](f02-01-map-leader-audit.md)，后续按[实施计划](f02-f05-implementation-plan.md)推进。实际成长 ID 为 healer，liuqinghe 是地图演员 ID；候选指令以成长 ID 为准。
 
 ## 主导意味着什么
 

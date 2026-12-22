@@ -595,3 +595,7 @@ PR #41 合并于 `223c8565`，[CI #287](https://github.com/valuetodays/rpg-next/
 [PR #42](https://github.com/valuetodays/rpg-next/pull/42) 已合并至 `56064f3`，[CI #290](https://github.com/valuetodays/rpg-next/actions/runs/51017284602) 通过，桌面图形验证仍受 WGL 限制。
 
 新增[剧情演出原则](design/narrative-staging-principles.md)、[Q02《一包药》与 Q03《迟到的家书》](design/chapter-01-side-stories-q02-q03.md)及[剧情主导与地图领队](design/story-map-leader.md)。第一章共规划三条支线，现仅 Q01 已实现。两条新增支线由柳清禾、沈舟各自主导，人物决定结果。领队切换仅为设计，未修改程序、事件、地图、美术或存档。
+
+## 2026-12-22 F02.01 审查及 F02～F05 计划（仅文档）
+
+已核对 main `5640303`，PR #43 合并，[CI #292](https://github.com/valuetodays/rpg-next/actions/runs/51021561310) SUCCESS。[F02.01 审查](design/f02-01-map-leader-audit.md)确认 player 控制格/沈舟成长 ID 重合、柳清禾成长 ID healer 与临时演员 liuqinghe 分离、旧存档无领队字段等缺口。[实施计划](design/f02-f05-implementation-plan.md)明确 F02 领队、F03 采药、F04 家书、F05 回归验收顺序。仅 F02.01 已完成；F02.02 待开始。用户另外确认[第二章家书后续](design/chapter-02-family-letter-followup.md)方向：儿子通过帮助主角取得合理报酬，解决返乡银两问题，不提前开发第二章。
