@@ -19,3 +19,8 @@
 ## 仍未启用
 
 F02.03 实际地图图像和名称跟随；F02.04 外置指令、F02.05 演员绑定和去重、F02.06 各生命周期与中断、F02.07 存档、F02.08～09 外置内容及综合验收。所有环节成立前不让正式剧情调用领队指令，不开放自由切换。未改正式剧情、美术、战斗规则、存档结构或第二章。
+
+
+## CI 证据
+
+[PR #48](https://github.com/valuetodays/rpg-next/pull/48) 的 [CI #303](https://github.com/valuetodays/rpg-next/actions/runs/51041153385) SUCCESS，已合并 main `9376075`。完整构建测试、同 JAR 和原生 E05 更新/回退及 D24 工程检查通过；最终桌面视觉验收未完成。继续 [F02.03](f02-03-map-leader-appearance.md)。

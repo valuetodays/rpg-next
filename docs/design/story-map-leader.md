@@ -1,6 +1,6 @@
 # 剧情主导角色与地图领队切换
 
-2026-12-22 · 设计决定；F02.02 内核状态模型见[实施说明](f02-02-map-leader-state.md)，CI 待核验。正式剧情、渲染切换及指令仍未启用。适用于[第一章支线](chapter-01-side-stories-q02-q03.md)及后续内容设计。本稿不新增指令、不改变存档。已完成[F02.01 实际引擎审查](f02-01-map-leader-audit.md)，后续按[实施计划](f02-f05-implementation-plan.md)推进。实际旧成长 ID 为 healer，liuqinghe 是地图演员 ID；根据[永久人物身份标识规范](character-identity-standard.md)，后续领队指令候选以 char_a、char_b 等永久人物 ID 为准。
+2026-12-22 · 设计决定；F02.02 内核状态模型见[实施说明](f02-02-map-leader-state.md)，CI #303 通过并合并；[F02.03 地图渲染接入](f02-03-map-leader-appearance.md)待 CI 核验。正式剧情切换、事件指令及玩家自由切换仍未启用。适用于[第一章支线](chapter-01-side-stories-q02-q03.md)及后续内容设计。本稿不新增指令、不改变存档。已完成[F02.01 实际引擎审查](f02-01-map-leader-audit.md)，后续按[实施计划](f02-f05-implementation-plan.md)推进。实际旧成长 ID 为 healer，liuqinghe 是地图演员 ID；根据[永久人物身份标识规范](character-identity-standard.md)，后续领队指令候选以 char_a、char_b 等永久人物 ID 为准。
 
 ## 主导意味着什么
 

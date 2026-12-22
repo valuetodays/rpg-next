@@ -1320,6 +1320,7 @@ public final class StoryGame extends ApplicationAdapter {
                 text(marker.name(), x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
             }
         }
+        var leader = MapLeaderAppearance.resolve(artPlan, session);
         var actors = r.movement().positions().keySet().stream().sorted(
             Comparator.<String>comparingDouble(id -> r.movement().renderAnchor(id).y()).reversed()
                 .thenComparing(Comparator.naturalOrder())).toList();
@@ -1331,9 +1332,10 @@ public final class StoryGame extends ApplicationAdapter {
             var movement = r.movement().process(id);
             int frame = StoryArtPlan.walkFrame(movement != null, movement == null ? 0 : movement.progress());
             var animation = r.animationFrame(id);
-            actorArt.drawPerson(batch, id, r.facing(id), animation == null ? frame : animation.spriteFrame(),
+            actorArt.drawPerson(batch, player ? leader.spriteActor() : id, r.facing(id),
+                animation == null ? frame : animation.spriteFrame(),
                 x, y, size, animation == null ? r.pose(id) : animation.pose());
-            text(player ? session.playerName() : artPlan.actorName(id, view.npcNames().get(id)),
+            text(player ? leader.name() : artPlan.actorName(id, view.npcNames().get(id)),
                 x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
         }
         drawSceneArt(r, grid, SceneArtPlan.Layer.ABOVE_ACTORS);

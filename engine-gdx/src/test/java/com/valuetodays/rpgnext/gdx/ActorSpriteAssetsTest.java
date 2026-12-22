@@ -79,6 +79,44 @@ class ActorSpriteAssetsTest {
         assertEquals(before.hero().hp(), after.hero().hp());
     }
 
+    @Test void leaderAppearanceUsesCanonicalAlternateAndPreservesDefaultSlotOverride() throws Exception {
+        Path root = directory.resolve("leader-art");
+        StoryContentBundle.exportBundled(root);
+        var original = StoryContentBundle.load(root);
+        Path art = root.resolve(original.manifest().art());
+        Files.writeString(art, Files.readString(art) + "\nactorSprite.player=guard\nactorSprite.char_b=healer\n");
+        var bundle = StoryContentBundle.load(root);
+        var session = GameSession.forChapter(bundle.base(), bundle.chapter());
+        session.newGame();
+        var baseline = session.snapshot();
+        var primary = MapLeaderAppearance.resolve(bundle.art(), session);
+        assertEquals("player", primary.spriteActor());
+        assertEquals(session.playerName(), primary.name());
+        var other = MapLeaderAppearance.resolve(bundle.art(), "char_b", "改名测试");
+        assertEquals("char_b", other.spriteActor());
+        assertEquals("改名测试", other.name());
+        var sprites = bundle.actorSprites();
+        for (var direction : Direction.values()) {
+            for (int index = 0; index < 3; index++) {
+                var firstFrame = sprites.frame(primary.spriteActor(), bundle.art().role(primary.spriteActor()),
+                    direction, index, Pose.STANDING);
+                var otherFrame = sprites.frame(other.spriteActor(), bundle.art().role(other.spriteActor()),
+                    direction, index, Pose.STANDING);
+                assertNotNull(firstFrame);
+                assertNotNull(otherFrame);
+                assertEquals(sprites.frame("player", bundle.art().role("player"), direction, index, Pose.STANDING),
+                    firstFrame);
+                assertEquals(sprites.frame("char_b", bundle.art().role("char_b"), direction, index, Pose.STANDING),
+                    otherFrame);
+                assertNotEquals(firstFrame, otherFrame);
+                // The primary's local sprite override must not be inherited by other leaders.
+                assertNotEquals(sprites.frame("char_a", bundle.art().role("char_a"), direction, index, Pose.STANDING),
+                    firstFrame);
+            }
+        }
+        assertEquals(baseline, session.snapshot());
+    }
+
     @Test void invalidMappingsAndPngAreRejectedBeforeRendering() throws Exception {
         Path root = directory.resolve("content");
         StoryContentBundle.exportBundled(root);

@@ -629,3 +629,10 @@ PR #45 最新 [CI #296](https://github.com/valuetodays/rpg-next/actions/runs/510
 ## 2026-12-22 F02.02 独立地图领队状态模型
 
 新增 [MapLeaderState](design/f02-02-map-leader-state.md) 与 GameSession 内部接口。有效指定按 scope 最近优先，精确解除、失效清除和回退默认人物不再依赖姓名，现有队伍排序和战斗/物品/银两完全不变。模型内部可测；没有开放任何实际操作或事件指令。暂不持久化非空作用域，内部测试激活后禁止保存以避免无声丢失；正常游戏当前存档格式保持不变，F02.07 后再开放持久化能力。JUnit 模型及真实原型剧情三人队伍集成测试；CI 待核验。F02.03 渲染、后续演员/事件/生命周期/存档及正式支线仍未实施。
+
+
+[PR #48](https://github.com/valuetodays/rpg-next/pull/48) 的 [CI #303](https://github.com/valuetodays/rpg-next/actions/runs/51041153385) SUCCESS，合并 main `9376075`；[main CI #304](https://github.com/valuetodays/rpg-next/actions/runs/51041924211) 在本步骤开始时运行中。
+
+## 2026-12-22 F02.03 地图领队渲染接入
+
+新增 [MapLeaderAppearance](design/f02-03-map-leader-appearance.md)。StoryGame 探索地图仅替换 player 格的人物显示资源键与姓名，不改变地图实体、朝向、行走动画进度、姿势、相机、原 NPC、战斗状态或现有开场。默认领队仍使用 player 局部美术覆盖，其他领队使用永久人物 ID 的资源与当前成长定义姓名。验证四方向、三个行走/待机帧、真实资源覆盖及会话默认行为。不开放剧情指令或玩家自由切换；重复人物处理归 F02.05。CI 待核验。
