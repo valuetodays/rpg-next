@@ -605,3 +605,7 @@ PR #41 合并于 `223c8565`，[CI #287](https://github.com/valuetodays/rpg-next/
 用户确认永久人物 ID 使用 char_a、char_b，不依赖姓名、职业或数字编号。[人物身份规范与实施步骤](design/character-identity-standard.md)先于 F02.02。保留现有地图键、成长键和 v1 存档语义。此提交仅文档；实施及 CI 另记。
 
 F02.01A.01：实现外置 growth.json 的可选 characterId、严格一对一映射和 GameSession 身份查询。char_a/player、char_b/healer 保留原成长、地图与 v1 存档键；加入身份校验、改名及三人队伍旧档双向字节兼容测试。CI 待核验。演员绑定与其余 ID 分配仍待 F02.01A.02；旧引擎严格解析器不承诺加载含新字段的新版内容包，回退需同时回退内容包。尚未实现领队切换。
+
+## 2026-12-22 F02.01A 发布前存档边界调整
+
+[PR #45](https://github.com/valuetodays/rpg-next/pull/45) 首轮 [CI #295](https://github.com/valuetodays/rpg-next/actions/runs/51027450887) SUCCESS。用户明确：尚未发布 v0.0.1，不需兼容历史开发存档。修订人物规范、F02～F05 计划及 AGENTS.md；F02.01A.02 直接统一成长、战斗、名册、新存档的人物键，清理仅为旧档保留的过渡映射。保留现有剧情、地图控制实体、当前版本存读档及外置章节能力。本次仅调整规范，直接身份迁移尚未实施；修订后的 CI 待核验。
