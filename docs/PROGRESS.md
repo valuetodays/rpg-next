@@ -669,3 +669,9 @@ F02.08 [PR #54](https://github.com/valuetodays/rpg-next/pull/54) / CI #318、mai
 ### F02.09 地图领队综合回归
 
 新增 [F02.09 兼容与回归](design/f02-09-map-leader-regression.md)，第一章六段已入队双人演出配置 char_a 临时覆盖，退场后恢复先前 scope，章末统一清理及取消恢复。仅修改外置动作和自动化测试／文档；保留所有原台词、坐标、任务条件、数值与战斗。新增从真实交互进入持续 char_b 带队的整章测试，含纸鸢支线、切图、存档和章末取消再确认。CI 待核验；下一步 F03.01。
+
+F02.09 [PR #55](https://github.com/valuetodays/rpg-next/pull/55) / CI #320、main #321 SUCCESS，合并 main fe62868。
+
+### F03.01 药铺东南审查与 F03.01A 队伍条件
+
+[布局与对白审查](design/f03-01-pharmacy-area-audit.md)：真实 M01/M03/M04 的 NPC、碰撞、触发区域及候选位置路径检查，保留既有救治与纸鸢支线。无正式内容改动。用户要求指定角色在队才可触发事件，新增 [通用成员条件](design/f03-01a-party-membership-condition.md) PARTY_HAS / PARTY_LACKS，以永久 ID 查询实际成员、加载校验和执行前复核，补单元及真实外置包测试。CI 待核验；下一步 F03.02。

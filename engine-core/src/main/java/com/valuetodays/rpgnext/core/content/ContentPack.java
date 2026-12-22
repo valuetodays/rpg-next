@@ -2,6 +2,7 @@ package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ItemCondition;
+import com.valuetodays.rpgnext.core.event.EventDefinition.PartyMemberCondition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ItemChange;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ExperienceGain;
 import com.valuetodays.rpgnext.core.event.EventDefinition.Recovery;
@@ -164,6 +165,9 @@ public record ContentPack(String title, String playerName, String initialMap,
                 for (var condition : event.conditions()) {
                     if (condition instanceof ItemCondition item) {
                         validateOrdinaryItem(inventory, item.itemId());
+                    }
+                    if (condition instanceof PartyMemberCondition member && !targets.contains(member.characterId())) {
+                        throw new IllegalArgumentException("Unknown party condition character: " + member.characterId());
                     }
                 }
                 for (var action : event.actions()) {

@@ -55,7 +55,7 @@ map.M01.event.npc_zhou_default.lock=PARTICIPANTS
 
 NPC 对话分派选择一条最高优先级、条件及重复资格都满足的分支；普通位置/区域事件保留优先级及队列语义，不能假设同区域的互斥事件一定只执行一条。执行开始再次检查条件、互动位置与重复资格。
 
-## 4. 条件（7）
+## 4. 条件（9）
 
 | token | 判断 |
 |---|---|
@@ -66,8 +66,10 @@ NPC 对话分派选择一条最高优先级、条件及重复资格都满足的�
 | MONEY_BELOW:amount | 普通银两 < amount，非负 long |
 | ITEM_AT_LEAST:item:quantity | 普通背包中该物品 >= quantity，1..99 |
 | ITEM_BELOW:item:quantity | 普通背包中该物品 < quantity，1..99 |
+| PARTY_HAS:characterId | 已定义的永久人物 ID 当前在队 |
+| PARTY_LACKS:characterId | 已定义的永久人物 ID 当前不在队 |
 
-多个条件以分号连接，全部满足（AND）；空 conditions= 无条件。没有任意 OR/表达式语言；用多个有明确优先级的事件分支表达。物品条件只计背包，不计装备中物品、不计剧情物品及代管款。资源条件仅适用事件 conditions，不扩展任务目标、NPC presence 或环境规则的 Flag 格式。资源上下文缺失时失败关闭，而不是把未知余额视为零。资源条件参与选择和执行开始复核；动作提交还独立检查库存、余额、数值及守卫。不要用静态地图出口提示推断事件一定可执行。
+多个条件以分号连接，全部满足（AND）；空 conditions= 无条件。没有任意 OR/表达式语言；用多个有明确优先级的事件分支表达。物品条件只计背包，不计装备中物品、不计剧情物品及代管款。资源条件仅适用事件 conditions，不扩展任务目标、NPC presence 或环境规则的 Flag 格式。资源上下文缺失时失败关闭，而不是把未知余额视为零。队伍条件同样只适用事件 conditions，用 char_a、char_b 等永久 ID（未知 ID 拒绝加载），读取实际成员而非领队或历史名册；没有队伍上下文时两种条件均不满足。见 [F03.01A](f03-01a-party-membership-condition.md)。资源和队伍条件参与选择和执行开始复核；动作提交还独立检查库存、余额、数值及守卫。不要用静态地图出口提示推断事件一定可执行。
 
 ## 5. 动作总表（D24.09 基线 27 个配置 token，后续扩展见文末）
 
@@ -219,7 +221,7 @@ action.2.updates=trained:true
 
 - **任务物品、代管款：** story.items 列表；story.item.ID.name/kind/acquired/released；ITEM/CUSTODY；已获得且未交出才持有。用 FLAG_TRUE:acquired;FLAG_FALSE:released 判断，用终止 COMMIT_FLAGS 或现有资源事务合法交接。released 为空可表示不交出。不要把 CUSTODY 放进普通 silver。
 - **任务日志：** story.tasks；story.task.ID.name/main/start/steps；每个 step 配置 done/objective。唯一主任务，start 为空可初始激活；任务顺序由 Flag 投影与恢复校验；不另存重复任务状态。详见 [StoryJournal](story-journal.md)。
-- **伙伴加入/离队：** 已定义 companion 的 membershipFlag；Flag true 加入、false 离开，角色独立状态保留，重入队恢复原状态；初次加入按 startLevel。现有上限是主角加最多两个伙伴定义。不要虚构 JOIN_PARTY/LEAVE_PARTY 命令。队伍同步由会话执行，NPC 地图出现还需独立 presence 配置。
+- **伙伴加入/离队：** 已定义 companion 的 membershipFlag；Flag true 加入、false 离开，角色独立状态保留，重入队恢复原状态；初次加入按 startLevel。当前在队上限是主角加最多两个伙伴；静态名册可大于三人。不要虚构 JOIN_PARTY/LEAVE_PARTY 命令。队伍同步由会话执行，NPC 地图出现还需独立 presence 配置。
 - **NPC 持久出现：** Tiled NPC 定义与普通 presence Flag；SPAWN_ACTOR 是临时演出，不等同持久加入地图。默认对白与高优先级条件分支分离。
 - **天气/昼夜：** SceneEnvironment 规则按地图、event/fromAction、Flag 生效；CLEAR/LIGHT_RAIN/RAIN、DAY/NIGHT；从第1个动作开始计数。不是任意 SET_WEATHER 指令。与镜头、WAIT 组合须验证实际表现。
 - **内容替换：** 参照外置内容包规则，完整版本安装/激活/回退，关闭后重启；保持稳定 ID，备份存档。不支持运行中热加载。
@@ -302,7 +304,7 @@ SCENE_TRANSFER 可选 carryBlackout、carryEnvironment（默认 false），详�
 
 领队指令在事件内立即执行；成功结束提交 scope，失败或取消仅恢复该事件领队修改前的顺序与指定，不回滚其他已成功动作。普通传送和战斗正常返回保留 scope；离队、章节结束等规则见 [F02.06 生命周期](f02-06-map-leader-lifecycle.md)。[F02.07](f02-07-map-leader-persistence.md) 支持稳定边界保存有效 scope，事件中不可保存。
 
-scope 是全会话稳定标识，ASCII 字母/数字/下划线/点/连字符 1..80 位；短段显式成对使用，长段可跨事件。未入队失败不消费 ONCE；不改 player 控制格、战斗和共享资源。已支持事件级取消恢复及稳定边界 scope 存档；F02.09 已在第一章六个既有双人场景配置独立覆盖（CI 待核验）。详细示例及限制见 [F02.04](f02-04-map-leader-actions.md)。
+scope 是全会话稳定标识，ASCII 字母/数字/下划线/点/连字符 1..80 位；短段显式成对使用，长段可跨事件。未入队失败不消费 ONCE；不改 player 控制格、战斗和共享资源。已支持事件级取消恢复及稳定边界 scope 存档；F02.09 已在第一章六个既有双人场景配置独立覆盖（CI #320/#321 SUCCESS）。详细示例及限制见 [F02.04](f02-04-map-leader-actions.md)。
 
 短段写法：在需要独立演员 char_b 的演出前指定 char_a，执行原有演出，先 DESPAWN_ACTOR 移除 char_b 的局部演员，再解除该段 scope。不要用 SET_MAP_LEADER 强制“恢复默认”，否则会抢占仍有效的其他任务指定。最后一条必须为 COMMIT_FLAGS、TRANSFER 等终结动作时，RESTORE 放在终结动作之前。章末双人走出画面场景保留临时指定直到完成，章节边界统一清除全部 scope；取消则恢复事件前状态。
 

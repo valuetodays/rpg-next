@@ -21,6 +21,7 @@ class EventSchedulerTest {
         final Map<String, TilePosition> positions = new HashMap<>(Map.of("player", t(1, 0), "npc", t(2, 0)));
         final Set<String> moving = new HashSet<>();
         final Set<String> locks = new HashSet<>();
+        EventMatcher.Resources resources;
         boolean valid = true;
         boolean failTransfer;
         int commits;
@@ -29,6 +30,7 @@ class EventSchedulerTest {
         Runnable beforeCommit = () -> {};
 
         public Map<String, TilePosition> positions() { return Map.copyOf(positions); }
+        public EventMatcher.Resources resources() { return resources; }
         public boolean idle(String id) { return !moving.contains(id); }
         public boolean interactionValid(TriggerFact.Interaction fact) { return valid; }
         public void acquireLocks(Set<String> ids) {
@@ -73,6 +75,49 @@ class EventSchedulerTest {
     private static List<String> completed(EventScheduler s) {
         return s.history().stream().filter(x -> x.state() == State.COMPLETED)
             .map(Trace::eventId).toList();
+    }
+
+    @Test void partyConditionFailsClosedAndMatchesActualMembership() {
+        var present = event("present", "a", 10, Repeat.ONCE, LockScope.NONE,
+            List.of(new PartyMemberCondition("char_b", true)), new ShowMessage("present"));
+        var absent = event("absent", "a", 0, Repeat.REPEATABLE, LockScope.NONE,
+            List.of(new PartyMemberCondition("char_b", false)), new ShowMessage("absent"));
+        for (var branch : List.of(present, absent)) {
+            assertFalse(EventMatcher.nonSpatialConditionsHold(branch, Map.of(), null));
+            assertFalse(EventMatcher.nonSpatialConditionsHold(branch, Map.of(), new EventMatcher.Resources(0, Map.of())));
+        }
+        var active = new EventMatcher.Resources(0, Map.of(), Set.of("char_a", "char_b"));
+        var departed = new EventMatcher.Resources(0, Map.of(), Set.of("char_a"));
+        assertTrue(EventMatcher.nonSpatialConditionsHold(present, Map.of(), active));
+        assertFalse(EventMatcher.nonSpatialConditionsHold(absent, Map.of(), active));
+        assertFalse(EventMatcher.nonSpatialConditionsHold(present, Map.of(), departed));
+        assertTrue(EventMatcher.nonSpatialConditionsHold(absent, Map.of(), departed));
+        assertThrows(IllegalArgumentException.class, () -> new PartyMemberCondition("liuqinghe", true));
+    }
+
+    @Test void queuedPartyGuardIsReevaluatedWithoutConsumingOnceOnDeparture() {
+        var blocker = event("blocker", "a", 100, Repeat.ONCE, LockScope.NONE, List.of(), new Wait(1));
+        var gated = event("gated", "a", 10, Repeat.ONCE, LockScope.NONE,
+            List.of(new PartyMemberCondition("char_b", true)), new SetFlag("ran", true));
+        var progress = new GameProgress();
+        var context = new Context();
+        context.resources = new EventMatcher.Resources(0, Map.of(), Set.of("char_a", "char_b"));
+        var scheduler = new EventScheduler(map("map", blocker, gated), 1, progress, context);
+        scheduler.admit(enter(1, "a"));
+        scheduler.drain();
+        assertEquals("blocker", scheduler.active().eventId());
+        context.resources = new EventMatcher.Resources(0, Map.of(), Set.of("char_a"));
+        scheduler.advanceWait(1);
+        scheduler.drain();
+        assertFalse(progress.flag("ran"));
+        assertFalse(progress.completedOnce().contains(new GameProgress.EventKey("map", "gated")));
+        assertNull(scheduler.active());
+        assertTrue(context.locks.isEmpty());
+        context.resources = new EventMatcher.Resources(0, Map.of(), Set.of("char_a", "char_b"));
+        scheduler.admit(enter(1, "a"));
+        scheduler.drain();
+        assertTrue(progress.flag("ran"));
+        assertTrue(progress.completedOnce().contains(new GameProgress.EventKey("map", "gated")));
     }
 
     @Test void terminalCommitIsAtomicAndCancellationDoesNotConsumeOnce() {

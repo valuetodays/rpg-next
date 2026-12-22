@@ -501,6 +501,8 @@ public final class ContentLoader {
                 case "FLAG_TRUE" -> conditions.add(new FlagCondition(pair[1], true));
                 case "FLAG_FALSE" -> conditions.add(new FlagCondition(pair[1], false));
                 case "REGION" -> conditions.add(new ActorInRegion(pair[1]));
+                case "PARTY_HAS", "PARTY_LACKS" -> conditions.add(
+                    new PartyMemberCondition(pair[1], pair[0].equals("PARTY_HAS")));
                 case "MONEY_AT_LEAST", "MONEY_BELOW" -> conditions.add(
                     new MoneyCondition(Long.parseLong(pair[1]), pair[0].equals("MONEY_AT_LEAST")));
                 default -> throw new IllegalArgumentException("Unknown condition: " + value);
