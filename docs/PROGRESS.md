@@ -681,3 +681,9 @@ F03.01/F03.01A [PR #56](https://github.com/valuetodays/rpg-next/pull/56) / [CI #
 ### F03.02 《一包药》人物关系与知情边界
 
 [设计](design/f03-02-medicine-character-relationships.md)确定另一户妇人与在家孩子、伙计与原掌柜、修网村民的关系及各自掌握的信息。药铺认可当地同种药材、验收配药，妇人付原价，主角不实际扣银；不重复 S02 看诊。触发及后续共同演出检查 char_a/char_b 实际成员。仅文档；地图、正式事件、Java、存档及素材均未改，CI 待核验。下一步 F03.03 正式剧本和分镜。
+
+F03.02 [PR #57](https://github.com/valuetodays/rpg-next/pull/57) / [CI #324](https://github.com/valuetodays/rpg-next/actions/runs/51081612956)、[main #325](https://github.com/valuetodays/rpg-next/actions/runs/51082414859) SUCCESS，合并 main 5fab3f0。
+
+### F03.03 《一包药》正式剧本、站位与事件契约
+
+[正式实施剧本](design/f03-03-medicine-script.md) 定稿六场对白与转向、虚构白沿草、柜台独立互动及妇人室内外位置状态、任务事实/持有物与领队长短 scope。实际三张地图 blob 与 F03.01 一致，按真实地图再次 BFS 检查合法交互来向和站位。仅文档；运行时与玩家实机未验证。F03.04～06 测试外置内容逐段验证，F03.07 完整再接入正式内容，避免半途死路。CI 待核验，下一步 F03.04。
