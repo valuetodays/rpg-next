@@ -40,8 +40,10 @@ RPG Next 尚未发布 v0.0.1。**不要求读取历史开发版本的存档**；
 
 [PR #46](https://github.com/valuetodays/rpg-next/pull/46) 的 [CI #299](https://github.com/valuetodays/rpg-next/actions/runs/51038099617) SUCCESS，合并至 main `247944e`。此前 #298 在原生 E05 实验包中拒绝 trial_ally，修复为独立实验身份 char_z 后通过；char_z 不代表正式剧情人物。
 
-## F02.01A.03 综合回归（CI 待验）
+## F02.01A.03 综合回归（CI 已验）
 
 - CanonicalIdentityAcceptanceTest 使用当前第一章完整主线实际游玩至章末出口，保存当前格式档案；只改变外置姓名，安装/激活、读档、断言人物 ID、地图控制格、人物名标签、装备限制及存档字节保持；错误身份键读档拒绝且运行状态不改变；回退到原包并恢复原姓名和完整状态。测试别名不写入正式剧情。
 - 普通 engine-gdx JUnit 测试直接载入 tools/e05 的实际规则增量和资源属性，调用现有分类规则/领域加载器，验证实验伙伴、三项武学和资源关联；原生 E05 仍负责完整章节续接、跨进程和回退。
 - 既有内容、主支线、战斗、装备、当前存档测试继续执行。F02.01A.03 不修改引擎运行时、正式剧情或资源，不新增历史开发档迁移。CI 状态以本 PR 的实际运行记录为准；桌面图形和最终玩家验收仍未完成。
+
+[PR #47](https://github.com/valuetodays/rpg-next/pull/47) 的 [CI #301](https://github.com/valuetodays/rpg-next/actions/runs/51039171746) SUCCESS，已合并 main `47ac1ddc`；[main CI #302](https://github.com/valuetodays/rpg-next/actions/runs/51040043802) SUCCESS。人物身份改造自动化验收完成，进入 F02.02。[领队状态模型](f02-02-map-leader-state.md)仍与地图控制格和战斗名册独立。

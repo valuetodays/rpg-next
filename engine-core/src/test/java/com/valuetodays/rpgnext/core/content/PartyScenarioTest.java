@@ -136,6 +136,49 @@ class PartyScenarioTest {
         assertTrue(game.characterByIdentity("char_b").isEmpty());
     }
 
+    @Test void mapLeaderScopesLeavePartyAndControlPositionUnchanged() throws Exception {
+        var g = throughRoadblock();
+        var original = g.snapshot();
+        var party = g.party();
+        var chars = g.characters();
+        assertEquals("char_a", g.mapLeaderIdentity().orElseThrow());
+
+        g.assignMapLeader("collect", "char_b");
+        assertEquals("char_b", g.mapLeaderIdentity().orElseThrow());
+        g.assignMapLeader("interlude", "char_d");
+        assertEquals("char_d", g.mapLeaderIdentity().orElseThrow());
+        g.assignMapLeader("main", "char_a");
+        assertEquals("char_a", g.mapLeaderIdentity().orElseThrow());
+        g.releaseMapLeader("interlude");
+        g.releaseMapLeader("main");
+        assertEquals("char_b", g.mapLeaderIdentity().orElseThrow());
+        assertThrows(IllegalArgumentException.class, () -> g.assignMapLeader("bad", "player"));
+        assertThrows(IllegalArgumentException.class, () -> g.assignMapLeader("bad", "char_c"));
+        assertEquals("char_b", g.mapLeaderIdentity().orElseThrow());
+
+        assertEquals(party, g.party());
+        assertEquals(chars, g.characters());
+        assertEquals(original.world(), g.runtime().snapshot());
+        assertEquals(original.bag(), g.bag());
+        assertEquals(original.silver(), g.silver());
+        // Non-default scopes cannot be silently lost before F02.07 persistence is implemented.
+        assertFalse(g.canSave());
+        assertThrows(IllegalStateException.class, g::snapshot);
+        g.releaseMapLeader("collect");
+        assertEquals("char_a", g.mapLeaderIdentity().orElseThrow());
+        assertEquals(original, g.snapshot());
+
+        g.assignMapLeader("collect", "char_b");
+        g.restore(original);
+        assertEquals("char_a", g.mapLeaderIdentity().orElseThrow());
+        assertEquals(original, g.snapshot());
+        g.assignMapLeader("collect", "char_b");
+        g.newGame();
+        assertEquals("char_a", g.mapLeaderIdentity().orElseThrow());
+        assertFalse(g.isActiveIdentity("char_b"));
+        assertThrows(IllegalArgumentException.class, () -> g.assignMapLeader("collect", "char_b"));
+    }
+
     @Test void threeMemberRecruitmentAndWholeRoundCombat() throws Exception {
         var g = throughRoadblock();
         var saved = g.snapshot();
