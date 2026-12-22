@@ -77,6 +77,8 @@ class MapLeaderEventTest {
         interact(game);
         assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
         assertEquals("第一段", game.runtime().dialogue().text());
+        assertFalse(game.canSave());
+        assertThrows(IllegalStateException.class, game::snapshot);
         assertEquals(List.of("char_a", "char_b"), game.party().stream().map(c -> c.growth().id()).toList());
         var characters = game.characters();
         confirm(game);
@@ -114,7 +116,8 @@ class MapLeaderEventTest {
         assertEquals("人物不在队伍中", game.notice());
         assertTrue(game.runtime().history().stream().anyMatch(t -> "SET_MAP_LEADER".equals(t.actionType())
             && t.outcome() == EventScheduler.Outcome.FAILED));
-        assertFalse(game.canSave()); // prior scope was not replaced or erased
+        assertTrue(game.canSave());
+        assertEquals(List.of(new GameSave.LeaderScope("keep", "char_a")), game.snapshot().leaderScopes());
         game.releaseMapLeader("keep");
         assertTrue(game.canSave());
         interact(game);
@@ -269,6 +272,45 @@ class MapLeaderEventTest {
         assertTrue(game.runtime().canSnapshot());
     }
 
+    @Test void savedLeaderDeterminesOccupancyAndMalformedStateCannotReplaceSession() throws Exception {
+        var game = temporaryActorScene();
+        game.runtime().resetMap("trail", new TilePosition(2, 2));
+        var saved = game.snapshot();
+        assertEquals(List.of(new GameSave.LeaderScope("collect", "char_b")), saved.leaderScopes());
+        assertFalse(saved.world().positions().containsKey("healer"));
+        game.newGame();
+        game.restore(saved);
+        assertEquals(saved, game.snapshot());
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+
+        var world = saved.world();
+        var positions = new java.util.HashMap<>(world.positions());
+        var facing = new java.util.HashMap<>(world.facing());
+        positions.put("healer", game.runtime().map().npcSpawns().get("healer"));
+        facing.put("healer", DOWN);
+        var duplicate = new RuntimeCoordinator.Snapshot(world.mapId(), positions, facing, world.flags(),
+            world.completedOnce(), world.completedPerLoad());
+        assertThrows(IllegalArgumentException.class, () -> game.restore(new GameSave(duplicate,
+            saved.characters(), saved.bag(), saved.silver(), saved.leaderScopes())));
+        assertEquals(saved, game.snapshot());
+
+        var flags = new java.util.HashMap<>(world.flags());
+        flags.put("healer_joined", false);
+        var inactive = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(), flags,
+            world.completedOnce(), world.completedPerLoad());
+        assertThrows(IllegalArgumentException.class, () -> game.restore(new GameSave(inactive,
+            saved.characters(), saved.bag(), saved.silver(), saved.leaderScopes())));
+        assertEquals(saved, game.snapshot());
+
+        flags.put("healer_joined", true);
+        flags.put("story_finished", true);
+        var ended = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(), flags,
+            world.completedOnce(), world.completedPerLoad());
+        assertThrows(IllegalArgumentException.class, () -> game.restore(new GameSave(ended,
+            saved.characters(), saved.bag(), saved.silver(), saved.leaderScopes())));
+        assertEquals(saved, game.snapshot());
+    }
+
     @Test void completedScopeSurvivesNormalTransferAndChapterEndingClearsAllScopes() throws Exception {
         var game = game(fixture("ALL", JOIN, set("collect", "char_b"), BRIEFED));
         interact(game);
@@ -282,15 +324,23 @@ class MapLeaderEventTest {
         game.update(.2, new RuntimeCoordinator.Input(DOWN, null, false, false, List.of()));
         assertEquals("trail", game.runtime().map().id());
         assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
-        assertFalse(game.canSave());
+        assertTrue(game.canSave());
+        var travel = game.snapshot();
+        assertEquals(List.of(new GameSave.LeaderScope("collect", "char_b")), travel.leaderScopes());
+        game.newGame();
+        game.restore(travel);
+        assertEquals(travel, game.snapshot());
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
 
         var ending = game(fixture("ALL", JOIN, set("collect", "char_b"),
             "type=SET_FLAG\nflag=story_finished\nvalue=true", BRIEFED));
         interact(ending);
+        assertFalse(ending.canSave()); // chapter boundary has not cleared scopes yet
         ending.update(0, RuntimeCoordinator.Input.NONE);
         assertEquals(GameSession.Mode.ENDING, ending.mode());
         assertEquals("char_a", ending.mapLeaderIdentity().orElseThrow());
         assertTrue(ending.canSave());
+        assertTrue(ending.snapshot().leaderScopes().isEmpty());
         ending.leaveEnding();
         assertTrue(ending.mapLeaderIdentity().isEmpty());
         ending.newGame();
@@ -311,4 +361,5 @@ class MapLeaderEventTest {
         }
     }
 }
+
 

@@ -395,6 +395,7 @@ public final class RuntimeCoordinator {
         // Older format-1 saves contained every static anchor. Accept that exact legacy
         // shape and remove inactive actors; reject unknown/missing active actor IDs.
         if (!savedActors.equals(saved.facing().keySet())
+            || actorIdentities.conflicts(mapLeader.get(), savedActors)
             || (!actors.equals(savedActors) && !authoredActors.equals(savedActors))) {
             throw new IllegalArgumentException("Saved actor IDs differ from map presence");
         }
@@ -668,4 +669,5 @@ public final class RuntimeCoordinator {
         }
     }
 }
+
 

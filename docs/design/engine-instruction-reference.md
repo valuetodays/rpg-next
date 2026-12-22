@@ -300,7 +300,8 @@ SCENE_TRANSFER 可选 carryBlackout、carryEnvironment（默认 false），详�
 | SET_MAP_LEADER | scope, target | PLAYER/ALL 串行；永久人物 ID char_[a-z]+，已定义且在队；同 scope 更新并最近优先 |
 | RESTORE_MAP_LEADER | scope | PLAYER/ALL 串行；只解除指定 scope，不存在的合法 scope 为无副作用成功 |
 
-领队指令在事件内立即执行；成功结束提交 scope，失败或取消仅恢复该事件领队修改前的顺序与指定，不回滚其他已成功动作。普通传送和战斗正常返回保留 scope；离队、章节结束等规则见 [F02.06 生命周期](f02-06-map-leader-lifecycle.md)。当前有 scope 时仍不可保存，待 F02.07。
+领队指令在事件内立即执行；成功结束提交 scope，失败或取消仅恢复该事件领队修改前的顺序与指定，不回滚其他已成功动作。普通传送和战斗正常返回保留 scope；离队、章节结束等规则见 [F02.06 生命周期](f02-06-map-leader-lifecycle.md)。[F02.07](f02-07-map-leader-persistence.md) 支持稳定边界保存有效 scope，事件中不可保存。
 
-scope 是全会话稳定标识，ASCII 字母/数字/下划线/点/连字符 1..80 位；短段显式成对使用，长段可跨事件。未入队失败不消费 ONCE；不改 player 控制格、战斗和共享资源。已支持事件级取消恢复；暂不支持活跃 scope 存档，正式剧情不得启用至 F02.07 验证完成。详细示例及限制见 [F02.04](f02-04-map-leader-actions.md)。
+scope 是全会话稳定标识，ASCII 字母/数字/下划线/点/连字符 1..80 位；短段显式成对使用，长段可跨事件。未入队失败不消费 ONCE；不改 player 控制格、战斗和共享资源。已支持事件级取消恢复及稳定边界 scope 存档；正式剧情须待 F02.08/F02.09 验证完成后接入。详细示例及限制见 [F02.04](f02-04-map-leader-actions.md)。
+
 

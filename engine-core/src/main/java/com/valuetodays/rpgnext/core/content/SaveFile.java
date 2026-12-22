@@ -21,7 +21,7 @@ import java.util.*;
  */
 public final class SaveFile {
     private static final int MAGIC = 0x5250474e;
-    public static final int VERSION = 2; // Canonical character IDs; development v1 saves are not supported.
+    public static final int VERSION = 3; // Ordered leader scopes; older development saves are not supported.
     private static final int MAX_BYTES = 1024 * 1024;
     private static final int MAX_ENTRIES = 4096;
 
@@ -140,6 +140,14 @@ public final class SaveFile {
             out.writeInt(e.getValue());
         }
         out.writeLong(save.silver());
+        if (save.leaderScopes().size() > MAX_ENTRIES) {
+            throw new IOException("Too many leader scopes");
+        }
+        out.writeInt(save.leaderScopes().size());
+        for (var assignment : save.leaderScopes()) {
+            out.writeUTF(assignment.scope());
+            out.writeUTF(assignment.identity());
+        }
     }
 
     private static GameSave decode(DataInputStream in) throws IOException {
@@ -184,8 +192,13 @@ public final class SaveFile {
         for (int n = count(in); n > 0; n--) {
             unique(bag, in.readUTF(), in.readInt());
         }
+        long silver = in.readLong();
+        var scopes = new ArrayList<GameSave.LeaderScope>();
+        for (int n = count(in); n > 0; n--) {
+            scopes.add(new GameSave.LeaderScope(in.readUTF(), in.readUTF()));
+        }
         return new GameSave(new RuntimeCoordinator.Snapshot(map, positions, facing, flags, once, perLoad),
-            people, new Inventory(bag), in.readLong());
+            people, new Inventory(bag), silver, scopes);
     }
 
     private static int count(DataInputStream in) throws IOException {
@@ -220,3 +233,4 @@ public final class SaveFile {
         return new Attributes(in.readInt(), in.readInt(), in.readInt(), in.readInt(), in.readInt());
     }
 }
+

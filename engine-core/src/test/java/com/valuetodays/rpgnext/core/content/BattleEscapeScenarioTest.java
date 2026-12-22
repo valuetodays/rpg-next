@@ -71,7 +71,8 @@ class BattleEscapeScenarioTest {
         assertNull(game.runtime().battleRequest());
         assertNull(game.runtime().activeEvent());
         assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
-        assertFalse(game.canSave()); // the earlier successful travel scope was not erased by escape
+        assertTrue(game.canSave());
+        assertEquals(List.of(new GameSave.LeaderScope("travel", "char_a")), game.snapshot().leaderScopes());
         game.releaseMapLeader("travel");
         assertTrue(game.canSave());
         var after = game.snapshot();
@@ -104,3 +105,4 @@ class BattleEscapeScenarioTest {
         assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(unsafe)));
     }
 }
+
