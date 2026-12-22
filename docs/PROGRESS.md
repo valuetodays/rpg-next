@@ -663,3 +663,9 @@ F02.07 [PR #53](https://github.com/valuetodays/rpg-next/pull/53) / CI #316、mai
 ### F02.08 外置领队测试内容
 
 新增 [外置领队试验内容](design/f02-08-external-map-leader-fixture.md)：仅测试资源中的新人物 char_z、演员身份绑定及独立剧情事件，通过临时导出实际加载并执行地图交互、切换、取消、切图、战斗、存档和离队，验证任意合法配置身份而非特定伙伴。正式包、生产 Java、剧情和美术不变；CI 待核验。下一步 F02.09。
+
+F02.08 [PR #54](https://github.com/valuetodays/rpg-next/pull/54) / CI #318、main #319 SUCCESS，合并 main 7c05ae9。
+
+### F02.09 地图领队综合回归
+
+新增 [F02.09 兼容与回归](design/f02-09-map-leader-regression.md)，第一章六段已入队双人演出配置 char_a 临时覆盖，退场后恢复先前 scope，章末统一清理及取消恢复。仅修改外置动作和自动化测试／文档；保留所有原台词、坐标、任务条件、数值与战斗。新增从真实交互进入持续 char_b 带队的整章测试，含纸鸢支线、切图、存档和章末取消再确认。CI 待核验；下一步 F03.01。

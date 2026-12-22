@@ -1,6 +1,6 @@
 # 剧情主导角色与地图领队切换
 
-2026-12-22 · 设计决定；F02.02 内核状态模型见[实施说明](f02-02-map-leader-state.md)，CI #303 通过并合并；[F02.03 地图渲染接入](f02-03-map-leader-appearance.md)CI #305/#306 SUCCESS；[F02.04 外置指令](f02-04-map-leader-actions.md)已提交，待 CI 核验。正式剧情切换及玩家自由切换仍未启用。适用于[第一章支线](chapter-01-side-stories-q02-q03.md)及后续内容设计。本稿不新增指令、不改变存档。已完成[F02.01 实际引擎审查](f02-01-map-leader-audit.md)，后续按[实施计划](f02-f05-implementation-plan.md)推进。实际旧成长 ID 为 healer，liuqinghe 是地图演员 ID；根据[永久人物身份标识规范](character-identity-standard.md)，后续领队指令候选以 char_a、char_b 等永久人物 ID 为准。
+2026-12-22 · 设计决定；F02.02 内核状态模型见[实施说明](f02-02-map-leader-state.md)，CI #303 通过并合并；[F02.03 地图渲染接入](f02-03-map-leader-appearance.md)CI #305/#306 SUCCESS；[F02.04 外置指令](f02-04-map-leader-actions.md)已合并；F02.08 通过 CI #318/#319，[F02.09](f02-09-map-leader-regression.md) 启用六个既有场景的临时覆盖，CI 待核验。玩家自由切换仍未启用。适用于[第一章支线](chapter-01-side-stories-q02-q03.md)及后续内容设计。本稿不新增指令、不改变存档。已完成[F02.01 实际引擎审查](f02-01-map-leader-audit.md)，后续按[实施计划](f02-f05-implementation-plan.md)推进。历史旧成长 ID healer 已替换；liuqinghe 是地图演员 ID。根据[永久人物身份标识规范](character-identity-standard.md)，领队指令使用 char_a、char_b 等永久人物 ID。
 
 ## 主导意味着什么
 
@@ -39,6 +39,6 @@
 
 ## 后续实施边界
 
-优先复用外置事件系统。F02.04 已实现 SET_MAP_LEADER、RESTORE_MAP_LEADER 的显式 scope 契约，仅测试内容可用；正式资源需等演员、生命周期和存档门禁完成。演员绑定见 [F02.05](f02-05-scene-actor-identity.md)，事件成功/取消及跨地图生命周期见 [F02.06](f02-06-map-leader-lifecycle.md)，存档方案见 [F02.07](f02-07-map-leader-persistence.md)。届时验证交错任务、切图、存读档、中断、主线插入、同伴离队、同屏重复和战斗阵容不变。
+优先复用外置事件系统。F02.04 已实现 SET_MAP_LEADER、RESTORE_MAP_LEADER 的显式 scope 契约，F02.09 在既有双人场景接入临时覆盖；新支线再从外置配置启用持续带队。演员绑定见 [F02.05](f02-05-scene-actor-identity.md)，事件成功/取消及跨地图生命周期见 [F02.06](f02-06-map-leader-lifecycle.md)，存档方案见 [F02.07](f02-07-map-leader-persistence.md)。F02.08／F02.09 提供独立夹具及整章回归；F05 再验证两条正式支线交错和集中实机体验。
 
 

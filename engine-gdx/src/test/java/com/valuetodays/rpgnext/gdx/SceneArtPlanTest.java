@@ -40,7 +40,7 @@ class SceneArtPlanTest {
         """;
     private static final String PRESENTATION = "content/presentation.json";
     private static final String EVENT = "map.M01.event.net_mender_chat.";
-    private static final String PROP = "map.M04.event.kite_tree.action.3.";
+    private static final String PROP = "map.M04.event.kite_tree.action.4.";
     private static final String ACTIONS = """
         map.M01.event.net_mender_chat.action.5.type=PLAY_EFFECT
         map.M01.event.net_mender_chat.action.5.effect=spark
@@ -54,7 +54,7 @@ class SceneArtPlanTest {
         map.M01.event.net_mender_chat.action.7.effect=spark
         map.M01.event.net_mender_chat.action.7.at=1,1
         map.M01.event.net_mender_chat.action.7.seconds=0.25
-        map.M04.event.kite_tree.action.3.image=prop
+        map.M04.event.kite_tree.action.4.image=prop
         """;
 
     private static Path configure(Path source, String revision) throws Exception {
@@ -133,7 +133,7 @@ class SceneArtPlanTest {
         assertEquals(new PlayEffect("spark", null, new TilePosition(1, 1), false, .25), event.actions().get(6));
         var investigation = bundle.chapter().catalog().map("M04").events().stream()
             .filter(e -> e.id().equals("kite_tree")).findFirst().orElseThrow();
-        assertEquals("prop", ((ShowProp) investigation.actions().get(2)).imageId());
+        assertEquals("prop", ((ShowProp) investigation.actions().get(3)).imageId());
         var held = bundle.chapter().journal().held(Map.of("paper_kite_taken", true));
         assertEquals(List.of("paper_kite"), held.stream().map(item -> item.id()).toList());
         assertTrue(bundle.chapter().journal().held(Map.of("paper_kite_taken", true, "paper_kite_returned", true)).isEmpty());

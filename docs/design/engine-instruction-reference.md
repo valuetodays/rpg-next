@@ -293,7 +293,7 @@ SCENE_TRANSFER 可选 carryBlackout、carryEnvironment（默认 false），详�
 见 [E04](obj-01-e04-chapter-continuation.md)。后续主线使用 entry.map、entry.spawn、entry.event 指向专用 ONCE CONTINUATION。无需新增动作指令。
 
 
-## F02.04 地图领队指令（暂限工程验证）
+## F02 地图领队指令
 
 | 指令 | 参数 | 语义 |
 | --- | --- | --- |
@@ -302,6 +302,18 @@ SCENE_TRANSFER 可选 carryBlackout、carryEnvironment（默认 false），详�
 
 领队指令在事件内立即执行；成功结束提交 scope，失败或取消仅恢复该事件领队修改前的顺序与指定，不回滚其他已成功动作。普通传送和战斗正常返回保留 scope；离队、章节结束等规则见 [F02.06 生命周期](f02-06-map-leader-lifecycle.md)。[F02.07](f02-07-map-leader-persistence.md) 支持稳定边界保存有效 scope，事件中不可保存。
 
-scope 是全会话稳定标识，ASCII 字母/数字/下划线/点/连字符 1..80 位；短段显式成对使用，长段可跨事件。未入队失败不消费 ONCE；不改 player 控制格、战斗和共享资源。已支持事件级取消恢复及稳定边界 scope 存档；正式剧情须待 F02.08/F02.09 验证完成后接入。详细示例及限制见 [F02.04](f02-04-map-leader-actions.md)。
+scope 是全会话稳定标识，ASCII 字母/数字/下划线/点/连字符 1..80 位；短段显式成对使用，长段可跨事件。未入队失败不消费 ONCE；不改 player 控制格、战斗和共享资源。已支持事件级取消恢复及稳定边界 scope 存档；F02.09 已在第一章六个既有双人场景配置独立覆盖（CI 待核验）。详细示例及限制见 [F02.04](f02-04-map-leader-actions.md)。
 
+短段写法：在需要独立演员 char_b 的演出前指定 char_a，执行原有演出，先 DESPAWN_ACTOR 移除 char_b 的局部演员，再解除该段 scope。不要用 SET_MAP_LEADER 强制“恢复默认”，否则会抢占仍有效的其他任务指定。最后一条必须为 COMMIT_FLAGS、TRANSFER 等终结动作时，RESTORE 放在终结动作之前。章末双人走出画面场景保留临时指定直到完成，章节边界统一清除全部 scope；取消则恢复事件前状态。
 
+```properties
+# 以下为动作局部字段，实际按 event.<id>.action.<n>. 前缀编写
+type=SET_MAP_LEADER
+scope=chapter01.example
+target=char_a
+# ...原有演出及独立演员退场...
+type=RESTORE_MAP_LEADER
+scope=chapter01.example
+```
+
+人物 ID 不得用姓名或局部演员 ID。多任务分别使用唯一 scope；切图不结束任务、仅发言或转向也不切换领队。目标人物已在地图上以另一演员表示时拒绝指令，不消费 ONCE。详见 [F02.09 正式场景接入](f02-09-map-leader-regression.md)。

@@ -33,9 +33,9 @@ class ChapterOneStoryContentTest {
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN, visiting.weather());
         var departureFlags = java.util.Map.of("investigation_open", true);
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN,
-            env.resolve("M01", "chapter_finish", 14, departureFlags).weather());
-        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR,
             env.resolve("M01", "chapter_finish", 15, departureFlags).weather());
+        assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR,
+            env.resolve("M01", "chapter_finish", 16, departureFlags).weather());
         var next = env.resolve("M04", null, java.util.Map.of("night_scene_done", true, "investigation_open", true));
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN, next.visibleWeather());
         assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR,
@@ -86,8 +86,9 @@ class ChapterOneStoryContentTest {
             .filter(event -> event.id().equals("chapter_finish")).findFirst().orElseThrow();
         int confirmation = java.util.stream.IntStream.range(0, finish.actions().size())
             .filter(i -> finish.actions().get(i) instanceof EventDefinition.ConfirmChoice).findFirst().orElseThrow();
-        assertEquals(13, confirmation);
-        assertTrue(finish.actions().subList(0, confirmation).stream().allMatch(EventDefinition.Say.class::isInstance));
+        assertEquals(14, confirmation);
+        assertInstanceOf(EventDefinition.SetMapLeader.class, finish.actions().getFirst());
+        assertTrue(finish.actions().subList(1, confirmation).stream().allMatch(EventDefinition.Say.class::isInstance));
         assertTrue(finish.actions().subList(confirmation + 1, finish.actions().size()).stream()
             .anyMatch(EventDefinition.FocusTile.class::isInstance));
         assertInstanceOf(EventDefinition.CommitFlags.class, finish.actions().getLast());
