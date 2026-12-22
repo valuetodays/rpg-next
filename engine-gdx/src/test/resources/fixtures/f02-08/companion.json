@@ -1,0 +1,10 @@
+{
+  "id": "char_z",
+  "name": "外置演练伙伴",
+  "controlled": true,
+  "startLevel": 1,
+  "flag": "fixture_leader_z_joined",
+  "levels": [
+    {"xp": 0, "hp": 100, "mp": 30, "attack": 35, "defense": 15, "speed": 25, "learn": ["thrust"]}
+  ]
+}
