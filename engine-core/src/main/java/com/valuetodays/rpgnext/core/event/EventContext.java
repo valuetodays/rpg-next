@@ -20,6 +20,9 @@ public interface EventContext {
     void acquireLocks(Set<String> actorIds);
     void releaseLocks(Set<String> actorIds);
 
+    /** Terminal event notification before temporary actors and locks are released. */
+    default void eventFinished(boolean completed) {}
+
     /** Logical, non-blocking presentation notification; headless contexts may ignore it. */
     default void playSound(EventDefinition.PlaySound action) {}
 
@@ -51,3 +54,4 @@ public interface EventContext {
         void commit();
     }
 }
+

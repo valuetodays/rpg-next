@@ -41,6 +41,7 @@ class BattleEscapeScenarioTest {
         var damaged = new GameSave.Person(savedHero.experience(), savedHero.permanent(), 20,
             savedHero.mp(), Set.of(Status.POISON), savedHero.equipment());
         game.restore(new GameSave(prepared, Map.of("char_a", damaged), initial.bag(), initial.silver()));
+        game.assignMapLeader("travel", "char_a");
         game.update(0, RuntimeCoordinator.Input.NONE);
         game.update(.25, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
         assertEquals(GameSession.Mode.BATTLE, game.mode());
@@ -69,6 +70,9 @@ class BattleEscapeScenarioTest {
         assertFalse(game.runtime().progress().completedOnce().contains(key));
         assertNull(game.runtime().battleRequest());
         assertNull(game.runtime().activeEvent());
+        assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+        assertFalse(game.canSave()); // the earlier successful travel scope was not erased by escape
+        game.releaseMapLeader("travel");
         assertTrue(game.canSave());
         var after = game.snapshot();
         game.restore(after);

@@ -240,6 +240,7 @@ class PartyScenarioTest {
         SaveFile.write(path, g.snapshot());
         var checkpoint = SaveFile.read(path);
         // Defeat abandons the session, but the checkpoint remains available.
+        g.assignMapLeader("travel", "char_b");
         enterBoss(g);
         for (int i = 0; i < 100 && g.battle().result() == BattleEngine.Result.ONGOING; i++) {
             g.resolveRound(g.battle().awaitingCommands().stream().map(BattleEngine.Command::waitTurn).toList());
@@ -247,6 +248,7 @@ class PartyScenarioTest {
         assertEquals(BattleEngine.Result.DEFEAT, g.battle().result());
         g.acknowledgeBattle();
         assertEquals(GameSession.Mode.TITLE, g.mode());
+        assertTrue(g.mapLeaderIdentity().isEmpty());
         g.restore(SaveFile.read(path));
         assertEquals(checkpoint, g.snapshot());
         g.openInventory();
@@ -256,6 +258,7 @@ class PartyScenarioTest {
             g.useItem("tonic", "char_a");
         }
         g.closeInventory();
+        g.assignMapLeader("travel", "char_b");
         enterBoss(g);
         for (int i = 0; i < 12 && g.battle().result() == BattleEngine.Result.ONGOING; i++) {
             var b = g.battle();
@@ -278,15 +281,18 @@ class PartyScenarioTest {
         assertEquals(BattleEngine.Result.VICTORY, g.battle().result());
         g.acknowledgeBattle();
         assertTrue(g.runtime().progress().flag("boss_won"));
+        assertEquals("char_b", g.mapLeaderIdentity().orElseThrow());
         assertEquals(List.of("ending"), g.investigationMarkers().stream().map(GameSession.Marker::id).toList());
         assertNotNull(g.runtime().dialogue());
         input(g, null, false, true);
         input(g, null, false, false);
-        assertTrue(g.canSave());
+        assertFalse(g.canSave()); // successful battle retained the travel scope
         assertTrue(g.markers().isEmpty());
         step(g, RIGHT);
         talk(g, 3);
         assertEquals(GameSession.Mode.ENDING, g.mode());
+        assertEquals("char_a", g.mapLeaderIdentity().orElseThrow());
+        assertTrue(g.canSave());
         assertTrue(g.completed());
         assertTrue(g.investigationMarkers().isEmpty());
         assertEquals(66, g.silver());
@@ -394,3 +400,4 @@ class PartyScenarioTest {
     }
 
 }
+

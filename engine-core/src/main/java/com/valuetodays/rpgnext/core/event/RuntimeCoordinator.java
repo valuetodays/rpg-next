@@ -54,6 +54,7 @@ public final class RuntimeCoordinator {
     private final java.util.function.Supplier<EventMatcher.Resources> resources;
     private final SceneActorIdentities actorIdentities;
     private final java.util.function.Supplier<String> mapLeader;
+    private final java.util.function.Consumer<Boolean> eventFinished;
     private long nextLoadId = 1;
     private MapRuntime current;
     private MovementConfig config = MovementConfig.NORMAL;
@@ -170,6 +171,11 @@ public final class RuntimeCoordinator {
         }
 
         @Override
+        public void eventFinished(boolean completed) {
+            RuntimeCoordinator.this.eventFinished.accept(completed);
+        }
+
+        @Override
         public void releaseLocks(Set<String> actorIds) {
             var desired = actorIdentities.activeNpcSpawns(map, progress.flags(), mapLeader.get());
             for (String id : Set.copyOf(sceneSpawned)) {
@@ -276,6 +282,16 @@ public final class RuntimeCoordinator {
                               java.util.function.Supplier<EventMatcher.Resources> resources,
                               java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit,
                               SceneActorIdentities actorIdentities, java.util.function.Supplier<String> mapLeader) {
+        this(catalog, initialMapId, preparationCheck, resources, beforeFlagCommit, actorIdentities, mapLeader,
+            completed -> {});
+    }
+
+    public RuntimeCoordinator(EventCatalog catalog, String initialMapId, PreparationCheck preparationCheck,
+                              java.util.function.Supplier<EventMatcher.Resources> resources,
+                              java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit,
+                              SceneActorIdentities actorIdentities, java.util.function.Supplier<String> mapLeader,
+                              java.util.function.Consumer<Boolean> eventFinished) {
+        this.eventFinished = Objects.requireNonNull(eventFinished);
         this.actorIdentities = Objects.requireNonNull(actorIdentities);
         this.mapLeader = Objects.requireNonNull(mapLeader);
         actorIdentities.validateCatalog(catalog);
@@ -294,6 +310,22 @@ public final class RuntimeCoordinator {
 
     public boolean canRepresentLeader(String identity) {
         return !actorIdentities.conflicts(identity, current.movement.positions().keySet());
+    }
+
+    /** Event-created actors are removed by releaseLocks if the restored leader represents them. */
+    public boolean canRepresentLeaderAfterScene(String identity) {
+        return current.movement.positions().keySet().stream()
+            .filter(actor -> !current.sceneSpawned.contains(actor))
+            .noneMatch(actor -> actorIdentities.representsLeader(actor, identity));
+    }
+
+    /** Only a stable idle boundary may change the leader outside a scene. */
+    public void reconcileLeaderAtBoundary() {
+        if (current.scheduler.active() != null || !current.scheduler.pending().isEmpty()
+            || !current.locks.isEmpty() || current.movement.positions().keySet().stream().anyMatch(actor -> !current.idle(actor))) {
+            throw new IllegalStateException("Leader reconciliation requires an idle map");
+        }
+        current.reconcileNpcPresence();
     }
 
     public record Snapshot(String mapId, Map<String, TilePosition> positions, Map<String, Direction> facing,
@@ -344,6 +376,15 @@ public final class RuntimeCoordinator {
                                              java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit,
                                              SceneActorIdentities actorIdentities,
                                              java.util.function.Supplier<String> mapLeader) {
+        return restore(catalog, saved, resources, beforeFlagCommit, actorIdentities, mapLeader, completed -> {});
+    }
+
+    public static RuntimeCoordinator restore(EventCatalog catalog, Snapshot saved,
+                                             java.util.function.Supplier<EventMatcher.Resources> resources,
+                                             java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit,
+                                             SceneActorIdentities actorIdentities,
+                                             java.util.function.Supplier<String> mapLeader,
+                                             java.util.function.Consumer<Boolean> eventFinished) {
         var map = catalog.map(saved.mapId());
         var actors = new HashSet<>(actorIdentities.activeNpcSpawns(map, saved.flags(), mapLeader.get()).keySet());
         actors.add(PLAYER_ID);
@@ -377,7 +418,7 @@ public final class RuntimeCoordinator {
             || !perLoad.containsAll(saved.completedPerLoad())) {
             throw new IllegalArgumentException("Unknown saved flag or event");
         }
-        var result = new RuntimeCoordinator(catalog, saved.mapId(), (destination, spawn) -> {}, resources, beforeFlagCommit, actorIdentities, mapLeader);
+        var result = new RuntimeCoordinator(catalog, saved.mapId(), (destination, spawn) -> {}, resources, beforeFlagCommit, actorIdentities, mapLeader, eventFinished);
         result.progress.restore(saved.flags(), saved.completedOnce());
         var positions = new HashMap<>(saved.positions());
         var directions = new HashMap<>(saved.facing());
@@ -484,6 +525,9 @@ public final class RuntimeCoordinator {
         var old = current;
         var next = prepare(mapId, spawn);
         old.scheduler.close("diagnostic reset");
+        // Cancellation may restore a preceding leader after preparation. Reconcile the idle destination
+        // before publishing it, rather than exposing an actor with the restored leader's identity.
+        next.reconcileNpcPresence();
         publish(old, next);
     }
 
@@ -624,3 +668,4 @@ public final class RuntimeCoordinator {
         }
     }
 }
+
