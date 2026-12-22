@@ -237,7 +237,7 @@ class MedicineQuestContentTest {
                 }
                 assertTrue(found, addition.getString("layer"));
             }
-            root.get("nextobjectid").set((long) next);
+            root.get("nextobjectid").set((long) next, null);
             Files.writeString(path, root.toJson(JsonWriter.OutputType.json));
         }
         var chapter = source.resolve(manifest.chapter());
