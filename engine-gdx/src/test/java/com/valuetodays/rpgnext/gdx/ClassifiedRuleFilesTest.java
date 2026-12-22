@@ -57,7 +57,7 @@ class ClassifiedRuleFilesTest {
         var loaded = StoryContentBundle.load(root);
         assertTrue(legacy.manifest().rules().isEmpty());
         assertEquals("chapter-01-classified-v1", loaded.manifest().revision());
-        assertEquals(279, old.size());
+        assertEquals(290, old.size());
         assertEquals(4, loaded.manifest().rules().size());
         assertEquals(old, ClassifiedRuleFiles.load(loaded.manifest().rules(), StoryContentBundle.directory(root)));
         assertEquals(legacy.base().battle(), loaded.base().battle());

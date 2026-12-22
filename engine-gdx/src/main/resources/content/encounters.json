@@ -167,6 +167,24 @@
           "speed": 6
         }
       ]
+    },
+    {
+      "id": "kite_robbery",
+      "name": "夺鸢冲突",
+      "experience": 0,
+      "silver": 0,
+      "drops": {},
+      "enemies": [
+        {
+          "id": "kite_robber",
+          "name": "陌生男子",
+          "hp": 24,
+          "mp": 0,
+          "attack": 6,
+          "defense": 1,
+          "speed": 7
+        }
+      ]
     }
   ]
 }

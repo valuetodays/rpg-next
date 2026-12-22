@@ -132,7 +132,7 @@ class ChapterOnePlaythroughTest {
         p.talkActor("kite_child", "kite_child_request");
         p.flag("paper_kite_requested");
         p.enter("east_exit");
-        p.talkRegion("kite_tree", "kite_tree");
+        p.retrieveKite();
         p.flag("paper_kite_taken");
         p.enter("west_exit");
         assertTrue(p.game.storyItems().stream().anyMatch(item -> item.id().equals("paper_kite")));
@@ -200,7 +200,7 @@ class ChapterOnePlaythroughTest {
         p.expectEvent("kite_tree");
         assertFalse(p.game.canSave());
         assertFalse(p.game.runtime().progress().flag("paper_kite_taken"));
-        p.drain(runtime -> assertFalse(runtime.progress().flag("paper_kite_taken")));
+        p.finishKiteEncounter();
         sideCheckpoint(p, "held-kite", "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
         p.interactRegion("kite_tree");
         assertNull(p.game.runtime().activeEvent());
@@ -272,7 +272,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(0, p.game.silver());
         p.talkActor("kite_child", "kite_child_request");
         p.enter("east_exit");
-        p.talkRegion("kite_tree", "kite_tree");
+        p.retrieveKite();
         p.enter("west_exit");
         p.interactActor("aunt");
         p.expectEvent("kite_child_return");
@@ -1205,7 +1205,22 @@ class ChapterOnePlaythroughTest {
         p.door("inn_door", "M02", "player");
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         p.repeatDialogue("innkeeper", "npc_innkeeper_after_warehouse", "仓房");
-        p.talkActor("xuyan", "compensation_delivery");
+        p.interactActor("xuyan");
+        p.expectEvent("compensation_delivery");
+        var speakers = new HashSet<String>();
+        p.drain(runtime -> {
+            var line = runtime.dialogue();
+            if (line != null && !line.speaker().equals("许砚")) {
+                assertTrue(runtime.locked("liuqinghe"));
+                var who = runtime.movement().position(line.speaker().equals("沈舟") ? "player" : "liuqinghe");
+                assertEquals(1, Math.abs(who.x() - 6) + Math.abs(who.y() - 12));
+                assertEquals(who.x() == 6 ? Direction.DOWN : who.x() < 6 ? Direction.LEFT : Direction.RIGHT,
+                    runtime.facing("xuyan"));
+                speakers.add(line.speaker());
+            }
+        });
+        assertEquals(Set.of("沈舟", "柳清禾"), speakers);
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         p.flag("compensation_delivered");
         assertEquals(Set.of("copper_token"), p.game.storyItems().stream()
             .map(item -> item.id()).collect(java.util.stream.Collectors.toSet()));
@@ -1216,6 +1231,10 @@ class ChapterOnePlaythroughTest {
         p.interactActor("xuyan");
         p.expectEvent("package_transfer");
         for (int i = 0; i < 32 && p.game.runtime().prop() == null; i++) {
+            if (p.game.runtime().dialogue() == null) {
+                p.game.update(Playthrough.STEP, RuntimeCoordinator.Input.NONE);
+                continue;
+            }
             assertNotNull(p.game.runtime().dialogue());
             p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
         }
@@ -1274,7 +1293,7 @@ class ChapterOnePlaythroughTest {
             assertSide(p, TaskState.NOT_STARTED, "", Set.of());
             p.talkActor("kite_child", "kite_child_request");
             p.enter("east_exit");
-            p.talkRegion("kite_tree", "kite_tree");
+            p.retrieveKite();
             p.enter("west_exit");
             assertSide(p, TaskState.ACTIVE, "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
             assertEquals(objective, p.game.objective());
@@ -1303,19 +1322,24 @@ class ChapterOnePlaythroughTest {
         p.enter("chapter_exit");
         p.expectEvent("chapter_finish");
         var shots = new ArrayList<TilePosition>();
+        var faded = new boolean[1];
         p.drain(runtime -> {
             assertFalse(p.game.canSave());
             assertFalse(p.game.completed());
             var tile = runtime.cameraTile();
             if (tile != null && (shots.isEmpty() || !shots.getLast().equals(tile))) {
                 shots.add(tile);
+            }
+            if (runtime.screenView().blackout() > .95) {
+                faded[0] = true;
                 assertEquals(new TilePosition(46, 14), p.player());
-                assertEquals(new TilePosition(45, 14), runtime.movement().position("liuqinghe"));
+                assertEquals(new TilePosition(46, 13), runtime.movement().position("liuqinghe"));
                 assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.CLEAR,
                     p.game.environment().weather());
             }
         });
-        assertEquals(List.of(new TilePosition(36, 24), new TilePosition(46, 14)), shots);
+        assertEquals(List.of(new TilePosition(44, 14)), shots);
+        assertTrue(faded[0]);
         if (!p.chapter.journal().route().entries().isEmpty()) {
             p.assertSpawn("M02", "player");
             assertEquals(GameSession.Mode.EXPLORING, p.game.mode());
@@ -1504,9 +1528,13 @@ class ChapterOnePlaythroughTest {
             assertTrue(game.runtime().movement().positions().containsKey("xuyan"));
             assertTrue(game.runtime().locked("xuyan"));
             assertFalse(game.runtime().progress().flag("night_scene_done"));
+            var escort = new HashSet<TilePosition>();
             var collapseFrames = new HashSet<SceneAnimation.Frame>();
             var careFrames = new HashSet<SceneAnimation.Frame>();
             drain(runtime -> {
+                if (runtime.movement().process("xuyan") != null && runtime.movement().process("player") != null) {
+                    escort.add(player());
+                }
                 var collapse = runtime.animationFrame("xuyan");
                 if (collapse != null) {
                     collapseFrames.add(collapse);
@@ -1520,6 +1548,7 @@ class ChapterOnePlaythroughTest {
                     assertFalse(game.canSave());
                 }
             });
+            assertTrue(escort.contains(new TilePosition(8, 6)));
             assertEquals(Set.of(
                 new SceneAnimation.Frame(
                     EventDefinition.Pose.WOUNDED, 0),
@@ -1781,6 +1810,7 @@ class ChapterOnePlaythroughTest {
                     game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
                 } else {
                     assertTrue(runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.MOVE_WAIT
+                        || runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.PARALLEL_WAIT
                         || runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.TIMED_WAIT,
                         "Unexpected event wait: " + runtime.activeEvent());
                     game.update(STEP, RuntimeCoordinator.Input.NONE);
@@ -1794,6 +1824,43 @@ class ChapterOnePlaythroughTest {
                     + ", flags=" + game.runtime().progress().flags()
                     + ", trace=" + game.runtime().history());
             }
+        }
+
+        void retrieveKite() {
+            interactRegion("kite_tree");
+            expectEvent("kite_tree");
+            finishKiteEncounter();
+        }
+
+        void finishKiteEncounter() {
+            long silver = game.silver();
+            var before = game.bag();
+            drain(runtime -> assertFalse(runtime.progress().flag("paper_kite_taken")));
+            assertEquals(GameSession.Mode.BATTLE, game.mode());
+            assertEquals("kite_robbery", game.runtime().battleRequest().encounterId());
+            assertFalse(game.canSave());
+            fight(true);
+            var evidence = new HashSet<String>();
+            drain(runtime -> {
+                assertFalse(game.canSave());
+                assertFalse(runtime.progress().flag("paper_kite_taken"));
+                if (runtime.movement().positions().containsKey("kite_thug")) {
+                    var process = runtime.movement().process("kite_thug");
+                    if (process != null) {
+                        assertEquals(STEP / 3, process.durationSeconds(), 1e-9);
+                        assertEquals(Direction.RIGHT, process.direction());
+                        evidence.add("sprint");
+                    }
+                } else {
+                    evidence.add("gone");
+                }
+            });
+            assertEquals(Set.of("sprint", "gone"), evidence);
+            flag("paper_kite_taken");
+            assertEquals(STEP, game.runtime().movement().config().secondsPerTile());
+            assertEquals(silver, game.silver());
+            assertEquals(before, game.bag());
+            assertFalse(game.runtime().movement().positions().containsKey("kite_thug"));
         }
 
         void fight(boolean win) {

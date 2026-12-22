@@ -223,7 +223,8 @@ public final class RuntimeCoordinator {
         public void startSceneStep(EventDefinition.MoveActor action) {
             String id = action.actorId();
             requireSceneActor(id);
-            var result = movement.move(id, action.direction());
+            var timing = new MovementConfig(movement.config().secondsPerTile() / action.speed());
+            var result = movement.move(id, action.direction(), timing);
             if (result.result() != com.valuetodays.rpgnext.core.MovementResult.ACCEPTED) {
                 throw new IllegalStateException("Scene step blocked: " + id + "/" + result.result());
             }

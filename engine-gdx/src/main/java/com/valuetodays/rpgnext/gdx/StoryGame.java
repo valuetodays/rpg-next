@@ -67,6 +67,8 @@ public final class StoryGame extends ApplicationAdapter {
     private StoryAudio audio;
     private BattlePlayback playback;
     private float sceneFade;
+    private float endingElapsed;
+    private float ambienceVolume;
     private final Color screenOverlay = new Color();
     private final boolean desktopSmoke;
     private final Path contentDirectory;
@@ -751,6 +753,8 @@ public final class StoryGame extends ApplicationAdapter {
                     };
                 }
                 update();
+                endingElapsed = session.mode() == GameSession.Mode.ENDING
+                    ? endingElapsed + Gdx.graphics.getDeltaTime() : 0;
                 var nextDialogue = session.runtime() == null ? null : session.runtime().dialogue();
                 var theme = session.runtime() == null ? null : artPlan.theme(session.runtime().map().id());
                 if (openingCinematic != null) {
@@ -760,7 +764,12 @@ public final class StoryGame extends ApplicationAdapter {
                 } else {
                     var route = StoryAudioPlan.route(session.mode(), theme, session.environment());
                     audio.track(route.fallback(), route.music());
-                    audio.ambience(route.ambience(), route.ambienceVolume());
+                    float volume = route.ambienceVolume();
+                    if (session.mode() == GameSession.Mode.EXPLORING && "AUTO".equals(route.ambience())) {
+                        volume = Math.max(volume, ambienceVolume - Gdx.graphics.getDeltaTime() * .32f);
+                    }
+                    ambienceVolume = volume;
+                    audio.ambience(route.ambience(), volume);
                 }
                 if (session.runtime() != null) {
                     for (String id : session.runtime().drainSceneSounds()) {
@@ -943,12 +952,15 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void endingScreen() {
-        rect(90, 70, 780, 400, Color.valueOf("1c3435"));
-        text(session.content().ending().title(), 120, 420, 720, Align.center, Color.valueOf("eacb92"));
+        rect(0, 0, WIDTH, HEIGHT, Color.BLACK);
+        text(session.content().ending().title(), 120, 390, 720, Align.center, Color.valueOf("eacb92"));
+        if (endingElapsed < 1.2f) {
+            return;
+        }
         text(session.content().ending().text(), 150, 340, 660, Align.center, Color.WHITE);
         var route = session.chapterMapContent().journal().route();
         String message = route.entries().isEmpty() ? ChapterPortals.ENDING_MESSAGE : route.endingMessage();
-        text("主线完成 · " + message, 120, 200, 720, Align.center, Color.valueOf("eacb92"));
+        text(message, 120, 200, 720, Align.center, Color.valueOf("eacb92"));
         text("Enter / Esc  返回菜单", 120, 130, 720, Align.center, Color.LIGHT_GRAY);
     }
 

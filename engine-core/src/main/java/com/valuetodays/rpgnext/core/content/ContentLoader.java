@@ -542,7 +542,8 @@ public final class ContentLoader {
                     yield new Parallel(steps, skip != null && bool(skip));
                 }
                 case "SAY" -> new Say(take(key + "speaker"), take(key + "text"),
-                    data.remove(key + "portraitActor"), data.remove(key + "expression"));
+                    data.remove(key + "portraitActor"), data.remove(key + "expression"),
+                    data.containsKey(key + "gaze") ? ids(key + "gaze") : List.of());
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
                 case "COMMIT_FLAGS" -> new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
@@ -577,7 +578,9 @@ public final class ContentLoader {
                     com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")));
                 case "MOVE" -> new MoveActor(take(key + "actor"),
                     com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")),
-                    Integer.parseInt(take(key + "steps")));
+                    Integer.parseInt(take(key + "steps")), sceneSpeed(key));
+                case "MOVE_TO" -> new WalkTo(take(key + "actor"),
+                    list(take(key + "targets"), ";").stream().map(ContentLoader::tile).toList(), sceneSpeed(key));
                 case "CONFIRM" -> new ConfirmChoice(take(key + "prompt"));
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));
                 case "SHOP" -> new OpenShop(take(key + "shop"));
@@ -775,6 +778,11 @@ public final class ContentLoader {
             }
         }
         return result;
+    }
+
+    private double sceneSpeed(String key) {
+        String value = data.remove(key + "speed");
+        return value == null ? 1 : Double.parseDouble(value);
     }
 
     private String take(String key) {

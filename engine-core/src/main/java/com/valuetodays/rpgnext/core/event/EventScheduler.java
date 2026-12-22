@@ -37,6 +37,7 @@ public final class EventScheduler {
         double remaining;
         boolean confirmed;
         int sceneStepsRemaining;
+        ArrayDeque<MoveActor> route;
         String cameraActor = EventMap.PLAYER_ID;
         TilePosition cameraTile;
         double timedDuration;
@@ -498,15 +499,19 @@ public final class EventScheduler {
                 continue;
             }
             if (e.phase == Phase.MOVE_WAIT) {
-                var move = (MoveActor) e.definition.actions().get(e.index);
+                var move = e.route == null ? (MoveActor) e.definition.actions().get(e.index) : e.route.getFirst();
                 if (!context.idle(move.actorId())) {
                     return;
                 }
+                if (e.route != null) {
+                    e.route.removeFirst();
+                }
                 if (--e.sceneStepsRemaining == 0) {
+                    e.route = null;
                     actionSucceeded(e, "scene movement completed");
                 } else {
                     try {
-                        context.startSceneStep(move);
+                        context.startSceneStep(e.route == null ? move : e.route.getFirst());
                     } catch (RuntimeException failure) {
                         fail(failure);
                     }
@@ -579,7 +584,8 @@ public final class EventScheduler {
                         e.phase = Phase.BATTLE_WAIT;
                         log(e, Outcome.RUNNING, "battle awaiting result");
                     }
-                    case Say ignored -> {
+                    case Say line -> {
+                        SceneBlocking.faceGroup(context, line.gaze());
                         e.phase = Phase.CONFIRM_WAIT;
                         log(e, Outcome.RUNNING, "dialogue awaiting confirmation");
                     }
@@ -660,6 +666,19 @@ public final class EventScheduler {
                     case FaceActor face -> {
                         context.faceActor(face);
                         actionSucceeded(e, "faced " + face.actorId() + " " + face.direction());
+                    }
+                    case WalkTo walk -> {
+                        var route = SceneBlocking.plan(map, context.positions(), walk);
+                        if (route.isEmpty()) {
+                            actionSucceeded(e, "already at scene destination");
+                        } else {
+                            context.startSceneStep(route.getFirst());
+                            e.route = route;
+                            e.poses.remove(walk.actorId());
+                            e.sceneStepsRemaining = route.size();
+                            e.phase = Phase.MOVE_WAIT;
+                            log(e, Outcome.RUNNING, "walking to scene destination");
+                        }
                     }
                     case MoveActor move -> {
                         context.startSceneStep(move);
@@ -978,6 +997,7 @@ public final class EventScheduler {
             case SpawnActor ignored -> "SPAWN_ACTOR";
             case DespawnActor ignored -> "DESPAWN_ACTOR";
             case FaceActor ignored -> "FACE";
+            case WalkTo ignored -> "MOVE_TO";
             case MoveActor ignored -> "MOVE";
             case ConfirmChoice ignored -> "CONFIRM";
             case TransferMap ignored -> "TRANSFER_MAP";

@@ -105,8 +105,9 @@ final class OpeningCinematic {
         float shadowX = 0, shadowY = 0, shadowAlpha = 0;
         if (shot.shadow() != null) {
             var s = shot.shadow();
-            shadowX = s.x() * size;
-            shadowY = s.y() * size;
+            float travel = ramp(p, s.enterStart(), s.exitEnd());
+            shadowX = s.motion().xAt(travel) * size;
+            shadowY = s.motion().yAt(travel) * size;
             shadowAlpha = ramp(p, s.enterStart(), s.enterEnd()) * (1 - ramp(p, s.exitStart(), s.exitEnd())) * s.peak();
         }
         float flash = 0;

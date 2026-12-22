@@ -33,12 +33,14 @@ class OpeningCinematicTest {
         assertFalse(shadow.walking());
         assertEquals(start.mapVisit(), shadow.mapVisit());
         assertEquals(34f * 32, shadow.heroX());
-        assertEquals(38.5f * 32, shadow.shadowX());
+        assertEquals(41.8f * 32, shadow.shadowX());
+        assertEquals(Direction.LEFT, shadow.facing());
 
         var flash = opening.advance(.35, false);
         assertEquals(java.util.List.of(StoryAudioPlan.Cue.THUNDER), flash.cues());
         assertTrue(opening.frame().lightningAlpha() > 0);
         assertTrue(opening.frame().shadowAlpha() > 0);
+        assertTrue(opening.frame().shadowX() > shadow.shadowX());
 
         opening.advance(2.3 - .35, false);
         var inn = opening.frame();
@@ -78,15 +80,24 @@ class OpeningCinematicTest {
         assertTrue(skipped.advance(1, false).completed());
     }
 
-    @Test void bundledAndUnspecifiedLegacyOpeningAreIdentical() throws Exception {
+    @Test void distantMovingShadowPreservesLegacyTimingAndOtherShots() throws Exception {
         var bundle = StoryContentBundle.load((java.nio.file.Path) null);
         var legacy = OpeningPlan.load(null, path -> { throw new java.io.IOException("No fallback read"); }, bundle.maps());
-        assertEquals(legacy, bundle.opening());
+        assertEquals(legacy.totalSeconds(), bundle.opening().totalSeconds());
         assertEquals(12, bundle.opening().totalSeconds(), 1e-9);
         var player = new OpeningCinematic(bundle.opening());
         var previous = new OpeningCinematic(legacy);
         for (int i = 0; i < 121; i++) {
-            assertEquals(previous.frame(), player.frame());
+            var frame = player.frame();
+            if (frame.shot().equals("lightning_shadow")) {
+                assertEquals(38.5f * 32, previous.frame().shadowX());
+                assertEquals(previous.frame().heroX(), frame.heroX());
+                assertEquals(previous.frame().lightningAlpha(), frame.lightningAlpha());
+                double distance = Math.hypot(frame.heroX() - frame.shadowX(), frame.heroY() - frame.shadowY()) / 32;
+                assertTrue(distance >= 8 && distance <= 10);
+            } else {
+                assertEquals(previous.frame(), frame);
+            }
             assertEquals(previous.advance(.1, false), player.advance(.1, false));
         }
         var large = new OpeningCinematic(bundle.opening());

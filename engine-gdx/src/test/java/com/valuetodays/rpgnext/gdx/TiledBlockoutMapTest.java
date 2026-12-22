@@ -57,7 +57,7 @@ class TiledBlockoutMapTest {
                 assertTrue(map.collision().isWalkable(spawn.getValue()), map.id() + "/" + spawn.getKey());
             }
             if (map.id().equals("M04")) {
-                assertEquals(Set.of("liuqinghe"), map.actors().keySet());
+                assertEquals(Set.of("liuqinghe", "kite_thug"), map.actors().keySet());
             } else {
                 assertFalse(map.actors().isEmpty());
             }
