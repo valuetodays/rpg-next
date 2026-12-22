@@ -136,7 +136,7 @@ class PartyScenarioTest {
         assertTrue(game.characterByIdentity("char_b").isEmpty());
     }
 
-    @Test void mapLeaderScopesLeavePartyAndControlPositionUnchanged() throws Exception {
+    @Test void mapLeaderScopesLeavePartyAndControlPositionUnchanged(@TempDir Path directory) throws Exception {
         var g = throughRoadblock();
         var original = g.snapshot();
         var party = g.party();
