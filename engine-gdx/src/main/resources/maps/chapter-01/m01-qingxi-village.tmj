@@ -7574,6 +7574,44 @@
               "value": "柳清禾"
             }
           ]
+        },
+        {
+          "id": 32,
+          "name": "q02_customer",
+          "type": "",
+          "x": 720,
+          "y": 496,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "妇人"
+            }
+          ]
+        },
+        {
+          "id": 33,
+          "name": "q02_clerk",
+          "type": "",
+          "x": 784,
+          "y": 496,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "伙计"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -7584,7 +7622,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 32,
+  "nextobjectid": 34,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

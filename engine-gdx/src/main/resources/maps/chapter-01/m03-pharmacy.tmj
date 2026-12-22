@@ -1351,6 +1351,29 @@
               "value": "INTERACT"
             }
           ]
+        },
+        {
+          "id": 21,
+          "name": "q02-counter",
+          "type": "",
+          "x": 352,
+          "y": 128,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "q02_counter"
+            },
+            {
+              "name": "interaction",
+              "type": "string",
+              "value": "INTERACT"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -1460,6 +1483,25 @@
               "value": "药铺经营者"
             }
           ]
+        },
+        {
+          "id": 20,
+          "name": "q02_customer_inside",
+          "type": "",
+          "x": 336,
+          "y": 208,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "妇人"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -1470,7 +1512,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 20,
+  "nextobjectid": 22,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",
