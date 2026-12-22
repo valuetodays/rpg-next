@@ -589,3 +589,9 @@ PR #40 已合并，main `731d453b` 的 [CI #284](https://github.com/valuetodays/
 PR #41 合并于 `223c8565`，[CI #287](https://github.com/valuetodays/rpg-next/actions/runs/50825173443) SUCCESS，E05 两条路径、跨进程恢复、拒绝与回退通过，92 个 Java 文件、20 个资源文件和镜像哈希验证通过。WGL 环境仍受限。
 
 本轮 [演出改动与验收](design/f01-01-07-scene-feedback.md) 涵盖客栈搀扶、队友临时走位、对话朝向、序章远影、离村淡出、独立步速、纸鸢索财战与退场。[CI #288](https://github.com/valuetodays/rpg-next/actions/runs/51015638692) 发现旧图集回退缺少新增映射以及演员数、章名、旧序章断言需同步。修正后以 [PR #42](https://github.com/valuetodays/rpg-next/pull/42) 最新 Actions 为准。玩家集中实机确认待办。F01.08、另两条支线、正式美术和第二章均未实施。
+
+## 2026-12-22 第一章支线与演出设计（仅文档）
+
+[PR #42](https://github.com/valuetodays/rpg-next/pull/42) 已合并至 `56064f3`，[CI #290](https://github.com/valuetodays/rpg-next/actions/runs/51017284602) 通过，桌面图形验证仍受 WGL 限制。
+
+新增[剧情演出原则](design/narrative-staging-principles.md)、[Q02《一包药》与 Q03《迟到的家书》](design/chapter-01-side-stories-q02-q03.md)及[剧情主导与地图领队](design/story-map-leader.md)。第一章共规划三条支线，现仅 Q01 已实现。两条新增支线由柳清禾、沈舟各自主导，人物决定结果。领队切换仅为设计，未修改程序、事件、地图、美术或存档。
