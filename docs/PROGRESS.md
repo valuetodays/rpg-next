@@ -583,3 +583,9 @@ PR #39 已合并，main `46ed7033` 的 [CI #281](https://github.com/valuetodays/
 PR #40 已合并，main `731d453b` 的 [CI #284](https://github.com/valuetodays/rpg-next/actions/runs/50819181164) SUCCESS。新增 [E05 验收驱动和证据说明](design/obj-01-e05-frozen-engine.md)，在同一 Windows 工程镜像上验证临时资源包、两条续玩路径、跨进程读档、非法包拒绝和原档回退。本轮证据见 [PR #41](https://github.com/valuetodays/rpg-next/pull/41) 对应 Actions 和 native-content-evidence。图形实机、成品集中试玩、正式美术和第二章仍待后续安排。
 
 [首轮 CI #285](https://github.com/valuetodays/rpg-next/actions/runs/50823189323) SUCCESS，六个阶段通过，错误入口被拒绝，原版本及两份旧档恢复成功。补充生产 Java 和安装内容哈希核对后，以最新 CI 为准。
+
+## 2026-12-22 第一章试玩修订 F01.01～F01.07
+
+PR #41 合并于 `223c8565`，[CI #287](https://github.com/valuetodays/rpg-next/actions/runs/50825173443) SUCCESS，E05 两条路径、跨进程恢复、拒绝与回退通过，92 个 Java 文件、20 个资源文件和镜像哈希验证通过。WGL 环境仍受限。
+
+本轮 [演出改动与验收](design/f01-01-07-scene-feedback.md) 涵盖客栈搀扶、队友临时走位、对话朝向、序章远影、离村淡出、独立步速、纸鸢索财战与退场。[CI #288](https://github.com/valuetodays/rpg-next/actions/runs/51015638692) 发现旧图集回退缺少新增映射以及演员数、章名、旧序章断言需同步。修正后以 [PR #42](https://github.com/valuetodays/rpg-next/pull/42) 最新 Actions 为准。玩家集中实机确认待办。F01.08、另两条支线、正式美术和第二章均未实施。

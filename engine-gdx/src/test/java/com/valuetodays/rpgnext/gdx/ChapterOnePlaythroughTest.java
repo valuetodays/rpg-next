@@ -1205,6 +1205,9 @@ class ChapterOnePlaythroughTest {
         p.door("inn_door", "M02", "player");
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         p.repeatDialogue("innkeeper", "npc_innkeeper_after_warehouse", "仓房");
+        if (checkpoints) {
+            verifyBedsidePositions(p);
+        }
         p.interactActor("xuyan");
         p.expectEvent("compensation_delivery");
         var speakers = new HashSet<String>();
@@ -1316,6 +1319,40 @@ class ChapterOnePlaythroughTest {
             assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN,
                 p.game.environment().weather());
         }
+    }
+
+    private static void verifyBedsidePositions(Playthrough p) {
+        var saved = p.game.snapshot();
+        var world = saved.world();
+        var approaches = Map.of(new TilePosition(5, 12), Direction.RIGHT,
+            new TilePosition(7, 12), Direction.LEFT, new TilePosition(6, 11), Direction.UP);
+        for (var entry : approaches.entrySet()) {
+            var positions = new HashMap<>(world.positions());
+            positions.put("player", entry.getKey());
+            var facing = new HashMap<>(world.facing());
+            facing.put("player", entry.getValue());
+            var staged = new RuntimeCoordinator.Snapshot(world.mapId(), positions, facing,
+                world.flags(), world.completedOnce(), world.completedPerLoad());
+            p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(staged,
+                saved.characters(), saved.bag(), saved.silver()));
+            p.speed();
+            p.interact();
+            p.expectEvent("compensation_delivery");
+            p.drain(runtime -> {
+                assertFalse(p.game.canSave());
+                if (runtime.dialogue() != null) {
+                    var liu = runtime.movement().position("liuqinghe");
+                    assertNotEquals(entry.getKey(), liu);
+                    assertEquals(1, Math.abs(liu.x() - 6) + Math.abs(liu.y() - 12));
+                }
+            });
+            p.flag("compensation_delivered");
+            assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+            assertEquals(entry.getValue(), p.game.runtime().facing("player"));
+        }
+        p.game.restore(saved);
+        p.speed();
+        assertEquals(saved, p.game.snapshot());
     }
 
     private void finishChapter(Playthrough p, boolean lateSideQuest) {

@@ -46,6 +46,40 @@ class RuntimeCoordinatorTest {
             && x.outcome() == Outcome.SUCCESS).map(Trace::detail).toList();
     }
 
+    @Test void walkToAvoidsOccupiedGoalAndRestoresNormalTimingAfterFastSteps() {
+        var r = runtime(event("approach", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new WalkTo("npc", List.of(t(1, 1), t(1, 2)), 2),
+            new Say("Name", "Line", null, null, List.of("player", "npc"))));
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(.1, r.movement().process("npc").durationSeconds(), 1e-9);
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(.31, NONE);
+        assertEquals(t(1, 2), r.movement().position("npc"));
+        assertEquals(UP, r.facing("player"));
+        assertEquals(DOWN, r.facing("npc"));
+        assertEquals(MovementConfig.NORMAL, r.movement().config());
+        assertEquals("Line", r.dialogue().text());
+    }
+
+    @Test void blockedWalkFailsWithoutMovingOrConsumingTheEvent() {
+        var r = runtime(event("blocked", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new WalkTo("npc", List.of(t(1, 1)), 1), new SetFlag("done", true)));
+        r.advanceFrame(.2, held(RIGHT));
+        assertTrue(r.canSnapshot());
+        assertFalse(r.progress().flag("done"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertEquals(t(0, 4), r.movement().position("npc"));
+        assertTrue(r.movement().reservations().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> new MoveActor("npc", RIGHT, 1, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> new WalkTo("npc", List.of(t(1, 2)), 5));
+        assertThrows(IllegalArgumentException.class, () -> new Say("N", "T", null, null, List.of("npc", "npc")));
+        assertThrows(IllegalArgumentException.class, () -> runtime(event("bad", "gate",
+            LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER, new WalkTo("npc", List.of(t(0, 3)), 1))));
+        assertThrows(IllegalArgumentException.class, () -> runtime(event("bad", "gate",
+            LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new Say("N", "T", null, null, List.of("npc", "missing")))));
+    }
+
     @Test void environmentCueTracksDelayMergeResetAndCancellationWithoutSaveState() {
         var weather = com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.RAIN;
         var light = com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.NIGHT;

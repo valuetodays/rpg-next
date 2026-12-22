@@ -75,7 +75,7 @@ NPC 对话分派选择一条最高优先级、条件及重复资格都满足的�
 
 | 指令 | 参数 | 约束与行为 |
 |---|---|---|
-| SAY | speaker, text | 两个非空文本；PLAYER 且非 NONE 锁；等待对白确认 |
+| SAY | speaker, text，可选 gaze | 等待确认。gaze 为逗号分隔的地图演员 ID，首位说话人面向第二位，余者面向首位。启用时要求 PLAYER/ALL，至少两位且不重复，缺席或移动中拒绝；未列出的人保留朝向 |
 | CONFIRM | prompt | ALL；确认继续、取消终止；不是任意多选 |
 | WAIT | seconds | 有限非负 double；0 立即完成，使用逻辑时间 |
 | SET_FLAG | flag, value | 立即设置单一布尔值；不回滚，重要交接优先用终止提交 |
@@ -92,7 +92,8 @@ expected/updates 格式示例：`expected=parcel_held:true;delivered:false`、`u
 | SPAWN_ACTOR | actor, at, direction | 已声明且允许场景临时出现的 NPC；at=x,y 可行走且无占用；不允许 player |
 | DESPAWN_ACTOR | actor | 移除该演出临时引入且空闲的 NPC；不允许 player |
 | FACE | actor, direction | LEFT/RIGHT/UP/DOWN；人物转向 |
-| MOVE | actor, direction, steps | 1..64 格直线；不寻路、不穿墙、等待移动完成 |
+| MOVE | actor, direction, steps，可选 speed | 1..64 格直线；不穿墙，等待完成。speed 是本动作相对步速，默认 1，范围 0.25..4；可用于并行轨道 |
+| MOVE_TO | actor, targets，可选 speed | PLAYER/ALL 串行动作。例 targets=7,12;6,11。最多 16 个不同候选落脚点，走到最近可达空格，最多 64 步。速度同 MOVE。已到达立即完成；不可达时事件失败，不消耗 ONCE |
 | POSE | actor, pose | STANDING/WOUNDED/COLLAPSED/RESTING/TREATING/OFFERING；仅表现，不改 HP |
 | PLAY_ANIMATION | actor, clip | 运行已有外置动画 ID，等待完成，不修改人物生命或装备 |
 | SHOW_PROP | style, title, text, image（可选） | PAPER/TOKEN/PARCEL/KITE；title 最长48、text 最长180（Java String.length）；可选 image 引用 staticImages，确认后继续，不授予物品 |

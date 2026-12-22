@@ -352,7 +352,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    /** A straight sequence of one to 64 ordinary cardinal steps. */
+    /** Find a short route to a free destination in a settled scene. */
     public record WalkTo(String actorId, List<TilePosition> targets, double speed) implements Action {
         public WalkTo {
             requireId(actorId);
