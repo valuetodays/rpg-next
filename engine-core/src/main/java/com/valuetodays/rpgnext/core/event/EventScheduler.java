@@ -572,6 +572,10 @@ public final class EventScheduler {
                         e.phase = Phase.SESSION_WAIT;
                         log(e, Outcome.RUNNING, "rest awaiting session");
                     }
+                    case MapLeaderChange ignored -> {
+                        e.phase = Phase.SESSION_WAIT;
+                        log(e, Outcome.RUNNING, "map leader change awaiting session");
+                    }
                     case ResourceChange ignored -> {
                         e.phase = Phase.SESSION_WAIT;
                         log(e, Outcome.RUNNING, "resource change awaiting session");
@@ -989,6 +993,8 @@ public final class EventScheduler {
             case ExperienceGain ignored -> "GAIN_EXP";
             case Recovery ignored -> "RECOVER";
             case AttributeGain ignored -> "GAIN_ATTRIBUTE";
+            case SetMapLeader ignored -> "SET_MAP_LEADER";
+            case RestoreMapLeader ignored -> "RESTORE_MAP_LEADER";
             case RestParty ignored -> "REST_PARTY";
             case SetFlag ignored -> "SET_FLAG";
             case CommitFlags ignored -> "COMMIT_FLAGS";

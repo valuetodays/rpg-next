@@ -1,0 +1,142 @@
+package com.valuetodays.rpgnext.core.content;
+
+import com.valuetodays.rpgnext.core.event.EventScheduler;
+import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
+import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+import static com.valuetodays.rpgnext.core.GridMovement.Direction.RIGHT;
+import static org.junit.jupiter.api.Assertions.*;
+
+class MapLeaderEventTest {
+    private static final String EVENT = "map.village.event.briefing.";
+    private static final EventKey BRIEFING = new EventKey("village", "briefing");
+    private static final String BRIEFED = "type=SET_FLAG\nflag=briefed\nvalue=true";
+
+    private static String fixture(String lock, String... actions) throws Exception {
+        String source;
+        try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
+            assertNotNull(stream);
+            source = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        int start = source.indexOf(EVENT + "lock=");
+        int end = source.indexOf("map.village.event.gate_closed.triggers=", start);
+        assertTrue(start >= 0 && end > start);
+        var configured = new StringBuilder(EVENT).append("lock=").append(lock).append('\n')
+            .append(EVENT).append("actions=").append(actions.length).append('\n');
+        for (int i = 0; i < actions.length; i++) {
+            for (String line : actions[i].split("\n")) {
+                configured.append(EVENT).append("action.").append(i + 1).append('.').append(line).append('\n');
+            }
+        }
+        return source.substring(0, start) + configured + source.substring(end);
+    }
+
+    private static GameSession game(String source) throws Exception {
+        var game = new GameSession(ContentLoader.load(new StringReader(source)), bound -> 0);
+        game.newGame();
+        game.update(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        return game;
+    }
+
+    private static String set(String scope, String target) {
+        return "type=SET_MAP_LEADER\nscope=" + scope + "\ntarget=" + target;
+    }
+
+    private static String restore(String scope) {
+        return "type=RESTORE_MAP_LEADER\nscope=" + scope;
+    }
+
+    private static String say(String text) {
+        return "type=SAY\nspeaker=演练\ntext=" + text;
+    }
+
+    private static void interact(GameSession game) {
+        game.update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
+    }
+
+    private static void confirm(GameSession game) {
+        game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+    }
+
+    @Test void configuredActionsSwitchDuringDialogueAndRestoreWithoutChangingPartyOrResources() throws Exception {
+        var game = game(fixture("ALL", "type=SET_FLAG\nflag=healer_joined\nvalue=true",
+            set("collect", "char_b"), say("第一段"), set("main", "char_a"), say("第二段"),
+            restore("main"), say("第三段"), restore("collect"), BRIEFED));
+        var bag = game.bag();
+        var position = game.runtime().movement().position("player");
+        interact(game);
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+        assertEquals("第一段", game.runtime().dialogue().text());
+        assertEquals(List.of("char_a", "char_b"), game.party().stream().map(c -> c.growth().id()).toList());
+        var characters = game.characters();
+        confirm(game);
+        assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+        assertEquals("第二段", game.runtime().dialogue().text());
+        confirm(game);
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+        assertEquals("第三段", game.runtime().dialogue().text());
+        confirm(game);
+        assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+        assertNull(game.runtime().activeEvent());
+        assertFalse(game.runtime().locked("player"));
+        assertTrue(game.runtime().progress().completedOnce().contains(BRIEFING));
+        assertTrue(game.runtime().progress().flag("briefed"));
+        assertEquals(position, game.runtime().movement().position("player"));
+        assertEquals(characters, game.characters());
+        assertEquals(bag, game.bag());
+        assertEquals(0, game.silver());
+        assertTrue(game.canSave());
+        assertEquals(2, game.runtime().history().stream()
+            .filter(t -> "SET_MAP_LEADER".equals(t.actionType()) && t.outcome() == EventScheduler.Outcome.SUCCESS).count());
+        assertEquals(2, game.runtime().history().stream()
+            .filter(t -> "RESTORE_MAP_LEADER".equals(t.actionType()) && t.outcome() == EventScheduler.Outcome.SUCCESS).count());
+    }
+
+    @Test void knownButInactiveCharacterFailsWithoutReplacingScopeOrConsumingOnce() throws Exception {
+        var game = game(fixture("ALL", set("keep", "char_b"), BRIEFED));
+        game.assignMapLeader("keep", "char_a");
+        interact(game);
+        assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+        assertFalse(game.runtime().progress().flag("briefed"));
+        assertFalse(game.runtime().progress().completedOnce().contains(BRIEFING));
+        assertFalse(game.runtime().locked("player"));
+        assertNull(game.runtime().activeEvent());
+        assertEquals("人物不在队伍中", game.notice());
+        assertTrue(game.runtime().history().stream().anyMatch(t -> "SET_MAP_LEADER".equals(t.actionType())
+            && t.outcome() == EventScheduler.Outcome.FAILED));
+        assertFalse(game.canSave()); // prior scope was not replaced or erased
+        game.releaseMapLeader("keep");
+        assertTrue(game.canSave());
+        interact(game);
+        assertFalse(game.runtime().progress().completedOnce().contains(BRIEFING));
+    }
+
+    @Test void cancellationBeforeAssignmentDoesNotChangeState() throws Exception {
+        var game = game(fixture("ALL", "type=CONFIRM\nprompt=继续？", set("collect", "char_a"), BRIEFED));
+        interact(game);
+        assertNotNull(game.runtime().choicePrompt());
+        game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertNull(game.runtime().activeEvent());
+        assertFalse(game.runtime().progress().completedOnce().contains(BRIEFING));
+        assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+        assertTrue(game.canSave());
+    }
+
+    @Test void illegalReferencesParametersAndLocksAreRejectedAtLoadTime() throws Exception {
+        for (String action : List.of(set("collect", "char_missing"), set("collect", "player"),
+            set("collect", "PARTY"), set("bad scope", "char_a"),
+            "type=SET_MAP_LEADER\ntarget=char_a", "type=RESTORE_MAP_LEADER",
+            restore(""), set("collect", "char_a") + "\nextra=value")) {
+            var source = fixture("ALL", action, BRIEFED);
+            assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(source)), action);
+        }
+        for (String action : List.of(set("collect", "char_a"), restore("collect"))) {
+            var source = fixture("PARTICIPANTS", action, BRIEFED);
+            assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(source)));
+        }
+    }
+}
