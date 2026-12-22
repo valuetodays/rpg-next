@@ -599,3 +599,7 @@ PR #41 合并于 `223c8565`，[CI #287](https://github.com/valuetodays/rpg-next/
 ## 2026-12-22 F02.01 审查及 F02～F05 计划（仅文档）
 
 已核对 main `5640303`，PR #43 合并，[CI #292](https://github.com/valuetodays/rpg-next/actions/runs/51021561310) SUCCESS。[F02.01 审查](design/f02-01-map-leader-audit.md)确认 player 控制格/沈舟成长 ID 重合、柳清禾成长 ID healer 与临时演员 liuqinghe 分离、旧存档无领队字段等缺口。[实施计划](design/f02-f05-implementation-plan.md)明确 F02 领队、F03 采药、F04 家书、F05 回归验收顺序。仅 F02.01 已完成；F02.02 待开始。用户另外确认[第二章家书后续](design/chapter-02-family-letter-followup.md)方向：儿子通过帮助主角取得合理报酬，解决返乡银两问题，不提前开发第二章。
+
+## 2026-12-22 F02.01A 人物身份规范
+
+用户确认永久人物 ID 使用 char_a、char_b，不依赖姓名、职业或数字编号。[人物身份规范与实施步骤](design/character-identity-standard.md)先于 F02.02。保留现有地图键、成长键和 v1 存档语义。此提交仅文档；实施及 CI 另记。
