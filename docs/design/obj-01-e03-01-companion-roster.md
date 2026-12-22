@@ -1,5 +1,7 @@
 # OBJ-01 E03.01 · 伙伴名册、出战队伍及生命周期
 
+后续设计见[剧情主导角色与地图领队切换](story-map-leader.md)。该机制尚未实现，独立于本篇入队、离队和出战规则。
+
 2026-12-21 · 实现与自动测试提交，CI 待核验。基线 PR #37 已合并，main dff0cf2209bd833c2097ee8b2634cedf5e6716c8，[CI #276](https://github.com/valuetodays/rpg-next/actions/runs/50798719596) SUCCESS。
 
 ## 范围
