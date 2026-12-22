@@ -24,7 +24,7 @@
   ],
   "companions": [
     {
-      "id": "trial_ally",
+      "id": "char_z",
       "name": "试练伙伴",
       "controlled": true,
       "startLevel": 1,

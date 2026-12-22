@@ -613,3 +613,5 @@ F02.01A.01：实现外置 growth.json 的可选 characterId、严格一对一映
 ## 2026-12-22 F02.01A.02 统一永久人物键
 
 PR #45 最新 [CI #296](https://github.com/valuetodays/rpg-next/actions/runs/51029325531) SUCCESS，已合并 main `62ee86b2`。实施 F02.01A.02：成长、名册、装备、战斗、当前存档采用 char_a/char_b/char_d；char_c 保留给剧情角色 C，char_d 为既有原型伙伴陆衡。移除仅为历史成长键服务的映射；地图控制实体 player、临时演员槽及原剧情 flag 不改。美术外置 actorIdentity 关联本地演员槽与角色资源及姓名标签，当前存档 VERSION=2，不读取历史开发 v1。调整现有剧情、规则及资源的回归夹具，并增加身份及错误存档测试。CI 待核验；尚未实施领队切换，F02.01A.03 待综合核查。
+
+[CI #298](https://github.com/valuetodays/rpg-next/actions/runs/51032557648) 构建与测试、同 JAR 内容更新和回退通过；原生启动器 E05 安装实验包拒绝旧 ID trial_ally。将实验伙伴、资源角色及独立驱动断言同步迁移至仅用于实验包的 char_z（不是正式剧情人物）。保留严格 ID 校验和既有剧情/入队 flag；重新运行 CI，未合并。
