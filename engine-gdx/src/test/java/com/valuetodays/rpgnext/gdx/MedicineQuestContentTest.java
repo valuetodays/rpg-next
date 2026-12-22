@@ -20,12 +20,13 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F03.05 staged external content; no production quest is enabled until the full chain works. */
+/** F03.06 staged external content; no production quest is enabled until the full chain works. */
 class MedicineQuestContentTest {
     @TempDir Path directory;
 
     private static final EventKey START = new EventKey("M01", "q02_start");
     private static final EventKey CONFIRM = new EventKey("M03", "q02_confirm");
+    private static final EventKey DELIVER = new EventKey("M03", "q02_deliver");
     private static final String CONTROLS = """
         map.M01.event.q02_test_leader.triggers=ACTOR:net_mender
         map.M01.event.q02_test_leader.conditions=FLAG_TRUE:investigation_open;PARTY_HAS:char_b;FLAG_FALSE:q02_confirmed
@@ -269,7 +270,8 @@ class MedicineQuestContentTest {
         assertEquals(held, p.game.storyItems().stream().filter(item -> !item.id().equals("q02_herb")).toList());
         assertEquals(silver, p.game.silver());
         assertEquals(bag, p.game.bag());
-        assertEquals(TaskState.COMPLETE, task(p).state()); // Only the staged A–D journal.
+        assertEquals(TaskState.ACTIVE, task(p).state());
+        assertEquals("带白沿草回药铺柜台左边交给掌柜。", task(p).objective());
         p.interactRegion("q02_herb");
         assertNull(p.game.runtime().activeEvent());
         p.roundTrip(directory.resolve("collected.sav"));
@@ -302,6 +304,197 @@ class MedicineQuestContentTest {
         p.talkRegion("q02_herb", "q02_collect");
         p.flag("q02_collected");
         assertGuide(p);
+    }
+
+    @Test void deliveryReleasesOnlyItsOwnScopesAndAtomicallyMovesCustomerAndHerb() throws Exception {
+        Path source = directory.resolve("delivery");
+        fixture(source, true);
+        var p = collected(source, true);
+        var before = p.game.snapshot().leaderScopes();
+        assertEquals(List.of("fixture.q02.previous", "chapter01.q02.guide"),
+            before.stream().map(scope -> scope.scope()).toList());
+        var silver = p.game.silver();
+        var bag = p.game.bag();
+        var held = List.copyOf(p.game.storyItems());
+        p.roundTrip(directory.resolve("before-delivery.sav"));
+        assertEquals(before, p.game.snapshot().leaderScopes());
+        p.interactRegion("q02_counter");
+        p.expectEvent("q02_deliver");
+        var lines = new ArrayList<String>();
+        p.drain(runtime -> {
+            assertFalse(runtime.progress().flag("q02_delivered"));
+            assertTrue(runtime.progress().flag("q02_customer_waiting_inside"));
+            assertEquals(held, p.game.storyItems());
+            assertTrue(runtime.movement().positions().containsKey("q02_customer_inside"));
+            if (runtime.dialogue() != null) {
+                String line = runtime.dialogue().text();
+                if (!lines.contains(line)) {
+                    lines.add(line);
+                }
+                assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+                assertEquals(new TilePosition(11, 8), runtime.movement().position("player"));
+                assertEquals(new TilePosition(10, 8), runtime.movement().position("liuqinghe"));
+                if (line.contains("银子倒未必")) {
+                    assertEquals(Direction.LEFT, runtime.facing("player"));
+                    assertEquals(Direction.UP, runtime.facing("liuqinghe"));
+                }
+                if (line.equals("那也得看是什么事情。走吧。")) {
+                    assertEquals(Direction.RIGHT, runtime.facing("liuqinghe"));
+                }
+            }
+        });
+        assertEquals(List.of("掌柜，您看看这些白沿草，够不够？", "是这味，够了。其余的我这就给你配。",
+            "三十文，对吧？", "对，三十文。", "多谢二位，我先到门外去。",
+            "看来有些事情，银子倒未必比医术管用。", "那也得看是什么事情。走吧。"), lines);
+        assertDelivered(p);
+        assertEquals(List.of(before.getFirst()), p.game.snapshot().leaderScopes());
+        assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
+        assertEquals(silver, p.game.silver());
+        assertEquals(bag, p.game.bag());
+        assertEquals(held.stream().filter(item -> !item.id().equals("q02_herb")).toList(), p.game.storyItems());
+        p.interactRegion("q02_counter");
+        assertNull(p.game.runtime().activeEvent());
+        p.roundTrip(directory.resolve("delivered.sav"));
+        assertDelivered(p);
+        p.talkRegion("pharmacy_counter", "pharmacy_evidence_before");
+        p.flag("pharmacy_investigated");
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        assertTrue(p.game.runtime().movement().positions().containsKey("q02_customer"));
+        p.door("pharmacy_door", "M03", "player");
+        assertDelivered(p);
+        assertEquals(List.of(before.getFirst()), p.game.snapshot().leaderScopes());
+        p.interactRegion("pharmacy_shop");
+        assertEquals(GameSession.Mode.SHOP, p.game.mode());
+    }
+
+    @Test void deliveryRequiresActualCompanionAndCanResumeAfterDeparture() throws Exception {
+        Path source = directory.resolve("delivery-members");
+        fixture(source, true);
+        var p = collected(source, false);
+        assertGuide(p);
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("aunt", "q02_test_leave");
+        assertFalse(p.game.isActiveIdentity("char_b"));
+        p.door("pharmacy_door", "M03", "player");
+        p.interactRegion("q02_counter");
+        assertNull(p.game.runtime().activeEvent());
+        assertAwaitingDelivery(p);
+        p.roundTrip(directory.resolve("delivery-without-companion.sav"));
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("zhou", "q02_test_rejoin");
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        p.door("pharmacy_door", "M03", "player");
+        p.talkRegion("q02_counter", "q02_deliver");
+        assertDelivered(p);
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+    }
+
+    @Test void cancelledOrRejectedFinalTransitionRollsBackGuideAndRetainsHerb() throws Exception {
+        for (boolean cancel : List.of(true, false)) {
+            Path source = directory.resolve("delivery-interrupt-" + cancel);
+            fixture(source, true);
+            var manifest = StoryContentBundle.load(source).manifest();
+            Path chapter = source.resolve(manifest.chapter());
+            String data = Files.readString(chapter);
+            String prefix = "map.M03.event.q02_deliver.";
+            if (cancel) {
+                // Test-only interruption after both scope releases, before any story facts commit.
+                data = data.replace(prefix + "actions=23", prefix + "actions=24")
+                    .replace(prefix + "action.23.", prefix + "action.24.")
+                    .replace(prefix + "action.24.type=COMMIT_FLAGS",
+                        prefix + "action.23.type=CONFIRM\n" + prefix + "action.23.prompt=测试取消？\n"
+                            + prefix + "action.24.type=COMMIT_FLAGS");
+            } else {
+                // A known read-only guard is intentionally wrong, leaving the actual updates valid.
+                String guard = prefix + "action.23.expected=investigation_open:true";
+                assertTrue(data.contains(guard));
+                data = data.replace(guard, prefix + "action.23.expected=investigation_open:false");
+            }
+            Files.writeString(chapter, data);
+            var p = collected(source, true);
+            var before = p.game.snapshot().leaderScopes();
+            var held = List.copyOf(p.game.storyItems());
+            var bag = p.game.bag();
+            var silver = p.game.silver();
+            p.interactRegion("q02_counter");
+            p.expectEvent("q02_deliver");
+            if (cancel) {
+                for (int i = 0; i < 2048 && p.game.runtime().activeEvent() != null
+                        && p.game.runtime().choicePrompt() == null; i++) {
+                    if (p.game.runtime().dialogue() != null) {
+                        p.game.update(0, new com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input(
+                            null, null, false, true, List.of()));
+                    } else {
+                        p.game.update(.05, com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input.NONE);
+                    }
+                }
+                assertNotNull(p.game.runtime().choicePrompt());
+                p.game.update(0, new com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input(
+                    null, null, false, false, List.of(), true));
+            } else {
+                p.drain();
+                assertTrue(p.game.runtime().history().stream().anyMatch(t -> "COMMIT_FLAGS".equals(t.actionType())
+                    && t.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.FAILED));
+            }
+            assertNull(p.game.runtime().activeEvent());
+            assertTrue(p.game.canSave());
+            assertAwaitingDelivery(p);
+            assertEquals(before, p.game.snapshot().leaderScopes());
+            assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
+            assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+            assertEquals(held, p.game.storyItems());
+            assertEquals(bag, p.game.bag());
+            assertEquals(silver, p.game.silver());
+            p.roundTrip(directory.resolve("interrupted-" + cancel + ".sav"));
+            assertAwaitingDelivery(p);
+            assertEquals(before, p.game.snapshot().leaderScopes());
+        }
+    }
+
+    private static void assertAwaitingDelivery(ChapterOnePlaythroughTest.Playthrough p) {
+        assertFalse(p.game.runtime().progress().flag("q02_delivered"));
+        assertTrue(p.game.runtime().progress().flag("q02_customer_waiting_inside"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(DELIVER));
+        assertTrue(p.game.runtime().movement().positions().containsKey("q02_customer_inside"));
+        assertEquals(1L, p.game.storyItems().stream().filter(item -> item.id().equals("q02_herb")).count());
+        assertEquals(TaskState.ACTIVE, task(p).state());
+    }
+
+    private static void assertDelivered(ChapterOnePlaythroughTest.Playthrough p) {
+        p.flag("q02_delivered");
+        assertFalse(p.game.runtime().progress().flag("q02_customer_waiting_inside"));
+        assertTrue(p.game.runtime().progress().completedOnce().contains(DELIVER));
+        assertFalse(p.game.runtime().movement().positions().containsKey("q02_customer_inside"));
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+        assertTrue(p.game.storyItems().stream().noneMatch(item -> item.id().equals("q02_herb")));
+        assertEquals(TaskState.COMPLETE, task(p).state()); // Staged A–E journal, not final quest.
+    }
+
+    private ChapterOnePlaythroughTest.Playthrough collected(Path source, boolean previous) throws Exception {
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+        p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        if (previous) {
+            p.talkActor("net_mender", "q02_test_leader");
+        }
+        p.talkActor("q02_customer", "q02_start");
+        p.door("pharmacy_door", "M03", "player");
+        p.talkRegion("q02_counter", "q02_confirm");
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("net_mender", "q02_clue");
+        // Revisiting the counter before gathering must not play delivery.
+        p.door("pharmacy_door", "M03", "player");
+        p.interactRegion("q02_counter");
+        assertNull(p.game.runtime().activeEvent());
+        assertFalse(p.game.runtime().progress().completedOnce().contains(DELIVER));
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.door("east_exit", "M04", "player");
+        p.talkRegion("q02_herb", "q02_collect");
+        p.door("west_exit", "M01", "from_m04");
+        p.door("pharmacy_door", "M03", "player");
+        assertAwaitingDelivery(p);
+        return p;
     }
 
     private ChapterOnePlaythroughTest.Playthrough confirmed(String name, boolean controls) throws Exception {
@@ -366,7 +559,7 @@ class MedicineQuestContentTest {
         data = addToList(data, "map.M01.actors", "q02_customer,q02_clerk");
         data = addToList(data, "map.M03.actors", "q02_customer_inside");
         data = addToList(data, "map.M01.events", "q02_start,q02_clue,npc_q02_customer_default,npc_q02_clerk_default");
-        data = addToList(data, "map.M03.events", "q02_confirm,npc_q02_customer_inside_default");
+        data = addToList(data, "map.M03.events", "q02_confirm,q02_deliver,npc_q02_customer_inside_default");
         data = addToList(data, "map.M04.events", "q02_collect");
         data = addToList(data, "story.tasks", "q02");
         data = addToList(data, "story.items", "q02_herb");
