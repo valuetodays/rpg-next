@@ -622,3 +622,10 @@ PR #45 最新 [CI #296](https://github.com/valuetodays/rpg-next/actions/runs/510
 ## 2026-12-22 F02.01A.03 人物身份综合回归
 
 新增 CanonicalIdentityAcceptanceTest：真实第一章主线出口当前档、外置人物改名内容包的更新/回退、身份与装备限制、拒绝不匹配当前档及原子性、同格式档案字节一致；普通构建前置加载真实 E05 实验包规则增量及资源绑定，保留完整原生 E05 验收。仅测试、构建测试资源配置和文档，无正式剧情或生产代码变更。F02.01A.03 CI 待核验，成功后进入 F02.02 独立领队状态模型；桌面集中验收待办。
+
+
+[PR #47](https://github.com/valuetodays/rpg-next/pull/47) 的 [CI #301](https://github.com/valuetodays/rpg-next/actions/runs/51039171746) SUCCESS，合并 main `47ac1ddc`；[CI #302](https://github.com/valuetodays/rpg-next/actions/runs/51040043802) SUCCESS。F02.01A 自动化验收完成，真实桌面集中验收仍待办。
+
+## 2026-12-22 F02.02 独立地图领队状态模型
+
+新增 [MapLeaderState](design/f02-02-map-leader-state.md) 与 GameSession 内部接口。有效指定按 scope 最近优先，精确解除、失效清除和回退默认人物不再依赖姓名，现有队伍排序和战斗/物品/银两完全不变。模型内部可测；没有开放任何实际操作或事件指令。暂不持久化非空作用域，内部测试激活后禁止保存以避免无声丢失；正常游戏当前存档格式保持不变，F02.07 后再开放持久化能力。JUnit 模型及真实原型剧情三人队伍集成测试；CI 待核验。F02.03 渲染、后续演员/事件/生命周期/存档及正式支线仍未实施。

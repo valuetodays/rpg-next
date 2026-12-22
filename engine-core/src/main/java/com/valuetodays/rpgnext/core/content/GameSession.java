@@ -42,6 +42,7 @@ public final class GameSession {
     private final class PartyRoster {
         final Map<String, CharacterState> characters = new LinkedHashMap<>();
         List<String> activeParty = List.of();
+        MapLeaderState mapLeader = new MapLeaderState();
 
         record Membership(List<String> active, Map<String, CharacterState> arrivals) {}
 
@@ -66,6 +67,7 @@ public final class GameSession {
             var membership = prepareFlags(nextFlags);
             characters.putAll(membership.arrivals());
             activeParty = membership.active();
+            mapLeader = mapLeader.retainActive(activeParty);
         }
     }
     private PartyRoster roster = new PartyRoster();
@@ -172,6 +174,20 @@ public final class GameSession {
     public boolean isActiveIdentity(String identity) {
         return roster.activeParty.contains(identity);
     }
+    /** Permanent identity at the map control position; empty when no game is active. */
+    public java.util.Optional<String> mapLeaderIdentity() {
+        return roster.mapLeader.current(roster.activeParty);
+    }
+
+    // Internal model entry points. Story instructions, rendering and persistence are separate stages.
+    void assignMapLeader(String scope, String identity) {
+        roster.mapLeader = roster.mapLeader.assign(scope, identity, roster.activeParty);
+    }
+
+    void releaseMapLeader(String scope) {
+        roster.mapLeader = roster.mapLeader.release(scope);
+    }
+
     public BattleCommandSelection selection() { return selection; }
     public long silver() { return silver; }
     public Inventory bag() { return bag; }
@@ -268,7 +284,9 @@ public final class GameSession {
 
     public boolean canSave() {
         return (mode == Mode.EXPLORING || mode == Mode.PAUSED || mode == Mode.ENDING)
-            && runtime != null && runtime.canSnapshot();
+            && runtime != null && runtime.canSnapshot()
+            // Until F02.07, do not silently discard a non-default leader scope when saving.
+            && !roster.mapLeader.hasAssignments();
     }
 
     public GameSave snapshot() {
