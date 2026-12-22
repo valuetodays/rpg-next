@@ -831,6 +831,21 @@ public final class GameSession {
                 rest(rest);
                 return;
             }
+            if (runtime.sessionRequest() instanceof SetMapLeader set) {
+                if (!isActiveIdentity(set.target())) {
+                    notice = "人物不在队伍中";
+                    runtime.completeSessionAction(false);
+                    return;
+                }
+                assignMapLeader(set.scope(), set.target());
+                runtime.completeSessionAction(true);
+                return;
+            }
+            if (runtime.sessionRequest() instanceof RestoreMapLeader restore) {
+                releaseMapLeader(restore.scope());
+                runtime.completeSessionAction(true);
+                return;
+            }
             if (runtime.sessionRequest() instanceof MoneyChange money) {
                 changeMoney(money);
                 return;

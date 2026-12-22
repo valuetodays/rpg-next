@@ -80,7 +80,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange,
+    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange, MapLeaderChange,
         FaceActor, MoveActor, WalkTo, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
@@ -412,6 +412,32 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
+    /** Session-owned ordered story scope. Never changes the map control actor or battle roster. */
+    public sealed interface MapLeaderChange extends Action permits SetMapLeader, RestoreMapLeader {
+        String scope();
+    }
+
+    public record SetMapLeader(String scope, String target) implements MapLeaderChange {
+        public SetMapLeader {
+            requireLeaderScope(scope);
+            if (target == null || !target.matches("char_[a-z]+")) {
+                throw new IllegalArgumentException("Map leader requires a permanent character ID: " + target);
+            }
+        }
+    }
+
+    public record RestoreMapLeader(String scope) implements MapLeaderChange {
+        public RestoreMapLeader {
+            requireLeaderScope(scope);
+        }
+    }
+
+    private static void requireLeaderScope(String scope) {
+        if (scope == null || !scope.matches("[A-Za-z0-9_.-]{1,80}")) {
+            throw new IllegalArgumentException("Invalid map leader scope: " + scope);
+        }
+    }
+
     /** A terminal, session-owned resource transaction with an optional guarded story update. */
     public sealed interface ResourceChange extends Action permits MoneyChange, ItemChange, ExperienceGain, Recovery, AttributeGain {
         CommitFlags transition();
@@ -553,7 +579,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
                 || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation
                 || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile || actions.get(i) instanceof PlaySound
-                || actions.get(i) instanceof PlayEffect || actions.get(i) instanceof ScreenCue || actions.get(i) instanceof Parallel || actions.get(i) instanceof EnvironmentCue)
+                || actions.get(i) instanceof PlayEffect || actions.get(i) instanceof ScreenCue || actions.get(i) instanceof Parallel || actions.get(i) instanceof EnvironmentCue
+                || actions.get(i) instanceof MapLeaderChange)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }

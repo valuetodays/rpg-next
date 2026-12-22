@@ -585,6 +585,8 @@ public final class ContentLoader {
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));
                 case "SHOP" -> new OpenShop(take(key + "shop"));
                 case "REST" -> new RestParty(Long.parseLong(take(key + "price")));
+                case "SET_MAP_LEADER" -> new SetMapLeader(take(key + "scope"), take(key + "target"));
+                case "RESTORE_MAP_LEADER" -> new RestoreMapLeader(take(key + "scope"));
                 case "GAIN_MONEY", "SPEND_MONEY" -> new MoneyChange(type.equals("GAIN_MONEY"),
                     Long.parseLong(take(key + "amount")), optionalTransition(key));
                 case "GAIN_ITEM", "TAKE_ITEM" -> new ItemChange(type.equals("GAIN_ITEM"), take(key + "item"),

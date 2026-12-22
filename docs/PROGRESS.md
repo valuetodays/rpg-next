@@ -636,3 +636,10 @@ PR #45 最新 [CI #296](https://github.com/valuetodays/rpg-next/actions/runs/510
 ## 2026-12-22 F02.03 地图领队渲染接入
 
 新增 [MapLeaderAppearance](design/f02-03-map-leader-appearance.md)。StoryGame 探索地图仅替换 player 格的人物显示资源键与姓名，不改变地图实体、朝向、行走动画进度、姿势、相机、原 NPC、战斗状态或现有开场。默认领队仍使用 player 局部美术覆盖，其他领队使用永久人物 ID 的资源与当前成长定义姓名。验证四方向、三个行走/待机帧、真实资源覆盖及会话默认行为。不开放剧情指令或玩家自由切换；重复人物处理归 F02.05。CI 待核验。
+
+
+[PR #49](https://github.com/valuetodays/rpg-next/pull/49) 的 [CI #305](https://github.com/valuetodays/rpg-next/actions/runs/51042160902) SUCCESS，合并 main `177069c`；[main CI #306](https://github.com/valuetodays/rpg-next/actions/runs/51042868736) SUCCESS。前一步 main CI #304 亦 SUCCESS。
+
+## 2026-12-22 F02.04 外置剧情领队指令
+
+新增 [SET_MAP_LEADER / RESTORE_MAP_LEADER](design/f02-04-map-leader-actions.md)，通过原事件串行 SESSION_WAIT 路径，校验永久 ID、scope、定义与在队状态、ALL 锁。短段显式成对、长段跨事件，尚不自动处理取消/中断后的清理；活跃 scope 暂不可存档。失败不消费 ONCE、不覆盖旧指定。新增真实 properties 载入及地图事件回归，更新指令参考手册。仅测试内容启用，正式剧情及美术未修改，CI 待核验。下一步 F02.05 剧情演员身份。
