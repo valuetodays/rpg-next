@@ -52,6 +52,8 @@ public final class RuntimeCoordinator {
     private final GameProgress progress;
     private final PreparationCheck preparationCheck;
     private final java.util.function.Supplier<EventMatcher.Resources> resources;
+    private final SceneActorIdentities actorIdentities;
+    private final java.util.function.Supplier<String> mapLeader;
     private long nextLoadId = 1;
     private MapRuntime current;
     private MovementConfig config = MovementConfig.NORMAL;
@@ -87,12 +89,15 @@ public final class RuntimeCoordinator {
         boolean scriptedArrival;
 
         MapRuntime(EventMap map, TilePosition spawn, long loadId) {
-            this(map, map.initialPositions(spawn, progress.flags()), loadId);
+            this(map, initialPositionsForLeader(map, spawn), loadId);
         }
 
         MapRuntime(EventMap map, Map<String, TilePosition> positions, long loadId) {
             this.map = map;
             this.loadId = loadId;
+            if (actorIdentities.conflicts(mapLeader.get(), positions.keySet())) {
+                throw new IllegalArgumentException("Duplicate map leader representation");
+            }
             movement = new GridMovement(map.collision(), positions);
             movement.setConfig(config);
             for (String id : movement.positions().keySet()) {
@@ -103,11 +108,11 @@ public final class RuntimeCoordinator {
 
         /** Reconcile only outside an event, never erase a participating actor mid-scene. */
         void reconcileNpcPresence() {
-            if ((map.npcPresence().isEmpty() && map.sceneOnly().isEmpty()) || scheduler.closed()
+            if ((map.npcPresence().isEmpty() && map.sceneOnly().isEmpty() && actorIdentities.bindings().isEmpty()) || scheduler.closed()
                 || scheduler.active() != null || !scheduler.pending().isEmpty()) {
                 return;
             }
-            var desired = map.activeNpcSpawns(progress.flags());
+            var desired = actorIdentities.activeNpcSpawns(map, progress.flags(), mapLeader.get());
             for (String id : movement.positions().keySet().stream().sorted().toList()) {
                 if (!PLAYER_ID.equals(id) && !desired.containsKey(id) && idle(id)) {
                     movement.removeIdleActor(id);
@@ -124,10 +129,10 @@ public final class RuntimeCoordinator {
         }
 
         boolean npcPresenceSettled() {
-            if (map.npcPresence().isEmpty() && map.sceneOnly().isEmpty()) {
+            if (map.npcPresence().isEmpty() && map.sceneOnly().isEmpty() && actorIdentities.bindings().isEmpty()) {
                 return true;
             }
-            var desired = new HashSet<>(map.activeNpcSpawns(progress.flags()).keySet());
+            var desired = new HashSet<>(actorIdentities.activeNpcSpawns(map, progress.flags(), mapLeader.get()).keySet());
             desired.add(PLAYER_ID);
             return desired.equals(movement.positions().keySet());
         }
@@ -166,7 +171,7 @@ public final class RuntimeCoordinator {
 
         @Override
         public void releaseLocks(Set<String> actorIds) {
-            var desired = map.activeNpcSpawns(progress.flags());
+            var desired = actorIdentities.activeNpcSpawns(map, progress.flags(), mapLeader.get());
             for (String id : Set.copyOf(sceneSpawned)) {
                 if (!desired.containsKey(id) && idle(id)) {
                     removeSceneActor(id);
@@ -189,6 +194,7 @@ public final class RuntimeCoordinator {
         public void spawnSceneActor(EventDefinition.SpawnActor action) {
             String id = action.actorId();
             if (!locks.contains(PLAYER_ID) || !map.npcSpawns().containsKey(id)
+                || actorIdentities.representsLeader(id, mapLeader.get())
                 || facing.containsKey(id) || !movement.tryAddIdleActor(id, action.tile())) {
                 throw new IllegalStateException("Scene spawn blocked or actor already present: " + id);
             }
@@ -201,7 +207,7 @@ public final class RuntimeCoordinator {
         public void despawnSceneActor(EventDefinition.DespawnActor action) {
             String id = action.actorId();
             requireSceneActor(id);
-            if (!sceneSpawned.contains(id) || map.activeNpcSpawns(progress.flags()).containsKey(id)) {
+            if (!sceneSpawned.contains(id) || actorIdentities.activeNpcSpawns(map, progress.flags(), mapLeader.get()).containsKey(id)) {
                 throw new IllegalStateException("Scene despawn requires temporary actor: " + id);
             }
             removeSceneActor(id);
@@ -262,11 +268,32 @@ public final class RuntimeCoordinator {
     public RuntimeCoordinator(EventCatalog catalog, String initialMapId, PreparationCheck preparationCheck,
                               java.util.function.Supplier<EventMatcher.Resources> resources,
                               java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit) {
+        this(catalog, initialMapId, preparationCheck, resources, beforeFlagCommit,
+            SceneActorIdentities.empty(), () -> null);
+    }
+
+    public RuntimeCoordinator(EventCatalog catalog, String initialMapId, PreparationCheck preparationCheck,
+                              java.util.function.Supplier<EventMatcher.Resources> resources,
+                              java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit,
+                              SceneActorIdentities actorIdentities, java.util.function.Supplier<String> mapLeader) {
+        this.actorIdentities = Objects.requireNonNull(actorIdentities);
+        this.mapLeader = Objects.requireNonNull(mapLeader);
+        actorIdentities.validateCatalog(catalog);
         this.progress = new GameProgress(beforeFlagCommit);
         this.catalog = Objects.requireNonNull(catalog);
         this.preparationCheck = Objects.requireNonNull(preparationCheck);
         this.resources = Objects.requireNonNull(resources);
         current = prepare(initialMapId, catalog.map(initialMapId).defaultSpawn());
+    }
+
+    private Map<String, TilePosition> initialPositionsForLeader(EventMap map, TilePosition spawn) {
+        var positions = new HashMap<>(map.initialPositions(spawn, progress.flags()));
+        positions.keySet().removeIf(actor -> actorIdentities.representsLeader(actor, mapLeader.get()));
+        return positions;
+    }
+
+    public boolean canRepresentLeader(String identity) {
+        return !actorIdentities.conflicts(identity, current.movement.positions().keySet());
     }
 
     public record Snapshot(String mapId, Map<String, TilePosition> positions, Map<String, Direction> facing,
@@ -309,8 +336,16 @@ public final class RuntimeCoordinator {
     public static RuntimeCoordinator restore(EventCatalog catalog, Snapshot saved,
                                              java.util.function.Supplier<EventMatcher.Resources> resources,
                                              java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit) {
+        return restore(catalog, saved, resources, beforeFlagCommit, SceneActorIdentities.empty(), () -> null);
+    }
+
+    public static RuntimeCoordinator restore(EventCatalog catalog, Snapshot saved,
+                                             java.util.function.Supplier<EventMatcher.Resources> resources,
+                                             java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit,
+                                             SceneActorIdentities actorIdentities,
+                                             java.util.function.Supplier<String> mapLeader) {
         var map = catalog.map(saved.mapId());
-        var actors = new HashSet<>(map.activeNpcSpawns(saved.flags()).keySet());
+        var actors = new HashSet<>(actorIdentities.activeNpcSpawns(map, saved.flags(), mapLeader.get()).keySet());
         actors.add(PLAYER_ID);
         var authoredActors = new HashSet<>(map.npcSpawns().keySet());
         authoredActors.removeAll(map.sceneOnly());
@@ -342,7 +377,7 @@ public final class RuntimeCoordinator {
             || !perLoad.containsAll(saved.completedPerLoad())) {
             throw new IllegalArgumentException("Unknown saved flag or event");
         }
-        var result = new RuntimeCoordinator(catalog, saved.mapId(), (destination, spawn) -> {}, resources, beforeFlagCommit);
+        var result = new RuntimeCoordinator(catalog, saved.mapId(), (destination, spawn) -> {}, resources, beforeFlagCommit, actorIdentities, mapLeader);
         result.progress.restore(saved.flags(), saved.completedOnce());
         var positions = new HashMap<>(saved.positions());
         var directions = new HashMap<>(saved.facing());

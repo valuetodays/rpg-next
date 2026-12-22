@@ -1,13 +1,14 @@
 package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.event.EventCatalog;
+import com.valuetodays.rpgnext.core.event.SceneActorIdentities;
 import java.util.Map;
 import java.util.Objects;
 
 /** Map/event portion of a chapter content pack, before battle and inventory composition. */
 public record ChapterOneMapContent(String title, String playerName, String initialMap,
                                    EventCatalog catalog, Map<String, ContentPack.MapView> views, StoryJournal journal,
-                                   SceneEnvironment environment) {
+                                   SceneEnvironment environment, SceneActorIdentities actorIdentities) {
     public ChapterOneMapContent(String title, String playerName, String initialMap,
                                EventCatalog catalog, Map<String, ContentPack.MapView> views) {
         this(title, playerName, initialMap, catalog, views, StoryJournal.empty(), SceneEnvironment.empty());
@@ -18,6 +19,17 @@ public record ChapterOneMapContent(String title, String playerName, String initi
         this(title, playerName, initialMap, catalog, views, journal, SceneEnvironment.empty());
     }
 
+    public ChapterOneMapContent(String title, String playerName, String initialMap,
+                               EventCatalog catalog, Map<String, ContentPack.MapView> views,
+                               StoryJournal journal, SceneEnvironment environment) {
+        this(title, playerName, initialMap, catalog, views, journal, environment, SceneActorIdentities.empty());
+    }
+
+    public ChapterOneMapContent withActorIdentities(Map<String, String> bindings) {
+        return new ChapterOneMapContent(title, playerName, initialMap, catalog, views, journal,
+            environment, new SceneActorIdentities(bindings));
+    }
+
     public ChapterOneMapContent {
         requireText(title);
         requireText(playerName);
@@ -25,6 +37,7 @@ public record ChapterOneMapContent(String title, String playerName, String initi
         Objects.requireNonNull(catalog);
         Objects.requireNonNull(journal);
         Objects.requireNonNull(environment);
+        Objects.requireNonNull(actorIdentities).validateCatalog(catalog);
         views = Map.copyOf(views);
         catalog.map(initialMap);
         journal.route().validateCatalog(catalog);

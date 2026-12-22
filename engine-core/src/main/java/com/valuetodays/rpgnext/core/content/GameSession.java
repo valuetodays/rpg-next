@@ -9,6 +9,7 @@ import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventMatcher;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import com.valuetodays.rpgnext.core.event.SceneActorIdentities;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -32,6 +33,7 @@ public final class GameSession {
 
     private final ContentPack content;
     private final ChapterOneMapContent chapterMapContent;
+    private final SceneActorIdentities actorIdentities;
     private final ChapterRoute route;
     private final String endingFlag;
     // Derived from the save on load. Only check one flag per frame between chapters.
@@ -59,6 +61,10 @@ public final class GameSession {
             if (!nextParty.equals(activeParty) && nextParty.stream().noneMatch(id ->
                 arrivals.getOrDefault(id, characters.get(id)).hp() > 0)) {
                 throw new IllegalArgumentException("Membership change would leave no living party member");
+            }
+            if (this == roster && runtime != null && !runtime.canRepresentLeader(
+                mapLeader.retainActive(nextParty).current(nextParty).orElse(null))) {
+                throw new IllegalArgumentException("Membership change would duplicate a scene identity");
             }
             return new Membership(nextParty, arrivals);
         }
@@ -107,6 +113,15 @@ public final class GameSession {
                         BattleEngine.Choice choice) {
         this.content = Objects.requireNonNull(content);
         this.chapterMapContent = chapterMapContent;
+        actorIdentities = chapterMapContent == null ? SceneActorIdentities.empty() : chapterMapContent.actorIdentities();
+        var knownIdentities = new java.util.HashSet<String>();
+        knownIdentities.add(content.battle().heroGrowth().id());
+        content.battle().companions().forEach(companion -> knownIdentities.add(companion.growth().id()));
+        if (!knownIdentities.containsAll(actorIdentities.bindings().values())
+            || !content.battle().heroGrowth().id().equals(actorIdentities.bindings()
+                .getOrDefault("player", content.battle().heroGrowth().id()))) {
+            throw new IllegalArgumentException("Scene identity differs from playable characters");
+        }
         route = chapterMapContent == null ? ChapterRoute.single() : chapterMapContent.journal().route();
         endingFlag = route.endingFlag(content.ending().flag());
         this.choice = Objects.requireNonNull(choice);
@@ -181,11 +196,22 @@ public final class GameSession {
 
     // Internal model entry points. Story instructions, rendering and persistence are separate stages.
     void assignMapLeader(String scope, String identity) {
-        roster.mapLeader = roster.mapLeader.assign(scope, identity, roster.activeParty);
+        applyMapLeader(roster.mapLeader.assign(scope, identity, roster.activeParty));
     }
 
     void releaseMapLeader(String scope) {
-        roster.mapLeader = roster.mapLeader.release(scope);
+        applyMapLeader(roster.mapLeader.release(scope));
+    }
+
+    private void applyMapLeader(MapLeaderState next) {
+        if (!runtime.canRepresentLeader(next.current(roster.activeParty).orElse(null))) {
+            throw new IllegalArgumentException("Map leader already represented in scene");
+        }
+        roster.mapLeader = next;
+    }
+
+    private String currentLeader(PartyRoster candidate) {
+        return candidate.mapLeader.current(candidate.activeParty).orElse(content.battle().heroGrowth().id());
     }
 
     public BattleCommandSelection selection() { return selection; }
@@ -313,7 +339,8 @@ public final class GameSession {
                 flags, world.completedOnce(), world.completedPerLoad());
         }
         var nextRoster = new PartyRoster();
-        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, this::resources, nextRoster::applyFlags);
+        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, this::resources, nextRoster::applyFlags,
+            actorIdentities, () -> currentLeader(nextRoster));
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();
         String heroId = content.battle().heroGrowth().id();
         definitions.put(heroId, content.battle().heroGrowth());
@@ -365,7 +392,7 @@ public final class GameSession {
         nextRoster.applyFlags(Map.of());
         nextBoundary = content.ending().flag();
         runtime = new RuntimeCoordinator(activeCatalog(), activeInitialMap(), (destination, spawn) -> {},
-            this::resources, nextRoster::applyFlags);
+            this::resources, nextRoster::applyFlags, actorIdentities, () -> currentLeader(nextRoster));
         roster = nextRoster;
         silver = 0;
         bag = content.inventory().initial();
@@ -837,12 +864,24 @@ public final class GameSession {
                     runtime.completeSessionAction(false);
                     return;
                 }
-                assignMapLeader(set.scope(), set.target());
+                try {
+                    assignMapLeader(set.scope(), set.target());
+                } catch (IllegalArgumentException conflict) {
+                    notice = "人物已在场景中";
+                    runtime.completeSessionAction(false);
+                    return;
+                }
                 runtime.completeSessionAction(true);
                 return;
             }
             if (runtime.sessionRequest() instanceof RestoreMapLeader restore) {
-                releaseMapLeader(restore.scope());
+                try {
+                    releaseMapLeader(restore.scope());
+                } catch (IllegalArgumentException conflict) {
+                    notice = "人物已在场景中";
+                    runtime.completeSessionAction(false);
+                    return;
+                }
                 runtime.completeSessionAction(true);
                 return;
             }

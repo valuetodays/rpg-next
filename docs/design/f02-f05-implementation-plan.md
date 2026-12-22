@@ -61,4 +61,4 @@ F03/F04 目标仅改外置内容、测试及文档。如果实作发现 Java 缺
 - 当前版本存档、外置包的更新和回退、E05 证据、单章结尾与后续章节承接测试内容正常。历史开发版存档无需兼容；工程回退使用配套版本的资源及其快照。
 - 逐段复核角色知情边界、无提示式呼应、完成后的回访和章末节奏。玩家集中实机验收图像、朝向、手感、演出；自动化不能代替视觉验收。
 
-研发负责技术、测试、CI 和文档。故事关键决策共同讨论，用户最终集中试玩。F02.01A 已合并（CI #301、#302 SUCCESS）。[F02.02 独立领队状态模型](f02-02-map-leader-state.md)PR #48 / CI #303 SUCCESS，已合并。[F02.03 地图领队渲染](f02-03-map-leader-appearance.md)PR #49 / CI #305、main #306 SUCCESS，已合并。[F02.04 外置指令](f02-04-map-leader-actions.md)已提交，CI 待核验；通过后进入 F02.05。
+研发负责技术、测试、CI 和文档。故事关键决策共同讨论，用户最终集中试玩。F02.01A 已合并（CI #301、#302 SUCCESS）。[F02.02 独立领队状态模型](f02-02-map-leader-state.md)PR #48 / CI #303 SUCCESS，已合并。[F02.03 地图领队渲染](f02-03-map-leader-appearance.md)PR #49 / CI #305、main #306 SUCCESS，已合并。[F02.04 外置指令](f02-04-map-leader-actions.md)PR #50 / CI #307、main #308 SUCCESS，已合并。[F02.05 剧情演员身份](f02-05-scene-actor-identity.md)已实施核心身份约束与现有场景审查，CI 待核验；正式剧情 scope 启用待 F02.06/F02.07 验证完成。

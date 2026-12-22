@@ -643,3 +643,7 @@ PR #45 最新 [CI #296](https://github.com/valuetodays/rpg-next/actions/runs/510
 ## 2026-12-22 F02.04 外置剧情领队指令
 
 新增 [SET_MAP_LEADER / RESTORE_MAP_LEADER](design/f02-04-map-leader-actions.md)，通过原事件串行 SESSION_WAIT 路径，校验永久 ID、scope、定义与在队状态、ALL 锁。短段显式成对、长段跨事件，尚不自动处理取消/中断后的清理；活跃 scope 暂不可存档。失败不消费 ONCE、不覆盖旧指定。新增真实 properties 载入及地图事件回归，更新指令参考手册。仅测试内容启用，正式剧情及美术未修改，CI 待核验。下一步 F02.05 剧情演员身份。
+
+### F02.05 剧情演员身份
+
+F02.04 已通过 CI #307、main #308 并合并。新增 [剧情演员身份与地图领队约束](design/f02-05-scene-actor-identity.md)：绑定进入核心占位、切换与生成重复身份失败、普通 NPC 安全对账，保持既有剧情及资源。完成第一章相关场景审查，正式剧情 scope 启用延至 F02.06/F02.07 生命周期及持久化保障后。CI 待核验；下一步 F02.06。

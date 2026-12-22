@@ -209,6 +209,8 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             art = manifest.presentation() == null ? StoryArtPlan.load(base, chapter, reader)
                 : StoryArtPlan.load(base, chapter, reader, PresentationFile.load(manifest.presentation(), source));
         }
+        // The same external bindings govern real map occupancy and sprite selection.
+        chapter = chapter.withActorIdentities(art.actorIdentities());
         for (String path : manifest.assets()) {
             try (var input = source.open(path)) {
                 if (input.read() == -1) {
