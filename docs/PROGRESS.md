@@ -699,3 +699,9 @@ F03.04 [PR #59](https://github.com/valuetodays/rpg-next/pull/59) / [CI #329](htt
 ### F03.05 《一包药》线索及采集
 
 [实现与验证](design/f03-05-medicine-collection.md)：仅测试外置内容扩展 C/D、真实队伍条件、长 guide scope、原 NPC 对白、白沿草故事物品、临时任务日志；真实输入回归含切图和存档、离队重入、一次采集及资源不变。CI 待核验；下一步 F03.06。
+
+F03.05 [PR #60](https://github.com/valuetodays/rpg-next/pull/60) / [CI #333](https://github.com/valuetodays/rpg-next/actions/runs/51093708141) SUCCESS，合并 main 4182d4d；[main #334](https://github.com/valuetodays/rpg-next/actions/runs/51100668146) 待核验。
+
+### F03.06 《一包药》交药及解除领队
+
+[实现与验证](design/f03-06-medicine-delivery.md)：测试外置内容 E，交药事实/持有物/妇人位置原子提交，银子对白与转向，精确清理短长 scope，离队阻断与重入、取消和失败回滚测试；无玩家钱包或普通背包改动。CI 待核验；F03.07 全链齐备后才启用。
