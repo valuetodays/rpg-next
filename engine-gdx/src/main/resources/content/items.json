@@ -67,7 +67,7 @@
       "type": "EQUIPMENT",
       "slot": "WEAPON",
       "allowed": [
-        "player"
+        "char_a"
       ],
       "bonus": {
         "hp": 0,

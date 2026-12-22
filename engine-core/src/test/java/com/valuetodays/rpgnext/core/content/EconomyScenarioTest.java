@@ -107,10 +107,10 @@ class EconomyScenarioTest {
         assertEquals(10, g.silver());
         assertTrue(g.lootMarkers().isEmpty());
         g.openInventory();
-        g.equip("shoes", "player");
+        g.equip("shoes", "char_a");
         assertEquals(0, g.bag().count("shoes"));
         assertEquals(1, g.owned("shoes"));
-        g.unequip("player", Slot.SHOES);
+        g.unequip("char_a", Slot.SHOES);
         assertEquals(1, g.bag().count("shoes"));
     }
 }

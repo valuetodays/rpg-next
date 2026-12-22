@@ -1333,7 +1333,7 @@ public final class StoryGame extends ApplicationAdapter {
             var animation = r.animationFrame(id);
             actorArt.drawPerson(batch, id, r.facing(id), animation == null ? frame : animation.spriteFrame(),
                 x, y, size, animation == null ? r.pose(id) : animation.pose());
-            text(player ? session.playerName() : view.npcNames().get(id),
+            text(player ? session.playerName() : artPlan.actorName(id, view.npcNames().get(id)),
                 x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
         }
         drawSceneArt(r, grid, SceneArtPlan.Layer.ABOVE_ACTORS);
@@ -1357,7 +1357,7 @@ public final class StoryGame extends ApplicationAdapter {
         drawSceneArt(r, grid, SceneArtPlan.Layer.SCREEN);
         var line = r.dialogue();
         String portrait = line == null ? null
-            : artPlan.characterArt().portrait(line.portraitActor(), line.expression());
+            : artPlan.characterArt().portrait(artPlan.identityForActor(line.portraitActor()), line.expression());
         float extra = 0;
         if (portrait != null && r.prop() == null && r.choicePrompt() == null) {
             dialogueTextLayout.setText(font, line.text(), Color.WHITE, 792, Align.left, true);

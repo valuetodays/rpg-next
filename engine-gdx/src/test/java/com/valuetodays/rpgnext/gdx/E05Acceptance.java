@@ -103,7 +103,7 @@ public final class E05Acceptance {
             assertEquals(read("arrival"), arrived);
         }
         p.talkActor("tutor", "join");
-        assertTrue(p.game.party().stream().anyMatch(c -> c.growth().id().equals("trial_ally")));
+        assertTrue(p.game.party().stream().anyMatch(c -> c.growth().id().equals("char_z")));
         if (live) {
             p.talkActor("clerk", "take");
             p.talkActor("clerk", "clerk_daily");
@@ -125,14 +125,14 @@ public final class E05Acceptance {
         for (int i = 0; i < 12 && p.game.battle().result() == BattleEngine.Result.ONGOING; i++) {
             var commands = new ArrayList<BattleEngine.Command>();
             for (String id : p.game.battle().awaitingCommands()) {
-                if (id.equals("trial_ally")) {
+                if (id.equals("char_z")) {
                     commands.add(BattleEngine.Command.skill(id, enemy, "trial_hit" + (boss ? 2 + i % 2 : 1)));
                 } else {
                     commands.add(BattleEngine.Command.defend(id));
                 }
             }
             for (var action : p.game.resolveRound(commands).actions()) {
-                if (action.actorId().equals("trial_ally") && action.outcome() == BattleEngine.Outcome.SKILL) {
+                if (action.actorId().equals("char_z") && action.outcome() == BattleEngine.Outcome.SKILL) {
                     assertTrue(action.amount() > 0);
                     skills.add(action.skillId());
                 }

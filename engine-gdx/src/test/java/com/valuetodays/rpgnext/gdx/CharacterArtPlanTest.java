@@ -23,9 +23,9 @@ class CharacterArtPlanTest {
           "npc_neutral":{"image":"actors/temporary-roles.png","size":[96,2304],
                          "region":[0,768,32,32],"drawSize":[64,64],"anchor":[32,0]}
         },"characterArt":{
-          "player":{"portraits":{"NEUTRAL":"hero_neutral","HAPPY":"hero_happy"},"illustration":"hero_full"},
+          "char_a":{"portraits":{"NEUTRAL":"hero_neutral","HAPPY":"hero_happy"},"illustration":"hero_full"},
           "net_mender":{"portraits":{"NEUTRAL":"npc_neutral"}},
-          "healer":{"illustration":"hero_full"}
+          "char_b":{"illustration":"hero_full"}
         }}
         """;
     private static final String EVENT = "map.M01.event.net_mender_chat.action.";
@@ -54,9 +54,9 @@ class CharacterArtPlanTest {
 
         Path chapter = root.resolve(before.manifest().chapter());
         Files.writeString(chapter, Files.readString(chapter)
-            + "\n" + EVENT + "1.portraitActor=player\n" + EVENT + "1.expression=HAPPY\n"
+            + "\n" + EVENT + "1.portraitActor=char_a\n" + EVENT + "1.expression=HAPPY\n"
             + EVENT + "2.portraitActor=net_mender\n" + EVENT + "2.expression=WORRIED\n"
-            + EVENT + "3.portraitActor=player\n");
+            + EVENT + "3.portraitActor=char_a\n");
         var after = StoryContentBundle.load(root);
         var art = after.art().characterArt();
         assertEquals(oldLine.speaker(), dialogue(after, 0).speaker());
@@ -65,18 +65,18 @@ class CharacterArtPlanTest {
         assertEquals("npc_neutral", art.portrait(dialogue(after, 1).portraitActor(), dialogue(after, 1).expression()));
         assertEquals("hero_neutral", art.portrait(dialogue(after, 2).portraitActor(), dialogue(after, 2).expression()));
         assertNull(art.portrait(dialogue(after, 3).portraitActor(), dialogue(after, 3).expression()));
-        assertEquals("hero_neutral", art.portrait("player", "CUSTOM_EXPRESSION"));
-        assertEquals("hero_neutral", art.portrait("player", null));
+        assertEquals("hero_neutral", art.portrait("char_a", "CUSTOM_EXPRESSION"));
+        assertEquals("hero_neutral", art.portrait("char_a", null));
         assertNull(art.portrait("net_mender_display_name", null));
-        assertNull(art.portrait("healer", null));
+        assertNull(art.portrait("char_b", null));
         assertNull(art.portrait("merchant", null));
-        assertEquals("hero_full", art.illustration("player"));
-        assertEquals("hero_full", art.illustration("healer"));
+        assertEquals("hero_full", art.illustration("char_a"));
+        assertEquals("hero_full", art.illustration("char_b"));
         assertNull(art.illustration("net_mender"));
-        assertEquals("hero_happy", art.portrait("player", "HAPPY"));
+        assertEquals("hero_happy", art.portrait("char_a", "HAPPY"));
         assertEquals(1, after.staticImages().images().size());
-        assertEquals(64f, after.staticImages().contain(art.portrait("player", "HAPPY"), 44, 45, 64, 64).height());
-        var illustration = after.staticImages().contain(art.illustration("player"), 368, 104, 224, 336);
+        assertEquals(64f, after.staticImages().contain(art.portrait("char_a", "HAPPY"), 44, 45, 64, 64).height());
+        var illustration = after.staticImages().contain(art.illustration("char_a"), 368, 104, 224, 336);
         assertEquals(168f, illustration.width());
         assertEquals(336f, illustration.height());
         assertEquals(before.base().battle(), after.base().battle());
@@ -86,7 +86,7 @@ class CharacterArtPlanTest {
         ContentInstallation.activate(home, revision);
         var reloaded = StoryContentBundle.load(ContentInstallation.resolve(home));
         assertEquals(dialogue(after, 0), dialogue(reloaded, 0));
-        assertEquals("hero_happy", reloaded.art().characterArt().portrait("player", "HAPPY"));
+        assertEquals("hero_happy", reloaded.art().characterArt().portrait("char_a", "HAPPY"));
     }
 
     @Test void rejectsInvalidExplicitIdentityAssetAndExpressionReferences() throws Exception {
@@ -94,7 +94,7 @@ class CharacterArtPlanTest {
         var bundle = StoryContentBundle.load(root);
         Path file = root.resolve("content/presentation.json");
         for (String invalid : List.of(
-            JSON.replace("\"player\"", "\"unknown_actor\""),
+            JSON.replace("\"char_a\"", "\"unknown_actor\""),
             JSON.replace("\"NEUTRAL\":\"hero_neutral\",", ""),
             JSON.replace("\"HAPPY\":\"hero_happy\"", "\"HAPPY\":\"unknown_image\""),
             JSON.replace("\"HAPPY\"", "\"BAD EXPRESSION\""),
@@ -110,7 +110,7 @@ class CharacterArtPlanTest {
         for (String invalid : List.of(
             EVENT + "1.portraitActor=not_a_character",
             EVENT + "1.expression=HAPPY",
-            EVENT + "1.portraitActor=player\n" + EVENT + "1.expression=BAD EXPRESSION")) {
+            EVENT + "1.portraitActor=char_a\n" + EVENT + "1.expression=BAD EXPRESSION")) {
             Files.writeString(chapter, original + "\n" + invalid + "\n");
             assertThrows(IOException.class, () -> StoryContentBundle.load(root));
         }

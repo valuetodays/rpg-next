@@ -47,14 +47,17 @@ class ActorSpriteAssetsTest {
             "actors/temporary-roles.png,actors/hero.png"));
         Path art = root.resolve(original.manifest().art());
         Files.writeString(art, Files.readString(art).replace("sprites=sword", "sprites=hero,sword")
-            + "\nactorSprite.player=hero\nsprite.hero.image=actors/hero.png\nsprite.hero.size=96,512"
+            + "\nactorSprite.char_a=hero\nsprite.hero.image=actors/hero.png\nsprite.hero.size=96,512"
             + "\nsprite.hero.standing=0,0,32,64\nsprite.hero.pose.TREATING=0,256,32,64\n");
         var image = new BufferedImage(96, 512, BufferedImage.TYPE_INT_ARGB);
         image.setRGB(32, 256 + 192, 0xff123456);
         assertTrue(ImageIO.write(image, "png", root.resolve("actors/hero.png").toFile()));
         var updated = StoryContentBundle.load(root);
         var sprites = updated.actorSprites();
+        assertEquals("char_a", updated.art().identityForActor("player"));
+        assertEquals("char_b", updated.art().identityForActor("liuqinghe"));
         var frame = sprites.frame("player", updated.art().role("player"), Direction.UP, 1, Pose.TREATING);
+        assertEquals(frame, sprites.frame("char_a", updated.art().role("char_a"), Direction.UP, 1, Pose.TREATING));
         assertEquals("actors/hero.png", frame.image());
         assertEquals(new ActorSpriteAssets.Rect(32, 448, 32, 64), frame.rect());
         assertEquals(Pose.STANDING, frame.transform());

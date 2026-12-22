@@ -37,23 +37,23 @@ class BattleEscapeScenarioTest {
         positions.put("player", new TilePosition(4, 3));
         var prepared = new RuntimeCoordinator.Snapshot("trail", positions, world.facing(),
             Map.of("prologue_complete", true), Set.of(), Set.of());
-        var savedHero = initial.characters().get("player");
+        var savedHero = initial.characters().get("char_a");
         var damaged = new GameSave.Person(savedHero.experience(), savedHero.permanent(), 20,
             savedHero.mp(), Set.of(Status.POISON), savedHero.equipment());
-        game.restore(new GameSave(prepared, Map.of("player", damaged), initial.bag(), initial.silver()));
+        game.restore(new GameSave(prepared, Map.of("char_a", damaged), initial.bag(), initial.silver()));
         game.update(0, RuntimeCoordinator.Input.NONE);
         game.update(.25, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
         assertEquals(GameSession.Mode.BATTLE, game.mode());
         assertTrue(game.battle().escapeAllowed());
         var mapLoad = game.runtime().mapLoadId();
         var key = new EventKey("trail", "ambush");
-        game.resolveRound(List.of(Command.item("player", "player", "herb")));
-        game.resolveRound(List.of(Command.skill("player", "bandit", "slash")));
+        game.resolveRound(List.of(Command.item("char_a", "char_a", "herb")));
+        game.resolveRound(List.of(Command.skill("char_a", "bandit", "slash")));
         assertEquals(Result.ONGOING, game.battle().result());
-        var escaped = game.resolveRound(List.of(Command.escape("player")));
+        var escaped = game.resolveRound(List.of(Command.escape("char_a")));
         assertEquals(Result.ESCAPED, escaped.result());
         assertNull(game.reward());
-        var finalView = game.battle().combatant("player");
+        var finalView = game.battle().combatant("char_a");
         assertEquals(initial.bag().count("herb") - 1, game.bag().count("herb"));
         assertEquals(savedHero.mp() - 3, finalView.mp());
         game.acknowledgeBattle();

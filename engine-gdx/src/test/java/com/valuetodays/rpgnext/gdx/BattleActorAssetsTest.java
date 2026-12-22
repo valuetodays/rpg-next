@@ -21,7 +21,7 @@ class BattleActorAssetsTest {
 
     private static final String JSON = """
         {"format":1,"battleActors":{
-          "player":{
+          "char_a":{
             "ATTACK":{"image":"actors/temporary-roles.png","size":[96,2304],
                       "frames":[[0,128,32,64,100],[32,128,32,64,200]],
                       "drawSize":[40,60],"anchor":[12,4],"loop":false},
@@ -47,30 +47,30 @@ class BattleActorAssetsTest {
             after.actorSprites().frame("player", after.art().role("player"), Direction.RIGHT, 0, Pose.STANDING));
         var assets = after.battleActors();
         assertEquals(1, assets.images().size());
-        var right = assets.draw("player", new BattleActorAssets.State(ATTACK, .1), 100, 80, false);
+        var right = assets.draw("char_a", new BattleActorAssets.State(ATTACK, .1), 100, 80, false);
         assertEquals(new BattleActorAssets.Frame(32, 128, 32, 64, 200), right.frame());
         assertEquals(88f, right.x());
         assertEquals(76f, right.y());
         assertFalse(right.flipX());
-        var left = assets.draw("player", new BattleActorAssets.State(ATTACK, 8), 100, 80, true);
+        var left = assets.draw("char_a", new BattleActorAssets.State(ATTACK, 8), 100, 80, true);
         assertEquals(right.frame(), left.frame());
         assertEquals(72f, left.x());
         assertEquals(76f, left.y());
         assertTrue(left.flipX());
-        assertEquals(0, assets.draw("player", new BattleActorAssets.State(IDLE, .3), 0, 0, false).frame().x());
-        assertEquals(32, assets.draw("player", new BattleActorAssets.State(IDLE, .41), 0, 0, false).frame().x());
-        assertNull(assets.draw("player", new BattleActorAssets.State(CAST, 0), 0, 0, false));
+        assertEquals(0, assets.draw("char_a", new BattleActorAssets.State(IDLE, .3), 0, 0, false).frame().x());
+        assertEquals(32, assets.draw("char_a", new BattleActorAssets.State(IDLE, .41), 0, 0, false).frame().x());
+        assertNull(assets.draw("char_a", new BattleActorAssets.State(CAST, 0), 0, 0, false));
         assertNull(assets.draw("chapter_shortknife", new BattleActorAssets.State(ATTACK, 0), 0, 0, true));
 
         var home = directory.resolve("installation");
         var installed = ContentInstallation.install(home, root);
         ContentInstallation.activate(home, installed);
         var reloaded = StoryContentBundle.load(ContentInstallation.resolve(home));
-        assertEquals(right, reloaded.battleActors().draw("player",
+        assertEquals(right, reloaded.battleActors().draw("char_a",
             new BattleActorAssets.State(ATTACK, .1), 100, 80, false));
 
         for (String invalid : List.of(
-            JSON.replace("\"player\"", "\"unknown\""),
+            JSON.replace("\"char_a\"", "\"unknown\""),
             JSON.replace("\"ATTACK\"", "\"UNKNOWN\""),
             JSON.replace("\"ATTACK\"", "\"IDLE\""),
             JSON.replace("\"loop\":false", "\"loop\":\"false\""),

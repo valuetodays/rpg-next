@@ -87,7 +87,7 @@ class ChapterOnePlaythroughTest {
         p.flag("interview_discussed");
         p.flag("child_revisited");
         p.flag("investigation_open");
-        assertEquals(List.of("player", "healer"), p.game.party().stream().map(c -> c.growth().id()).toList());
+        assertEquals(List.of("char_a", "char_b"), p.game.party().stream().map(c -> c.growth().id()).toList());
         assertNull(p.game.runtime().activeEvent());
         assertTrue(p.game.runtime().pendingEvents().isEmpty());
         assertTrue(p.game.canSave());
@@ -115,7 +115,7 @@ class ChapterOnePlaythroughTest {
     @Test void paperKiteAndAccessibleShopAndEquipment() throws Exception {
         var p = new Playthrough();
         p.game.openInventory();
-        p.game.equip("sword", "player");
+        p.game.equip("sword", "char_a");
         p.game.closeInventory();
         assertEquals(13, p.game.hero().definition().attack());
         p.door("pharmacy_door", "M03", "player");
@@ -441,7 +441,7 @@ class ChapterOnePlaythroughTest {
         Path growth = source.resolve(manifest.rules().get("growth"));
         String json = Files.readString(growth);
         var extras = new ArrayList<String>();
-        for (String id : List.of("alpha", "beta", "gamma", "delta")) {
+        for (String id : List.of("char_e", "char_f", "char_g", "char_h")) {
             extras.add("""
                 {"id":"%s","name":"测试伙伴 %s","controlled":true,"startLevel":2,"flag":"fixture_%s",
                  "levels":[{"xp":0,"hp":30,"mp":10,"attack":5,"defense":2,"speed":5,"learn":["thrust"]},
@@ -452,52 +452,52 @@ class ChapterOnePlaythroughTest {
         int close = json.lastIndexOf(']');
         Files.writeString(growth, json.substring(0, close) + "," + String.join(",", extras) + json.substring(close));
         Path art = source.resolve(manifest.art());
-        Files.writeString(art, Files.readString(art) + "\nactor.alpha=GUARD\nactor.beta=GUARD\nactor.gamma=GUARD\nactor.delta=GUARD\n");
+        Files.writeString(art, Files.readString(art) + "\nactor.char_e=GUARD\nactor.char_f=GUARD\nactor.char_g=GUARD\nactor.char_h=GUARD\n");
         Path chapter = source.resolve(manifest.chapter());
         String original = Files.readString(chapter);
         var events = new LinkedHashMap<String, String>();
-        events.put("fixture_join_a", rosterEvent("net_mender", "FLAG_FALSE:fixture_alpha;FLAG_FALSE:fixture_left", 90,
-            "SET_FLAG", "flag=fixture_alpha", "value=true"));
-        events.put("fixture_train_a", rosterEvent("net_mender", "FLAG_TRUE:fixture_alpha;FLAG_FALSE:fixture_trained", 100,
-            "GAIN_EXP", "target=alpha", "amount=20", "expected=fixture_trained:false", "updates=fixture_trained:true"));
+        events.put("fixture_join_a", rosterEvent("net_mender", "FLAG_FALSE:fixture_char_e;FLAG_FALSE:fixture_left", 90,
+            "SET_FLAG", "flag=fixture_char_e", "value=true"));
+        events.put("fixture_train_a", rosterEvent("net_mender", "FLAG_TRUE:fixture_char_e;FLAG_FALSE:fixture_trained", 100,
+            "GAIN_EXP", "target=char_e", "amount=20", "expected=fixture_trained:false", "updates=fixture_trained:true"));
         events.put("fixture_attribute_a", rosterEvent("net_mender", "FLAG_TRUE:fixture_trained;FLAG_FALSE:fixture_bonus", 99,
-            "GAIN_ATTRIBUTE", "target=alpha", "hp=2", "mp=1", "attack=1", "defense=0", "speed=0",
+            "GAIN_ATTRIBUTE", "target=char_e", "hp=2", "mp=1", "attack=1", "defense=0", "speed=0",
             "expected=fixture_bonus:false", "updates=fixture_bonus:true"));
         events.put("fixture_item_a", rosterEvent("net_mender", "FLAG_TRUE:fixture_bonus;FLAG_FALSE:fixture_coat", 98,
             "GAIN_ITEM", "item=coat", "quantity=1", "expected=fixture_coat:false", "updates=fixture_coat:true"));
         events.put("fixture_temp", """
             triggers=ACTOR:merchant
-            conditions=FLAG_TRUE:fixture_alpha
+            conditions=FLAG_TRUE:fixture_char_e
             actions=3
             action.1.type=SAY
             action.1.speaker=测试
             action.1.text=短暂入队后离开。
             action.2.type=SET_FLAG
-            action.2.flag=fixture_delta
+            action.2.flag=fixture_char_h
             action.2.value=true
             action.3.type=SET_FLAG
-            action.3.flag=fixture_delta
+            action.3.flag=fixture_char_h
             action.3.value=false
             repeat=ONCE
             priority=120
             lock=ALL
             """);
-        events.put("fixture_join_b", rosterEvent("merchant", "FLAG_TRUE:fixture_alpha;FLAG_FALSE:fixture_beta", 90,
-            "SET_FLAG", "flag=fixture_beta", "value=true"));
-        events.put("fixture_overflow", rosterEvent("porter", "FLAG_TRUE:fixture_beta;FLAG_FALSE:fixture_gamma", 90,
-            "SET_FLAG", "flag=fixture_gamma", "value=true"));
-        events.put("fixture_paid_overflow", rosterEvent("elder", "FLAG_TRUE:fixture_beta;FLAG_FALSE:fixture_gamma;FLAG_FALSE:fixture_left", 90,
-            "GAIN_MONEY", "amount=9", "expected=fixture_gamma:false;fixture_paid:false", "updates=fixture_gamma:true;fixture_paid:true"));
-        events.put("fixture_swap", rosterEvent("net_mender", "FLAG_TRUE:fixture_coat;FLAG_TRUE:fixture_beta;FLAG_FALSE:fixture_left", 110,
-            "COMMIT_FLAGS", "expected=fixture_alpha:true;fixture_gamma:false;fixture_left:false",
-            "updates=fixture_alpha:false;fixture_gamma:true;fixture_left:true"));
-        events.put("fixture_train_party", rosterEvent("merchant", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_gamma;FLAG_FALSE:fixture_party_xp", 110,
+        events.put("fixture_join_b", rosterEvent("merchant", "FLAG_TRUE:fixture_char_e;FLAG_FALSE:fixture_char_f", 90,
+            "SET_FLAG", "flag=fixture_char_f", "value=true"));
+        events.put("fixture_overflow", rosterEvent("porter", "FLAG_TRUE:fixture_char_f;FLAG_FALSE:fixture_char_g", 90,
+            "SET_FLAG", "flag=fixture_char_g", "value=true"));
+        events.put("fixture_paid_overflow", rosterEvent("elder", "FLAG_TRUE:fixture_char_f;FLAG_FALSE:fixture_char_g;FLAG_FALSE:fixture_left", 90,
+            "GAIN_MONEY", "amount=9", "expected=fixture_char_g:false;fixture_paid:false", "updates=fixture_char_g:true;fixture_paid:true"));
+        events.put("fixture_swap", rosterEvent("net_mender", "FLAG_TRUE:fixture_coat;FLAG_TRUE:fixture_char_f;FLAG_FALSE:fixture_left", 110,
+            "COMMIT_FLAGS", "expected=fixture_char_e:true;fixture_char_g:false;fixture_left:false",
+            "updates=fixture_char_e:false;fixture_char_g:true;fixture_left:true"));
+        events.put("fixture_train_party", rosterEvent("merchant", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_g;FLAG_FALSE:fixture_party_xp", 110,
             "GAIN_EXP", "target=PARTY", "amount=5", "expected=fixture_party_xp:false", "updates=fixture_party_xp:true"));
-        events.put("fixture_rejoin", rosterEvent("elder", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_gamma;FLAG_TRUE:fixture_party_xp", 120,
-            "COMMIT_FLAGS", "expected=fixture_alpha:false;fixture_gamma:true",
-            "updates=fixture_alpha:true;fixture_gamma:false"));
-        events.put("fixture_last_living", rosterEvent("porter", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_alpha;FLAG_FALSE:fixture_gamma", 100,
-            "SET_FLAG", "flag=fixture_alpha", "value=false"));
+        events.put("fixture_rejoin", rosterEvent("elder", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_g;FLAG_TRUE:fixture_party_xp", 120,
+            "COMMIT_FLAGS", "expected=fixture_char_e:false;fixture_char_g:true",
+            "updates=fixture_char_e:true;fixture_char_g:false"));
+        events.put("fixture_last_living", rosterEvent("porter", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_e;FLAG_FALSE:fixture_char_g", 100,
+            "SET_FLAG", "flag=fixture_char_e", "value=false"));
         String eventLine = original.lines().filter(line -> line.startsWith("map.M01.events=")).findFirst().orElseThrow();
         String changed = replaceFixture(original, eventLine, eventLine + "," + String.join(",", events.keySet()));
         var chapterText = new StringBuilder(changed);
@@ -514,26 +514,26 @@ class ChapterOnePlaythroughTest {
         p.game.restore(old.game.snapshot());
         p.speed();
         assertEquals(old.game.snapshot(), p.game.snapshot());
-        assertEquals(Set.of("player"), p.game.characters().keySet());
+        assertEquals(Set.of("char_a"), p.game.characters().keySet());
         p.talkActor("net_mender", "fixture_join_a");
-        assertEquals(2, p.game.characters().get("alpha").level());
-        assertEquals(10, p.game.characters().get("alpha").experience());
+        assertEquals(2, p.game.characters().get("char_e").level());
+        assertEquals(10, p.game.characters().get("char_e").experience());
         p.talkActor("net_mender", "fixture_train_a");
-        assertEquals(3, p.game.characters().get("alpha").level());
+        assertEquals(3, p.game.characters().get("char_e").level());
         p.talkActor("net_mender", "fixture_attribute_a");
         p.talkActor("net_mender", "fixture_item_a");
         p.game.openInventory();
-        p.game.equip("coat", "alpha");
+        p.game.equip("coat", "char_e");
         p.game.closeInventory();
         p.talkActor("merchant", "fixture_temp");
-        assertFalse(p.game.runtime().progress().flag("fixture_delta"));
-        assertEquals(2, p.game.characters().get("delta").level(), "A same-frame join/leave still creates persistent state");
+        assertFalse(p.game.runtime().progress().flag("fixture_char_h"));
+        assertEquals(2, p.game.characters().get("char_h").level(), "A same-frame join/leave still creates persistent state");
         p.talkActor("merchant", "fixture_join_b");
-        assertEquals(List.of("player", "alpha", "beta"), partyIds(p));
+        assertEquals(List.of("char_a", "char_e", "char_f"), partyIds(p));
         var full = p.game.snapshot();
         p.talkActor("porter", "fixture_overflow");
-        assertFalse(p.game.runtime().progress().flag("fixture_gamma"));
-        assertFalse(p.game.characters().containsKey("gamma"));
+        assertFalse(p.game.runtime().progress().flag("fixture_char_g"));
+        assertFalse(p.game.characters().containsKey("char_g"));
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_overflow")));
         long silver = p.game.silver();
         p.talkActor("elder", "fixture_paid_overflow");
@@ -542,7 +542,7 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_paid_overflow")));
         // A malformed over-capacity save is rejected before changing the live session.
         var flags = new HashMap<>(full.world().flags());
-        flags.put("fixture_gamma", true);
+        flags.put("fixture_char_g", true);
         var world = full.world();
         var overfull = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
             flags, world.completedOnce(), world.completedPerLoad());
@@ -552,32 +552,32 @@ class ChapterOnePlaythroughTest {
         assertEquals(stable, p.game.snapshot());
         // Seed a valid injured/poisoned checkpoint to exercise persisted resources (not battle outcomes).
         var people = new HashMap<>(stable.characters());
-        var alpha = people.get("alpha");
-        var injured = new com.valuetodays.rpgnext.core.content.GameSave.Person(alpha.experience(), alpha.permanent(),
-            alpha.hp() - 3, alpha.mp() - 2, Set.of(BattleEngine.Status.POISON), alpha.equipment());
-        people.put("alpha", injured);
+        var char_e = people.get("char_e");
+        var injured = new com.valuetodays.rpgnext.core.content.GameSave.Person(char_e.experience(), char_e.permanent(),
+            char_e.hp() - 3, char_e.mp() - 2, Set.of(BattleEngine.Status.POISON), char_e.equipment());
+        people.put("char_e", injured);
         p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(stable.world(), people, stable.bag(), stable.silver()));
         p.speed();
         p.talkActor("net_mender", "fixture_swap");
-        assertEquals(List.of("player", "beta", "gamma"), partyIds(p));
-        assertEquals(injured, p.game.snapshot().characters().get("alpha"));
+        assertEquals(List.of("char_a", "char_f", "char_g"), partyIds(p));
+        assertEquals(injured, p.game.snapshot().characters().get("char_e"));
         assertEquals(0, p.game.bag().count("coat"));
         p.roundTrip(directory.resolve("inactive-roster.sav"));
-        assertEquals(injured, p.game.snapshot().characters().get("alpha"));
+        assertEquals(injured, p.game.snapshot().characters().get("char_e"));
         p.talkActor("merchant", "fixture_train_party");
-        assertEquals(injured, p.game.snapshot().characters().get("alpha"));
+        assertEquals(injured, p.game.snapshot().characters().get("char_e"));
         p.talkActor("elder", "fixture_rejoin");
-        assertEquals(List.of("player", "alpha", "beta"), partyIds(p));
-        assertEquals(injured, p.game.snapshot().characters().get("alpha"));
-        assertEquals(2, p.game.characters().get("gamma").level());
+        assertEquals(List.of("char_a", "char_e", "char_f"), partyIds(p));
+        assertEquals(injured, p.game.snapshot().characters().get("char_e"));
+        assertEquals(2, p.game.characters().get("char_g").level());
         p.roundTrip(directory.resolve("rejoined-roster.sav"));
         assertEquals(5, p.game.characters().size());
-        assertEquals(1, p.game.characters().get("alpha").equipment().size());
-        assertEquals(List.of("thrust", "wind"), p.game.characters().get("alpha").battleEntry().skills().stream()
+        assertEquals(1, p.game.characters().get("char_e").equipment().size());
+        assertEquals(List.of("thrust", "wind"), p.game.characters().get("char_e").battleEntry().skills().stream()
             .map(com.valuetodays.rpgnext.core.battle.SkillDefinition::id).toList());
         var beforeLeave = p.game.snapshot();
         var fallen = new HashMap<>(beforeLeave.characters());
-        for (String id : List.of("player", "beta")) {
+        for (String id : List.of("char_a", "char_f")) {
             var person = fallen.get(id);
             fallen.put(id, new com.valuetodays.rpgnext.core.content.GameSave.Person(person.experience(),
                 person.permanent(), 0, person.mp(), person.statuses(), person.equipment()));
@@ -586,14 +586,14 @@ class ChapterOnePlaythroughTest {
             beforeLeave.world(), fallen, beforeLeave.bag(), beforeLeave.silver()));
         p.speed();
         p.talkActor("porter", "fixture_last_living");
-        assertEquals(List.of("player", "alpha", "beta"), partyIds(p));
+        assertEquals(List.of("char_a", "char_e", "char_f"), partyIds(p));
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_last_living")));
         p.roundTrip(directory.resolve("last-living.sav"));
         p.game.newGame();
-        assertEquals(Set.of("player"), p.game.characters().keySet());
+        assertEquals(Set.of("char_a"), p.game.characters().keySet());
 
         // Chapter-only flag references are required; the legacy base remains byte-for-byte unchanged.
-        Files.writeString(growth, Files.readString(growth).replace("fixture_delta", "unknown_roster_flag"));
+        Files.writeString(growth, Files.readString(growth).replace("fixture_char_h", "unknown_roster_flag"));
         assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(source));
     }
 
@@ -811,7 +811,7 @@ class ChapterOnePlaythroughTest {
             map.M06.event.fixture_attribute.action.2.type=CONFIRM
             map.M06.event.fixture_attribute.action.2.prompt=接受训练？
             map.M06.event.fixture_attribute.action.3.type=GAIN_ATTRIBUTE
-            map.M06.event.fixture_attribute.action.3.target=player
+            map.M06.event.fixture_attribute.action.3.target=char_a
             map.M06.event.fixture_attribute.action.3.hp=3
             map.M06.event.fixture_attribute.action.3.mp=2
             map.M06.event.fixture_attribute.action.3.attack=1
@@ -1009,9 +1009,9 @@ class ChapterOnePlaythroughTest {
         assertEquals(2, p.game.heroState().level());
         p.flag("fixture_exp_gained");
         var trained = p.game.snapshot();
-        var person = trained.characters().get("player");
+        var person = trained.characters().get("char_a");
         var damagedPeople = new java.util.HashMap<>(trained.characters());
-        damagedPeople.put("player", new com.valuetodays.rpgnext.core.content.GameSave.Person(
+        damagedPeople.put("char_a", new com.valuetodays.rpgnext.core.content.GameSave.Person(
             person.experience(), person.permanent(), 1, 0, Set.of(BattleEngine.Status.POISON), person.equipment()));
         p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(trained.world(),
             damagedPeople, trained.bag(), trained.silver()));
@@ -1131,7 +1131,7 @@ class ChapterOnePlaythroughTest {
             p.flag("xuyan_interviewed");
             p.flag("healer_joined");
             p.flag("investigation_open");
-            assertEquals(List.of("player", "healer"), p.game.party().stream().map(c -> c.growth().id()).toList());
+            assertEquals(List.of("char_a", "char_b"), p.game.party().stream().map(c -> c.growth().id()).toList());
             p.door("exit_to_m01", "M01", "from_pharmacy");
             p.door("inn_door", "M02", "player");
             p.talkActor("innkeeper", "npc_innkeeper_after_interview");
@@ -1650,7 +1650,7 @@ class ChapterOnePlaythroughTest {
             flag("investigation_open");
             assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.DAY, game.environment().light());
             assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN, game.environment().weather());
-            assertEquals(List.of("player", "healer"), game.party().stream().map(c -> c.growth().id()).toList());
+            assertEquals(List.of("char_a", "char_b"), game.party().stream().map(c -> c.growth().id()).toList());
         }
 
         void door(String region, String destination, String spawn) {
@@ -1910,7 +1910,7 @@ class ChapterOnePlaythroughTest {
                 for (String actor : battle.awaitingCommands()) {
                     if (!win) {
                         commands.add(BattleEngine.Command.defend(actor));
-                    } else if (actor.equals("player") && battle.combatant(actor).mp() >= 3) {
+                    } else if (actor.equals("char_a") && battle.combatant(actor).mp() >= 3) {
                         commands.add(BattleEngine.Command.skill(actor, enemy, "slash"));
                     } else {
                         commands.add(BattleEngine.Command.attack(actor, enemy));

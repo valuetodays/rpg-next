@@ -58,13 +58,13 @@ class ContentBalanceTest {
             party.put(member.growth().id(), member);
         }
         if (equipped) {
-            party.compute("guard", (id, member) -> member.equip((Equipment) content.inventory().item("coat")));
+            party.compute("char_d", (id, member) -> member.equip((Equipment) content.inventory().item("coat")));
         }
         reports.add(fight(content, party, "roadblock", policy));
         if (optional) {
             reports.add(fight(content, party, "thieves", policy));
             if (equipped) {
-                party.compute("player", (id, member) -> member.equip((Equipment) content.inventory().item("charm")));
+                party.compute("char_a", (id, member) -> member.equip((Equipment) content.inventory().item("charm")));
             }
             reports.add(fight(content, party, "patrol", policy));
         }

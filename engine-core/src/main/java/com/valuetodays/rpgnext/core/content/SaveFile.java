@@ -21,7 +21,7 @@ import java.util.*;
  */
 public final class SaveFile {
     private static final int MAGIC = 0x5250474e;
-    public static final int VERSION = 1;
+    public static final int VERSION = 2; // Canonical character IDs; development v1 saves are not supported.
     private static final int MAX_BYTES = 1024 * 1024;
     private static final int MAX_ENTRIES = 4096;
 

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "hero": {
-    "characterId": "char_a",
+    "id": "char_a",
     "levels": [
       {
         "xp": 0,
@@ -38,8 +38,7 @@
   },
   "companions": [
     {
-      "id": "healer",
-      "characterId": "char_b",
+      "id": "char_b",
       "name": "柳清禾",
       "controlled": true,
       "startLevel": 1,
@@ -68,7 +67,7 @@
       ]
     },
     {
-      "id": "guard",
+      "id": "char_d",
       "name": "陆衡",
       "controlled": true,
       "startLevel": 2,

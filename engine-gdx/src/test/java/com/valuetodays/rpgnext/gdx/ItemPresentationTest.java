@@ -40,7 +40,7 @@ class ItemPresentationTest {
         assertTrue(ItemPresentation.actions(game, row).isEmpty());
         game.closeInventory();
         assertEquals(GameSession.Mode.PAUSED, game.mode());
-        var choices = ItemPresentation.equipmentActions(game, "player", Slot.WEAPON);
+        var choices = ItemPresentation.equipmentActions(game, "char_a", Slot.WEAPON);
         assertEquals(1, choices.size());
         game.applyItemOption(choices.getFirst());
         assertTrue(ItemPresentation.rows(game).stream().noneMatch(item -> item.itemId().equals("sword")));
@@ -48,7 +48,7 @@ class ItemPresentationTest {
         assertEquals(1, game.owned("sword"));
         assertTrue(ItemPresentation.equipmentPreview(game.heroState(), sword, true).stream()
             .anyMatch(line -> line.contains("攻击 13 > 10 (-3)")));
-        var remove = ItemPresentation.equipmentActions(game, "player", Slot.WEAPON).getFirst();
+        var remove = ItemPresentation.equipmentActions(game, "char_a", Slot.WEAPON).getFirst();
         assertTrue(remove.unequip());
         game.applyItemOption(remove);
         assertEquals(1, game.bag().count("sword"));
@@ -63,11 +63,11 @@ class ItemPresentationTest {
         var saved = game.snapshot();
         game.restore(new GameSave(saved.world(), saved.characters(), saved.bag().add("sword", 1), saved.silver()));
         game.pause();
-        game.applyItemOption(ItemPresentation.equipmentActions(game, "player", Slot.WEAPON).getFirst());
+        game.applyItemOption(ItemPresentation.equipmentActions(game, "char_a", Slot.WEAPON).getFirst());
         assertEquals(1, ItemPresentation.rows(game).stream().filter(row -> row.itemId().equals("sword"))
             .findFirst().orElseThrow().quantity());
         assertEquals(2, game.owned("sword"));
-        assertTrue(ItemPresentation.equipmentActions(game, "player", Slot.ARMOR).isEmpty());
+        assertTrue(ItemPresentation.equipmentActions(game, "char_a", Slot.ARMOR).isEmpty());
         var equipped = game.snapshot();
         game.newGame();
         game.restore(equipped);
@@ -75,7 +75,7 @@ class ItemPresentationTest {
         assertEquals(2, game.owned("sword"));
         assertEquals("sword", game.heroState().equipment().get(Slot.WEAPON).id());
         game.pause();
-        game.applyItemOption(ItemPresentation.equipmentActions(game, "player", Slot.WEAPON).getFirst());
+        game.applyItemOption(ItemPresentation.equipmentActions(game, "char_a", Slot.WEAPON).getFirst());
         assertEquals(2, game.bag().count("sword"));
         assertTrue(game.heroState().equipment().isEmpty());
     }

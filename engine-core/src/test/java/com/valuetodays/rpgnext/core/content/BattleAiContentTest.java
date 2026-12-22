@@ -26,7 +26,7 @@ class BattleAiContentTest {
         var entries = new ArrayList<Entry>();
         entries.add(content.battle().hero());
         var healer = content.battle().companions().stream()
-            .filter(c -> c.growth().id().equals("healer")).findFirst().orElseThrow();
+            .filter(c -> c.growth().id().equals("char_b")).findFirst().orElseThrow();
         entries.add(CharacterState.start(healer.growth(), healer.startingLevel()).battleEntry());
         var enemies = content.battle().encounter("chapter_hired").enemies();
         assertTrue(enemies.stream().allMatch(e -> e.aiTarget() == AiTarget.RANDOM && e.skills().isEmpty()));
@@ -34,7 +34,7 @@ class BattleAiContentTest {
         var choice = new AtomicInteger();
         var b = new BattleEngine(entries, n -> choice.getAndIncrement() % n);
         var round = b.resolve(b.awaitingCommands().stream().map(Command::waitTurn).toList());
-        assertEquals(Set.of("healer", "player"), round.actions().stream()
+        assertEquals(Set.of("char_b", "char_a"), round.actions().stream()
             .filter(action -> action.outcome() == Outcome.ATTACK)
             .map(ActionRecord::targetId).collect(Collectors.toSet()));
         assertEquals(2, choice.get());
