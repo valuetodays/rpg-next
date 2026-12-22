@@ -19,4 +19,4 @@ conditions=FLAG_TRUE:investigation_open;PARTY_HAS:char_b
 - 不满足条件不执行、不消费 ONCE。普通日常对白保留；成员缺失分支可显式用 LACKS。事件队列等待期间成员离开时，实际开始前会重新检查并拒绝。成员加入不会自动重新触发过去的交互或进入动作。
 - 新配置为原严格内容语法扩展（不要求旧引擎读取新 token）；现有正式内容无任何修改。Q02 实施时使用实际成员条件与剧情 Flag 共同约束，不添加角色专用 Java。
 
-验证：EventSchedulerTest 覆盖未知上下文、实际有/无成员、队列中条件变化及 ONCE 重试；PartyMembershipContentTest 用真实外置章节、地图交互、主线招募、离队/重入队与磁盘读档覆盖条件分派、永久人物 ID 引用校验。全量 CI 待核验，不代表实机视觉验收。
+验证：EventSchedulerTest 覆盖未知上下文、实际有/无成员、队列中条件变化及 ONCE 重试；PartyMembershipContentTest 用真实外置章节、地图交互、主线招募、离队/重入队与磁盘读档覆盖条件分派、永久人物 ID 引用校验。[PR #56](https://github.com/valuetodays/rpg-next/pull/56) 的 [CI #322](https://github.com/valuetodays/rpg-next/actions/runs/51078900519) 与 [main #323](https://github.com/valuetodays/rpg-next/actions/runs/51079989905) SUCCESS，已合并 main 0af9480；不代表实机视觉验收。

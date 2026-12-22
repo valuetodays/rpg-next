@@ -675,3 +675,9 @@ F02.09 [PR #55](https://github.com/valuetodays/rpg-next/pull/55) / CI #320、mai
 ### F03.01 药铺东南审查与 F03.01A 队伍条件
 
 [布局与对白审查](design/f03-01-pharmacy-area-audit.md)：真实 M01/M03/M04 的 NPC、碰撞、触发区域及候选位置路径检查，保留既有救治与纸鸢支线。无正式内容改动。用户要求指定角色在队才可触发事件，新增 [通用成员条件](design/f03-01a-party-membership-condition.md) PARTY_HAS / PARTY_LACKS，以永久 ID 查询实际成员、加载校验和执行前复核，补单元及真实外置包测试。CI 待核验；下一步 F03.02。
+
+F03.01/F03.01A [PR #56](https://github.com/valuetodays/rpg-next/pull/56) / [CI #322](https://github.com/valuetodays/rpg-next/actions/runs/51078900519)、[main #323](https://github.com/valuetodays/rpg-next/actions/runs/51079989905) SUCCESS，合并 main 0af9480。候选包发布专用步骤按触发条件跳过；不等于最终玩家验收。
+
+### F03.02 《一包药》人物关系与知情边界
+
+[设计](design/f03-02-medicine-character-relationships.md)确定另一户妇人与在家孩子、伙计与原掌柜、修网村民的关系及各自掌握的信息。药铺认可当地同种药材、验收配药，妇人付原价，主角不实际扣银；不重复 S02 看诊。触发及后续共同演出检查 char_a/char_b 实际成员。仅文档；地图、正式事件、Java、存档及素材均未改，CI 待核验。下一步 F03.03 正式剧本和分镜。

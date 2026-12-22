@@ -1,6 +1,6 @@
 # 第一章后续实施计划 F02～F05
 
-2026-12-22 · 延续 OBJ-01 和 F01.01～07。[F02.01 审查](f02-01-map-leader-audit.md)已完成。F02.01A 自动化门禁已通过，F02.02 PR #48 已合并，F02.03 已合并（CI #305/#306 SUCCESS），F02.04～F02.06 已合并，F02.07～F02.09 已合并，CI #321 SUCCESS。F03.01 审查及 F03.01A 正在实施。先通用领队，再独立实施两条支线，最后综合验收。沿用 GitHub PR、自动测试、CI 通过后合并。暂不制作正式美术、不开放自由切换、不开发第二章。
+2026-12-22 · 延续 OBJ-01 和 F01.01～07。[F02.01 审查](f02-01-map-leader-audit.md)已完成。F02.01A 自动化门禁已通过，F02.02 PR #48 已合并，F02.03 已合并（CI #305/#306 SUCCESS），F02.04～F02.06 已合并，F02.07～F02.09 已合并，CI #321 SUCCESS。F03.01 审查及 F03.01A 已合并（CI #322/#323 SUCCESS）；F03.02 人物关系设计提交。先通用领队，再独立实施两条支线，最后综合验收。沿用 GitHub PR、自动测试、CI 通过后合并。暂不制作正式美术、不开放自由切换、不开发第二章。
 
 ## F02 地图领队
 
@@ -27,7 +27,7 @@ F02.01A 优先于 F02.02；F02.02～07 可先在测试内协作实现，但对�
 | --- | --- |
 | F03.01 | [审查药铺东南 NPC 布局和对白](f03-01-pharmacy-area-audit.md) |
 | F03.01A | [通用队伍成员事件条件](f03-01a-party-membership-condition.md)，用户确认新增要求 |
-| F03.02 | 确定妇人、伙计、孩子和主线救治人物的关系，避免重复、冲突 |
+| F03.02 | [确定《一包药》人物关系与知情边界](f03-02-medicine-character-relationships.md)；独立家庭、原掌柜与新伙计 |
 | F03.03 | 正式剧本及站位、转身和任务线索 |
 | F03.04 | 争价、查药方、调查药材 |
 | F03.05 | 柳清禾主导、切换领队、河岸采药 |
@@ -62,4 +62,4 @@ F03/F04 目标仅改外置内容、测试及文档。如果实作发现 Java 缺
 - 当前版本存档、外置包的更新和回退、E05 证据、单章结尾与后续章节承接测试内容正常。历史开发版存档无需兼容；工程回退使用配套版本的资源及其快照。
 - 逐段复核角色知情边界、无提示式呼应、完成后的回访和章末节奏。玩家集中实机验收图像、朝向、手感、演出；自动化不能代替视觉验收。
 
-研发负责技术、测试、CI 和文档。故事关键决策共同讨论，用户最终集中试玩。F02.01A 已合并（CI #301、#302 SUCCESS）。[F02.02 独立领队状态模型](f02-02-map-leader-state.md)PR #48 / CI #303 SUCCESS，已合并。[F02.03 地图领队渲染](f02-03-map-leader-appearance.md)PR #49 / CI #305、main #306 SUCCESS，已合并。[F02.04 外置指令](f02-04-map-leader-actions.md)PR #50 / CI #307、main #308 SUCCESS，已合并。[F02.05 剧情演员身份](f02-05-scene-actor-identity.md)PR #51 / CI #310、main #311 SUCCESS，已合并。[F02.06 生命周期](f02-06-map-leader-lifecycle.md)PR #52 / CI #313、main #314 SUCCESS，已合并。[F02.07 领队存档](f02-07-map-leader-persistence.md)PR #53 / CI #316、main #317 SUCCESS，已合并。[F02.08 外置测试内容](f02-08-external-map-leader-fixture.md) PR #54 / CI #318、main #319 SUCCESS，已合并。[F02.09 综合回归与正式场景接入](f02-09-map-leader-regression.md) PR #55 / CI #320、main #321 SUCCESS，已合并。F03.01 审查完成，F03.01A 通用成员条件已实施，CI 待核验；下一步 F03.02。
+研发负责技术、测试、CI 和文档。故事关键决策共同讨论，用户最终集中试玩。F02.01A 已合并（CI #301、#302 SUCCESS）。[F02.02 独立领队状态模型](f02-02-map-leader-state.md)PR #48 / CI #303 SUCCESS，已合并。[F02.03 地图领队渲染](f02-03-map-leader-appearance.md)PR #49 / CI #305、main #306 SUCCESS，已合并。[F02.04 外置指令](f02-04-map-leader-actions.md)PR #50 / CI #307、main #308 SUCCESS，已合并。[F02.05 剧情演员身份](f02-05-scene-actor-identity.md)PR #51 / CI #310、main #311 SUCCESS，已合并。[F02.06 生命周期](f02-06-map-leader-lifecycle.md)PR #52 / CI #313、main #314 SUCCESS，已合并。[F02.07 领队存档](f02-07-map-leader-persistence.md)PR #53 / CI #316、main #317 SUCCESS，已合并。[F02.08 外置测试内容](f02-08-external-map-leader-fixture.md) PR #54 / CI #318、main #319 SUCCESS，已合并。[F02.09 综合回归与正式场景接入](f02-09-map-leader-regression.md) PR #55 / CI #320、main #321 SUCCESS，已合并。F03.01/F03.01A [PR #56](https://github.com/valuetodays/rpg-next/pull/56) / [CI #322](https://github.com/valuetodays/rpg-next/actions/runs/51078900519)、[main #323](https://github.com/valuetodays/rpg-next/actions/runs/51079989905) SUCCESS，已合并。F03.02 人物关系与知情边界设计提交，CI 待核验；下一步 F03.03。
