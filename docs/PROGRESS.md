@@ -687,3 +687,9 @@ F03.02 [PR #57](https://github.com/valuetodays/rpg-next/pull/57) / [CI #324](htt
 ### F03.03 《一包药》正式剧本、站位与事件契约
 
 [正式实施剧本](design/f03-03-medicine-script.md) 定稿六场对白与转向、虚构白沿草、柜台独立互动及妇人室内外位置状态、任务事实/持有物与领队长短 scope。实际三张地图 blob 与 F03.01 一致，按真实地图再次 BFS 检查合法交互来向和站位。仅文档；运行时与玩家实机未验证。F03.04～06 测试外置内容逐段验证，F03.07 完整再接入正式内容，避免半途死路。CI 待核验，下一步 F03.04。
+
+F03.03 [PR #58](https://github.com/valuetodays/rpg-next/pull/58) / [CI #326](https://github.com/valuetodays/rpg-next/actions/runs/51088089840)、[main #327](https://github.com/valuetodays/rpg-next/actions/runs/51089016349) SUCCESS，合并 main 325c749。
+
+### F03.04 《一包药》争价、查药方与确认药材
+
+[实现及测试边界](design/f03-04-medicine-start.md)：仅测试的 q02 三份外置数据增量（M01/03 地图对象、事件与临时任务日志、现有占位图）和 MedicineQuestContentTest，A/B 使用真实输入、角色条件、领队短作用域、实际走位和原子位置标记，验证两入口、未入队、离队重入、存档、原药铺旁证/商店、资源不变。正式内容、生产 Java、存档格式及美术未改；部分日志仅测试边界，F03.07 完整链才接入。CI 待核验；下一步 F03.05。
