@@ -1,6 +1,10 @@
 package com.valuetodays.rpgnext.core.content;
 
+import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.character.CharacterState;
+import com.valuetodays.rpgnext.core.event.EventCatalog;
+import com.valuetodays.rpgnext.core.event.EventDefinition;
+import com.valuetodays.rpgnext.core.event.EventMap;
 import com.valuetodays.rpgnext.core.event.EventScheduler;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
@@ -213,15 +217,27 @@ class MapLeaderEventTest {
         assertTrue(game.canSave());
     }
 
-    @Test void cancelledEventRestoresLeaderBeforeRemovingMatchingTemporaryActor() throws Exception {
-        var source = fixture("ALL", set("main", "char_a"),
-            "type=SPAWN_ACTOR\nactor=merchant\nat=2,4\ndirection=DOWN", CHOICE,
-            "type=DESPAWN_ACTOR\nactor=merchant", BRIEFED)
-            .replace("map.village.actor.merchant.spawn=2,4",
-                "map.village.actor.merchant.spawn=2,4\nmap.village.actor.merchant.presence=SCENE_ONLY");
-        var base = ContentLoader.load(new StringReader(source));
+    private static GameSession temporaryActorScene() throws Exception {
+        // The frozen prototype properties parser does not support SCENE_ONLY.
+        // Compose the chapter map model used by the production loader instead.
+        var base = ContentLoader.load(new StringReader(fixture("ALL", set("main", "char_a"), CHOICE, BRIEFED)));
+        var maps = new java.util.HashMap<>(base.catalog().maps());
+        var village = maps.get("village");
+        var events = village.events().stream().map(event -> {
+            if (!event.id().equals("briefing")) {
+                return event;
+            }
+            var actions = new java.util.ArrayList<>(event.actions());
+            actions.add(1, new EventDefinition.SpawnActor("merchant", new TilePosition(2, 4), DOWN));
+            actions.add(3, new EventDefinition.DespawnActor("merchant"));
+            return new EventDefinition(event.id(), event.triggers(), event.conditions(), actions,
+                event.eligibility(), event.repeat(), event.priority(), event.lockScope());
+        }).toList();
+        maps.put("village", new EventMap(village.id(), village.collision(), village.defaultSpawn(),
+            village.npcSpawns(), village.regions(), events, Map.of(), java.util.Set.of("merchant")));
         var chapter = new ChapterOneMapContent(base.title(), base.playerName(), base.initialMap(),
-            base.catalog(), base.views()).withActorIdentities(Map.of("player", "char_a", "merchant", "char_b"));
+            new EventCatalog(maps), base.views()).withActorIdentities(
+                Map.of("player", "char_a", "merchant", "char_b", "healer", "char_b"));
         var game = GameSession.forChapter(base, chapter, bound -> 0);
         game.newGame();
         game.update(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
@@ -230,10 +246,27 @@ class MapLeaderEventTest {
         interact(game);
         assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
         assertTrue(game.runtime().movement().positions().containsKey("merchant"));
+        return game;
+    }
+
+    @Test void cancelledEventRestoresLeaderBeforeRemovingMatchingTemporaryActor() throws Exception {
+        var game = temporaryActorScene();
         cancel(game);
         assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
         assertFalse(game.runtime().movement().positions().containsKey("merchant"));
         assertTrue(game.runtime().canRepresentLeader("char_b"));
+        assertTrue(game.runtime().canSnapshot());
+    }
+
+    @Test void interruptedEventRestoresLeaderBeforePublishingDiagnosticDestination() throws Exception {
+        var game = temporaryActorScene();
+        game.runtime().resetMap("trail", new TilePosition(2, 2));
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+        assertEquals("trail", game.runtime().map().id());
+        assertFalse(game.runtime().movement().positions().containsKey("healer"));
+        assertTrue(game.runtime().canRepresentLeader("char_b"));
+        assertFalse(game.runtime().progress().completedOnce().contains(BRIEFING));
+        assertTrue(game.runtime().canSnapshot());
     }
 
     @Test void completedScopeSurvivesNormalTransferAndChapterEndingClearsAllScopes() throws Exception {
