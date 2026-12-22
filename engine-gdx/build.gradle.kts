@@ -26,3 +26,11 @@ val e05Tools by tasks.registering(Copy::class) {
     into(layout.buildDirectory.dir("e05/deps"))
 }
 tasks.named("build") { dependsOn(e05Tools) }
+
+// Validate the actual native E05 rule fixture in the normal test task, without copying it into product resources.
+tasks.processTestResources {
+    from(rootProject.file("tools/e05")) {
+        include("rules.json", "art.properties")
+        into("e05")
+    }
+}

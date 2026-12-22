@@ -30,7 +30,7 @@ RPG Next 尚未发布 v0.0.1。**不要求读取历史开发版本的存档**；
 既有 growth.json hero/companions 对象可选 characterId；ClassifiedRuleFiles 转入同前缀属性，ContentLoader 建立 CharacterIdentityRegistry，BattleContent 校验实际名册，GameSession.characterByIdentity、isActiveIdentity 分别查询已取得人物状态及当前队伍成员。PR #45 的 [CI #295](https://github.com/valuetodays/rpg-next/actions/runs/51027450887) 已成功，包括当时的旧档字节往返测试。按最新决定，F02.01A.02 将正式人物键统一为永久 ID，去除仅为旧开发档服务的过渡复杂性；本记录不代表直接迁移已经完成。
 
 
-## F02.01A.02 实施记录（CI 待验）
+## F02.01A.02 实施记录（CI 已验）
 
 - `growth.json` hero.id 和 companions[].id 及内置 properties 测试内容统一采用 char_a、char_b、char_d；BattleContent 严格验证永久 ID 语法、名册唯一性及战斗敌我 ID 冲突。GameSession 直接以该 ID 查询人物/成员，不再使用 CharacterIdentityRegistry 成长键映射。
 - 装备限制和人物级事件目标引用永久 ID。地图控制实体 player、临时演员槽 liuqinghe、原型地图演员 healer/guard、任务和入队 flag 均保持独立，不被全局替换。
@@ -38,4 +38,10 @@ RPG Next 尚未发布 v0.0.1。**不要求读取历史开发版本的存档**；
 - 当前开发存档版本递增为 2，历史 v1 开发档明确拒绝；测试当前存档、角色改名前后同格式状态往返、完整性与错误拒绝。没有旧档迁移逻辑。
 - 原型属性内容与分类 JSON 同步迁移，测试继续比较两种当前载体的规则等价性；跨章节、内容安装/回退、主线完整测试继续运行。未开始正式美术、两条新增支线或第二章。
 
-F02.01A.03 等待实际 CI 证据后进行综合回归审查；不把代码提交或 CI 通过等同于桌面实际验收。
+[PR #46](https://github.com/valuetodays/rpg-next/pull/46) 的 [CI #299](https://github.com/valuetodays/rpg-next/actions/runs/51038099617) SUCCESS，合并至 main `247944e`。此前 #298 在原生 E05 实验包中拒绝 trial_ally，修复为独立实验身份 char_z 后通过；char_z 不代表正式剧情人物。
+
+## F02.01A.03 综合回归（CI 待验）
+
+- CanonicalIdentityAcceptanceTest 使用当前第一章完整主线实际游玩至章末出口，保存当前格式档案；只改变外置姓名，安装/激活、读档、断言人物 ID、地图控制格、人物名标签、装备限制及存档字节保持；错误身份键读档拒绝且运行状态不改变；回退到原包并恢复原姓名和完整状态。测试别名不写入正式剧情。
+- 普通 engine-gdx JUnit 测试直接载入 tools/e05 的实际规则增量和资源属性，调用现有分类规则/领域加载器，验证实验伙伴、三项武学和资源关联；原生 E05 仍负责完整章节续接、跨进程和回退。
+- 既有内容、主支线、战斗、装备、当前存档测试继续执行。F02.01A.03 不修改引擎运行时、正式剧情或资源，不新增历史开发档迁移。CI 状态以本 PR 的实际运行记录为准；桌面图形和最终玩家验收仍未完成。
