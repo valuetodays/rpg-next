@@ -1911,7 +1911,9 @@ class ChapterOnePlaythroughTest {
                 } else {
                     assertTrue(runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.MOVE_WAIT
                         || runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.PARALLEL_WAIT
-                        || runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.TIMED_WAIT,
+                        || runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.TIMED_WAIT
+                        || (runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.SESSION_WAIT
+                            && runtime.sessionRequest() instanceof EventDefinition.MapLeaderChange),
                         "Unexpected event wait: " + runtime.activeEvent());
                     game.update(STEP, RuntimeCoordinator.Input.NONE);
                 }
