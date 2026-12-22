@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F03.04 staged external content; no production quest is enabled until the full chain works. */
+/** F03.05 staged external content; no production quest is enabled until the full chain works. */
 class MedicineQuestContentTest {
     @TempDir Path directory;
 
@@ -28,7 +28,7 @@ class MedicineQuestContentTest {
     private static final EventKey CONFIRM = new EventKey("M03", "q02_confirm");
     private static final String CONTROLS = """
         map.M01.event.q02_test_leader.triggers=ACTOR:net_mender
-        map.M01.event.q02_test_leader.conditions=FLAG_TRUE:investigation_open;PARTY_HAS:char_b
+        map.M01.event.q02_test_leader.conditions=FLAG_TRUE:investigation_open;PARTY_HAS:char_b;FLAG_FALSE:q02_confirmed
         map.M01.event.q02_test_leader.actions=2
         map.M01.event.q02_test_leader.action.1.type=SAY
         map.M01.event.q02_test_leader.action.1.speaker=测试
@@ -155,8 +155,8 @@ class MedicineQuestContentTest {
         assertTrue(p.game.runtime().progress().completedOnce().contains(CONFIRM));
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         assertEquals(previous, p.game.snapshot().leaderScopes());
-        // The partial journal ends at confirm only in this test fixture; the shipped quest will not.
-        assertEquals(TaskState.COMPLETE, task(p).state());
+        assertEquals(TaskState.ACTIVE, task(p).state());
+        assertEquals("向修网村民询问白沿草的下落。", task(p).objective());
         assertEquals(silver, p.game.silver());
         assertEquals(bag, p.game.bag());
         assertEquals(held, p.game.storyItems());
@@ -204,6 +204,126 @@ class MedicineQuestContentTest {
         assertEquals(Set.of(), Set.copyOf(p.game.snapshot().leaderScopes()));
     }
 
+    @Test void clueAndCollectionUseRealInputAndPreserveGuideAcrossMapsAndSaves() throws Exception {
+        var p = confirmed("collection", false);
+        var silver = p.game.silver();
+        var bag = p.game.bag();
+        var held = List.copyOf(p.game.storyItems());
+        p.door("east_exit", "M04", "player");
+        p.interactRegion("q02_herb");
+        assertNull(p.game.runtime().activeEvent());
+        assertFalse(p.game.runtime().progress().flag("q02_collected"));
+        p.door("west_exit", "M01", "from_m04");
+
+        p.interactActor("net_mender");
+        p.expectEvent("q02_clue");
+        var lines = new ArrayList<String>();
+        p.drain(runtime -> {
+            assertFalse(runtime.progress().flag("q02_clue"));
+            if (runtime.dialogue() != null) {
+                String line = runtime.dialogue().text();
+                if (!lines.contains(line)) {
+                    lines.add(line);
+                }
+                assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+                assertEquals(new TilePosition(6, 14), runtime.movement().position("player"));
+                assertEquals(new TilePosition(7, 14), runtime.movement().position("liuqinghe"));
+                if (line.equals("你认得？")) {
+                    assertEquals(Direction.RIGHT, runtime.facing("player"));
+                    assertEquals(Direction.DOWN, runtime.facing("liuqinghe"));
+                }
+                if (line.equals("见过实物才能认准。跟我来。")) {
+                    assertEquals(Direction.LEFT, runtime.facing("liuqinghe"));
+                }
+            }
+        });
+        assertTrue(lines.contains("见过实物才能认准。跟我来。"));
+        p.flag("q02_clue");
+        assertGuide(p);
+        assertEquals("前往旧渡口东边寻找白沿草。", task(p).objective());
+        p.talkActor("net_mender", "net_mender_chat");
+        p.repeatDialogue("net_mender", "npc_net_mender_default", "网");
+        p.roundTrip(directory.resolve("clue.sav"));
+        assertGuide(p);
+        p.door("east_exit", "M04", "player");
+        assertGuide(p);
+        p.roundTrip(directory.resolve("before-collect.sav"));
+
+        p.interactRegion("q02_herb");
+        p.expectEvent("q02_collect");
+        p.drain(runtime -> {
+            assertFalse(runtime.progress().flag("q02_identified"));
+            assertFalse(runtime.progress().flag("q02_collected"));
+            assertEquals(held, p.game.storyItems());
+            if (runtime.dialogue() != null) {
+                assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
+                assertFalse(runtime.movement().positions().containsKey("liuqinghe"));
+                assertEquals(new TilePosition(17, 9), runtime.movement().position("player"));
+                assertEquals(Direction.DOWN, runtime.facing("player"));
+            }
+        });
+        p.flag("q02_identified");
+        p.flag("q02_collected");
+        assertGuide(p);
+        assertEquals(1L, p.game.storyItems().stream().filter(item -> item.id().equals("q02_herb")).count());
+        assertEquals(held, p.game.storyItems().stream().filter(item -> !item.id().equals("q02_herb")).toList());
+        assertEquals(silver, p.game.silver());
+        assertEquals(bag, p.game.bag());
+        assertEquals(TaskState.COMPLETE, task(p).state()); // Only the staged A–D journal.
+        p.interactRegion("q02_herb");
+        assertNull(p.game.runtime().activeEvent());
+        p.roundTrip(directory.resolve("collected.sav"));
+        p.door("west_exit", "M01", "from_m04");
+        assertGuide(p);
+        assertEquals(1L, p.game.storyItems().stream().filter(item -> item.id().equals("q02_herb")).count());
+    }
+
+    @Test void missingCompanionBlocksClueAndCollectionAndRejoinCanResumeGuide() throws Exception {
+        var p = confirmed("collection-members", true);
+        p.talkActor("aunt", "q02_test_leave");
+        assertFalse(p.game.isActiveIdentity("char_b"));
+        p.talkActor("net_mender", "net_mender_chat");
+        assertFalse(p.game.runtime().progress().flag("q02_clue"));
+        p.talkActor("zhou", "q02_test_rejoin");
+        p.talkActor("net_mender", "q02_clue");
+        assertGuide(p);
+        p.talkActor("aunt", "q02_test_leave");
+        assertFalse(p.game.isActiveIdentity("char_b"));
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        p.door("east_exit", "M04", "player");
+        p.interactRegion("q02_herb");
+        assertNull(p.game.runtime().activeEvent());
+        assertFalse(p.game.runtime().progress().flag("q02_collected"));
+        p.roundTrip(directory.resolve("clue-without-companion.sav"));
+        p.door("west_exit", "M01", "from_m04");
+        p.talkActor("zhou", "q02_test_rejoin");
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        p.door("east_exit", "M04", "player");
+        p.talkRegion("q02_herb", "q02_collect");
+        p.flag("q02_collected");
+        assertGuide(p);
+    }
+
+    private ChapterOnePlaythroughTest.Playthrough confirmed(String name, boolean controls) throws Exception {
+        Path source = directory.resolve(name);
+        fixture(source, controls);
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+        p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("q02_customer", "q02_start");
+        p.door("pharmacy_door", "M03", "player");
+        p.talkRegion("q02_counter", "q02_confirm");
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        return p;
+    }
+
+    private static void assertGuide(ChapterOnePlaythroughTest.Playthrough p) {
+        assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
+        assertEquals(List.of(new com.valuetodays.rpgnext.core.content.GameSave.LeaderScope(
+            "chapter01.q02.guide", "char_b")), p.game.snapshot().leaderScopes());
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+    }
+
     @Test void bundledProductionDoesNotExposeAnIncompleteQuest() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough();
         assertFalse(p.game.runtime().movement().positions().containsKey("q02_customer"));
@@ -245,9 +365,11 @@ class MedicineQuestContentTest {
         String delta = resource("chapter-additions.properties");
         data = addToList(data, "map.M01.actors", "q02_customer,q02_clerk");
         data = addToList(data, "map.M03.actors", "q02_customer_inside");
-        data = addToList(data, "map.M01.events", "q02_start,npc_q02_customer_default,npc_q02_clerk_default");
+        data = addToList(data, "map.M01.events", "q02_start,q02_clue,npc_q02_customer_default,npc_q02_clerk_default");
         data = addToList(data, "map.M03.events", "q02_confirm,npc_q02_customer_inside_default");
+        data = addToList(data, "map.M04.events", "q02_collect");
         data = addToList(data, "story.tasks", "q02");
+        data = addToList(data, "story.items", "q02_herb");
         if (controls) {
             data = addToList(data, "map.M01.events", "q02_test_leader,q02_test_leave,q02_test_rejoin");
             delta += "\n" + CONTROLS;
