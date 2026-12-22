@@ -98,14 +98,30 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                 }
             }
             var spawned = new HashMap<String, TilePosition>();
+            var dynamic = new HashSet<String>();
             for (var action : EventDefinition.expandedActions(event.actions())) {
                 if (action instanceof SpawnActor spawn) {
+                    dynamic.remove(spawn.actorId());
                     if ((!sceneOnly.contains(spawn.actorId()) && !npcPresence.containsKey(spawn.actorId()))
                         || !collision.isWalkable(spawn.tile()) || spawned.putIfAbsent(spawn.actorId(), spawn.tile()) != null) {
                         throw new IllegalArgumentException("Invalid scene spawn: " + spawn.actorId());
                     }
                 }
-                if (action instanceof MoveActor move && spawned.containsKey(move.actorId())) {
+                if (action instanceof Say line) {
+                    for (String actor : line.gaze()) {
+                        if (!PLAYER_ID.equals(actor) && !npcSpawns.containsKey(actor)) {
+                            throw new IllegalArgumentException("Unknown gaze actor: " + actor);
+                        }
+                    }
+                }
+                if (action instanceof WalkTo walk) {
+                    if (walk.targets().stream().anyMatch(tile -> !collision.isWalkable(tile))) {
+                        throw new IllegalArgumentException("Blocked scene destination: " + walk.actorId());
+                    }
+                    dynamic.add(walk.actorId());
+                }
+                if (action instanceof MoveActor move && spawned.containsKey(move.actorId())
+                    && !dynamic.contains(move.actorId())) {
                     var tile = spawned.get(move.actorId());
                     for (int step = 0; step < move.steps(); step++) {
                         tile = switch (move.direction()) {
@@ -135,6 +151,7 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                 String actorId = switch (action) {
                     case FaceActor face -> face.actorId();
                     case MoveActor move -> move.actorId();
+                    case WalkTo walk -> walk.actorId();
                     case SpawnActor spawn -> spawn.actorId();
                     case DespawnActor despawn -> despawn.actorId();
                     case PoseActor pose -> pose.actorId();

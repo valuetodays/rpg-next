@@ -103,6 +103,12 @@ public final class GridMovement {
     }
 
     public Attempt move(String id, Direction direction) {
+        return move(id, direction, config);
+    }
+
+    /** A duration override belongs only to this reservation. */
+    public Attempt move(String id, Direction direction, MovementConfig timing) {
+        Objects.requireNonNull(timing);
         Objects.requireNonNull(direction);
         var from = position(id);
         var target = new TilePosition(from.x() + direction.dx, from.y() + direction.dy);
@@ -121,7 +127,7 @@ public final class GridMovement {
             result = MovementResult.RESERVED_BLOCKED;
         } else {
             occupancy.reserve(id, target);
-            processes.put(id, new MovementProcess(from, target, direction, 0, config.secondsPerTile()));
+            processes.put(id, new MovementProcess(from, target, direction, 0, timing.secondsPerTile()));
             result = MovementResult.ACCEPTED;
         }
         return new Attempt(id, direction, from, target, result, blocker);

@@ -81,19 +81,28 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange,
-        FaceActor, MoveActor, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
+        FaceActor, MoveActor, WalkTo, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
         }
     }
     /** A player-visible line with optional presentation identity and expression. */
-    public record Say(String speaker, String text, String portraitActor, String expression) implements Action {
+    public record Say(String speaker, String text, String portraitActor, String expression,
+                      List<String> gaze) implements Action {
+        public Say(String speaker, String text, String portraitActor, String expression) {
+            this(speaker, text, portraitActor, expression, List.of());
+        }
+
         public Say(String speaker, String text) {
             this(speaker, text, null, null);
         }
 
         public Say {
+            gaze = List.copyOf(gaze);
+            if (gaze.size() == 1 || gaze.stream().distinct().count() != gaze.size()) {
+                throw new IllegalArgumentException("Dialogue gaze requires distinct speaker and listener IDs");
+            }
             requireId(speaker);
             requireId(text);
             if (portraitActor != null && !portraitActor.matches("[A-Za-z0-9_-]{1,80}")) {
@@ -343,9 +352,31 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    /** A straight sequence of one to 64 ordinary cardinal steps. */
-    public record MoveActor(String actorId, Direction direction, int steps) implements Action {
+    /** Find a short route to a free destination in a settled scene. */
+    public record WalkTo(String actorId, List<TilePosition> targets, double speed) implements Action {
+        public WalkTo {
+            requireId(actorId);
+            targets = List.copyOf(targets);
+            if (targets.isEmpty() || targets.size() > 16 || targets.stream().distinct().count() != targets.size()) {
+                throw new IllegalArgumentException("Expected 1..16 distinct scene destinations");
+            }
+            requireSpeed(speed);
+        }
+    }
+
+    private static void requireSpeed(double speed) {
+        if (!Double.isFinite(speed) || speed < .25 || speed > 4) {
+            throw new IllegalArgumentException("Scene speed must be 0.25..4");
+        }
+    }
+
+    public record MoveActor(String actorId, Direction direction, int steps, double speed) implements Action {
+        public MoveActor(String actorId, Direction direction, int steps) {
+            this(actorId, direction, steps, 1);
+        }
+
         public MoveActor {
+            requireSpeed(speed);
             requireId(actorId);
             Objects.requireNonNull(direction);
             if (steps < 1 || steps > 64) {
@@ -516,7 +547,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                     throw new IllegalArgumentException("Shop/loot requires a single locking interaction action: " + id);
                 }
             }
-            if ((actions.get(i) instanceof FaceActor || actions.get(i) instanceof MoveActor
+            if ((actions.get(i) instanceof WalkTo || actions.get(i) instanceof Say line && !line.gaze().isEmpty()
+                || actions.get(i) instanceof FaceActor || actions.get(i) instanceof MoveActor
                 || actions.get(i) instanceof ConfirmChoice || actions.get(i) instanceof SpawnActor
                 || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
                 || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation

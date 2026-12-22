@@ -191,13 +191,21 @@ class StoryContentBundleTest {
             Files.writeString(opening, invalid);
             assertThrows(IOException.class, () -> StoryContentBundle.load(root));
         }
+        Files.writeString(opening, valid.replace("shadowOffset=1.5,0.9", "shadowOffset=90,0"));
+        assertThrows(IOException.class, () -> StoryContentBundle.load(root));
         Files.delete(opening);
         assertThrows(IOException.class, () -> StoryContentBundle.load(root));
         Path manifest = root.resolve(StoryContentBundle.MANIFEST);
         Files.writeString(manifest, Files.readString(manifest).lines()
             .filter(line -> !line.startsWith("opening="))
             .collect(java.util.stream.Collectors.joining("\n", "", "\n")));
-        assertEquals(baseline.opening(), StoryContentBundle.load(root).opening());
+        var legacy = StoryContentBundle.load(root);
+        assertEquals(OpeningPlan.load(null, ignored -> {
+            throw new IOException("Unexpected external file read");
+        }, legacy.maps()), legacy.opening());
+        assertEquals(baseline.opening().totalSeconds(), legacy.opening().totalSeconds(), 1e-9);
+        assertEquals(0f, legacy.opening().shots().get(1).shadow().motion().dx());
+        assertEquals(1.5f, baseline.opening().shots().get(1).shadow().motion().dx());
     }
 
     @Test void missingExternalFileNeverFallsBackToBundledResources() throws Exception {

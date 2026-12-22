@@ -21,7 +21,7 @@ record OpeningPlan(List<Shot> shots) {
         float xAt(float p) { return x + dx * p; }
         float yAt(float p) { return y + dy * p; }
     }
-    record Shadow(float x, float y, float enterStart, float enterEnd,
+    record Shadow(Motion motion, float enterStart, float enterEnd,
                   float exitStart, float exitEnd, float peak) {}
     record Pulse(float start, float duration, float peak) {}
     record Sound(StoryAudioPlan.Cue cue, double at) {}
@@ -157,7 +157,10 @@ record OpeningPlan(List<Shot> shots) {
                 if (!(s[2] < s[3] && s[3] <= s[4] && s[4] < s[5])) {
                     throw new IllegalArgumentException("Invalid opening shadow timing: " + id);
                 }
-                shadow = new Shadow(s[0], s[1], s[2], s[3], s[4], s[5], s[6]);
+                String offset = values.remove(key + "shadowOffset");
+                float[] delta = offset == null ? new float[]{0, 0} : numbers(offset, 2);
+                point(s[0] + delta[0], s[1] + delta[1], tile);
+                shadow = new Shadow(new Motion(s[0], s[1], delta[0], delta[1]), s[2], s[3], s[4], s[5], s[6]);
             }
             var flashes = new ArrayList<Pulse>();
             String flashValue = values.remove(key + "flashes");

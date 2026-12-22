@@ -5313,6 +5313,25 @@
       "name": "Actors",
       "objects": [
         {
+          "id": 17,
+          "name": "kite_thug",
+          "type": "",
+          "x": 1104,
+          "y": 560,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "陌生男子"
+            }
+          ]
+        },
+        {
           "id": 16,
           "name": "liuqinghe",
           "type": "",
@@ -5340,7 +5359,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 16,
+  "nextobjectid": 18,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

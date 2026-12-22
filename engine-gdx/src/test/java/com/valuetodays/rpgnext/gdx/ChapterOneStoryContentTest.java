@@ -130,7 +130,7 @@ class ChapterOneStoryContentTest {
                     map.id() + "/" + npc);
             }
         }
-        assertEquals(20, actors);
+        assertEquals(21, actors);
     }
 
     @Test
@@ -228,7 +228,12 @@ class ChapterOneStoryContentTest {
             assertNotNull(input);
             try (var reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
                 var base = ContentLoader.load(reader);
-                assertEquals("第一章·青溪异闻", base.ending().title());
+                assertEquals("第一章《青溪异闻》完", base.ending().title());
+                var robber = base.battle().encounter("kite_robbery");
+                assertEquals(0, robber.experience());
+                assertEquals(0, robber.silver());
+                assertEquals(0, robber.escapeChance());
+                assertTrue(base.inventory().drops().get("kite_robbery").isEmpty());
                 assertEquals(0, base.battle().encounters().get("chapter_hired").silver());
                 assertTrue(base.inventory().drops().get("chapter_hired").isEmpty());
                 assertEquals("持短刀的男子",
