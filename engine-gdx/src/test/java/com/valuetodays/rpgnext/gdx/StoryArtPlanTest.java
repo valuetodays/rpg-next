@@ -20,6 +20,18 @@ class StoryArtPlanTest {
                 assertNotNull(plan.theme(map.id()));
                 map.npcSpawns().keySet().forEach(id -> assertNotNull(plan.role(id)));
             }
+            assertEquals("char_a", plan.identityForActor("player"));
+            assertEquals("char_b", plan.identityForActor("healer"));
+            assertEquals("char_d", plan.identityForActor("guard"));
+            assertEquals("柳清禾", plan.actorName("healer", "其他名称"));
+            assertEquals("渔夫", plan.actorName("elder", "渔夫"));
+            assertEquals(plan.role("char_a"), plan.role("player"));
+            assertEquals(plan.role("char_b"), plan.role("healer"));
+            assertEquals("elder", plan.identityForActor("elder"));
+            assertThrows(IllegalArgumentException.class, () -> StoryArtPlan.load(content,
+                new StringReader(source.replace("actorIdentity.player=char_a", "actorIdentity.player=char_b"))));
+            assertThrows(IllegalArgumentException.class, () -> StoryArtPlan.load(content,
+                new StringReader(source.replace("actorIdentity.healer=char_b", "actorIdentity.healer=char_c"))));
             assertEquals(StoryArtPlan.Role.BOSS, plan.role("encounter.boss"));
             assertThrows(IllegalArgumentException.class, () -> StoryArtPlan.load(content,
                 new StringReader(source.replace("map.shrine=SHRINE", "map.shrine=INVALID"))));

@@ -19,6 +19,8 @@ final class StoryArtPlan {
 
     private final Map<String, Theme> themes;
     private final Map<String, Role> roles;
+    private final Map<String, String> actorIdentities;
+    private final Map<String, String> actorNames;
     private final ActorSpriteAssets.Plan spritePlan;
     private final BattlePresentationPlan battlePresentation;
     private final Map<String, BattleEffectAssets.Clip> battleEffects;
@@ -29,13 +31,16 @@ final class StoryArtPlan {
     private final IconArtPlan iconArt;
     private final SceneArtPlan sceneArt;
 
-    private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles, ActorSpriteAssets.Plan spritePlan,
+    private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles, Map<String, String> actorIdentities, Map<String, String> actorNames,
+                         ActorSpriteAssets.Plan spritePlan,
                          BattlePresentationPlan battlePresentation, Map<String, BattleEffectAssets.Clip> battleEffects,
                          StoryAudioAssets.Plan audioPlan, Map<BattleActorAssets.Key, BattleActorAssets.Clip> battleActors,
                          Map<String, StaticImageAssets.Definition> staticImages, CharacterArtPlan characterArt,
                          IconArtPlan iconArt, SceneArtPlan sceneArt) {
         this.themes = Map.copyOf(themes);
         this.roles = Map.copyOf(roles);
+        this.actorIdentities = Map.copyOf(actorIdentities);
+        this.actorNames = Map.copyOf(actorNames);
         this.spritePlan = spritePlan;
         this.battlePresentation = battlePresentation;
         this.battleEffects = Map.copyOf(battleEffects);
@@ -83,15 +88,39 @@ final class StoryArtPlan {
         }
         var themes = new HashMap<String, Theme>();
         var roles = new HashMap<String, Role>();
+        var localActors = new java.util.HashSet<String>();
+        localActors.add(com.valuetodays.rpgnext.core.event.EventMap.PLAYER_ID);
         for (var map : catalog.maps().values()) {
             themes.put(map.id(), Theme.valueOf(required(p, "map." + map.id())));
-            for (String actor : map.npcSpawns().keySet()) {
+            localActors.addAll(map.npcSpawns().keySet());
+        }
+        var characterNames = new HashMap<String, String>();
+        characterNames.put(pack.battle().heroGrowth().id(), pack.battle().heroGrowth().name());
+        for (var member : pack.battle().companions()) {
+            characterNames.put(member.growth().id(), member.growth().name());
+        }
+        var characterIds = characterNames.keySet();
+        for (String character : characterIds) {
+            readRole(p, roles, character);
+        }
+        var actorIdentities = new HashMap<String, String>();
+        var actorNames = new HashMap<String, String>();
+        for (String actor : localActors) {
+            Object binding = p.remove("actorIdentity." + actor);
+            if (binding == null) {
                 readRole(p, roles, actor);
+            } else {
+                String identity = binding.toString();
+                if (!characterIds.contains(identity) || characterIds.contains(actor)) {
+                    throw new IllegalArgumentException("Invalid local actor identity: " + actor + " -> " + identity);
+                }
+                actorIdentities.put(actor, identity);
+                actorNames.put(actor, characterNames.get(identity));
+                roles.put(actor, roles.get(identity));
             }
         }
-        readRole(p, roles, pack.battle().heroGrowth().id());
-        for (var member : pack.battle().companions()) {
-            readRole(p, roles, member.growth().id());
+        if (!pack.battle().heroGrowth().id().equals(actorIdentities.get(com.valuetodays.rpgnext.core.event.EventMap.PLAYER_ID))) {
+            throw new IllegalArgumentException("Map control actor must bind to the default hero identity");
         }
         for (var encounter : pack.battle().encounters().entrySet()) {
             readRole(p, roles, "encounter." + encounter.getKey());
@@ -99,7 +128,15 @@ final class StoryArtPlan {
                 readRole(p, roles, enemy.definition().id());
             }
         }
-        var spritePlan = ActorSpriteAssets.Plan.parse(p, roles);
+        var rawSprites = ActorSpriteAssets.Plan.parse(p, roles);
+        var actorSprites = new HashMap<>(rawSprites.actorSprites());
+        actorIdentities.forEach((actor, identity) -> {
+            String sprite = rawSprites.actorSprites().get(identity);
+            if (sprite != null) {
+                actorSprites.putIfAbsent(actor, sprite);
+            }
+        });
+        var spritePlan = new ActorSpriteAssets.Plan(rawSprites.definitions(), actorSprites, rawSprites.roleSprites());
         var battleEffects = BattleEffectAssets.parse(p);
         var battlePresentation = BattlePresentationPlan.parse(p, pack, battleEffects);
         var audioPlan = StoryAudioAssets.Plan.parse(p, pack);
@@ -115,7 +152,7 @@ final class StoryArtPlan {
         if (!p.isEmpty()) {
             throw new IllegalArgumentException("Unreferenced art keys: " + p.keySet());
         }
-        return new StoryArtPlan(themes, roles, spritePlan, battlePresentation, battleEffects, audioPlan,
+        return new StoryArtPlan(themes, roles, actorIdentities, actorNames, spritePlan, battlePresentation, battleEffects, audioPlan,
             battleActors, staticImages, characterArt, iconArt, sceneArt);
     }
 
@@ -142,6 +179,14 @@ final class StoryArtPlan {
     CharacterArtPlan characterArt() { return characterArt; }
     IconArtPlan iconArt() { return iconArt; }
     SceneArtPlan sceneArt() { return sceneArt; }
+
+    String identityForActor(String actor) {
+        return actor == null ? null : actorIdentities.getOrDefault(actor, actor);
+    }
+
+    String actorName(String actor, String fallback) {
+        return actorNames.getOrDefault(actor, fallback);
+    }
 
     Theme theme(String id) { return Objects.requireNonNull(themes.get(id), id); }
     Role role(String id) { return Objects.requireNonNull(roles.get(id), id); }

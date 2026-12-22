@@ -133,10 +133,7 @@ public final class GameSession {
     public ContentPack content() { return content; }
     public ChapterOneMapContent chapterMapContent() { return chapterMapContent; }
     public String playerName() {
-        if (chapterMapContent != null) {
-            return chapterMapContent.playerName();
-        }
-        return content.playerName();
+        return content.battle().heroGrowth().name();
     }
     public ContentPack.MapView mapView() {
         if (runtime == null) {
@@ -168,12 +165,12 @@ public final class GameSession {
 
     /** Looks up an acquired character by permanent identity, not the map control entity. */
     public java.util.Optional<CharacterState> characterByIdentity(String identity) {
-        return content.battle().identities().growthKey(identity).map(roster.characters::get);
+        return java.util.Optional.ofNullable(roster.characters.get(identity));
     }
 
     /** Membership is separate from acquisition: a departed character cannot lead. */
     public boolean isActiveIdentity(String identity) {
-        return content.battle().identities().growthKey(identity).filter(roster.activeParty::contains).isPresent();
+        return roster.activeParty.contains(identity);
     }
     public BattleCommandSelection selection() { return selection; }
     public long silver() { return silver; }

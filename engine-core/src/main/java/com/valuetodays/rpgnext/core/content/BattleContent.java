@@ -10,11 +10,7 @@ import java.util.Objects;
 import java.util.HashSet;
 
 /** Initial party and encounter definitions, independent of session HP/MP and reward totals. */
-public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions,
-                            CharacterIdentityRegistry identities) {
-    public BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions) {
-        this(heroGrowth, encounters, companions, CharacterIdentityRegistry.empty());
-    }
+public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions) {
 
     /** The roster is independent of the existing three-person battle layout. */
     public static final int MAX_ROSTER = 99;
@@ -50,7 +46,6 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
 
     public BattleContent {
         Objects.requireNonNull(heroGrowth);
-        Objects.requireNonNull(identities);
         var hero = CharacterState.start(heroGrowth, 1).battleEntry();
         encounters = Map.copyOf(encounters);
         companions = List.copyOf(companions);
@@ -58,21 +53,28 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
             throw new IllegalArgumentException("Character roster exceeds " + MAX_ROSTER);
         }
         var ids = new HashSet<String>();
+        requireCharacterId(heroGrowth.id());
         ids.add(heroGrowth.id());
         var flags = new HashSet<String>();
         for (var companion : companions) {
+            requireCharacterId(companion.growth().id());
             if (!ids.add(companion.growth().id()) || !flags.add(companion.membershipFlag())) {
                 throw new IllegalArgumentException("Duplicate companion or membership flag");
             }
         }
-        identities.validateAgainst(ids);
         if (hero.definition().side() != Side.PARTY || !hero.definition().playerControlled() || hero.hp() <= 0) {
             throw new IllegalArgumentException("Invalid initial hero");
         }
         for (var encounter : encounters.values()) {
-            if (encounter.enemies().stream().anyMatch(e -> (ids.contains(e.definition().id()) || identities.growthKeys().containsKey(e.definition().id())))) {
+            if (encounter.enemies().stream().anyMatch(e -> ids.contains(e.definition().id()))) {
                 throw new IllegalArgumentException("Enemy and hero ID collision");
             }
+        }
+    }
+
+    private static void requireCharacterId(String id) {
+        if (!id.matches("char_[a-z]+")) {
+            throw new IllegalArgumentException("Invalid permanent character ID: " + id);
         }
     }
 

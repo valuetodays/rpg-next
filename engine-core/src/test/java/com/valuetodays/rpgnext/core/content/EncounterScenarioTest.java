@@ -77,9 +77,9 @@ class EncounterScenarioTest {
         g.update(10, new RuntimeCoordinator.Input(RIGHT, RIGHT, true, true, List.of()));
         assertEquals(new TilePosition(5, 3), g.runtime().movement().position("player"));
         assertEquals(0, g.battle().round());
-        g.resolveRound(List.of(BattleEngine.Command.skill("player", "bandit", "slash")));
+        g.resolveRound(List.of(BattleEngine.Command.skill("char_a", "bandit", "slash")));
         assertEquals(BattleEngine.Result.ONGOING, g.battle().result());
-        g.resolveRound(List.of(BattleEngine.Command.attack("player", "bandit")));
+        g.resolveRound(List.of(BattleEngine.Command.attack("char_a", "bandit")));
         assertEquals(BattleEngine.Result.VICTORY, g.battle().result());
         assertEquals(new GameSession.Reward(20, 12), g.reward());
         assertEquals(0, g.silver());
@@ -109,8 +109,8 @@ class EncounterScenarioTest {
     }
 
     private static void win(GameSession g) {
-        g.resolveRound(List.of(BattleEngine.Command.skill("player", "bandit", "slash")));
-        g.resolveRound(List.of(BattleEngine.Command.attack("player", "bandit")));
+        g.resolveRound(List.of(BattleEngine.Command.skill("char_a", "bandit", "slash")));
+        g.resolveRound(List.of(BattleEngine.Command.attack("char_a", "bandit")));
         assertEquals(BattleEngine.Result.VICTORY, g.battle().result());
         g.acknowledgeBattle();
     }
@@ -155,8 +155,8 @@ class EncounterScenarioTest {
         step(g, RIGHT);
         step(g, RIGHT);
         assertEquals(GameSession.Mode.BATTLE, g.mode());
-        assertEquals(43, g.battle().combatant("player").hp());
-        assertEquals(9, g.battle().combatant("player").mp());
+        assertEquals(43, g.battle().combatant("char_a").hp());
+        assertEquals(9, g.battle().combatant("char_a").mp());
         assertEquals(23, g.battle().combatant("bandit").hp());
         win(g);
         assertEquals(38, g.hero().hp());
@@ -168,12 +168,12 @@ class EncounterScenarioTest {
     @Test void battleMedicineConsumptionPersistsThroughVictoryAndDrop() throws Exception {
         var g = game();
         encounter(g);
-        g.resolveRound(List.of(BattleEngine.Command.skill("player", "bandit", "slash")));
-        assertEquals(43, g.battle().combatant("player").hp());
-        g.resolveRound(List.of(BattleEngine.Command.item("player", "player", "herb")));
+        g.resolveRound(List.of(BattleEngine.Command.skill("char_a", "bandit", "slash")));
+        assertEquals(43, g.battle().combatant("char_a").hp());
+        g.resolveRound(List.of(BattleEngine.Command.item("char_a", "char_a", "herb")));
         assertEquals(1, g.bag().count("herb"));
-        assertEquals(43, g.battle().combatant("player").hp());
-        g.resolveRound(List.of(BattleEngine.Command.attack("player", "bandit")));
+        assertEquals(43, g.battle().combatant("char_a").hp());
+        g.resolveRound(List.of(BattleEngine.Command.attack("char_a", "bandit")));
         g.acknowledgeBattle();
         assertEquals(2, g.bag().count("herb")); // one used and one dropped
         assertEquals(43, g.hero().hp());
@@ -185,7 +185,7 @@ class EncounterScenarioTest {
         encounter(g);
         var old = g.runtime();
         for (int i = 0; i < 20 && g.battle().result() == BattleEngine.Result.ONGOING; i++) {
-            g.resolveRound(List.of(BattleEngine.Command.waitTurn("player")));
+            g.resolveRound(List.of(BattleEngine.Command.waitTurn("char_a")));
         }
         assertEquals(BattleEngine.Result.DEFEAT, g.battle().result());
         assertNull(g.reward());

@@ -34,7 +34,7 @@ class SaveScenarioTest {
     @Test void savesEquipmentLootAndDialogueProgressThenRestoresWithoutReplaying() throws Exception {
         var g = game();
         g.openInventory();
-        g.equip("sword", "player");
+        g.equip("sword", "char_a");
         g.closeInventory();
         input(g, UP, false, false);
         input(g, RIGHT, false, false);
@@ -63,6 +63,21 @@ class SaveScenarioTest {
         assertEquals(UP, g.runtime().facing("player"));
         SaveFile.write(path, g.snapshot());
         assertEquals(first, SaveFile.read(path));
+    }
+
+    @Test void rejectsHistoricalDevelopmentSaveWithValidChecksum() throws Exception {
+        var game = game();
+        var path = directory.resolve("old-version.sav");
+        SaveFile.write(path, game.snapshot());
+        byte[] all = Files.readAllBytes(path);
+        byte[] payload = java.util.Arrays.copyOf(all, all.length - 32);
+        java.nio.ByteBuffer.wrap(payload).putInt(4, 1);
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(payload);
+        System.arraycopy(payload, 0, all, 0, payload.length);
+        System.arraycopy(digest, 0, all, payload.length, digest.length);
+        Files.write(path, all);
+        assertEquals("Unsupported save format",
+            assertThrows(java.io.IOException.class, () -> SaveFile.read(path)).getMessage());
     }
 
     @Test void rejectsCorruptionAndInvalidContentWithoutReplacingCurrentGame() throws Exception {

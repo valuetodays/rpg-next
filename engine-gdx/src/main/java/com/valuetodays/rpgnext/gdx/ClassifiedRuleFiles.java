@@ -223,18 +223,13 @@ final class ClassifiedRuleFiles {
     private void growth(JsonValue root) {
         version(root, "hero", "companions");
         var hero = require(root, "hero");
-        object(hero, "levels", "characterId");
-        if (hero.has("characterId")) {
-            strings(hero, "hero.", "characterId");
-        }
+        object(hero, "id", "levels");
+        put("hero.id", id(require(hero, "id")));
         levels(require(hero, "levels"), "hero.");
         for (var companion : entries(require(root, "companions"), "companions")) {
-            object(companion, "id", "name", "controlled", "startLevel", "flag", "levels", "characterId");
+            object(companion, "id", "name", "controlled", "startLevel", "flag", "levels");
             String p = "companion." + id(require(companion, "id")) + ".";
             strings(companion, p, "name", "flag");
-            if (companion.has("characterId")) {
-                strings(companion, p, "characterId");
-            }
             put(p + "controlled", bool(require(companion, "controlled")));
             integers(companion, p, "startLevel");
             levels(require(companion, "levels"), p);

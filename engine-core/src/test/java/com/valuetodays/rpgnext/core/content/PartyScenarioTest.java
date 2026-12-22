@@ -50,8 +50,8 @@ class PartyScenarioTest {
             step(g, RIGHT);
         }
         assertEquals(GameSession.Mode.BATTLE, g.mode());
-        g.resolveRound(List.of(BattleEngine.Command.skill("player", "bandit", "slash")));
-        g.resolveRound(List.of(BattleEngine.Command.attack("player", "bandit")));
+        g.resolveRound(List.of(BattleEngine.Command.skill("char_a", "bandit", "slash")));
+        g.resolveRound(List.of(BattleEngine.Command.attack("char_a", "bandit")));
         g.acknowledgeBattle();
         input(g, null, false, false);
         step(g, RIGHT);
@@ -63,7 +63,7 @@ class PartyScenarioTest {
         step(g, RIGHT);
         step(g, RIGHT); // occupied guard
         talk(g, 1);
-        assertEquals(List.of("player", "healer", "guard"), g.party().stream().map(a -> a.growth().id()).toList());
+        assertEquals(List.of("char_a", "char_b", "char_d"), g.party().stream().map(a -> a.growth().id()).toList());
         assertEquals(List.of(2, 1, 2), g.party().stream().map(a -> a.level()).toList());
         step(g, UP);
         step(g, RIGHT);
@@ -81,10 +81,10 @@ class PartyScenarioTest {
         assertEquals(3, selection.commands().size());
         assertEquals(0, g.battle().round());
         // Resolve a deliberate complete round with healing and two attackers.
-        g.resolveRound(List.of(BattleEngine.Command.skill("healer", "player", "heal"),
-            BattleEngine.Command.skill("player", "pursuer1", "wind"),
-            BattleEngine.Command.attack("guard", "pursuer1")));
-        assertEquals(14, g.battle().combatant("healer").mp());
+        g.resolveRound(List.of(BattleEngine.Command.skill("char_b", "char_a", "heal"),
+            BattleEngine.Command.skill("char_a", "pursuer1", "wind"),
+            BattleEngine.Command.attack("char_d", "pursuer1")));
+        assertEquals(14, g.battle().combatant("char_b").mp());
         for (int round = 0; round < 10 && g.battle().result() == BattleEngine.Result.ONGOING; round++) {
             var enemy = g.battle().combatants().stream().filter(v ->
                 v.definition().side() == com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side.ENEMY && v.hp() > 0)
@@ -100,34 +100,37 @@ class PartyScenarioTest {
         return g;
     }
 
-    @Test void permanentIdentitiesPreserveLegacyPartySaveAndSurviveRename(@TempDir Path directory) throws Exception {
+    @Test void permanentIdentitiesSurviveRenameAndCurrentSaveRoundTrip(@TempDir Path directory) throws Exception {
         var original = throughRoadblock();
-        var legacy = original.snapshot();
-        var oldFile = directory.resolve("legacy.sav");
-        SaveFile.write(oldFile, legacy);
+        var expected = original.snapshot();
+        var oldFile = directory.resolve("before-rename.sav");
+        SaveFile.write(oldFile, expected);
         String source;
         try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
             assertNotNull(stream);
             source = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         }
-        String configured = source.replace("companion.healer.name=柳清禾", "companion.healer.name=改名测试")
-            + "\nhero.characterId=char_a\ncompanion.healer.characterId=char_b\n";
+        String configured = source.replace("companion.char_b.name=柳清禾", "companion.char_b.name=改名测试");
         var game = new GameSession(ContentLoader.load(new java.io.StringReader(configured)), n -> 0);
         game.newGame();
         assertTrue(game.isActiveIdentity("char_a"));
         assertFalse(game.isActiveIdentity("char_b"));
         game.restore(SaveFile.read(oldFile));
-        assertEquals(legacy, game.snapshot());
+        assertEquals(expected, game.snapshot());
         assertEquals("改名测试", game.characterByIdentity("char_b").orElseThrow().growth().name());
-        assertEquals("healer", game.characterByIdentity("char_b").orElseThrow().growth().id());
+        assertEquals("char_b", game.characterByIdentity("char_b").orElseThrow().growth().id());
         assertTrue(game.isActiveIdentity("char_b"));
         assertTrue(game.characterByIdentity("char_c").isEmpty());
-        assertEquals(List.of("player", "healer", "guard"), game.party().stream().map(a -> a.growth().id()).toList());
+        assertTrue(game.characterByIdentity("healer").isEmpty());
+        assertFalse(game.isActiveIdentity("player"));
+        assertEquals(java.util.Set.of("char_a", "char_b", "char_d"), game.snapshot().characters().keySet());
+        assertTrue(game.snapshot().world().positions().containsKey("player"));
+        assertEquals(List.of("char_a", "char_b", "char_d"), game.party().stream().map(a -> a.growth().id()).toList());
         var newFile = directory.resolve("current.sav");
         SaveFile.write(newFile, game.snapshot());
         assertArrayEquals(java.nio.file.Files.readAllBytes(oldFile), java.nio.file.Files.readAllBytes(newFile));
         original.restore(SaveFile.read(newFile));
-        assertEquals(legacy, original.snapshot());
+        assertEquals(expected, original.snapshot());
         game.newGame();
         assertFalse(game.isActiveIdentity("char_b"));
         assertTrue(game.characterByIdentity("char_b").isEmpty());
@@ -204,10 +207,10 @@ class PartyScenarioTest {
         g.restore(SaveFile.read(path));
         assertEquals(checkpoint, g.snapshot());
         g.openInventory();
-        g.equip("sword", "player");
-        g.equip("coat", "guard");
+        g.equip("sword", "char_a");
+        g.equip("coat", "char_d");
         if (g.hero().mp() < g.hero().definition().maxMp()) {
-            g.useItem("tonic", "player");
+            g.useItem("tonic", "char_a");
         }
         g.closeInventory();
         enterBoss(g);
@@ -216,12 +219,12 @@ class PartyScenarioTest {
             var commands = new java.util.ArrayList<BattleEngine.Command>();
             for (String actor : b.awaitingCommands()) {
                 var view = b.combatant(actor);
-                if (actor.equals("healer") && view.mp() >= 4 && b.combatant("guard").hp() > 0
-                    && b.combatant("guard").hp() <= 25) {
-                    commands.add(BattleEngine.Command.skill(actor, "guard", "heal"));
-                } else if (actor.equals("player") && view.mp() >= 5) {
+                if (actor.equals("char_b") && view.mp() >= 4 && b.combatant("char_d").hp() > 0
+                    && b.combatant("char_d").hp() <= 25) {
+                    commands.add(BattleEngine.Command.skill(actor, "char_d", "heal"));
+                } else if (actor.equals("char_a") && view.mp() >= 5) {
                     commands.add(BattleEngine.Command.skill(actor, "wei", "wind"));
-                } else if (actor.equals("guard") && view.mp() >= 3) {
+                } else if (actor.equals("char_d") && view.mp() >= 3) {
                     commands.add(BattleEngine.Command.skill(actor, "wei", "thrust"));
                 } else {
                     commands.add(BattleEngine.Command.attack(actor, "wei"));
