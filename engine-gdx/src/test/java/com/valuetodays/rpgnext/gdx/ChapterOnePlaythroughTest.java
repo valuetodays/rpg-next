@@ -1106,6 +1106,11 @@ class ChapterOnePlaythroughTest {
     }
 
     void playToExit(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints, boolean lateSideQuest) throws Exception {
+        playToExit(p, dock, pharmacy, checkpoints, lateSideQuest, ignored -> {});
+    }
+
+    private void playToExit(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints,
+                            boolean lateSideQuest, Consumer<Playthrough> afterInvestigation) throws Exception {
         assertEquals("在青溪村落脚，去药铺看看。", p.game.objective());
         assertTrue(p.game.storyItems().isEmpty());
         if (checkpoints) {
@@ -1124,6 +1129,7 @@ class ChapterOnePlaythroughTest {
             p.door("exit_to_m01", "M01", "from_inn");
         }
         p.openInvestigation();
+        afterInvestigation.accept(p);
         assertTrue(p.game.objective().contains("旧仓房"));
         if (checkpoints) {
             p.roundTrip(directory.resolve("interview.sav"));
@@ -1314,6 +1320,7 @@ class ChapterOnePlaythroughTest {
             assertFalse(p.game.completed());
             assertTrue(p.game.canSave());
             assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "chapter_finish")));
+            p.assertTrialLeader();
             assertEquals(new TilePosition(44, 14), p.player());
             assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
             assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN,
@@ -1334,7 +1341,7 @@ class ChapterOnePlaythroughTest {
             var staged = new RuntimeCoordinator.Snapshot(world.mapId(), positions, facing,
                 world.flags(), world.completedOnce(), world.completedPerLoad());
             p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(staged,
-                saved.characters(), saved.bag(), saved.silver()));
+                saved.characters(), saved.bag(), saved.silver(), saved.leaderScopes()));
             p.speed();
             p.interact();
             p.expectEvent("compensation_delivery");
@@ -1392,6 +1399,47 @@ class ChapterOnePlaythroughTest {
         p.flag("story_finished");
         assertEquals(lateSideQuest, p.game.runtime().progress().flag("paper_kite_requested"));
         assertEquals(Set.of("M01", "M02", "M03", "M04", "M05"), p.visited);
+    }
+
+    @Test void chapterWithPersistentCompanionLeaderSurvivesEveryExistingSceneAndEndingCancellation() throws Exception {
+        Path source = directory.resolve("chapter-leader-regression");
+        StoryContentBundle.exportBundled(source);
+        var manifest = StoryContentBundle.load(source).manifest();
+        Path chapterFile = source.resolve(manifest.chapter());
+        String chapterData = Files.readString(chapterFile);
+        String events = chapterData.lines().filter(line -> line.startsWith("map.M03.events="))
+            .findFirst().orElseThrow();
+        chapterData = replaceFixture(chapterData, events, events + ",fixture_chapter_leader");
+        Files.writeString(chapterFile, chapterData.stripTrailing() + """
+
+            map.M03.event.fixture_chapter_leader.triggers=ACTOR:child_family
+            map.M03.event.fixture_chapter_leader.conditions=FLAG_TRUE:investigation_open
+            map.M03.event.fixture_chapter_leader.actions=2
+            map.M03.event.fixture_chapter_leader.action.1.type=SAY
+            map.M03.event.fixture_chapter_leader.action.1.speaker=测试
+            map.M03.event.fixture_chapter_leader.action.1.text=持续领队试验。
+            map.M03.event.fixture_chapter_leader.action.2.type=SET_MAP_LEADER
+            map.M03.event.fixture_chapter_leader.action.2.scope=fixture.chapter
+            map.M03.event.fixture_chapter_leader.action.2.target=char_b
+            map.M03.event.fixture_chapter_leader.repeat=ONCE
+            map.M03.event.fixture_chapter_leader.priority=1000
+            map.M03.event.fixture_chapter_leader.lock=ALL
+            """);
+        var p = new Playthrough(StoryContentBundle.load(source));
+        playToExit(p, true, true, true, true, trial -> {
+            trial.talkActor("child_family", "fixture_chapter_leader");
+            trial.persistentLeaderTrial = true;
+            trial.assertTrialLeader();
+        });
+        p.assertTrialLeader();
+        p.roundTrip(directory.resolve("before-ending-retry.sav"));
+        finishChapter(p, true);
+        assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        p.roundTrip(directory.resolve("chapter-leader-ending.sav"));
+        assertEquals(GameSession.Mode.ENDING, p.game.mode());
+        assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
     }
 
     @Test void chapterRouteContinuesLiveAndFromLegacyEndingWithoutReplaying() throws Exception {
@@ -1493,7 +1541,18 @@ class ChapterOnePlaythroughTest {
         private final ContentPack base;
         private final ChapterOneMapContent chapter;
         private final Set<String> visited = new HashSet<>();
+        private boolean persistentLeaderTrial;
         GameSession game;
+
+        void assertTrialLeader() {
+            if (persistentLeaderTrial && game.mode() == GameSession.Mode.EXPLORING && game.canSave()) {
+                assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+                assertEquals(List.of(new com.valuetodays.rpgnext.core.content.GameSave.LeaderScope(
+                    "fixture.chapter", "char_b")), game.snapshot().leaderScopes());
+                assertEquals(List.of("char_a", "char_b"), game.party().stream().map(c -> c.growth().id()).toList());
+                assertFalse(game.runtime().movement().positions().containsKey("liuqinghe"));
+            }
+        }
 
         private record Pose(TilePosition tile, Direction facing) {}
         private record Previous(Pose pose, Direction input) {}
@@ -1533,6 +1592,7 @@ class ChapterOnePlaythroughTest {
             assertEquals(map, map());
             assertEquals(maps.spatialCatalog().map(map).spawnPoint(spawn), player());
             visited.add(map);
+            assertTrialLeader();
         }
 
         void flag(String flag) {
@@ -1840,6 +1900,9 @@ class ChapterOnePlaythroughTest {
             for (int i = 0; i < MAX_SCENE_UPDATES && game.mode() == GameSession.Mode.EXPLORING
                 && (game.runtime().activeEvent() != null || !game.runtime().pendingEvents().isEmpty()); i++) {
                 var runtime = game.runtime();
+                if (persistentLeaderTrial && runtime.movement().positions().containsKey("liuqinghe")) {
+                    assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+                }
                 observe.accept(runtime);
                 if (runtime.activeEvent() == null) {
                     game.update(0, RuntimeCoordinator.Input.NONE);
@@ -1861,6 +1924,7 @@ class ChapterOnePlaythroughTest {
                     + ", flags=" + game.runtime().progress().flags()
                     + ", trace=" + game.runtime().history());
             }
+            assertTrialLeader();
         }
 
         void retrieveKite() {
@@ -1932,6 +1996,7 @@ class ChapterOnePlaythroughTest {
             assertEquals(before, restored.snapshot());
             game = restored;
             speed();
+            assertTrialLeader();
         }
     }
 }
