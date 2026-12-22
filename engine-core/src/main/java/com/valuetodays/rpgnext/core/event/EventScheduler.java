@@ -933,6 +933,7 @@ public final class EventScheduler {
             }
         }
         log(e, null, detail);
+        context.eventFinished(state == State.COMPLETED);
         if (!e.locks.isEmpty()) {
             context.releaseLocks(e.locks);
         }
@@ -1010,3 +1011,4 @@ public final class EventScheduler {
         };
     }
 }
+

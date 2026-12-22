@@ -45,6 +45,21 @@ public final class GameSession {
         final Map<String, CharacterState> characters = new LinkedHashMap<>();
         List<String> activeParty = List.of();
         MapLeaderState mapLeader = new MapLeaderState();
+        // A single serial event can change several scopes. Only its leader edits are transactional.
+        MapLeaderState leaderBeforeEvent;
+
+        void beginLeaderEdit() {
+            if (leaderBeforeEvent == null) {
+                leaderBeforeEvent = mapLeader;
+            }
+        }
+
+        void finishEvent(boolean completed) {
+            if (!completed && leaderBeforeEvent != null) {
+                mapLeader = leaderBeforeEvent;
+            }
+            leaderBeforeEvent = null;
+        }
 
         record Membership(List<String> active, Map<String, CharacterState> arrivals) {}
 
@@ -66,6 +81,11 @@ public final class GameSession {
                 mapLeader.retainActive(nextParty).current(nextParty).orElse(null))) {
                 throw new IllegalArgumentException("Membership change would duplicate a scene identity");
             }
+            if (this == roster && runtime != null && leaderBeforeEvent != null
+                && !runtime.canRepresentLeaderAfterScene(
+                    leaderBeforeEvent.retainActive(nextParty).current(nextParty).orElse(null))) {
+                throw new IllegalArgumentException("Membership change would duplicate the leader on event rollback");
+            }
             return new Membership(nextParty, arrivals);
         }
 
@@ -74,6 +94,10 @@ public final class GameSession {
             characters.putAll(membership.arrivals());
             activeParty = membership.active();
             mapLeader = mapLeader.retainActive(activeParty);
+            if (leaderBeforeEvent != null) {
+                // Do not resurrect a departed member's earlier assignment even if they rejoin in this event.
+                leaderBeforeEvent = leaderBeforeEvent.retainActive(activeParty);
+            }
         }
     }
     private PartyRoster roster = new PartyRoster();
@@ -288,6 +312,14 @@ public final class GameSession {
         if (!runtime.progress().flag(nextBoundary) || !runtime.canSnapshot()) {
             return;
         }
+        // A chapter boundary ends its story scopes, unlike an ordinary map or battle transition.
+        if (roster.mapLeader.hasAssignments()) {
+            roster.mapLeader = new MapLeaderState();
+            runtime.reconcileLeaderAtBoundary();
+            if (!runtime.canSnapshot()) {
+                return; // An ordinary actor may have to wait for an occupied anchor to become free.
+            }
+        }
         if (!route.entries().isEmpty()) {
             nextBoundary = route.resume(runtime, endingFlag);
         }
@@ -340,7 +372,7 @@ public final class GameSession {
         }
         var nextRoster = new PartyRoster();
         var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, this::resources, nextRoster::applyFlags,
-            actorIdentities, () -> currentLeader(nextRoster));
+            actorIdentities, () -> currentLeader(nextRoster), nextRoster::finishEvent);
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();
         String heroId = content.battle().heroGrowth().id();
         definitions.put(heroId, content.battle().heroGrowth());
@@ -392,7 +424,7 @@ public final class GameSession {
         nextRoster.applyFlags(Map.of());
         nextBoundary = content.ending().flag();
         runtime = new RuntimeCoordinator(activeCatalog(), activeInitialMap(), (destination, spawn) -> {},
-            this::resources, nextRoster::applyFlags, actorIdentities, () -> currentLeader(nextRoster));
+            this::resources, nextRoster::applyFlags, actorIdentities, () -> currentLeader(nextRoster), nextRoster::finishEvent);
         roster = nextRoster;
         silver = 0;
         bag = content.inventory().initial();
@@ -865,6 +897,7 @@ public final class GameSession {
                     return;
                 }
                 try {
+                    roster.beginLeaderEdit();
                     assignMapLeader(set.scope(), set.target());
                 } catch (IllegalArgumentException conflict) {
                     notice = "人物已在场景中";
@@ -876,6 +909,7 @@ public final class GameSession {
             }
             if (runtime.sessionRequest() instanceof RestoreMapLeader restore) {
                 try {
+                    roster.beginLeaderEdit();
                     releaseMapLeader(restore.scope());
                 } catch (IllegalArgumentException conflict) {
                     notice = "人物已在场景中";
@@ -994,3 +1028,4 @@ public final class GameSession {
         lastRound = null;
     }
 }
+

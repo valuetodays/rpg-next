@@ -1,5 +1,6 @@
 package com.valuetodays.rpgnext.core.content;
 
+import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.event.EventScheduler;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
@@ -9,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-import static com.valuetodays.rpgnext.core.GridMovement.Direction.RIGHT;
+import static com.valuetodays.rpgnext.core.GridMovement.Direction.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MapLeaderEventTest {
@@ -146,6 +147,123 @@ class MapLeaderEventTest {
         assertTrue(game.canSave());
     }
 
+    private static final String JOIN = "type=SET_FLAG\nflag=healer_joined\nvalue=true";
+    private static final String LEAVE = "type=SET_FLAG\nflag=healer_joined\nvalue=false";
+    private static final String CHOICE = "type=CONFIRM\nprompt=继续？";
+
+    private static void recruitFromSnapshot(GameSession game) {
+        var saved = game.snapshot();
+        var flags = new java.util.HashMap<>(saved.world().flags());
+        flags.put("healer_joined", true);
+        var characters = new java.util.HashMap<>(saved.characters());
+        var companion = game.content().battle().companions().stream()
+            .filter(member -> member.growth().id().equals("char_b")).findFirst().orElseThrow();
+        characters.put("char_b", GameSave.Person.of(CharacterState.start(companion.growth(), companion.startingLevel())));
+        var world = saved.world();
+        game.restore(new GameSave(new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(),
+            world.facing(), flags, world.completedOnce(), world.completedPerLoad()),
+            characters, saved.bag(), saved.silver()));
+    }
+
+    private static void cancel(GameSession game) {
+        assertNotNull(game.runtime().choicePrompt());
+        game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertNull(game.runtime().activeEvent());
+        assertFalse(game.runtime().locked("player"));
+        assertFalse(game.runtime().progress().completedOnce().contains(BRIEFING));
+    }
+
+    @Test void cancelledEventRestoresOverwrittenAndReleasedScopesInOriginalOrder() throws Exception {
+        var game = game(fixture("ALL", restore("collect"), set("main", "char_b"), CHOICE, BRIEFED));
+        recruitFromSnapshot(game);
+        game.assignMapLeader("collect", "char_b");
+        game.assignMapLeader("main", "char_a");
+        interact(game);
+        game.update(0, RuntimeCoordinator.Input.NONE);
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+        cancel(game);
+        assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+        game.releaseMapLeader("main");
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+        game.releaseMapLeader("collect");
+        assertTrue(game.canSave());
+    }
+
+    @Test void failedEventRollsBackLeaderButRetainsCommittedMembership() throws Exception {
+        var game = game(fixture("ALL", JOIN, set("collect", "char_b"), set("invalid", "char_d"), BRIEFED));
+        interact(game);
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+        game.update(0, RuntimeCoordinator.Input.NONE);
+        assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+        assertTrue(game.isActiveIdentity("char_b"));
+        assertFalse(game.runtime().progress().flag("briefed"));
+        assertFalse(game.runtime().progress().completedOnce().contains(BRIEFING));
+        assertFalse(game.runtime().locked("player"));
+        assertTrue(game.canSave());
+    }
+
+    @Test void cancelledEventCannotResurrectScopeOfMemberWhoLeftAndRejoined() throws Exception {
+        var game = game(fixture("ALL", set("main", "char_a"), LEAVE, JOIN, CHOICE, BRIEFED));
+        recruitFromSnapshot(game);
+        game.assignMapLeader("collect", "char_b");
+        interact(game);
+        cancel(game);
+        assertTrue(game.isActiveIdentity("char_b"));
+        assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+        assertTrue(game.canSave());
+    }
+
+    @Test void cancelledEventRestoresLeaderBeforeRemovingMatchingTemporaryActor() throws Exception {
+        var source = fixture("ALL", set("main", "char_a"),
+            "type=SPAWN_ACTOR\nactor=merchant\nat=2,4\ndirection=DOWN", CHOICE,
+            "type=DESPAWN_ACTOR\nactor=merchant", BRIEFED)
+            .replace("map.village.actor.merchant.spawn=2,4",
+                "map.village.actor.merchant.spawn=2,4\nmap.village.actor.merchant.presence=SCENE_ONLY");
+        var base = ContentLoader.load(new StringReader(source));
+        var chapter = new ChapterOneMapContent(base.title(), base.playerName(), base.initialMap(),
+            base.catalog(), base.views()).withActorIdentities(Map.of("player", "char_a", "merchant", "char_b"));
+        var game = GameSession.forChapter(base, chapter, bound -> 0);
+        game.newGame();
+        game.update(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        recruitFromSnapshot(game);
+        game.assignMapLeader("collect", "char_b");
+        interact(game);
+        assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+        assertTrue(game.runtime().movement().positions().containsKey("merchant"));
+        cancel(game);
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+        assertFalse(game.runtime().movement().positions().containsKey("merchant"));
+        assertTrue(game.runtime().canRepresentLeader("char_b"));
+    }
+
+    @Test void completedScopeSurvivesNormalTransferAndChapterEndingClearsAllScopes() throws Exception {
+        var game = game(fixture("ALL", JOIN, set("collect", "char_b"), BRIEFED));
+        interact(game);
+        assertTrue(game.runtime().progress().completedOnce().contains(BRIEFING));
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+        game.update(0, RuntimeCoordinator.Input.NONE);
+        game.update(.2, new RuntimeCoordinator.Input(UP, null, false, false, List.of()));
+        for (int i = 0; i < 4; i++) {
+            game.update(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        }
+        game.update(.2, new RuntimeCoordinator.Input(DOWN, null, false, false, List.of()));
+        assertEquals("trail", game.runtime().map().id());
+        assertEquals("char_b", game.mapLeaderIdentity().orElseThrow());
+        assertFalse(game.canSave());
+
+        var ending = game(fixture("ALL", JOIN, set("collect", "char_b"),
+            "type=SET_FLAG\nflag=story_finished\nvalue=true", BRIEFED));
+        interact(ending);
+        ending.update(0, RuntimeCoordinator.Input.NONE);
+        assertEquals(GameSession.Mode.ENDING, ending.mode());
+        assertEquals("char_a", ending.mapLeaderIdentity().orElseThrow());
+        assertTrue(ending.canSave());
+        ending.leaveEnding();
+        assertTrue(ending.mapLeaderIdentity().isEmpty());
+        ending.newGame();
+        assertEquals("char_a", ending.mapLeaderIdentity().orElseThrow());
+    }
+
     @Test void illegalReferencesParametersAndLocksAreRejectedAtLoadTime() throws Exception {
         for (String action : List.of(set("collect", "char_missing"), set("collect", "player"),
             set("collect", "PARTY"), set("bad scope", "char_a"),
@@ -160,3 +278,4 @@ class MapLeaderEventTest {
         }
     }
 }
+
