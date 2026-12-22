@@ -668,7 +668,7 @@ public final class GameSession {
     }
 
     private EventMatcher.Resources resources() {
-        return new EventMatcher.Resources(silver, bag.counts());
+        return new EventMatcher.Resources(silver, bag.counts(), Set.copyOf(roster.activeParty));
     }
 
     private boolean resourceGuard(ResourceChange resource) {

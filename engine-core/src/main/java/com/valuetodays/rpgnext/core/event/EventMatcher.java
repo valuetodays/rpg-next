@@ -4,6 +4,7 @@ import com.valuetodays.rpgnext.core.TilePosition;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 
@@ -48,12 +49,17 @@ public final class EventMatcher {
         };
     }
 
-    public record Resources(long silver, Map<String, Integer> bag) {
+    public record Resources(long silver, Map<String, Integer> bag, Set<String> activeParty) {
+        public Resources(long silver, Map<String, Integer> bag) {
+            this(silver, bag, null);
+        }
+
         public Resources {
             if (silver < 0) {
                 throw new IllegalArgumentException("Negative wallet");
             }
             bag = Map.copyOf(bag);
+            activeParty = activeParty == null ? null : Set.copyOf(activeParty);
         }
     }
 
@@ -81,6 +87,8 @@ public final class EventMatcher {
                 && (resources.silver() >= c.amount()) == c.atLeast();
             case ItemCondition c -> resources != null
                 && (resources.bag().getOrDefault(c.itemId(), 0) >= c.quantity()) == c.atLeast();
+            case PartyMemberCondition c -> resources != null && resources.activeParty() != null
+                && resources.activeParty().contains(c.characterId()) == c.expected();
         });
     }
 }

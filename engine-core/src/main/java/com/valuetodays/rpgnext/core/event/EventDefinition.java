@@ -48,7 +48,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Condition permits FlagCondition, ActorInRegion, MoneyCondition, ItemCondition {}
+    public sealed interface Condition permits FlagCondition, ActorInRegion, MoneyCondition, ItemCondition, PartyMemberCondition {}
     public record FlagCondition(String flagId, boolean expected) implements Condition {
         public FlagCondition {
             requireId(flagId);
@@ -76,6 +76,15 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             requireId(itemId);
             if (quantity < 1 || quantity > 99) {
                 throw new IllegalArgumentException("Item threshold must be 1..99");
+            }
+        }
+    }
+
+    /** Checks current party membership, not leadership, life status or acquired character history. */
+    public record PartyMemberCondition(String characterId, boolean expected) implements Condition {
+        public PartyMemberCondition {
+            if (characterId == null || !characterId.matches("char_[a-z]+")) {
+                throw new IllegalArgumentException("Party condition requires a permanent character ID: " + characterId);
             }
         }
     }
