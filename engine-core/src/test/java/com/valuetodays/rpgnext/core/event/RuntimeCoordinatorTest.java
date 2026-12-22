@@ -568,6 +568,50 @@ class RuntimeCoordinatorTest {
         assertTrue(r.canSnapshot());
     }
 
+    @Test void boundOrdinaryNpcOccupancyFollowsLeaderAtStableBoundary() {
+        var leader = new java.util.concurrent.atomic.AtomicReference<>("char_b");
+        var catalog = new EventCatalog(Map.of("a", map("a")));
+        var identities = new SceneActorIdentities(Map.of("npc", "char_b"));
+        var r = new RuntimeCoordinator(catalog, "a", (destination, spawn) -> {}, () -> null,
+            flags -> {}, identities, leader::get);
+        assertFalse(r.movement().positions().containsKey("npc"));
+        assertTrue(r.canSnapshot());
+        assertTrue(r.canRepresentLeader("char_b"));
+        leader.set("char_a");
+        r.advanceFrame(0, NONE);
+        assertEquals(t(0, 4), r.movement().position("npc"));
+        assertFalse(r.canRepresentLeader("char_b"));
+        assertEquals(DOWN, r.facing("npc"));
+    }
+
+    @Test void temporaryActorCannotDuplicateLeaderAndCanRetryAfterLeaderChanges() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new SpawnActor("guest", t(2, 2), UP), new Say("Guest", "Arrived"),
+            new DespawnActor("guest"), new SetFlag("done", true));
+        var m = new EventMap("a", new CollisionMap(new TileMap(6, 6, 32), Set.of()),
+            t(0, 1), Map.of("guest", t(2, 2)), Map.of("gate", GridRegion.tile("gate", t(1, 1))),
+            List.of(scene), Map.of(), Set.of("guest"));
+        var leader = new java.util.concurrent.atomic.AtomicReference<>("char_b");
+        var r = new RuntimeCoordinator(new EventCatalog(Map.of("a", m)), "a", (destination, spawn) -> {},
+            () -> null, flags -> {}, new SceneActorIdentities(Map.of("guest", "char_b")), leader::get);
+        r.advanceFrame(.2, held(RIGHT));
+        assertFalse(r.movement().positions().containsKey("guest"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertFalse(r.locked("player"));
+        assertTrue(r.canSnapshot());
+        leader.set("char_a");
+        r.advanceFrame(0, NONE); // release direction suppression after scene lock
+        r.advanceFrame(.2, held(LEFT));
+        r.advanceFrame(.2, held(RIGHT));
+        assertEquals(t(2, 2), r.movement().position("guest"));
+        assertEquals(UP, r.facing("guest"));
+        assertNotNull(r.dialogue());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertTrue(r.progress().flag("done"));
+        assertFalse(r.movement().positions().containsKey("guest"));
+        assertTrue(r.canSnapshot());
+    }
+
     @Test void temporaryActorCanEnterWalkAndLeaveWithoutLeakingIntoSave() {
         var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
             new SpawnActor("guest", t(2, 2), UP), new MoveActor("guest", RIGHT, 2),

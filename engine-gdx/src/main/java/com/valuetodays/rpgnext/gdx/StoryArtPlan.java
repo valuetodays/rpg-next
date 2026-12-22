@@ -180,6 +180,8 @@ final class StoryArtPlan {
     IconArtPlan iconArt() { return iconArt; }
     SceneArtPlan sceneArt() { return sceneArt; }
 
+    Map<String, String> actorIdentities() { return actorIdentities; }
+
     String identityForActor(String actor) {
         return actor == null ? null : actorIdentities.getOrDefault(actor, actor);
     }

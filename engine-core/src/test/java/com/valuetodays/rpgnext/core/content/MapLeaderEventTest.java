@@ -6,6 +6,7 @@ import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static com.valuetodays.rpgnext.core.GridMovement.Direction.RIGHT;
@@ -113,6 +114,25 @@ class MapLeaderEventTest {
         assertTrue(game.canSave());
         interact(game);
         assertFalse(game.runtime().progress().completedOnce().contains(BRIEFING));
+    }
+
+    @Test void liveSceneActorRejectsLeaderSwitchWithoutChangingOccupancy() throws Exception {
+        var base = ContentLoader.load(new StringReader(fixture("ALL",
+            "type=SET_FLAG\nflag=healer_joined\nvalue=true", set("collect", "char_b"), BRIEFED)));
+        var chapter = new ChapterOneMapContent(base.title(), base.playerName(), base.initialMap(),
+            base.catalog(), base.views()).withActorIdentities(Map.of("player", "char_a", "elder", "char_b"));
+        var game = GameSession.forChapter(base, chapter, bound -> 0);
+        game.newGame();
+        game.update(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        var positions = game.runtime().movement().positions();
+        interact(game);
+        assertEquals("char_a", game.mapLeaderIdentity().orElseThrow());
+        assertTrue(game.isActiveIdentity("char_b"));
+        assertEquals(positions, game.runtime().movement().positions());
+        assertEquals("人物已在场景中", game.notice());
+        assertFalse(game.runtime().progress().completedOnce().contains(BRIEFING));
+        assertFalse(game.runtime().locked("player"));
+        assertNull(game.runtime().activeEvent());
     }
 
     @Test void cancellationBeforeAssignmentDoesNotChangeState() throws Exception {
