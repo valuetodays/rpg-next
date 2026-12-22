@@ -161,10 +161,29 @@ class PartyScenarioTest {
         assertEquals(original.world(), g.runtime().snapshot());
         assertEquals(original.bag(), g.bag());
         assertEquals(original.silver(), g.silver());
-        // Non-default scopes cannot be silently lost before F02.07 persistence is implemented.
-        assertFalse(g.canSave());
-        assertThrows(IllegalStateException.class, g::snapshot);
+        g.assignMapLeader("interlude", "char_d");
+        g.assignMapLeader("main", "char_a");
+        // Same-scope replacement is promoted to the newest position; serialize order, not a sorted map.
+        g.assignMapLeader("collect", "char_b");
+        assertTrue(g.canSave());
+        var scoped = g.snapshot();
+        assertEquals(List.of(new GameSave.LeaderScope("interlude", "char_d"),
+            new GameSave.LeaderScope("main", "char_a"), new GameSave.LeaderScope("collect", "char_b")),
+            scoped.leaderScopes());
+        var path = directory.resolve("nested-leaders.sav");
+        SaveFile.write(path, scoped);
+        var bytes = java.nio.file.Files.readAllBytes(path);
+        g.newGame();
+        g.restore(SaveFile.read(path));
+        assertEquals(scoped, g.snapshot());
+        assertEquals("char_b", g.mapLeaderIdentity().orElseThrow());
+        SaveFile.write(path, g.snapshot());
+        assertArrayEquals(bytes, java.nio.file.Files.readAllBytes(path));
         g.releaseMapLeader("collect");
+        assertEquals("char_a", g.mapLeaderIdentity().orElseThrow());
+        g.releaseMapLeader("main");
+        assertEquals("char_d", g.mapLeaderIdentity().orElseThrow());
+        g.releaseMapLeader("interlude");
         assertEquals("char_a", g.mapLeaderIdentity().orElseThrow());
         assertEquals(original, g.snapshot());
 
@@ -286,7 +305,8 @@ class PartyScenarioTest {
         assertNotNull(g.runtime().dialogue());
         input(g, null, false, true);
         input(g, null, false, false);
-        assertFalse(g.canSave()); // successful battle retained the travel scope
+        assertTrue(g.canSave());
+        assertEquals(List.of(new GameSave.LeaderScope("travel", "char_b")), g.snapshot().leaderScopes());
         assertTrue(g.markers().isEmpty());
         step(g, RIGHT);
         talk(g, 3);
@@ -400,4 +420,5 @@ class PartyScenarioTest {
     }
 
 }
+
 

@@ -92,6 +92,11 @@ public record ChapterRoute(List<Entry> entries, String endingMessage) {
         return finish(entries.getLast().task());
     }
 
+    boolean hasPendingEntry(RuntimeCoordinator.Snapshot world) {
+        return entries.stream().anyMatch(entry -> world.flags().getOrDefault(entry.task().startFlag(), false)
+            && !world.completedOnce().contains(entry.key()));
+    }
+
     /** Validate the whole persisted prefix before publishing a new map. */
     String resume(RuntimeCoordinator world, String terminal) {
         var progress = world.progress();
@@ -121,3 +126,4 @@ public record ChapterRoute(List<Entry> entries, String endingMessage) {
         return next;
     }
 }
+

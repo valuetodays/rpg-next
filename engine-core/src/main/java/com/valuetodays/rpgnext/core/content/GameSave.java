@@ -7,13 +7,28 @@ import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.item.Inventory;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import java.util.Map;
+import java.util.List;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.Objects;
 import java.util.HashMap;
 
 /** Save DTO contains stable content IDs, not serialized Java objects or definitions. */
 public record GameSave(RuntimeCoordinator.Snapshot world, Map<String, Person> characters,
-                       Inventory bag, long silver) {
+                       Inventory bag, long silver, List<LeaderScope> leaderScopes) {
+    /** Oldest to newest assignment; the last active assignment has priority. */
+    public record LeaderScope(String scope, String identity) {
+        public LeaderScope {
+            // Share the same validation as the authored SET_MAP_LEADER instruction.
+            new com.valuetodays.rpgnext.core.event.EventDefinition.SetMapLeader(scope, identity);
+        }
+    }
+
+    public GameSave(RuntimeCoordinator.Snapshot world, Map<String, Person> characters,
+                    Inventory bag, long silver) {
+        this(world, characters, bag, silver, List.of());
+    }
+
     public record Person(long experience, Attributes permanent, int hp, int mp,
                          Set<Status> statuses, Map<Slot, String> equipment) {
         public Person {
@@ -37,8 +52,16 @@ public record GameSave(RuntimeCoordinator.Snapshot world, Map<String, Person> ch
         Objects.requireNonNull(world);
         Objects.requireNonNull(bag);
         characters = Map.copyOf(characters);
+        leaderScopes = List.copyOf(leaderScopes);
+        var names = new HashSet<String>();
+        for (var assignment : leaderScopes) {
+            if (!names.add(assignment.scope()) || !characters.containsKey(assignment.identity())) {
+                throw new IllegalArgumentException("Duplicate scope or missing saved leader character");
+            }
+        }
         if (silver < 0 || characters.isEmpty()) {
             throw new IllegalArgumentException("Invalid saved session");
         }
     }
 }
+

@@ -9,15 +9,13 @@ import java.util.Optional;
  * Only the session roster decides which permanent character identities are active.
  */
 final class MapLeaderState {
-    private record Assignment(String scope, String identity) {}
-
-    private final List<Assignment> assignments;
+    private final List<GameSave.LeaderScope> assignments;
 
     MapLeaderState() {
         this(List.of());
     }
 
-    private MapLeaderState(List<Assignment> assignments) {
+    private MapLeaderState(List<GameSave.LeaderScope> assignments) {
         this.assignments = List.copyOf(assignments);
     }
 
@@ -38,7 +36,7 @@ final class MapLeaderState {
             throw new IllegalArgumentException("Map leader must be an active character: " + identity);
         }
         var next = new ArrayList<>(assignments.stream().filter(a -> !a.scope().equals(scope)).toList());
-        next.add(new Assignment(scope, identity));
+        next.add(new GameSave.LeaderScope(scope, identity));
         return new MapLeaderState(next);
     }
 
@@ -52,13 +50,26 @@ final class MapLeaderState {
         return new MapLeaderState(assignments.stream().filter(a -> activeParty.contains(a.identity())).toList());
     }
 
+    List<GameSave.LeaderScope> savedAssignments() {
+        return assignments;
+    }
+
+    static MapLeaderState restore(List<GameSave.LeaderScope> saved, List<String> activeParty) {
+        var names = new java.util.HashSet<String>();
+        for (var assignment : saved) {
+            if (!names.add(assignment.scope()) || !activeParty.contains(assignment.identity())) {
+                throw new IllegalArgumentException("Duplicate scope or inactive saved map leader");
+            }
+        }
+        return new MapLeaderState(saved);
+    }
+
     boolean hasAssignments() {
         return !assignments.isEmpty();
     }
 
     private static void requireScope(String scope) {
-        if (scope == null || scope.isBlank()) {
-            throw new IllegalArgumentException("Map leader scope must not be blank");
-        }
+        new com.valuetodays.rpgnext.core.event.EventDefinition.RestoreMapLeader(scope);
     }
 }
+

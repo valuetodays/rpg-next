@@ -343,8 +343,9 @@ public final class GameSession {
     public boolean canSave() {
         return (mode == Mode.EXPLORING || mode == Mode.PAUSED || mode == Mode.ENDING)
             && runtime != null && runtime.canSnapshot()
-            // Until F02.07, do not silently discard a non-default leader scope when saving.
-            && !roster.mapLeader.hasAssignments();
+            && roster.leaderBeforeEvent == null
+            // A chapter boundary must first clear its own scopes, not persist obsolete assignments.
+            && (!roster.mapLeader.hasAssignments() || !runtime.progress().flag(nextBoundary));
     }
 
     public GameSave snapshot() {
@@ -353,7 +354,7 @@ public final class GameSession {
         }
         var saved = new LinkedHashMap<String, GameSave.Person>();
         roster.characters.forEach((id, member) -> saved.put(id, GameSave.Person.of(member)));
-        return new GameSave(runtime.snapshot(), saved, bag, silver);
+        return new GameSave(runtime.snapshot(), saved, bag, silver, roster.mapLeader.savedAssignments());
     }
 
     /** Rebuild and validate everything before replacing the current session. */
@@ -371,12 +372,10 @@ public final class GameSession {
                 flags, world.completedOnce(), world.completedPerLoad());
         }
         var nextRoster = new PartyRoster();
-        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, this::resources, nextRoster::applyFlags,
-            actorIdentities, () -> currentLeader(nextRoster), nextRoster::finishEvent);
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();
         String heroId = content.battle().heroGrowth().id();
         definitions.put(heroId, content.battle().heroGrowth());
-        var nextParty = content.battle().activePartyIds(nextRuntime.progress().flags());
+        var nextParty = content.battle().activePartyIds(world.flags());
         for (var companion : content.battle().companions()) {
             definitions.put(companion.growth().id(), companion.growth());
         }
@@ -406,7 +405,17 @@ public final class GameSession {
         }
         nextRoster.characters.putAll(restored);
         nextRoster.activeParty = nextParty;
-        nextBoundary = route.resume(nextRuntime, endingFlag);
+        nextRoster.mapLeader = MapLeaderState.restore(save.leaderScopes(), nextParty);
+        if (nextRoster.mapLeader.hasAssignments()
+            && (world.flags().getOrDefault(endingFlag, false) || route.hasPendingEntry(world))) {
+            throw new IllegalArgumentException("Saved leader scopes cross a chapter boundary");
+        }
+        // Resolve the effective leader before validating map actors. Never rebuild the world
+        // under the default identity and then switch, which would admit invalid occupancy.
+        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, this::resources, nextRoster::applyFlags,
+            actorIdentities, () -> currentLeader(nextRoster), nextRoster::finishEvent);
+        String restoredBoundary = route.resume(nextRuntime, endingFlag);
+        nextBoundary = restoredBoundary;
         runtime = nextRuntime;
         roster = nextRoster;
         bag = save.bag();
@@ -1028,4 +1037,5 @@ public final class GameSession {
         lastRound = null;
     }
 }
+
 

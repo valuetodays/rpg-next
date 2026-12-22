@@ -71,13 +71,53 @@ class SaveScenarioTest {
         SaveFile.write(path, game.snapshot());
         byte[] all = Files.readAllBytes(path);
         byte[] payload = java.util.Arrays.copyOf(all, all.length - 32);
-        java.nio.ByteBuffer.wrap(payload).putInt(4, 1);
-        byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(payload);
-        System.arraycopy(payload, 0, all, 0, payload.length);
-        System.arraycopy(digest, 0, all, payload.length, digest.length);
-        Files.write(path, all);
-        assertEquals("Unsupported save format",
-            assertThrows(java.io.IOException.class, () -> SaveFile.read(path)).getMessage());
+        for (int version : List.of(1, 2, SaveFile.VERSION + 1)) {
+            java.nio.ByteBuffer.wrap(payload).putInt(4, version);
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(payload);
+            System.arraycopy(payload, 0, all, 0, payload.length);
+            System.arraycopy(digest, 0, all, payload.length, digest.length);
+            Files.write(path, all);
+            assertEquals("Unsupported save format",
+                assertThrows(java.io.IOException.class, () -> SaveFile.read(path)).getMessage());
+        }
+    }
+
+    @Test void rejectsInvalidLeaderScopeDataEvenWithValidChecksum() throws Exception {
+        var initial = game().snapshot();
+        var path = directory.resolve("malformed-scopes.sav");
+        SaveFile.write(path, initial);
+        byte[] all = Files.readAllBytes(path);
+        // v3 stores the scope count and ordered UTF pairs last; initial save has zero scopes.
+        byte[] prefix = java.util.Arrays.copyOf(all, all.length - 32 - Integer.BYTES);
+        for (var ids : List.of(
+            List.of("duplicate", "char_a", "duplicate", "char_a"),
+            List.of("invalid scope", "char_a"),
+            List.of("unknown", "char_missing"),
+            List.of("invalid", "player"))) {
+            var bytes = new java.io.ByteArrayOutputStream();
+            bytes.write(prefix);
+            try (var out = new java.io.DataOutputStream(bytes)) {
+                out.writeInt(ids.size() / 2);
+                for (String id : ids) {
+                    out.writeUTF(id);
+                }
+            }
+            byte[] payload = bytes.toByteArray();
+            bytes.write(java.security.MessageDigest.getInstance("SHA-256").digest(payload));
+            Files.write(path, bytes.toByteArray());
+            assertThrows(java.io.IOException.class, () -> SaveFile.read(path));
+        }
+        for (int count : List.of(-1, 4097)) {
+            var bytes = new java.io.ByteArrayOutputStream();
+            bytes.write(prefix);
+            try (var out = new java.io.DataOutputStream(bytes)) {
+                out.writeInt(count);
+            }
+            byte[] payload = bytes.toByteArray();
+            bytes.write(java.security.MessageDigest.getInstance("SHA-256").digest(payload));
+            Files.write(path, bytes.toByteArray());
+            assertThrows(java.io.IOException.class, () -> SaveFile.read(path));
+        }
     }
 
     @Test void rejectsCorruptionAndInvalidContentWithoutReplacingCurrentGame() throws Exception {
@@ -101,3 +141,4 @@ class SaveScenarioTest {
         assertFalse(g.canSave());
     }
 }
+

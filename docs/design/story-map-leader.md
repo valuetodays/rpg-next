@@ -39,5 +39,6 @@
 
 ## 后续实施边界
 
-优先复用外置事件系统。F02.04 已实现 SET_MAP_LEADER、RESTORE_MAP_LEADER 的显式 scope 契约，仅测试内容可用；正式资源需等演员、生命周期和存档门禁完成。演员绑定见 [F02.05](f02-05-scene-actor-identity.md)，事件成功/取消及跨地图生命周期见 [F02.06](f02-06-map-leader-lifecycle.md)，存档方案由 F02.07 实施。届时验证交错任务、切图、存读档、中断、主线插入、同伴离队、同屏重复和战斗阵容不变。
+优先复用外置事件系统。F02.04 已实现 SET_MAP_LEADER、RESTORE_MAP_LEADER 的显式 scope 契约，仅测试内容可用；正式资源需等演员、生命周期和存档门禁完成。演员绑定见 [F02.05](f02-05-scene-actor-identity.md)，事件成功/取消及跨地图生命周期见 [F02.06](f02-06-map-leader-lifecycle.md)，存档方案见 [F02.07](f02-07-map-leader-persistence.md)。届时验证交错任务、切图、存读档、中断、主线插入、同伴离队、同屏重复和战斗阵容不变。
+
 
