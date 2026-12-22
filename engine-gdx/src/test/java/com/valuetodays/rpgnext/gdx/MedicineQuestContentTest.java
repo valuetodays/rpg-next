@@ -256,7 +256,8 @@ class MedicineQuestContentTest {
             assertFalse(runtime.progress().flag("q02_collected"));
             assertEquals(held, p.game.storyItems());
             if (runtime.dialogue() != null) {
-                assertGuide(p);
+                assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
+                assertFalse(runtime.movement().positions().containsKey("liuqinghe"));
                 assertEquals(new TilePosition(17, 9), runtime.movement().position("player"));
                 assertEquals(Direction.DOWN, runtime.facing("player"));
             }

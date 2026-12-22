@@ -694,7 +694,7 @@ F03.03 [PR #58](https://github.com/valuetodays/rpg-next/pull/58) / [CI #326](htt
 
 [实现及测试边界](design/f03-04-medicine-start.md)：仅测试的 q02 三份外置数据增量（M01/03 地图对象、事件与临时任务日志、现有占位图）和 MedicineQuestContentTest，A/B 使用真实输入、角色条件、领队短作用域、实际走位和原子位置标记，验证两入口、未入队、离队重入、存档、原药铺旁证/商店、资源不变。正式内容、生产 Java、存档格式及美术未改；部分日志仅测试边界，F03.07 完整链才接入。CI 待核验；下一步 F03.05。
 
-F03.04 [PR #59](https://github.com/valuetodays/rpg-next/pull/59) / [CI #329](https://github.com/valuetodays/rpg-next/actions/runs/51091001576) SUCCESS，合并 main 50fe406；[main #330](https://github.com/valuetodays/rpg-next/actions/runs/51091655839) 待核验。
+F03.04 [PR #59](https://github.com/valuetodays/rpg-next/pull/59) / [CI #329](https://github.com/valuetodays/rpg-next/actions/runs/51091001576) SUCCESS，合并 main 50fe406；[main #330](https://github.com/valuetodays/rpg-next/actions/runs/51091655839) SUCCESS。
 
 ### F03.05 《一包药》线索及采集
 
