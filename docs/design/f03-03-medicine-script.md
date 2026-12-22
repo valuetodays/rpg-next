@@ -126,9 +126,9 @@
 
 [妇人已经拿好药。玩家可以主动与她说话；先用普通 SAY，不必再召出双人演出演员。]
 
-妇人：药已配齐了，真是多亏二位。这个是我早上带来的，您路上吃。
+妇人：药已配齐了，真是多亏二位。我这就回去了。
 
-[礼物的具体现有普通物品 ID、数量在 F03.07 实施时核对后选定；不新增美术，不扣钱。奖励只发一次。若没有合适的食物资产则改成自然道谢，不编造物品。]
+[F03.07 核对正式物品表没有合适食物，按原备选约定改为自然道谢，不新增物品、不扣钱、不授予数值奖励；一次性道谢后仍有日常回访。]
 
 妇人（普通已完成回访）：药拿到了，我这就带回去。
 
@@ -165,7 +165,7 @@ A/B/C/E 统一 ALL 锁、先 SET_MAP_LEADER scoped char_a、MOVE_TO player 目�
 | q02_clue (M01) | confirmed && !clue | q02_clue，guide 生效 → 去东岸旧渡口东侧湿草带辨认 | F03.05 |
 | q02_collect (M04) | clue && !collected | q02_identified、q02_collected → 带回柜台左边给掌柜 | F03.05 |
 | q02_deliver (M03) | collected && !delivered && customer_waiting_inside | q02_delivered、q02_customer_waiting_inside=false，解除 guide → 到药铺外与妇人告别 | F03.06 |
-| q02_thanks (M01) | delivered && !thanked | q02_thanked → 任务结束；礼物仅一次 | F03.07 |
+| q02_thanks (M01) | delivered && !thanked | q02_thanked → 任务结束；道谢仅一次，无物质奖励 | F03.07 |
 
 表内 ! 是文档简记，非脚本新语法。物品 `story.item.q02_herb` kind=ITEM，acquired=q02_collected，released=q02_delivered，展示名「白沿草」；任务 `story.task.q02` 的 start=q02_started，steps 的 done 顺序 confirmed/clue/collected/delivered/thanked。辨认与取得同一短演出，在提交时同时完成，无独立保存中间状态；不得使用提前写 Flag 造成取得失败后事实污染。没有数值扣银、铜钱余额、真实药方或与 Q01 医药包混用。
 
@@ -178,3 +178,5 @@ A/B/C/E 统一 ALL 锁、先 SET_MAP_LEADER scoped char_a、MOVE_TO player 目�
 F03.04～06 逐段使用仅测试的完整外置章节副本/夹具，验证新增数据及推进，不能让正式地图上已经开放的支线走到尚未实现的死路。F03.07 全链齐备后才一起接入正式内容，避免引擎内建功能开关；F03.08 继续整章与顺序矩阵、错误包和当前版本存档测试。每一阶段仍独立 PR/CI，实际场景验收留到成品集中试玩。若发现引擎能力缺口，单列通用需求和证明，不写任务专用 Java，不静默改变剧本。
 
 本 PR 仅设计文档；地图、正式事件、Java、存档结构、资产均不变。人物名称及正式图像仍待专门设计。
+
+F03.07 正式内容接入见 [实施记录](f03-07-medicine-integration.md)；F03.04～06 的历史测试暂存边界由完整生产配置替代。

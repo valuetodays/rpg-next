@@ -5253,6 +5253,29 @@
               "value": "M05"
             }
           ]
+        },
+        {
+          "id": 18,
+          "name": "q02-herb",
+          "type": "",
+          "x": 544,
+          "y": 608,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "q02_herb"
+            },
+            {
+              "name": "interaction",
+              "type": "string",
+              "value": "INTERACT"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -5359,7 +5382,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 18,
+  "nextobjectid": 19,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

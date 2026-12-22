@@ -1,15 +1,10 @@
 package com.valuetodays.rpgnext.gdx;
 
-import com.badlogic.gdx.utils.JsonReader;
-import com.badlogic.gdx.utils.JsonValue;
-import com.badlogic.gdx.utils.JsonWriter;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.content.StoryJournal.TaskState;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -20,13 +15,14 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F03.06 staged external content; no production quest is enabled until the full chain works. */
+/** Q02 uses the bundled production content; only test controls and fault injection are isolated. */
 class MedicineQuestContentTest {
     @TempDir Path directory;
 
     private static final EventKey START = new EventKey("M01", "q02_start");
     private static final EventKey CONFIRM = new EventKey("M03", "q02_confirm");
     private static final EventKey DELIVER = new EventKey("M03", "q02_deliver");
+    private static final EventKey THANKS = new EventKey("M01", "q02_thanks");
     private static final String CONTROLS = """
         map.M01.event.q02_test_leader.triggers=ACTOR:net_mender
         map.M01.event.q02_test_leader.conditions=FLAG_TRUE:investigation_open;PARTY_HAS:char_b;FLAG_FALSE:q02_confirmed
@@ -68,7 +64,7 @@ class MedicineQuestContentTest {
         map.M01.event.q02_test_rejoin.lock=ALL
         """;
 
-    @Test void stagedQuestUsesRealMapInputAndPreservesEarlierLeaderAndResources() throws Exception {
+    @Test void productionQuestUsesRealMapInputAndPreservesEarlierLeaderAndResources() throws Exception {
         Path source = directory.resolve("medicine");
         fixture(source, true);
         var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
@@ -388,6 +384,17 @@ class MedicineQuestContentTest {
         assertDelivered(p);
         assertTrue(p.game.snapshot().leaderScopes().isEmpty());
         assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("aunt", "q02_test_leave");
+        p.repeatDialogue("q02_customer", "npc_q02_customer_delivered", "药拿到了");
+        assertFalse(p.game.runtime().progress().completedOnce().contains(THANKS));
+        assertFalse(p.game.runtime().progress().flag("q02_thanked"));
+        p.roundTrip(directory.resolve("thanks-without-companion.sav"));
+        p.talkActor("zhou", "q02_test_rejoin");
+        p.talkActor("q02_customer", "q02_thanks");
+        assertThanks(p);
+        p.repeatDialogue("q02_customer", "npc_q02_customer_delivered", "药拿到了");
+        p.repeatDialogue("q02_clerk", "npc_q02_clerk_delivered", "货还在路上");
     }
 
     @Test void cancelledOrRejectedFinalTransitionRollsBackGuideAndRetainsHerb() throws Exception {
@@ -468,11 +475,16 @@ class MedicineQuestContentTest {
         assertFalse(p.game.runtime().movement().positions().containsKey("q02_customer_inside"));
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         assertTrue(p.game.storyItems().stream().noneMatch(item -> item.id().equals("q02_herb")));
-        assertEquals(TaskState.COMPLETE, task(p).state()); // Staged A–E journal, not final quest.
+        assertFalse(p.game.runtime().progress().flag("q02_thanked"));
+        assertEquals(TaskState.ACTIVE, task(p).state());
+        assertEquals("到药铺外与妇人告别。", task(p).objective());
     }
 
     private ChapterOnePlaythroughTest.Playthrough collected(Path source, boolean previous) throws Exception {
-        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+        return collected(new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source)), previous);
+    }
+
+    private ChapterOnePlaythroughTest.Playthrough collected(ChapterOnePlaythroughTest.Playthrough p, boolean previous) {
         p.openInvestigation();
         p.door("exit_to_m01", "M01", "from_pharmacy");
         if (previous) {
@@ -517,10 +529,49 @@ class MedicineQuestContentTest {
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
     }
 
-    @Test void bundledProductionDoesNotExposeAnIncompleteQuest() throws Exception {
+    @Test void bundledProductionCompletesFullQuestAndKeepsResourcesAndRepeatableDialogue() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough();
-        assertFalse(p.game.runtime().movement().positions().containsKey("q02_customer"));
-        assertFalse(p.game.storyTasks().stream().anyMatch(view -> view.id().equals("q02")));
+        assertTrue(p.game.runtime().movement().positions().containsKey("q02_customer"));
+        assertEquals(TaskState.NOT_STARTED, task(p).state());
+        p.repeatDialogue("q02_customer", "npc_q02_customer_default", "配齐");
+        var silver = p.game.silver();
+        var bag = p.game.bag();
+        var held = List.copyOf(p.game.storyItems());
+        collected(p, false);
+        assertGuide(p);
+        p.talkRegion("q02_counter", "q02_deliver");
+        assertDelivered(p);
+        assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        assertTrue(p.game.runtime().movement().positions().containsKey("q02_customer"));
+        p.interactActor("q02_customer");
+        p.expectEvent("q02_thanks");
+        assertEquals("药已配齐了，真是多亏二位。我这就回去了。", p.game.runtime().dialogue().text());
+        assertFalse(p.game.runtime().progress().flag("q02_thanked"));
+        p.drain();
+        assertThanks(p);
+        assertEquals(silver, p.game.silver());
+        assertEquals(bag, p.game.bag());
+        assertEquals(held, p.game.storyItems());
+        p.repeatDialogue("q02_customer", "npc_q02_customer_delivered", "药拿到了");
+        p.repeatDialogue("q02_clerk", "npc_q02_clerk_delivered", "货还在路上");
+        p.roundTrip(directory.resolve("thanks.sav"));
+        assertThanks(p);
+        p.repeatDialogue("q02_customer", "npc_q02_customer_delivered", "药拿到了");
+        p.repeatDialogue("q02_clerk", "npc_q02_clerk_delivered", "货还在路上");
+        p.door("pharmacy_door", "M03", "player");
+        assertFalse(p.game.runtime().movement().positions().containsKey("q02_customer_inside"));
+        p.interactRegion("q02_counter");
+        assertNull(p.game.runtime().activeEvent());
+        assertThanks(p);
+    }
+
+    private static void assertThanks(ChapterOnePlaythroughTest.Playthrough p) {
+        p.flag("q02_delivered");
+        p.flag("q02_thanked");
+        assertTrue(p.game.runtime().progress().completedOnce().contains(THANKS));
+        assertEquals(TaskState.COMPLETE, task(p).state());
+        assertTrue(p.game.storyItems().stream().noneMatch(item -> item.id().equals("q02_herb")));
     }
 
     private static com.valuetodays.rpgnext.core.content.StoryJournal.TaskView task(
@@ -528,48 +579,16 @@ class MedicineQuestContentTest {
         return p.game.storyTasks().stream().filter(view -> view.id().equals("q02")).findFirst().orElseThrow();
     }
 
-    /** The reusable three data deltas contain no test control events. */
+    /** Export production content verbatim; append only controls when explicitly requested. */
     static void fixture(Path source, boolean controls) throws Exception {
         StoryContentBundle.exportBundled(source);
-        var manifest = StoryContentBundle.load(source).manifest();
-        var additions = new JsonReader().parse(resource("map-additions.json"));
-        for (JsonValue map : additions) {
-            Path path = source.resolve(manifest.maps().get(map.name()));
-            var root = new JsonReader().parse(Files.readString(path));
-            int next = root.getInt("nextobjectid");
-            for (JsonValue addition : map) {
-                var object = new JsonReader().parse(addition.get("object").toJson(JsonWriter.OutputType.json));
-                object.addChild("id", new JsonValue(next++));
-                boolean found = false;
-                for (JsonValue layer : root.get("layers")) {
-                    if (layer.getString("name").equals(addition.getString("layer"))) {
-                        layer.get("objects").addChild(object);
-                        found = true;
-                        break;
-                    }
-                }
-                assertTrue(found, addition.getString("layer"));
-            }
-            root.get("nextobjectid").set((long) next, null);
-            Files.writeString(path, root.toJson(JsonWriter.OutputType.json));
-        }
-        var chapter = source.resolve(manifest.chapter());
-        String data = Files.readString(chapter);
-        String delta = resource("chapter-additions.properties");
-        data = addToList(data, "map.M01.actors", "q02_customer,q02_clerk");
-        data = addToList(data, "map.M03.actors", "q02_customer_inside");
-        data = addToList(data, "map.M01.events", "q02_start,q02_clue,npc_q02_customer_default,npc_q02_clerk_default");
-        data = addToList(data, "map.M03.events", "q02_confirm,q02_deliver,npc_q02_customer_inside_default");
-        data = addToList(data, "map.M04.events", "q02_collect");
-        data = addToList(data, "story.tasks", "q02");
-        data = addToList(data, "story.items", "q02_herb");
         if (controls) {
+            var manifest = StoryContentBundle.load(source).manifest();
+            var chapter = source.resolve(manifest.chapter());
+            String data = Files.readString(chapter);
             data = addToList(data, "map.M01.events", "q02_test_leader,q02_test_leave,q02_test_rejoin");
-            delta += "\n" + CONTROLS;
+            Files.writeString(chapter, data.stripTrailing() + "\n\n" + CONTROLS);
         }
-        Files.writeString(chapter, data.stripTrailing() + "\n\n" + delta);
-        var art = source.resolve(manifest.art());
-        Files.writeString(art, Files.readString(art).stripTrailing() + "\n" + resource("art-additions.properties"));
     }
 
     private static String addToList(String data, String key, String extra) {
@@ -579,10 +598,4 @@ class MedicineQuestContentTest {
         return data.replace(line, line + "," + extra);
     }
 
-    private static String resource(String name) throws IOException {
-        try (var input = MedicineQuestContentTest.class.getResourceAsStream("/q02/" + name)) {
-            assertNotNull(input, name);
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        }
-    }
 }

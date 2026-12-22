@@ -705,3 +705,9 @@ F03.05 [PR #60](https://github.com/valuetodays/rpg-next/pull/60) / [CI #333](htt
 ### F03.06 《一包药》交药及解除领队
 
 [实现与验证](design/f03-06-medicine-delivery.md)：测试外置内容 E，交药事实/持有物/妇人位置原子提交，银子对白与转向，精确清理短长 scope，离队阻断与重入、取消和失败回滚测试；无玩家钱包或普通背包改动。CI 待核验；F03.07 全链齐备后才启用。
+
+F03.06 [PR #61](https://github.com/valuetodays/rpg-next/pull/61) / [CI #335](https://github.com/valuetodays/rpg-next/actions/runs/51101523468)、[main #336](https://github.com/valuetodays/rpg-next/actions/runs/51102447532) SUCCESS，合并 main d14c866。
+
+### F03.07 《一包药》完整正式接入
+
+[实现与验证](design/f03-07-medicine-integration.md)：正式物品表无食物，按既定剧本备选自然道谢，无物质奖励；F 一次性道谢、交付后的回访、任务才完成。将 A–F 已规划内容和试验地图对象、占位图配置统一接入正式包，删除重复的测试数据，测试读取真实包；不改生产 Java、存档和正式美术。CI 待核验；下一步 F03.08。
