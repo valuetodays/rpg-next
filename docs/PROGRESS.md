@@ -599,3 +599,13 @@ PR #41 合并于 `223c8565`，[CI #287](https://github.com/valuetodays/rpg-next/
 ## 2026-12-22 F02.01 审查及 F02～F05 计划（仅文档）
 
 已核对 main `5640303`，PR #43 合并，[CI #292](https://github.com/valuetodays/rpg-next/actions/runs/51021561310) SUCCESS。[F02.01 审查](design/f02-01-map-leader-audit.md)确认 player 控制格/沈舟成长 ID 重合、柳清禾成长 ID healer 与临时演员 liuqinghe 分离、旧存档无领队字段等缺口。[实施计划](design/f02-f05-implementation-plan.md)明确 F02 领队、F03 采药、F04 家书、F05 回归验收顺序。仅 F02.01 已完成；F02.02 待开始。用户另外确认[第二章家书后续](design/chapter-02-family-letter-followup.md)方向：儿子通过帮助主角取得合理报酬，解决返乡银两问题，不提前开发第二章。
+
+## 2026-12-22 F02.01A 人物身份规范
+
+用户确认永久人物 ID 使用 char_a、char_b，不依赖姓名、职业或数字编号。[人物身份规范与实施步骤](design/character-identity-standard.md)先于 F02.02。保留现有地图键、成长键和 v1 存档语义。此提交仅文档；实施及 CI 另记。
+
+F02.01A.01：实现外置 growth.json 的可选 characterId、严格一对一映射和 GameSession 身份查询。char_a/player、char_b/healer 保留原成长、地图与 v1 存档键；加入身份校验、改名及三人队伍旧档双向字节兼容测试。CI 待核验。演员绑定与其余 ID 分配仍待 F02.01A.02；旧引擎严格解析器不承诺加载含新字段的新版内容包，回退需同时回退内容包。尚未实现领队切换。
+
+## 2026-12-22 F02.01A 发布前存档边界调整
+
+[PR #45](https://github.com/valuetodays/rpg-next/pull/45) 首轮 [CI #295](https://github.com/valuetodays/rpg-next/actions/runs/51027450887) SUCCESS。用户明确：尚未发布 v0.0.1，不需兼容历史开发存档。修订人物规范、F02～F05 计划及 AGENTS.md；F02.01A.02 直接统一成长、战斗、名册、新存档的人物键，清理仅为旧档保留的过渡映射。保留现有剧情、地图控制实体、当前版本存读档及外置章节能力。本次仅调整规范，直接身份迁移尚未实施；修订后的 CI 待核验。

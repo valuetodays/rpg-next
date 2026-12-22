@@ -1,5 +1,7 @@
 # F02.01 地图领队现有能力审查
 
+> 2026-12-22 后续用户决定：尚未发布 v0.0.1，无需兼容历史开发存档。本文旧 v1 迁移建议作为历史审查记录，不再是验收要求；实际身份迁移和当前版本存档规则见[最新规范](character-identity-standard.md)。
+
 2026-12-22 · **审查完成，未实施**。基线 main `564030379e0a4a9735a72177bc175c6028991abb`，PR #43 已合并，[CI #292](https://github.com/valuetodays/rpg-next/actions/runs/51021561310) SUCCESS。结合[领队设计](story-map-leader.md)、[OBJ-01](obj-01-content-only-chapters.md)、[指令参考](engine-instruction-reference.md)及实际 Java、外置资源审查。此前桌面 WGL 验证受环境限制。此轮只变更文档。
 
 ## 1. 当前结构与缺口

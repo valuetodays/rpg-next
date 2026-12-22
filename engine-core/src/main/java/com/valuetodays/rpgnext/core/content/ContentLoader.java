@@ -649,10 +649,13 @@ public final class ContentLoader {
             }
         }
         var hero = growth("player", playerName, true, "hero.", skills);
+        var identityBindings = new HashMap<String, String>();
+        bindIdentity(identityBindings, "hero.", hero.id());
         var companions = new ArrayList<BattleContent.Companion>();
         for (String id : ids("companions")) {
             String p = "companion." + id + ".";
             var definition = growth(id, take(p + "name"), bool(take(p + "controlled")), p, skills);
+            bindIdentity(identityBindings, p, id);
             companions.add(new BattleContent.Companion(definition, Integer.parseInt(take(p + "startLevel")),
                 take(p + "flag")));
         }
@@ -682,7 +685,14 @@ public final class ContentLoader {
                 throw new IllegalArgumentException("Duplicate encounter definition: " + id);
             }
         }
-        return new BattleContent(hero, encounters, companions);
+        return new BattleContent(hero, encounters, companions, new CharacterIdentityRegistry(identityBindings));
+    }
+
+    private void bindIdentity(Map<String, String> bindings, String prefix, String growthKey) {
+        String identity = data.remove(prefix + "characterId");
+        if (identity != null && bindings.putIfAbsent(identity, growthKey) != null) {
+            throw new IllegalArgumentException("Duplicate character identity: " + identity);
+        }
     }
 
     private GrowthDefinition growth(String id, String name, boolean controlled, String prefix,

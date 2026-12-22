@@ -165,6 +165,16 @@ public final class GameSession {
     public long experience() { return heroState() == null ? 0 : heroState().experience(); }
     public List<CharacterState> party() { return roster.activeParty.stream().map(roster.characters::get).toList(); }
     public Map<String, CharacterState> characters() { return Map.copyOf(roster.characters); }
+
+    /** Looks up an acquired character by permanent identity, not the map control entity. */
+    public java.util.Optional<CharacterState> characterByIdentity(String identity) {
+        return content.battle().identities().growthKey(identity).map(roster.characters::get);
+    }
+
+    /** Membership is separate from acquisition: a departed character cannot lead. */
+    public boolean isActiveIdentity(String identity) {
+        return content.battle().identities().growthKey(identity).filter(roster.activeParty::contains).isPresent();
+    }
     public BattleCommandSelection selection() { return selection; }
     public long silver() { return silver; }
     public Inventory bag() { return bag; }

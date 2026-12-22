@@ -1,6 +1,7 @@
 {
   "format": 1,
   "hero": {
+    "characterId": "char_a",
     "levels": [
       {
         "xp": 0,
@@ -38,6 +39,7 @@
   "companions": [
     {
       "id": "healer",
+      "characterId": "char_b",
       "name": "柳清禾",
       "controlled": true,
       "startLevel": 1,

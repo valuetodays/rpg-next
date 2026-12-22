@@ -4,6 +4,10 @@
 
 Read [the Chapter 01 engine handoff and acceptance plan](docs/design/obj-01-content-only-chapters.md) first. It supersedes earlier next-step notes on art production. The user paused image generation pending discussion. Keep existing placeholders. Ordinary Chapter 02 content should ship through external data and assets with unchanged Java, JARs and EXE, including continuation from a Chapter 01 completion save. This is an open acceptance goal. E01–E05 are proposals. Verify actual main, PRs and CI before resuming. No Chapter 02 production, RC2 or final freeze.
 
+## Current identity and pre-release save policy · F02.01A (2026-12-22)
+
+The user confirmed permanent character IDs `char_a`, `char_b`, etc. and explicitly removed any requirement to load historical development saves before v0.0.1. Read [the identity standard](docs/design/character-identity-standard.md) and [F02–F05 plan](docs/design/f02-f05-implementation-plan.md). Prefer one canonical character ID for growth, battle, roster and new saves; retain separate map control entity `player` and explicit local scene bindings. Do not add permanent historical save migrations. Existing story, gameplay, current-version save round trips/integrity, and same-engine external content acceptance remain required. This supersedes older handoff notes requiring historical development-save compatibility, not the content-only chapter objective.
+
 ## Mission
 Build a small, complete 2D Chinese wuxia RPG and reusable core RPG engine as an AI-led engineering experiment. Finish a playable game before expanding scope.
 
