@@ -17,6 +17,8 @@ class StoryContentBundleTest {
         StoryContentBundle.exportBundled(root);
         var copy = StoryContentBundle.load(root);
         assertEquals(original.manifest(), copy.manifest());
+        assertEquals(java.util.Map.of("player", "char_a", "liuqinghe", "char_b"),
+            copy.chapter().actorIdentities().bindings());
         assertEquals(original.chapter().catalog().maps().keySet(), copy.chapter().catalog().maps().keySet());
         assertEquals(original.chapter().views(), copy.chapter().views());
         var content = root.resolve(copy.manifest().chapter());

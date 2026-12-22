@@ -600,6 +600,7 @@ class RuntimeCoordinatorTest {
         assertFalse(r.locked("player"));
         assertTrue(r.canSnapshot());
         leader.set("char_a");
+        r.advanceFrame(0, NONE); // release direction suppression after scene lock
         r.advanceFrame(.2, held(LEFT));
         r.advanceFrame(.2, held(RIGHT));
         assertEquals(t(2, 2), r.movement().position("guest"));
