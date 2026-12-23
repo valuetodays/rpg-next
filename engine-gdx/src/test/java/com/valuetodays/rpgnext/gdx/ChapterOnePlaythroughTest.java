@@ -475,9 +475,9 @@ class ChapterOnePlaythroughTest {
         Path chapter = source.resolve(manifest.chapter());
         String original = Files.readString(chapter);
         var events = new LinkedHashMap<String, String>();
-        events.put("fixture_join_a", rosterEvent("net_mender", "FLAG_FALSE:fixture_char_e;FLAG_FALSE:fixture_left", 90,
-            "SET_FLAG", "flag=fixture_char_e", "value=true"));
-        events.put("fixture_train_a", rosterEvent("net_mender", "FLAG_TRUE:fixture_char_e;FLAG_FALSE:fixture_trained", 100,
+        events.put("fixture_join_a", rosterEvent("net_mender", "FLAG_FALSE:fixture_char_za;FLAG_FALSE:fixture_left", 90,
+            "SET_FLAG", "flag=fixture_char_za", "value=true"));
+        events.put("fixture_train_a", rosterEvent("net_mender", "FLAG_TRUE:fixture_char_za;FLAG_FALSE:fixture_trained", 100,
             "GAIN_EXP", "target=char_za", "amount=20", "expected=fixture_trained:false", "updates=fixture_trained:true"));
         events.put("fixture_attribute_a", rosterEvent("net_mender", "FLAG_TRUE:fixture_trained;FLAG_FALSE:fixture_bonus", 99,
             "GAIN_ATTRIBUTE", "target=char_za", "hp=2", "mp=1", "attack=1", "defense=0", "speed=0",
@@ -486,37 +486,37 @@ class ChapterOnePlaythroughTest {
             "GAIN_ITEM", "item=coat", "quantity=1", "expected=fixture_coat:false", "updates=fixture_coat:true"));
         events.put("fixture_temp", """
             triggers=ACTOR:merchant
-            conditions=FLAG_TRUE:fixture_char_e
+            conditions=FLAG_TRUE:fixture_char_za
             actions=3
             action.1.type=SAY
             action.1.speaker=测试
             action.1.text=短暂入队后离开。
             action.2.type=SET_FLAG
-            action.2.flag=fixture_char_h
+            action.2.flag=fixture_char_zd
             action.2.value=true
             action.3.type=SET_FLAG
-            action.3.flag=fixture_char_h
+            action.3.flag=fixture_char_zd
             action.3.value=false
             repeat=ONCE
             priority=120
             lock=ALL
             """);
-        events.put("fixture_join_b", rosterEvent("merchant", "FLAG_TRUE:fixture_char_e;FLAG_FALSE:fixture_char_f", 90,
-            "SET_FLAG", "flag=fixture_char_f", "value=true"));
-        events.put("fixture_overflow", rosterEvent("porter", "FLAG_TRUE:fixture_char_f;FLAG_FALSE:fixture_char_g", 90,
-            "SET_FLAG", "flag=fixture_char_g", "value=true"));
-        events.put("fixture_paid_overflow", rosterEvent("elder", "FLAG_TRUE:fixture_char_f;FLAG_FALSE:fixture_char_g;FLAG_FALSE:fixture_left", 90,
-            "GAIN_MONEY", "amount=9", "expected=fixture_char_g:false;fixture_paid:false", "updates=fixture_char_g:true;fixture_paid:true"));
-        events.put("fixture_swap", rosterEvent("net_mender", "FLAG_TRUE:fixture_coat;FLAG_TRUE:fixture_char_f;FLAG_FALSE:fixture_left", 110,
-            "COMMIT_FLAGS", "expected=fixture_char_e:true;fixture_char_g:false;fixture_left:false",
-            "updates=fixture_char_e:false;fixture_char_g:true;fixture_left:true"));
-        events.put("fixture_train_party", rosterEvent("merchant", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_g;FLAG_FALSE:fixture_party_xp", 110,
+        events.put("fixture_join_b", rosterEvent("merchant", "FLAG_TRUE:fixture_char_za;FLAG_FALSE:fixture_char_zb", 90,
+            "SET_FLAG", "flag=fixture_char_zb", "value=true"));
+        events.put("fixture_overflow", rosterEvent("porter", "FLAG_TRUE:fixture_char_zb;FLAG_FALSE:fixture_char_zc", 90,
+            "SET_FLAG", "flag=fixture_char_zc", "value=true"));
+        events.put("fixture_paid_overflow", rosterEvent("elder", "FLAG_TRUE:fixture_char_zb;FLAG_FALSE:fixture_char_zc;FLAG_FALSE:fixture_left", 90,
+            "GAIN_MONEY", "amount=9", "expected=fixture_char_zc:false;fixture_paid:false", "updates=fixture_char_zc:true;fixture_paid:true"));
+        events.put("fixture_swap", rosterEvent("net_mender", "FLAG_TRUE:fixture_coat;FLAG_TRUE:fixture_char_zb;FLAG_FALSE:fixture_left", 110,
+            "COMMIT_FLAGS", "expected=fixture_char_za:true;fixture_char_zc:false;fixture_left:false",
+            "updates=fixture_char_za:false;fixture_char_zc:true;fixture_left:true"));
+        events.put("fixture_train_party", rosterEvent("merchant", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_zc;FLAG_FALSE:fixture_party_xp", 110,
             "GAIN_EXP", "target=PARTY", "amount=5", "expected=fixture_party_xp:false", "updates=fixture_party_xp:true"));
-        events.put("fixture_rejoin", rosterEvent("elder", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_g;FLAG_TRUE:fixture_party_xp", 120,
-            "COMMIT_FLAGS", "expected=fixture_char_e:false;fixture_char_g:true",
-            "updates=fixture_char_e:true;fixture_char_g:false"));
-        events.put("fixture_last_living", rosterEvent("porter", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_e;FLAG_FALSE:fixture_char_g", 100,
-            "SET_FLAG", "flag=fixture_char_e", "value=false"));
+        events.put("fixture_rejoin", rosterEvent("elder", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_zc;FLAG_TRUE:fixture_party_xp", 120,
+            "COMMIT_FLAGS", "expected=fixture_char_za:false;fixture_char_zc:true",
+            "updates=fixture_char_za:true;fixture_char_zc:false"));
+        events.put("fixture_last_living", rosterEvent("porter", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_za;FLAG_FALSE:fixture_char_zc", 100,
+            "SET_FLAG", "flag=fixture_char_za", "value=false"));
         String eventLine = original.lines().filter(line -> line.startsWith("map.M01.events=")).findFirst().orElseThrow();
         String changed = replaceFixture(original, eventLine, eventLine + "," + String.join(",", events.keySet()));
         var chapterText = new StringBuilder(changed);
@@ -545,13 +545,13 @@ class ChapterOnePlaythroughTest {
         p.game.equip("coat", "char_za");
         p.game.closeInventory();
         p.talkActor("merchant", "fixture_temp");
-        assertFalse(p.game.runtime().progress().flag("fixture_char_h"));
+        assertFalse(p.game.runtime().progress().flag("fixture_char_zd"));
         assertEquals(2, p.game.characters().get("char_zd").level(), "A same-frame join/leave still creates persistent state");
         p.talkActor("merchant", "fixture_join_b");
         assertEquals(List.of("char_a", "char_za", "char_zb"), partyIds(p));
         var full = p.game.snapshot();
         p.talkActor("porter", "fixture_overflow");
-        assertFalse(p.game.runtime().progress().flag("fixture_char_g"));
+        assertFalse(p.game.runtime().progress().flag("fixture_char_zc"));
         assertFalse(p.game.characters().containsKey("char_zc"));
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_overflow")));
         long silver = p.game.silver();
@@ -563,7 +563,7 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_paid_overflow")));
         // A malformed over-capacity save is rejected before changing the live session.
         var flags = new HashMap<>(full.world().flags());
-        flags.put("fixture_char_g", true);
+        flags.put("fixture_char_zc", true);
         var world = full.world();
         var overfull = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
             flags, world.completedOnce(), world.completedPerLoad(), world.worldNpcs(), world.localRoutines());
@@ -614,7 +614,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(Set.of("char_a"), p.game.characters().keySet());
 
         // Chapter-only flag references are required; the legacy base remains byte-for-byte unchanged.
-        Files.writeString(growth, Files.readString(growth).replace("fixture_char_h", "unknown_roster_flag"));
+        Files.writeString(growth, Files.readString(growth).replace("fixture_char_zd", "unknown_roster_flag"));
         assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(source));
     }
 
