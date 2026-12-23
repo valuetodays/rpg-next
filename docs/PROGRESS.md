@@ -767,3 +767,9 @@ F04.07 [PR #70](https://github.com/valuetodays/rpg-next/pull/70) / [CI #358](htt
 ### F04.08 《迟到的家书》整章综合回归
 
 [实施与验证](design/f04-08-family-letter-regression.md)：正式包无支线、Q03 独立、三条完成顺序交换、Q02/Q03 长 scope 双顺序叠加、三个持有物经过实际纸鸢与仓房战斗、不同顺序解除非顶层 scope、四个暂缓阶段继续结章、回访及磁盘存读档。只改测试和文档，CI 待核验；下一步 F05。
+
+F04.08 [PR #71](https://github.com/valuetodays/rpg-next/pull/71) / [CI #360](https://github.com/valuetodays/rpg-next/actions/runs/51250827053)、[main #361](https://github.com/valuetodays/rpg-next/actions/runs/51252682235) SUCCESS，合并 main 3eb44767；PR JUnit 360 项全部通过。
+
+### F05 三支线、领队及当前版本存档综合回归
+
+[实施与验收边界](design/f05-integrated-regression.md)：补齐剩余四种三支线完成顺序及四种 Q03 配对顺序；实际安装正式包，三条持有物跨战斗、双 scope、取消章末并结章，完成档续接隔离探针、留存状态、回访交付和再次保存。基线 main CI #361 E05 六阶段 PASS、错误包拒绝、62 个 EXE/app 与 96 个生产 Java 文件哈希清单前后一致；Unicode self-check PASS，桌面窗口 WGL BLOCKED_ENVIRONMENT。仅测试及正式文档，F05 CI 待核验。美术、第二章、RC2 与成品冻结均不在本阶段。
