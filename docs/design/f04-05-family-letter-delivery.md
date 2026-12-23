@@ -14,3 +14,5 @@
 在 FamilyLetterQuestContentTest 增加三个测试（原八个继续执行）：真实主线、接取和交涉路径；四个合法相邻来向、递信前目标、五句台词顺序/同屏站位/朝向、原子交付和独立任务物品、先前及后置领队 scope、切图与当前版本存读档、原 NPC 首次/默认对白和资源不变；char_b 实际离队阻止交付、归队后无长 scope 也可完成；独立夹具取消或拒绝末尾提交并检查状态、领队、可保存及回滚。真实事件不含 CONFIRM。
 
 静态检查属性键和动作序号；运行结果待 CI 核验，真实演出留集中实机验收。F04.06 才覆盖老人离开、偏移重试及最后的视线和停顿。生产 Java、正式地图、资源、存档格式、美术、第二章均不改。
+
+F04.05 [PR #68](https://github.com/valuetodays/rpg-next/pull/68) / [CI #353](https://github.com/valuetodays/rpg-next/actions/runs/51235338349)、[main #354](https://github.com/valuetodays/rpg-next/actions/runs/51236085350) SUCCESS，合并 main 0c851e56。

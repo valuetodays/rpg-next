@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F04.05: staged external data, existing production map geometry and actual player input. */
+/** F04.06: staged external data, existing production map geometry and actual player input. */
 class FamilyLetterQuestContentTest {
     @TempDir Path directory;
 
@@ -410,6 +410,8 @@ class FamilyLetterQuestContentTest {
             p.roundTrip(directory.resolve("before-deliver-" + facing + ".sav"));
             p.door("exit_to_m01", "M01", "from_inn");
             var lines = new ArrayList<String>();
+            var route = new ArrayList<TilePosition>();
+            var pauseFrames = new int[35];
             p.interactActorFrom("elder", facing);
             p.expectEvent("q03_deliver");
             p.drain(runtime -> {
@@ -417,6 +419,14 @@ class FamilyLetterQuestContentTest {
                 assertFalse(runtime.progress().flag("q03_completed"));
                 assertTrue(hasLetter(p));
                 assertFalse(p.game.canSave());
+                TilePosition elder = runtime.movement().position("elder");
+                if (route.isEmpty() || !route.getLast().equals(elder)) {
+                    route.add(elder);
+                }
+                var active = runtime.activeEvent();
+                if (active != null && active.phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.TIMED_WAIT) {
+                    pauseFrames[active.actionIndex()]++;
+                }
                 if (runtime.dialogue() != null) {
                     String line = runtime.dialogue().text();
                     if (!lines.contains(line)) {
@@ -425,15 +435,33 @@ class FamilyLetterQuestContentTest {
                     assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
                     assertEquals(new TilePosition(11, 13), p.player());
                     assertEquals(new TilePosition(12, 13), runtime.movement().position("liuqinghe"));
-                    assertEquals(new TilePosition(11, 12), runtime.movement().position("elder"));
-                    assertEquals(Direction.DOWN, runtime.facing("player"));
-                    assertEquals(Direction.DOWN, runtime.facing("liuqinghe"));
-                    assertEquals(Direction.UP, runtime.facing("elder"));
+                    if (lines.size() <= 5) {
+                        assertEquals(new TilePosition(11, 12), elder);
+                        assertEquals(Direction.DOWN, runtime.facing("player"));
+                        assertEquals(Direction.DOWN, runtime.facing("liuqinghe"));
+                        assertEquals(Direction.UP, runtime.facing("elder"));
+                    } else {
+                        assertEquals(new TilePosition(10, 10), elder);
+                        assertEquals(Direction.DOWN, runtime.facing("elder"));
+                        assertEquals(lines.size() >= 10 ? Direction.RIGHT : Direction.DOWN, runtime.facing("player"));
+                        assertEquals(lines.size() <= 7 || lines.size() == 11 ? Direction.LEFT : Direction.DOWN,
+                            runtime.facing("liuqinghe"));
+                    }
                 }
             });
             assertEquals(List.of("老人家，我们遇见了一个同您儿子一道做过生意的人。他说，这是您儿子写给您的信。",
                 "这孩子……打小就这样。", "摔了一跤，明明疼得厉害，偏要说不疼。",
-                "欠了钱，慢慢还就是了。", "家里又不是没他的床。"), lines);
+                "欠了钱，慢慢还就是了。", "家里又不是没他的床。",
+                "若是他日后知道了，怪你多事呢？", "那便让他怪吧。",
+                "他大概是想等攒够了银子，再风风光光地回来吧。", "还债是得攒够银子。",
+                "可回家，哪用得着那么多银子？", "也是。"), lines);
+            assertEquals(List.of(new TilePosition(11, 12), new TilePosition(11, 11),
+                new TilePosition(10, 11), new TilePosition(10, 10)), route);
+            // Playthrough updates in 0.01-second logical frames; allow a few boundary frames.
+            assertTrue(pauseFrames[19] >= 45 && pauseFrames[19] <= 52);
+            assertTrue(pauseFrames[22] >= 25 && pauseFrames[22] <= 32);
+            assertTrue(pauseFrames[26] >= 25 && pauseFrames[26] <= 32);
+            assertTrue(pauseFrames[29] >= 45 && pauseFrames[29] <= 52);
             assertDelivered(p);
             assertEquals(previous, p.game.snapshot().leaderScopes());
             assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
@@ -445,7 +473,12 @@ class FamilyLetterQuestContentTest {
             p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
             p.roundTrip(directory.resolve("delivered-" + facing + ".sav"));
             assertDelivered(p);
+            assertEquals(new TilePosition(10, 10), p.game.runtime().movement().position("elder"));
             assertEquals(previous, p.game.snapshot().leaderScopes());
+            p.door("inn_door", "M02", "player");
+            p.door("exit_to_m01", "M01", "from_inn");
+            assertEquals(new TilePosition(11, 12), p.game.runtime().movement().position("elder"));
+            assertDelivered(p);
         }
     }
 
@@ -494,13 +527,13 @@ class FamilyLetterQuestContentTest {
             String prefix = "map.M01.event.q03_deliver.";
             if (cancel) {
                 // Only in this test copy: cancel after scope cleanup, before atomic commit.
-                data = data.replace(prefix + "actions=18", prefix + "actions=19")
-                    .replace(prefix + "action.18.", prefix + "action.19.")
-                    .replace(prefix + "action.19.type=COMMIT_FLAGS",
-                        prefix + "action.18.type=CONFIRM\n" + prefix + "action.18.prompt=测试取消？\n"
-                            + prefix + "action.19.type=COMMIT_FLAGS");
+                data = data.replace(prefix + "actions=35", prefix + "actions=36")
+                    .replace(prefix + "action.35.", prefix + "action.36.")
+                    .replace(prefix + "action.36.type=COMMIT_FLAGS",
+                        prefix + "action.35.type=CONFIRM\n" + prefix + "action.35.prompt=测试取消？\n"
+                            + prefix + "action.36.type=COMMIT_FLAGS");
             } else {
-                String guard = prefix + "action.18.expected=investigation_open:true";
+                String guard = prefix + "action.35.expected=investigation_open:true";
                 assertTrue(data.contains(guard));
                 data = data.replace(guard, guard.replace(":true", ":false"));
             }
@@ -546,11 +579,69 @@ class FamilyLetterQuestContentTest {
             assertEquals(silver, p.game.silver());
             assertEquals(bag, p.game.bag());
             assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+            assertEquals(new TilePosition(10, 10), p.game.runtime().movement().position("elder"));
             p.roundTrip(directory.resolve("deliver-interrupted-" + cancel + ".sav"));
             assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
             assertTrue(hasLetter(p));
             assertEquals(previous, p.game.snapshot().leaderScopes());
+            assertEquals(new TilePosition(10, 10), p.game.runtime().movement().position("elder"));
+            // A second actual interaction at the displaced tile must re-anchor him first.
+            p.interactActor("elder");
+            p.expectEvent("q03_deliver");
+            var sawReadAtAnchor = new boolean[1];
+            p.drain(runtime -> {
+                if (runtime.dialogue() != null && runtime.dialogue().text().startsWith("老人家，我们遇见了")) {
+                    assertEquals(new TilePosition(11, 12), runtime.movement().position("elder"));
+                    sawReadAtAnchor[0] = true;
+                }
+            });
+            assertTrue(sawReadAtAnchor[0]);
+            if (cancel) {
+                // The driver confirms the injected choice on retry.
+                assertDelivered(p);
+            } else {
+                assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
+                assertTrue(hasLetter(p));
+                assertEquals(previous, p.game.snapshot().leaderScopes());
+            }
         }
+    }
+
+
+    @Test void blockedDeparturePreservesLetterAndCommittedOrdinaryNpcPosition() throws Exception {
+        Path source = directory.resolve("deliver-blocked-departure");
+        fixture(source, true);
+        var manifest = StoryContentBundle.load(source).manifest();
+        Path chapter = source.resolve(manifest.chapter());
+        String data = Files.readString(chapter);
+        // Test-only blocking actor: keep the actual departure route and obstruct its second step.
+        String anchor = "map.M01.event.q03_deliver.action.4.at=12,13";
+        assertTrue(data.contains(anchor));
+        Files.writeString(chapter, data.replace(anchor, "map.M01.event.q03_deliver.action.4.at=10,11"));
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+        open(p);
+        p.talkActor("net_mender", "q03_test_leader");
+        p.talkActor("elder", "q03_start");
+        inquire(p);
+        p.talkActor("merchant", "q03_accept");
+        var previous = p.game.snapshot().leaderScopes();
+        var held = List.copyOf(p.game.storyItems());
+        var silver = p.game.silver();
+        var bag = p.game.bag();
+        p.talkActor("elder", "q03_deliver");
+        assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
+        assertFalse(p.game.runtime().progress().flag("q03_completed"));
+        assertEquals(new TilePosition(11, 11), p.game.runtime().movement().position("elder"));
+        assertTrue(p.game.runtime().history().stream().anyMatch(t -> "MOVE".equals(t.actionType())
+            && t.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.FAILED));
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+        assertEquals(held, p.game.storyItems());
+        assertEquals(previous, p.game.snapshot().leaderScopes());
+        assertEquals(silver, p.game.silver());
+        assertEquals(bag, p.game.bag());
+        p.roundTrip(directory.resolve("blocked-departure.sav"));
+        assertEquals(new TilePosition(11, 11), p.game.runtime().movement().position("elder"));
+        assertTrue(hasLetter(p));
     }
 
     private static void assertDelivered(ChapterOnePlaythroughTest.Playthrough p) {
