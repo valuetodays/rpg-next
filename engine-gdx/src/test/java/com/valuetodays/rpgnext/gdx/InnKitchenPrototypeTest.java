@@ -113,7 +113,23 @@ class InnKitchenPrototypeTest {
         game.newGame();
         game.runtime().resetMap("M02", new TilePosition(17, 14));
         game.runtime().setConfig(new MovementConfig(0.01));
+        // The protected story targets around the counter leave (17,14) on the only route.
+        // Keep it occupied past WAIT:4 and verify the waiter is retrying CROSS in the hall.
+        for (int frame = 0; frame < 120; frame++) {
+            game.update(0.05, RuntimeCoordinator.Input.NONE);
+        }
+        assertTrue(game.canSave());
+        var departure = game.snapshot().world().worldNpcs().get("char_f");
+        assertEquals("M02", departure.mapId());
+        assertEquals(new TilePosition(18, 10), departure.tile());
+        assertEquals(3, departure.cursor().index());
+        assertEquals(new TilePosition(17, 14), game.runtime().movement().position("player"));
+
+        step(game, Direction.DOWN);
+        assertEquals(new TilePosition(17, 13), game.runtime().movement().position("player"));
         awaitWaiterMap(game, "M07");
+        step(game, Direction.UP);
+        assertEquals(new TilePosition(17, 14), game.runtime().movement().position("player"));
         step(game, Direction.RIGHT);
         var blockedTile = new TilePosition(18, 14);
         assertEquals(blockedTile, game.runtime().movement().position("player"));
@@ -133,6 +149,7 @@ class InnKitchenPrototypeTest {
         assertEquals(saved, restored.snapshot());
         step(restored, Direction.LEFT);
         awaitWaiterMap(restored, "M02");
+        assertEquals(blockedTile, restored.runtime().movement().position("waiter"));
         assertEquals(new TilePosition(17, 14), restored.runtime().movement().position("player"));
         assertEquals(saved.world().worldNpcs().get("char_e"), restored.snapshot().world().worldNpcs().get("char_e"));
         assertEquals(saved.world().flags(), restored.snapshot().world().flags());
