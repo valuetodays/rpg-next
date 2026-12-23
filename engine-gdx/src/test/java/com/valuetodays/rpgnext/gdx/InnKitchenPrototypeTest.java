@@ -107,6 +107,40 @@ class InnKitchenPrototypeTest {
         assertEquals(saved.world().flags(), restored.snapshot().world().flags());
     }
 
+    @Test void blockedWaiterReturnSurvivesSaveAndResumesWithoutPushingPlayer() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var game = GameSession.forChapter(bundle.base(), bundle.chapter());
+        game.newGame();
+        game.runtime().resetMap("M02", new TilePosition(17, 14));
+        game.runtime().setConfig(new MovementConfig(0.01));
+        awaitWaiterMap(game, "M07");
+        step(game, Direction.RIGHT);
+        var blockedTile = new TilePosition(18, 14);
+        assertEquals(blockedTile, game.runtime().movement().position("player"));
+        for (int frame = 0; frame < 140; frame++) {
+            game.update(0.05, RuntimeCoordinator.Input.NONE);
+        }
+        assertTrue(game.canSave());
+        var saved = game.snapshot();
+        assertEquals("M07", saved.world().worldNpcs().get("char_f").mapId());
+        assertEquals(new TilePosition(8, 2), saved.world().worldNpcs().get("char_f").tile());
+        assertFalse(game.runtime().movement().positions().containsKey("waiter"));
+        assertEquals(blockedTile, game.runtime().movement().position("player"));
+        Path file = directory.resolve("blocked-waiter.sav");
+        SaveFile.write(file, saved);
+        var restored = GameSession.forChapter(bundle.base(), bundle.chapter());
+        restored.restore(SaveFile.read(file));
+        assertEquals(saved, restored.snapshot());
+        step(restored, Direction.LEFT);
+        awaitWaiterMap(restored, "M02");
+        assertEquals(new TilePosition(17, 14), restored.runtime().movement().position("player"));
+        assertEquals(saved.world().worldNpcs().get("char_e"), restored.snapshot().world().worldNpcs().get("char_e"));
+        assertEquals(saved.world().flags(), restored.snapshot().world().flags());
+        assertEquals(saved.characters(), restored.snapshot().characters());
+        assertEquals(saved.bag(), restored.snapshot().bag());
+        assertEquals(saved.silver(), restored.snapshot().silver());
+    }
+
     private static void awaitWaiterMap(GameSession game, String expected) {
         for (int frame = 0; frame < 1000; frame++) {
             if (game.canSave() && expected.equals(game.snapshot().world().worldNpcs().get("char_f").mapId())) {

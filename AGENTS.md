@@ -2,7 +2,7 @@
 
 ## Temporary verification policy · 2026-12-23
 
-The user explicitly approved full local Windows CI PASS for an exact PR HEAD as a temporary merge gate while hosted Actions compute is exhausted. Preserve workflows and branch protection; do not represent local results as hosted CI success. Verify exact head, clean checkout, full five-step evidence ZIP, record its hash/results and actual main CI after merge; resume normal hosted CI gate when allowance returns. F06.05A PR #92 merged, main 34383453, local 421 tests and actual desktop PASS, hosted #404/#405 failure without steps. F06.05B [innkeeper scene](docs/design/f06-05b-innkeeper-kitchen-scene.md) awaits local full verification, then F06.06. Keep all prior content and product constraints.
+The user explicitly approved full local Windows CI PASS for an exact PR HEAD as a temporary merge gate while hosted Actions compute is exhausted. Preserve workflows and branch protection; do not represent local results as hosted CI success. Verify exact head, clean checkout, full five-step evidence ZIP, record its hash/results and actual main CI after merge; resume normal hosted CI gate when allowance returns. F06.05A PR #92 merged, main 34383453, local 421 tests and actual desktop PASS, hosted #404/#405 failure without steps. F06.05B PR #93 merged, main ce600dec, exact local 422 tests and all five steps PASS, hosted #408/#409 failure without steps. [F06.06 integrated kitchen regression](docs/design/f06-06-kitchen-integrated-regression.md) awaits full local validation; then F08.01 elderly-home layout prototype. Keep all prior content and product constraints.
 
 ## Current handoff · F06–F09 consolidated playtest fixes (2026-12-23)
 

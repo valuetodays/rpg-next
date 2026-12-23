@@ -18,3 +18,7 @@
 ## 第二轮本地回归
 
 2026-12-23 23:42:57–23:44:26 +08:00，PR #93 第二轮本地验证：实际/预期 `d70cb9ac6d10d992a8711cb135b22e63b3e913f4` 一致，ZIP SHA256 `58088217c8ed95d615a63dd47fabefae362caddbe36357cba3fe64b50c0922bc`，422 JUnit（core 229/229、gdx 192/193），421 PASS、1 failure、0 errors/skips；前 54 个失败已消失。唯一失败为新测试在完成 openInvestigation 后仍期待老板朝南，实际朝左；原 xuyan_interview 35/38 两次 gaze 含 innkeeper，次晨离场时应捕获最后朝向 LEFT。将 DOWN 断言移到 night_scene 完成、interview 开始前；保留访后 LEFT 和跨地图、磁盘往返、回访账本一致性断言。生产 Java/剧情不改。01-build-test exit 1，88.308s，总 88.968s，未运行后四阶段。待全套复验，不合并。
+
+## 工程验收
+
+F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，main `ce600dec87d074d47d4bc2f4c0a57b17402a1812`。精确 PR HEAD `ddb51bc0b3194e9aaaea1324affead34cd0545c7` Windows 11 本地全套 PASS（用户确认临时门禁）：ZIP `rpg-next-ddb51bc0b319-20261223T154728275Z.zip` SHA256 `87635ac3ca4df8c0b04a30e5ecc46ee7530e53c72f44225e99636a575abf43fb`，2026-12-23 23:47:28–23:50:06 +08:00，158.501s；422 JUnit（229 core、193 gdx）全 PASS、0 failure/error/skipped；五阶段 exit 0，native E05、内容更新回退及实际桌面空格/Unicode PASS（8 PNG）。前两轮测试观察器及朝向误断言均修正。Hosted #408 与 main #409 failure、无 job steps，不视为 hosted SUCCESS。

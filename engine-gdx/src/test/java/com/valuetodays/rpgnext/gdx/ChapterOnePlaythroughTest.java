@@ -97,6 +97,50 @@ class ChapterOnePlaythroughTest {
         p.flag("night_scene_done");
     }
 
+    @Test void repeatedKitchenVisitsBeforeNightSceneDoNotUnlockOrBlockMainStory() throws Exception {
+        var p = new Playthrough();
+        p.door("inn_door", "M02", "player");
+        for (int visit = 0; visit < 2; visit++) {
+            kitchenRoundTrip(p, directory.resolve("kitchen-before-night-" + visit + ".sav"));
+            assertFalse(p.game.runtime().progress().flag("night_scene_done"));
+            p.talkActor("innkeeper", "night_scene_locked");
+        }
+        p.door("exit_to_m01", "M01", "from_inn");
+        p.openInvestigation();
+        p.flag("night_scene_done");
+        p.flag("investigation_open");
+        assertEquals("M02", p.game.snapshot().world().worldNpcs().get("char_e").mapId());
+        p.roundTrip(directory.resolve("investigation-after-kitchen-visits.sav"));
+    }
+
+    private static void kitchenRoundTrip(Playthrough p, Path path) throws Exception {
+        assertEquals("M02", p.map());
+        var before = p.game.snapshot();
+        var leader = p.game.mapLeaderIdentity();
+        var items = storyItemIds(p);
+        String objective = p.game.objective();
+        p.door("exit_to_kitchen", "M07", "player");
+        assertFalse(p.game.runtime().movement().positions().containsKey("innkeeper"));
+        assertEquals(before.world().worldNpcs().get("char_e"),
+            p.game.snapshot().world().worldNpcs().get("char_e"));
+        assertEquals(leader, p.game.mapLeaderIdentity());
+        assertEquals(before.leaderScopes(), p.game.snapshot().leaderScopes());
+        p.roundTrip(path);
+        p.door("exit_to_inn", "M02", "from_kitchen");
+        var after = p.game.snapshot();
+        assertEquals(before.world().flags(), after.world().flags());
+        assertEquals(before.world().completedOnce(), after.world().completedOnce());
+        assertEquals(before.world().worldNpcs().get("char_e"), after.world().worldNpcs().get("char_e"));
+        assertEquals(new TilePosition(17, 12), p.game.runtime().movement().position("innkeeper"));
+        assertEquals(before.characters(), after.characters());
+        assertEquals(before.bag(), after.bag());
+        assertEquals(before.silver(), after.silver());
+        assertEquals(before.leaderScopes(), after.leaderScopes());
+        assertEquals(leader, p.game.mapLeaderIdentity());
+        assertEquals(items, storyItemIds(p));
+        assertEquals(objective, p.game.objective());
+    }
+
     @Test void preVisitSaveMigrationPreservesJoinedPartyWithoutReplayingVisit() throws Exception {
         var p = new Playthrough();
         p.openInvestigation();
@@ -1760,6 +1804,11 @@ class ChapterOnePlaythroughTest {
                 assertEquals(scopes, trial.game.snapshot().leaderScopes());
                 assertDoesNotThrow(() -> trial.roundTrip(directory.resolve("three-held-" + familyFirst + ".sav")));
                 trial.door("west_exit", "M01", "from_m04");
+                trial.door("inn_door", "M02", "player");
+                assertDoesNotThrow(() -> kitchenRoundTrip(trial, directory.resolve("three-held-kitchen-" + familyFirst + ".sav")));
+                assertEquals(Set.of("q03_letter", "q02_herb", "paper_kite"), storyItemIds(trial));
+                assertEquals(scopes, trial.game.snapshot().leaderScopes());
+                trial.door("exit_to_m01", "M01", "from_inn");
                 trial.talkActor("aunt", "kite_child_return");
                 trial.talkActor("aunt", "aunt_kite");
                 assertEquals(Set.of("q03_letter", "q02_herb", "medicine_package"), storyItemIds(trial));
@@ -1801,7 +1850,7 @@ class ChapterOnePlaythroughTest {
             assertEquals(xp, p.game.experience());
             assertEquals(mainGoal, p.game.objective());
             p.roundTrip(directory.resolve("three-delivered-" + familyFirst + ".sav"));
-            finishChapter(p, true);
+            finishChapter(p, true, Set.of("M01", "M02", "M03", "M04", "M05", "M07"));
             p.roundTrip(directory.resolve("three-ending-" + familyFirst + ".sav"));
             assertEquals(GameSession.Mode.ENDING, p.game.mode());
             assertFamilyStage(p, FamilyStage.REPORTED);
@@ -2116,6 +2165,10 @@ class ChapterOnePlaythroughTest {
     }
 
     private void finishChapter(Playthrough p, boolean lateSideQuest) {
+        finishChapter(p, lateSideQuest, Set.of("M01", "M02", "M03", "M04", "M05"));
+    }
+
+    private void finishChapter(Playthrough p, boolean lateSideQuest, Set<String> expectedMaps) {
         p.enter("chapter_exit");
         p.expectEvent("chapter_finish");
         var shots = new ArrayList<TilePosition>();
@@ -2151,7 +2204,7 @@ class ChapterOnePlaythroughTest {
         assertTrue(p.game.completed());
         p.flag("story_finished");
         assertEquals(lateSideQuest, p.game.runtime().progress().flag("paper_kite_requested"));
-        assertEquals(Set.of("M01", "M02", "M03", "M04", "M05"), p.visited);
+        assertEquals(expectedMaps, p.visited);
     }
 
     @Test void chapterWithPersistentCompanionLeaderSurvivesEveryExistingSceneAndEndingCancellation() throws Exception {
