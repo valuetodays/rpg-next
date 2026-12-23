@@ -49,6 +49,7 @@ public final class RuntimeCoordinator {
     }
 
     private final EventCatalog catalog;
+    private final Map<String, WorldNpc.State> worldNpcs = new HashMap<>();
     private final GameProgress progress;
     private final PreparationCheck preparationCheck;
     private final java.util.function.Supplier<EventMatcher.Resources> resources;
@@ -107,15 +108,27 @@ public final class RuntimeCoordinator {
             }
             scheduler = new EventScheduler(map, loadId, progress, this);
             routines = new NpcRoutineRuntime(map, catalog);
+            for (String id : positions.keySet()) {
+                restoreWorldActor(id);
+            }
+        }
+
+        private void restoreWorldActor(String actor) {
+            var slot = map.worldNpcs().get(actor);
+            if (slot != null) {
+                var state = worldNpcs.get(slot.identity());
+                facing.put(actor, state.facing());
+                routines.restoreCursor(actor, state.cursor());
+            }
         }
 
         /** Reconcile only outside an event, never erase a participating actor mid-scene. */
         void reconcileNpcPresence() {
-            if ((map.npcPresence().isEmpty() && map.sceneOnly().isEmpty() && actorIdentities.bindings().isEmpty()) || scheduler.closed()
+            if ((map.npcPresence().isEmpty() && map.sceneOnly().isEmpty() && map.worldNpcs().isEmpty() && actorIdentities.bindings().isEmpty()) || scheduler.closed()
                 || scheduler.active() != null || !scheduler.pending().isEmpty()) {
                 return;
             }
-            var desired = actorIdentities.activeNpcSpawns(map, progress.flags(), mapLeader.get());
+            var desired = desiredNpcPositions(map, progress.flags());
             for (String id : movement.positions().keySet().stream().sorted().toList()) {
                 if (!PLAYER_ID.equals(id) && !desired.containsKey(id) && idle(id)) {
                     movement.removeIdleActor(id);
@@ -128,17 +141,23 @@ public final class RuntimeCoordinator {
             for (String id : desired.keySet().stream().sorted().toList()) {
                 if (!facing.containsKey(id) && movement.tryAddIdleActor(id, desired.get(id))) {
                     facing.put(id, Direction.DOWN);
+                    restoreWorldActor(id);
                 }
             }
         }
 
         boolean npcPresenceSettled() {
-            if (map.npcPresence().isEmpty() && map.sceneOnly().isEmpty() && actorIdentities.bindings().isEmpty()) {
+            if (map.npcPresence().isEmpty() && map.sceneOnly().isEmpty() && map.worldNpcs().isEmpty() && actorIdentities.bindings().isEmpty()) {
                 return true;
             }
-            var desired = new HashSet<>(actorIdentities.activeNpcSpawns(map, progress.flags(), mapLeader.get()).keySet());
-            desired.add(PLAYER_ID);
-            return desired.equals(movement.positions().keySet());
+            var desired = desiredNpcPositions(map, progress.flags());
+            var live = movement.positions();
+            var expected = new HashSet<>(desired.keySet());
+            expected.add(PLAYER_ID);
+            // A tracked arrival may remain safely off-grid while its exact tile is occupied.
+            expected.removeIf(id -> map.worldNpcs().containsKey(id) && !live.containsKey(id)
+                && movement.occupantAt(desired.get(id)) != null);
+            return expected.equals(live.keySet());
         }
 
         @Override
@@ -190,7 +209,7 @@ public final class RuntimeCoordinator {
 
         @Override
         public void releaseLocks(Set<String> actorIds) {
-            var desired = actorIdentities.activeNpcSpawns(map, progress.flags(), mapLeader.get());
+            var desired = desiredNpcPositions(map, progress.flags());
             for (String id : Set.copyOf(sceneSpawned)) {
                 if (!desired.containsKey(id) && idle(id)) {
                     removeSceneActor(id);
@@ -270,7 +289,7 @@ public final class RuntimeCoordinator {
         public void despawnSceneActor(EventDefinition.DespawnActor action) {
             String id = action.actorId();
             requireSceneActor(id);
-            if (!sceneSpawned.contains(id) || actorIdentities.activeNpcSpawns(map, progress.flags(), mapLeader.get()).containsKey(id)) {
+            if (!sceneSpawned.contains(id) || desiredNpcPositions(map, progress.flags()).containsKey(id)) {
                 throw new IllegalStateException("Scene despawn requires temporary actor: " + id);
             }
             removeSceneActor(id);
@@ -354,24 +373,58 @@ public final class RuntimeCoordinator {
         actorIdentities.validateCatalog(catalog);
         this.progress = new GameProgress(beforeFlagCommit);
         this.catalog = Objects.requireNonNull(catalog);
+        worldNpcs.putAll(catalog.worldNpcHomes());
+        if (mapLeader.get() != null && worldNpcs.containsKey(mapLeader.get())) {
+            throw new IllegalArgumentException("World NPC cannot be the map leader");
+        }
         this.preparationCheck = Objects.requireNonNull(preparationCheck);
         this.resources = Objects.requireNonNull(resources);
         current = prepare(initialMapId, catalog.map(initialMapId).defaultSpawn());
     }
 
+    private Map<String, TilePosition> desiredNpcPositions(EventMap map, Map<String, Boolean> flags) {
+        var desired = new HashMap<>(actorIdentities.activeNpcSpawns(map, flags, mapLeader.get()));
+        for (var entry : map.worldNpcs().entrySet()) {
+            var state = worldNpcs.get(entry.getValue().identity());
+            if (state.mapId().equals(map.id())) {
+                desired.put(entry.getKey(), state.tile());
+            }
+        }
+        return desired;
+    }
+
     private Map<String, TilePosition> initialPositionsForLeader(EventMap map, TilePosition spawn) {
         var positions = new HashMap<>(map.initialPositions(spawn, progress.flags()));
         positions.keySet().removeIf(actor -> actorIdentities.representsLeader(actor, mapLeader.get()));
+        var desired = desiredNpcPositions(map, progress.flags());
+        for (String actor : map.worldNpcs().keySet().stream().sorted().toList()) {
+            var tile = desired.get(actor);
+            if (tile != null && !positions.containsValue(tile)) {
+                positions.put(actor, tile);
+            }
+        }
         return positions;
     }
 
+    private void captureWorldNpcs(MapRuntime runtime) {
+        var positions = runtime.movement.positions();
+        for (var entry : runtime.map.worldNpcs().entrySet()) {
+            String actor = entry.getKey();
+            if (positions.containsKey(actor)) {
+                worldNpcs.put(entry.getValue().identity(), new WorldNpc.State(runtime.map.id(),
+                    positions.get(actor), runtime.facing.get(actor), runtime.routines.cursor(actor)));
+            }
+        }
+    }
+
     public boolean canRepresentLeader(String identity) {
-        return !actorIdentities.conflicts(identity, current.movement.positions().keySet());
+        return (identity == null || !worldNpcs.containsKey(identity))
+            && !actorIdentities.conflicts(identity, current.movement.positions().keySet());
     }
 
     /** Event-created actors are removed by releaseLocks if the restored leader represents them. */
     public boolean canRepresentLeaderAfterScene(String identity) {
-        return current.movement.positions().keySet().stream()
+        return (identity == null || !worldNpcs.containsKey(identity)) && current.movement.positions().keySet().stream()
             .filter(actor -> !current.sceneSpawned.contains(actor))
             .noneMatch(actor -> actorIdentities.representsLeader(actor, identity));
     }
@@ -387,7 +440,14 @@ public final class RuntimeCoordinator {
 
     public record Snapshot(String mapId, Map<String, TilePosition> positions, Map<String, Direction> facing,
                            Map<String, Boolean> flags, Set<GameProgress.EventKey> completedOnce,
-                           Set<String> completedPerLoad) {
+                           Set<String> completedPerLoad, Map<String, WorldNpc.State> worldNpcs,
+                           Map<String, NpcRoutine.CursorState> localRoutines) {
+        public Snapshot(String mapId, Map<String, TilePosition> positions, Map<String, Direction> facing,
+                        Map<String, Boolean> flags, Set<GameProgress.EventKey> completedOnce,
+                        Set<String> completedPerLoad) {
+            this(mapId, positions, facing, flags, completedOnce, completedPerLoad, Map.of(), Map.of());
+        }
+
         public Snapshot {
             EventDefinition.requireId(mapId);
             positions = Map.copyOf(positions);
@@ -395,6 +455,9 @@ public final class RuntimeCoordinator {
             flags = Map.copyOf(flags);
             completedOnce = Set.copyOf(completedOnce);
             completedPerLoad = Set.copyOf(completedPerLoad);
+            worldNpcs = Map.copyOf(worldNpcs);
+            localRoutines = Map.copyOf(localRoutines);
+            worldNpcs.keySet().forEach(WorldNpc::requireIdentity);
         }
     }
 
@@ -409,8 +472,15 @@ public final class RuntimeCoordinator {
         if (!canSnapshot()) {
             throw new IllegalStateException("Map is not at a stable save boundary");
         }
+        captureWorldNpcs(current);
+        var localRoutines = new HashMap<String, NpcRoutine.CursorState>();
+        for (String actor : current.map.npcRoutines().keySet()) {
+            if (!current.map.worldNpcs().containsKey(actor) && current.movement.positions().containsKey(actor)) {
+                localRoutines.put(actor, current.routines.cursor(actor));
+            }
+        }
         return new Snapshot(map().id(), movement().positions(), current.facing, progress.flags(),
-            progress.completedOnce(), current.scheduler.completedPerLoad());
+            progress.completedOnce(), current.scheduler.completedPerLoad(), worldNpcs, localRoutines);
     }
 
     public static RuntimeCoordinator restore(EventCatalog catalog, Snapshot saved) {
@@ -443,8 +513,27 @@ public final class RuntimeCoordinator {
                                              java.util.function.Supplier<String> mapLeader,
                                              java.util.function.Consumer<Boolean> eventFinished) {
         var map = catalog.map(saved.mapId());
+        catalog.validateWorldNpcs(saved.worldNpcs());
         var actors = new HashSet<>(actorIdentities.activeNpcSpawns(map, saved.flags(), mapLeader.get()).keySet());
         actors.add(PLAYER_ID);
+        for (var entry : map.worldNpcs().entrySet()) {
+            var state = saved.worldNpcs().get(entry.getValue().identity());
+            String actor = entry.getKey();
+            if (!state.mapId().equals(map.id())) {
+                if (saved.positions().containsKey(actor)) {
+                    throw new IllegalArgumentException("World NPC represented on wrong map: " + actor);
+                }
+                continue;
+            }
+            if (saved.positions().containsKey(actor)) {
+                if (!state.tile().equals(saved.positions().get(actor)) || state.facing() != saved.facing().get(actor)) {
+                    throw new IllegalArgumentException("World NPC occupancy differs from saved state: " + actor);
+                }
+                actors.add(actor);
+            } else if (!saved.positions().containsValue(state.tile())) {
+                throw new IllegalArgumentException("Missing unblocked world NPC: " + actor);
+            }
+        }
         var authoredActors = new HashSet<>(map.npcSpawns().keySet());
         authoredActors.removeAll(map.sceneOnly());
         authoredActors.add(PLAYER_ID);
@@ -453,9 +542,17 @@ public final class RuntimeCoordinator {
         // shape and remove inactive actors; reject unknown/missing active actor IDs.
         if (!savedActors.equals(saved.facing().keySet())
             || actorIdentities.conflicts(mapLeader.get(), savedActors)
-            || (!actors.equals(savedActors) && !authoredActors.equals(savedActors))) {
+            || (!actors.equals(savedActors) && !(saved.worldNpcs().isEmpty() && map.npcRoutines().isEmpty()
+                && authoredActors.equals(savedActors)))) {
             throw new IllegalArgumentException("Saved actor IDs differ from map presence");
         }
+        var localActors = new HashSet<>(map.npcRoutines().keySet());
+        localActors.retainAll(savedActors);
+        localActors.removeAll(map.worldNpcs().keySet());
+        if (!localActors.equals(saved.localRoutines().keySet())) {
+            throw new IllegalArgumentException("Saved local routine actors differ from map");
+        }
+        saved.localRoutines().forEach((actor, cursor) -> NpcRoutine.validateCursor(map.npcRoutines().get(actor), cursor));
         var flags = new HashSet<String>();
         var once = new HashSet<GameProgress.EventKey>();
         var perLoad = new HashSet<String>();
@@ -478,6 +575,8 @@ public final class RuntimeCoordinator {
         }
         var result = new RuntimeCoordinator(catalog, saved.mapId(), (destination, spawn) -> {}, resources, beforeFlagCommit, actorIdentities, mapLeader, eventFinished);
         result.progress.restore(saved.flags(), saved.completedOnce());
+        result.worldNpcs.clear();
+        result.worldNpcs.putAll(saved.worldNpcs());
         var positions = new HashMap<>(saved.positions());
         var directions = new HashMap<>(saved.facing());
         if (!actors.equals(savedActors)) {
@@ -488,6 +587,7 @@ public final class RuntimeCoordinator {
         }
         var restored = result.new MapRuntime(map, positions, result.nextLoadId++);
         restored.facing.putAll(directions);
+        saved.localRoutines().forEach(restored.routines::restoreCursor);
         restored.scheduler.restorePerLoad(saved.completedPerLoad());
         restored.suppressArrows = true;
         result.current = restored;
@@ -497,6 +597,9 @@ public final class RuntimeCoordinator {
     private MapRuntime prepare(String mapId, TilePosition spawn) {
         var destination = catalog.map(mapId);
         preparationCheck.check(destination, spawn);
+        if (current != null) {
+            captureWorldNpcs(current);
+        }
         return new MapRuntime(destination, spawn, nextLoadId++);
     }
 

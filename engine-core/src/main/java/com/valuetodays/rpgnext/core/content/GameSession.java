@@ -148,6 +148,9 @@ public final class GameSession {
                 .getOrDefault("player", content.battle().heroGrowth().id()))) {
             throw new IllegalArgumentException("Scene identity differs from playable characters");
         }
+        if (activeCatalog().worldNpcHomes().keySet().stream().anyMatch(knownIdentities::contains)) {
+            throw new IllegalArgumentException("World NPC identity overlaps playable character");
+        }
         route = chapterMapContent == null ? ChapterRoute.single() : chapterMapContent.journal().route();
         endingFlag = route.endingFlag(content.ending().flag());
         this.choice = Objects.requireNonNull(choice);
@@ -379,7 +382,7 @@ public final class GameSession {
             var flags = journal.migrate(world.flags());
             journal.validateState(flags);
             world = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
-                flags, world.completedOnce(), world.completedPerLoad());
+                flags, world.completedOnce(), world.completedPerLoad(), world.worldNpcs(), world.localRoutines());
         }
         var nextRoster = new PartyRoster();
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();

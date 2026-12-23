@@ -139,7 +139,7 @@ public final class ContentLoader {
                 events.add(event(event, prefix + "event." + event + "."));
             }
             maps.put(id, new EventMap(id, collision, tile(take(prefix + "spawn")), npcs, regions, events,
-                Map.of(), Set.of(), routines(prefix, npcs.keySet()), routineAvoid(prefix)));
+                Map.of(), Set.of(), routines(prefix, npcs.keySet()), routineAvoid(prefix), worldNpcs(prefix, npcs.keySet())));
             views.put(id, new ContentPack.MapView(name, names));
         }
         var objectives = new ArrayList<ContentPack.Objective>();
@@ -221,7 +221,7 @@ public final class ContentLoader {
             validateSpatialEvents(spatial, events);
             validateNpcDialogues(id, npcs.keySet(), events);
             maps.put(id, new EventMap(id, spatial.collision(), spatial.defaultSpawn(),
-                npcs, spatial.regions(), events, presence, sceneOnly, routines(prefix, npcs.keySet()), routineAvoid(prefix)));
+                npcs, spatial.regions(), events, presence, sceneOnly, routines(prefix, npcs.keySet()), routineAvoid(prefix), worldNpcs(prefix, npcs.keySet())));
             views.put(id, new ContentPack.MapView(name, names));
         }
         var journal = storyJournal(spatialCatalog);
@@ -260,6 +260,23 @@ public final class ContentLoader {
             }
         }
         return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal, environment);
+    }
+
+    private Map<String, com.valuetodays.rpgnext.core.event.WorldNpc.Slot> worldNpcs(String prefix, Set<String> actors) {
+        var result = new HashMap<String, com.valuetodays.rpgnext.core.event.WorldNpc.Slot>();
+        for (String actor : actors) {
+            String raw = data.remove(prefix + "actor." + actor + ".worldNpc");
+            if (raw != null) {
+                var pair = parts(raw, ":", 2);
+                boolean home = switch (pair[1]) {
+                    case "HOME" -> true;
+                    case "VISIT" -> false;
+                    default -> throw new IllegalArgumentException("Invalid world NPC slot kind: " + pair[1]);
+                };
+                result.put(actor, new com.valuetodays.rpgnext.core.event.WorldNpc.Slot(pair[0], home));
+            }
+        }
+        return Map.copyOf(result);
     }
 
     private Set<TilePosition> routineAvoid(String prefix) {

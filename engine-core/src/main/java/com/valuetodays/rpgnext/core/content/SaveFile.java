@@ -6,6 +6,8 @@ import com.valuetodays.rpgnext.core.battle.BattleEngine.Status;
 import com.valuetodays.rpgnext.core.character.Attributes;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import com.valuetodays.rpgnext.core.event.WorldNpc;
+import com.valuetodays.rpgnext.core.event.NpcRoutine;
 import com.valuetodays.rpgnext.core.item.Inventory;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import java.io.*;
@@ -21,7 +23,7 @@ import java.util.*;
  */
 public final class SaveFile {
     private static final int MAGIC = 0x5250474e;
-    public static final int VERSION = 3; // Ordered leader scopes; older development saves are not supported.
+    public static final int VERSION = 4; // Permanent world NPC ledger and stable local routine cursors.
     private static final int MAX_BYTES = 1024 * 1024;
     private static final int MAX_ENTRIES = 4096;
 
@@ -116,6 +118,24 @@ public final class SaveFile {
         for (var id : new TreeSet<>(w.completedPerLoad())) {
             out.writeUTF(id);
         }
+        if (w.worldNpcs().size() > MAX_ENTRIES || w.localRoutines().size() > MAX_ENTRIES) {
+            throw new IOException("Too many NPC states");
+        }
+        out.writeInt(w.worldNpcs().size());
+        for (var entry : new TreeMap<>(w.worldNpcs()).entrySet()) {
+            var state = entry.getValue();
+            out.writeUTF(entry.getKey());
+            out.writeUTF(state.mapId());
+            out.writeInt(state.tile().x());
+            out.writeInt(state.tile().y());
+            out.writeUTF(state.facing().name());
+            writeCursor(out, state.cursor());
+        }
+        out.writeInt(w.localRoutines().size());
+        for (var entry : new TreeMap<>(w.localRoutines()).entrySet()) {
+            out.writeUTF(entry.getKey());
+            writeCursor(out, entry.getValue());
+        }
         out.writeInt(save.characters().size());
         for (var e : new TreeMap<>(save.characters()).entrySet()) {
             out.writeUTF(e.getKey());
@@ -171,6 +191,15 @@ public final class SaveFile {
         for (int n = count(in); n > 0; n--) {
             unique(perLoad, in.readUTF());
         }
+        var worldNpcs = new HashMap<String, WorldNpc.State>();
+        for (int n = count(in); n > 0; n--) {
+            unique(worldNpcs, in.readUTF(), new WorldNpc.State(in.readUTF(),
+                new TilePosition(in.readInt(), in.readInt()), Direction.valueOf(in.readUTF()), readCursor(in)));
+        }
+        var localRoutines = new HashMap<String, NpcRoutine.CursorState>();
+        for (int n = count(in); n > 0; n--) {
+            unique(localRoutines, in.readUTF(), readCursor(in));
+        }
         var people = new HashMap<String, GameSave.Person>();
         for (int n = count(in); n > 0; n--) {
             String id = in.readUTF();
@@ -197,8 +226,17 @@ public final class SaveFile {
         for (int n = count(in); n > 0; n--) {
             scopes.add(new GameSave.LeaderScope(in.readUTF(), in.readUTF()));
         }
-        return new GameSave(new RuntimeCoordinator.Snapshot(map, positions, facing, flags, once, perLoad),
+        return new GameSave(new RuntimeCoordinator.Snapshot(map, positions, facing, flags, once, perLoad, worldNpcs, localRoutines),
             people, new Inventory(bag), silver, scopes);
+    }
+
+    private static void writeCursor(DataOutputStream out, NpcRoutine.CursorState cursor) throws IOException {
+        out.writeInt(cursor.index());
+        out.writeDouble(cursor.remaining());
+    }
+
+    private static NpcRoutine.CursorState readCursor(DataInputStream in) throws IOException {
+        return new NpcRoutine.CursorState(in.readInt(), in.readDouble());
     }
 
     private static int count(DataInputStream in) throws IOException {

@@ -16,7 +16,8 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                        Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
                        List<EventDefinition> events,
                        Map<String, List<FlagCondition>> npcPresence, Set<String> sceneOnly,
-                       Map<String, NpcRoutine> npcRoutines, Set<TilePosition> routineAvoid) {
+                       Map<String, NpcRoutine> npcRoutines, Set<TilePosition> routineAvoid,
+                       Map<String, WorldNpc.Slot> worldNpcs) {
     public static final String PLAYER_ID = "player";
 
     public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
@@ -43,6 +44,14 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     List<EventDefinition> events, Map<String, List<FlagCondition>> npcPresence,
                     Set<String> sceneOnly, Map<String, NpcRoutine> npcRoutines) {
         this(id, collision, defaultSpawn, npcSpawns, regions, events, npcPresence, sceneOnly, npcRoutines, Set.of());
+    }
+
+    public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
+                    Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
+                    List<EventDefinition> events, Map<String, List<FlagCondition>> npcPresence,
+                    Set<String> sceneOnly, Map<String, NpcRoutine> npcRoutines, Set<TilePosition> routineAvoid) {
+        this(id, collision, defaultSpawn, npcSpawns, regions, events, npcPresence, sceneOnly, npcRoutines,
+            routineAvoid, Map.of());
     }
 
     public EventMap {
@@ -72,6 +81,14 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
         if (!npcSpawns.keySet().containsAll(sceneOnly)
             || !java.util.Collections.disjoint(sceneOnly, npcPresence.keySet())) {
             throw new IllegalArgumentException("Scene-only NPC cannot have ordinary presence rules");
+        }
+        worldNpcs = Map.copyOf(worldNpcs);
+        var worldIds = new HashSet<String>();
+        for (var entry : worldNpcs.entrySet()) {
+            if (!npcSpawns.containsKey(entry.getKey()) || sceneOnly.contains(entry.getKey())
+                || npcPresence.containsKey(entry.getKey()) || !worldIds.add(entry.getValue().identity())) {
+                throw new IllegalArgumentException("World NPC requires unique ordinary unconditional actor: " + entry.getKey());
+            }
         }
         routineAvoid = Set.copyOf(routineAvoid);
         if (routineAvoid.stream().anyMatch(tile -> !collision.isWalkable(tile))) {
@@ -221,7 +238,7 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
     public Map<String, TilePosition> activeNpcSpawns(Map<String, Boolean> flags) {
         var active = new HashMap<String, TilePosition>();
         for (var entry : npcSpawns.entrySet()) {
-            if (!sceneOnly.contains(entry.getKey())
+            if (!sceneOnly.contains(entry.getKey()) && !worldNpcs.containsKey(entry.getKey())
                 && npcPresence.getOrDefault(entry.getKey(), List.of()).stream().allMatch(condition ->
                 flags.getOrDefault(condition.flagId(), false) == condition.expected())) {
                 active.put(entry.getKey(), entry.getValue());

@@ -9,6 +9,23 @@ import java.util.Objects;
 public record NpcRoutine(List<Step> steps) {
     public sealed interface Step permits Move, Wait, Face {}
 
+    /** Index of next operation and remaining WAIT/retry time at a settled movement boundary. */
+    public record CursorState(int index, double remaining) {
+        public static final CursorState START = new CursorState(0, 0);
+
+        public CursorState {
+            if (index < 0 || index >= 64 || !Double.isFinite(remaining) || remaining < 0 || remaining > 60) {
+                throw new IllegalArgumentException("Invalid NPC routine cursor");
+            }
+        }
+    }
+
+    static void validateCursor(NpcRoutine routine, CursorState cursor) {
+        if (routine == null ? !CursorState.START.equals(cursor) : cursor.index() >= routine.steps().size()) {
+            throw new IllegalArgumentException("Cursor differs from authored NPC routine");
+        }
+    }
+
     /** Absolute destination; movement still uses normal cardinal reservations. */
     public record Move(TilePosition target) implements Step {
         public Move {
