@@ -7,7 +7,7 @@
 - 商人问询 C 已完成且实际 char_a/char_b 在队，主线 investigation_open、已接取、未取信时，下一次 ACTOR:merchant 互动选择 q03_accept（ONCE/80/ALL）。两条可选线索仍不是前置。
 - 32 个串行动作，短 scope chapter01.q03.accept 指定 char_a；沈舟 (4,11)、临时柳清禾 (3,11)，商人保持原锚点 (4,12)。按剧本执行 14 句对白、柳 RIGHT、沈 LEFT→UP、商人 RIGHT→DOWN 及 0.5/0.5/0.6/0.3 秒停顿。商人自行作出决定，不增加付款、强取、玩家选项或信文，不改变人物认知边界。
 - 退场并精确恢复本场短 scope，再设置 chapter01.q03.delivery 为 char_a，最终 COMMIT_FLAGS 原子提交 q03_letter_received。取消或拒绝提交不消耗 ONCE、不发家书、恢复先前领队和场景演员；不声称普通 NPC 走位自动回滚。
-- 家书为独立 story.item.q03_letter（ITEM，acquired=q03_letter_received，released=q03_delivered）；普通背包和银两不变。测试日志扩展 inquire,accept，暂止于取得家书，显示 COMPLETE 只表示夹具边界；F04.05 将增加交付步骤。正式包仍无 Q03 任务、事件、物品。
+- 家书为独立 story.item.q03_letter（ITEM，acquired=q03_letter_received；released 将随 F04.05 的 q03_delivered 一起声明）；普通背包和银两不变。测试日志扩展 inquire,accept，暂止于取得家书，显示 COMPLETE 只表示夹具边界；F04.05 将增加交付步骤。正式包仍无 Q03 任务、事件、物品。
 - 尚未交付，尚未实现 E/F。商人原一次性日常与默认对白不删；阶段回访在 F04.07 完成。持有家书不会意味着老人已收信、青年同意或已归乡。
 
 ## 自动化门禁
@@ -19,3 +19,5 @@
 - 现有五个测试保留，C 后日志 ACTIVE 并仅提示再与商人交谈。测试输入驱动器增加指定来向的重载，不修改生产代码。
 
 静态核对属性键唯一、编号连续、最终 COMMIT_FLAGS、剧本对白及动作。CI 运行结果待核验；玩家视觉与节奏不作通过声明。下一步 F04.05 老人收信及反应，仍不启用正式支线。不改生产 Java、正式地图、资源、存档格式，不制作美术、不开发第二章。
+
+[CI #349](https://github.com/valuetodays/rpg-next/actions/runs/51232453210) 的 7 个隔离 Q03 测试在包加载时失败；实际 JUnit XML 原因为 StoryJournal.validateReferences 拒绝尚未定义的 q03_delivered。遵循 F03.05 同样的阶段契约，暂不声明 released，F04.05 与交付事实同时补上；保留加载器严格校验，不在生产或测试内容中虚构交付事件。修复待复验。

@@ -741,3 +741,5 @@ F04.03 [PR #66](https://github.com/valuetodays/rpg-next/pull/66) / [CI #347](htt
 ### F04.04 《迟到的家书》分歧、交涉与取得家书
 
 [实施及验证](design/f04-04-family-letter-accept.md)：测试外置 D，双人在队、沈舟短长领队 scope、14 句正式对白和转向停顿、末尾取得独立家书事实；新增实际三来向交互、切图存读档、离队重入、取消/拒绝提交测试。仅测试及正式文档，生产 Java、正式地图与资源不变，CI 待核验；下一步 F04.05。
+
+F04.04 CI #349 包加载失败：JUnit 报告明确 `Unknown story flags: [q03_delivered]`，暂移除未实现阶段的 released 引用，F04.05 随交付事实补齐；不改变生产校验。复验待确认。
