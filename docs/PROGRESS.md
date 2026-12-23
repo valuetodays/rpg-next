@@ -781,3 +781,7 @@ F05 [PR #72](https://github.com/valuetodays/rpg-next/pull/72) / [CI #362](https:
 ### F06.01 临溪客栈厨房与通用 NPC 日常行为（实机反馈）
 
 用户确认厨房真实可进入，并考虑伙计进出、柜台/餐桌服务动线与后续剧情复用；新增通用 NPC 日常行为，剧情优先、对话暂停、完成后恢复。F05 结项 PR #73 / CI #364 SUCCESS 已合并 `4dfcca0b7e33403b6faafe1a16d9a9c9065377c0`，main #365 待最终核验。[F06 设计与分阶段计划](design/f06-inn-kitchen-npc-routines.md)；F06.01 隔离外置 M02/M07 样板与真实加载/切图/当前版磁盘存档测试已提交，CI 待确认。正式 v3 内容与引擎不变；下一步 F06.02。D26、第二章、RC2 暂缓。
+
+### 2026-12-23 第一章实机反馈统一实施 F06–F09
+
+F06.01 [PR #74](https://github.com/valuetodays/rpg-next/pull/74) / [CI #366](https://github.com/valuetodays/rpg-next/actions/runs/51260553050) SUCCESS，合并 main `eeaa6484b00b690ac01b39d695a9a97641b5c600`；此前 main #365 SUCCESS，本次合并 CI #367 in_progress，待核验。厨房仅隔离样板，正式 v3 未变。用户实机提出 #75 同行入场、#76 药铺支线阻断、#77 商店标识/商品、#78 独居小屋及等待/返回分镜、#79 银两扣款反馈。正式 [统一实施计划](design/f06-f09-playtest-implementation-plan.md)，优先 F07.01 复现并修复 #76，随后 F07.02–04、F06.02–06、F08、F09。D26、第二章、RC2 暂缓，不宣布成品冻结。本次仅计划与交接，不修复反馈。
