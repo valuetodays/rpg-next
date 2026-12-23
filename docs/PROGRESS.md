@@ -870,3 +870,5 @@ F06.04C PR #91 / CI #398 / main CI #399 SUCCESS；main `68b3f35cb5ad2409895dae8e
 F06.05A PR #92 已合并 main `343834530b6530171cd3f347ba4352fb379f8970`。用户明确确认 GitHub Actions 额度恢复前暂以精确 PR HEAD 的本地全套自动化 PASS 为合并依据；保留 hosted workflow，不修改现有分支保护、不冒充 CI SUCCESS，合并后仍核对 main CI；恢复 hosted 额度后恢复原正常门禁。Windows 11 实际验证 `69d15cf1a907fdb03eb8e8cfe34194ed06c7311f`、ZIP SHA256 `3e6af9b592f044a585741b055ba9dfa6fcaa6e4f8b384dde2cee02f76d12424a`，2026-12-23 23:13:02–23:14:52 +08:00（110.177s）；421 JUnit（229+192）全 PASS、0 failure/error/skipped，五阶段均 exit 0，内容回退、native E05、实际桌面空格/Unicode 均 PASS。PR CI #404 与 main CI #405 均 failure、未运行任何 job steps，不能视为 hosted PASS。用户认可 %TEMP%\\rpg-next 报告目录。
 
 [F06.05B 设计及测试](design/f06-05b-innkeeper-kitchen-scene.md)：正式 v8 外置场景，同一 char_e 在夜间原台词后实际走向厨房，原对话继续，结尾前回柜台；不变更生产 Java、原剧情及支线。实现与测试待本地全套验证；下一步 F06.06。
+
+F06.05B PR #93 首轮测试 422 项，368 PASS、54 failures，均是同一离屏人物观察器直接查询不存在占用；已修正测试，未修改正式内容，待全套复验。详见 F06.05B 设计文档。

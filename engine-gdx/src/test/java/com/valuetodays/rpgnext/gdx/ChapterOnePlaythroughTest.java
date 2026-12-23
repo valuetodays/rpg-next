@@ -2388,9 +2388,11 @@ class ChapterOnePlaythroughTest {
             var keeperJourney = new ArrayList<String>();
             drain(runtime -> {
                 assertEquals("M02", runtime.map().id());
-                var keeper = runtime.movement().position("innkeeper");
+                // Cross-map removal is intentional: position()/process() require a live occupant.
+                var keeper = runtime.movement().positions().get("innkeeper");
+                boolean keeperMoving = keeper != null && runtime.movement().process("innkeeper") != null;
                 var dialogue = runtime.dialogue();
-                if (runtime.movement().process("innkeeper") != null && !keeperJourney.contains("out")) {
+                if (keeperMoving && !keeperJourney.contains("out")) {
                     keeperJourney.add("out");
                     assertEquals("innkeeper", runtime.cameraActor());
                 }
@@ -2401,7 +2403,7 @@ class ChapterOnePlaythroughTest {
                     assertFalse(game.canSave());
                     keeperJourney.add("away");
                 }
-                if (runtime.movement().process("innkeeper") != null && keeperJourney.contains("away")
+                if (keeperMoving && keeperJourney.contains("away")
                     && !keeperJourney.contains("back")) {
                     keeperJourney.add("back");
                     assertEquals("innkeeper", runtime.cameraActor());
