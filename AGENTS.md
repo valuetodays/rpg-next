@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F06–F09 consolidated playtest fixes (2026-12-23)
+
+Read [the consolidated playtest implementation plan](docs/design/f06-f09-playtest-implementation-plan.md) first. F06.01 PR #74 / CI #366 SUCCESS and merged; main #367 pending at the time of writing. Check actual main, handoff PR/CI and Issues #75–79 including follow-up comments. Next priority is F07.01: reproduce the Q02 pharmacy progression blocker (#76) with real inputs before fixing it. Then follow the ordered plan, including reusable map interaction feedback, money feedback, companion entrance, resume F06.02–06 and F08 elderly-home staging, F09 regression. This ordering supersedes earlier F06/D26 next-step notes. No formal art, Chapter 02 or RC2; no per-increment user manual gates. Keep permanent IDs, current-version save tests and external content-first design.
+
 ## Current handoff · F06 kitchen and NPC routines (2026-12-23)
 
 User playtest found the innkeeper's promise to boil water lacks a kitchen; user approved a real kitchen next to the counter, believable waiter access and reusable NPC daily routines. See [F06 plan](docs/design/f06-inn-kitchen-npc-routines.md). F06.01 is an isolated external layout prototype; no production changes until F06.05 after the general engine behavior is tested. Preserve the user's current F05 playtest baseline; D26 art discussion is deferred, no Chapter 02 or RC2. Verify actual main and CI before continuing.
