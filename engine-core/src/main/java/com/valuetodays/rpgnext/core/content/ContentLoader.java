@@ -139,7 +139,7 @@ public final class ContentLoader {
                 events.add(event(event, prefix + "event." + event + "."));
             }
             maps.put(id, new EventMap(id, collision, tile(take(prefix + "spawn")), npcs, regions, events,
-                Map.of(), Set.of(), routines(prefix, npcs.keySet())));
+                Map.of(), Set.of(), routines(prefix, npcs.keySet()), routineAvoid(prefix)));
             views.put(id, new ContentPack.MapView(name, names));
         }
         var objectives = new ArrayList<ContentPack.Objective>();
@@ -221,7 +221,7 @@ public final class ContentLoader {
             validateSpatialEvents(spatial, events);
             validateNpcDialogues(id, npcs.keySet(), events);
             maps.put(id, new EventMap(id, spatial.collision(), spatial.defaultSpawn(),
-                npcs, spatial.regions(), events, presence, sceneOnly, routines(prefix, npcs.keySet())));
+                npcs, spatial.regions(), events, presence, sceneOnly, routines(prefix, npcs.keySet()), routineAvoid(prefix)));
             views.put(id, new ContentPack.MapView(name, names));
         }
         var journal = storyJournal(spatialCatalog);
@@ -260,6 +260,11 @@ public final class ContentLoader {
             }
         }
         return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal, environment);
+    }
+
+    private Set<TilePosition> routineAvoid(String prefix) {
+        String raw = data.remove(prefix + "routineAvoid");
+        return raw == null ? Set.of() : tiles(raw);
     }
 
     private Map<String, NpcRoutine> routines(String prefix, Set<String> actors) {

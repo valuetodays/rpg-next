@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Blocking for settled ALL-lock scenes. No direct position writes. */
 final class SceneBlocking {
@@ -39,11 +40,17 @@ final class SceneBlocking {
     private record Step(TilePosition from, Direction direction, int distance) {}
 
     static ArrayDeque<MoveActor> plan(EventMap map, Map<String, TilePosition> positions, WalkTo walk) {
+        return plan(map, positions, walk, Set.of());
+    }
+
+    static ArrayDeque<MoveActor> plan(EventMap map, Map<String, TilePosition> positions, WalkTo walk,
+                                      Set<TilePosition> keepClear) {
         var start = positions.get(walk.actorId());
         if (start == null) {
             throw new IllegalStateException("Missing walking actor: " + walk.actorId());
         }
         var occupied = new HashSet<>(positions.values());
+        occupied.addAll(keepClear);
         var queue = new ArrayDeque<TilePosition>();
         var previous = new HashMap<TilePosition, Step>();
         queue.add(start);

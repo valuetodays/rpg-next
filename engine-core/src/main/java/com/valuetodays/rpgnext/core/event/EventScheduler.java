@@ -423,7 +423,7 @@ public final class EventScheduler {
     }
 
     private Set<String> locksFor(Execution e) {
-        return switch (e.definition.lockScope()) {
+        Set<String> scoped = switch (e.definition.lockScope()) {
             case NONE -> Set.of();
             case ALL -> Set.copyOf(context.positions().keySet());
             case PARTICIPANTS -> {
@@ -436,6 +436,14 @@ public final class EventScheduler {
                 yield Set.copyOf(ids);
             }
         };
+        if (e.fact instanceof TriggerFact.Interaction i && i.targetActorId() != null
+            && context.routineActor(i.targetActorId())) {
+            var ids = new HashSet<String>(scoped);
+            ids.add(i.actorId());
+            ids.add(i.targetActorId());
+            return Set.copyOf(ids);
+        }
+        return scoped;
     }
 
     /** Drain only zero-time work. Positive waits and confirmation return control to the caller. */
@@ -460,7 +468,7 @@ public final class EventScheduler {
             }
             var e = active;
             if (e.phase == Phase.SETTLING) {
-                if (!e.locks.stream().allMatch(context::idle)) {
+                if (!context.routineStepsSettled() || !e.locks.stream().allMatch(context::idle)) {
                     return;
                 }
                 if (!actorEligible(e)

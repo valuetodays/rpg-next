@@ -827,3 +827,10 @@ F07.04A PR #85 / #384 / main #385 SUCCESS，main 5136820f，383 JUnit tests PASS
 F07.04B PR #86，[PR CI #387](https://github.com/valuetodays/rpg-next/actions/runs/51296858746)、[main CI #388](https://github.com/valuetodays/rpg-next/actions/runs/51297808254) SUCCESS；main `86af4a19fe3273e651d8318c04c0efea6783dd3e`，385 JUnit tests（196 core + 189 gdx）。正式包 v6、16 同行入场，实机待集中验收。
 
 [F06.02 实施契约](design/f06-02-npc-routines.md)：可选 actor routine 定义及严格装载；绝对格目标、面对、有限等待循环，复用共享格移/逻辑时间，不触发剧情。测试循环、确定性、占用重试、默认静态、当前快照和外置解析。正式地图/剧情/素材 v6 不变；本阶段 PR CI 待核验。F06.03 再完善剧情接管和对话，F06.04 完善跨图与持久化日常游标。
+
+
+## F06.03 · NPC 日常优先级与避让（2026-12-23）
+
+F06.02 PR #87，PR [CI #389](https://github.com/valuetodays/rpg-next/actions/runs/51303622462) / [main #390](https://github.com/valuetodays/rpg-next/actions/runs/51304511371) SUCCESS；main `b1119c409d1dbb62f0cec5071b90fd89ab9cb8cd`，391 tests（201 core + 190 gdx），E05/原生更新回退/Unicode 自检 PASS，实际桌面 WGL 环境阻塞。正式 v6 未改。
+
+[F06.03 契约](design/f06-03-npc-routine-priority.md)：事件接管前完成已接受日常格移，全局保守暂停日常时钟/动作，移动中到达面对格可交互、离开则原事实失效；完结/失败/取消后绝对目标续行。显式 map routineAvoid、其他演员锚点、转场及其他演员场景目的保护，路径规划避开实时预留；无配置生产行为保持不变。新增测试待 CI 验证；通过后 F06.04 独立跨图/持久化，不开启正式厨房。

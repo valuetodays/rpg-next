@@ -9,6 +9,12 @@ public interface EventContext {
     Map<String, TilePosition> positions();
     boolean idle(String actorId);
 
+    /** An admitted event freezes new routine work and settles every accepted routine step. */
+    default boolean routineStepsSettled() { return true; }
+
+    /** A mobile ordinary actor needs a stable interaction boundary even for lock-scope NONE. */
+    default boolean routineActor(String actorId) { return false; }
+
     /** Read-only session snapshot; standalone map runtimes have no wallet or bag. */
     default EventMatcher.Resources resources() { return null; }
 

@@ -48,6 +48,27 @@ class ChapterOneStoryContentTest {
     }
 
     @Test
+    void externalRoutineAvoidIsOptionalAndCannotOverlapRoutineWaypoint() throws Exception {
+        var maps = ChapterOneTiledMaps.load();
+        var original = loadChapter(maps);
+        var map = original.catalog().maps().get("M01");
+        assertTrue(map.routineAvoid().isEmpty());
+        var anchor = map.npcSpawns().get("net_mender");
+        String raw;
+        try (var input = ChapterOneStoryContentTest.class.getResourceAsStream("/content/chapter-01-map-content.properties")) {
+            assertNotNull(input);
+            raw = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        String avoid = "\nmap.M01.routineAvoid=" + anchor.x() + "," + anchor.y() + "\n";
+        var loaded = ContentLoader.loadChapterMaps(new java.io.StringReader(raw + avoid), maps.spatialCatalog());
+        assertEquals(java.util.Set.of(anchor), loaded.catalog().maps().get("M01").routineAvoid());
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.loadChapterMaps(
+            new java.io.StringReader(raw + avoid + "map.M01.actor.net_mender.routine=WAIT:1\n"), maps.spatialCatalog()));
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.loadChapterMaps(
+            new java.io.StringReader(raw + "\nmap.M01.routineAvoid=-1,-1\n"), maps.spatialCatalog()));
+    }
+
+    @Test
     void productionCompanionEntrancesAndIndependentNpcSpawnsStayDistinct() throws Exception {
         var chapter = loadChapter(ChapterOneTiledMaps.load());
         var entrances = new java.util.HashSet<String>();

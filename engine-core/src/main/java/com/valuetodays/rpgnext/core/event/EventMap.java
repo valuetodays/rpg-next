@@ -16,7 +16,7 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                        Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
                        List<EventDefinition> events,
                        Map<String, List<FlagCondition>> npcPresence, Set<String> sceneOnly,
-                       Map<String, NpcRoutine> npcRoutines) {
+                       Map<String, NpcRoutine> npcRoutines, Set<TilePosition> routineAvoid) {
     public static final String PLAYER_ID = "player";
 
     public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
@@ -36,6 +36,13 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     List<EventDefinition> events, Map<String, List<FlagCondition>> npcPresence,
                     Set<String> sceneOnly) {
         this(id, collision, defaultSpawn, npcSpawns, regions, events, npcPresence, sceneOnly, Map.of());
+    }
+
+    public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
+                    Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
+                    List<EventDefinition> events, Map<String, List<FlagCondition>> npcPresence,
+                    Set<String> sceneOnly, Map<String, NpcRoutine> npcRoutines) {
+        this(id, collision, defaultSpawn, npcSpawns, regions, events, npcPresence, sceneOnly, npcRoutines, Set.of());
     }
 
     public EventMap {
@@ -65,6 +72,10 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
         if (!npcSpawns.keySet().containsAll(sceneOnly)
             || !java.util.Collections.disjoint(sceneOnly, npcPresence.keySet())) {
             throw new IllegalArgumentException("Scene-only NPC cannot have ordinary presence rules");
+        }
+        routineAvoid = Set.copyOf(routineAvoid);
+        if (routineAvoid.stream().anyMatch(tile -> !collision.isWalkable(tile))) {
+            throw new IllegalArgumentException("Invalid NPC routine avoid tile: " + id);
         }
         npcRoutines = Map.copyOf(npcRoutines);
         for (var entry : npcRoutines.entrySet()) {
