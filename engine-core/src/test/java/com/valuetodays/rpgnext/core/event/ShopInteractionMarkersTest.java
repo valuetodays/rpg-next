@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.core.event;
 
 import com.valuetodays.rpgnext.core.CollisionMap;
+import com.valuetodays.rpgnext.core.MovementState;
 import com.valuetodays.rpgnext.core.TileMap;
 import com.valuetodays.rpgnext.core.TilePosition;
 import java.util.List;
@@ -61,7 +62,10 @@ class ShopInteractionMarkersTest {
         assertTrue(ShopInteractionMarkers.collect(r, EMPTY).isEmpty());
         r.completeSessionAction(true);
         assertEquals(COUNTER, ShopInteractionMarkers.collect(r, EMPTY).getFirst().readyTile());
+        // Release arrows after the modal lock before pressing a new direction.
+        r.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         r.advanceFrame(.01, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        assertEquals(MovementState.MOVING, r.movement().state(EventMap.PLAYER_ID));
         var marker = ShopInteractionMarkers.collect(r, EMPTY).getFirst();
         assertEquals(Set.of(COUNTER), marker.tiles());
         assertNull(marker.readyTile());
