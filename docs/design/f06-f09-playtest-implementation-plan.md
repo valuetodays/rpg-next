@@ -56,3 +56,8 @@
 ## 5. 新对话恢复
 
 先查 main 实际 HEAD、交接 PR/CI、PR #74 与 #367、Issues #75–79 及 #76/#78 补充评论，再读 AGENTS.md、docs/PROGRESS.md、本文件、[F06 计划](f06-inn-kitchen-npc-routines.md)、[F05 综合回归](f05-integrated-regression.md)。先处理未通过的 CI，随后执行 F07.01；不重复历史已经通过的阶段。用户不需要复制完整对话；以仓库正式文档和实证为准。
+
+
+## 6. F06.02 续接记录（2026-12-23）
+
+F07.01–F07.04B 均已合并；F07.04B PR #86、main CI #388 SUCCESS（385 tests），正式包 v6。F06.02 [同图 NPC 日常行为](f06-02-npc-routines.md) 实现及测试待本轮 PR/main CI 核验；不启用正式 NPC 行为，不改变正式内容。通过后继续 F06.03，不重复 F07。仍由用户集中验收。

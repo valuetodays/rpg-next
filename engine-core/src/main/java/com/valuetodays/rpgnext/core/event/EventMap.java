@@ -15,7 +15,8 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 public record EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
                        Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
                        List<EventDefinition> events,
-                       Map<String, List<FlagCondition>> npcPresence, Set<String> sceneOnly) {
+                       Map<String, List<FlagCondition>> npcPresence, Set<String> sceneOnly,
+                       Map<String, NpcRoutine> npcRoutines) {
     public static final String PLAYER_ID = "player";
 
     public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
@@ -28,6 +29,13 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
                     List<EventDefinition> events, Map<String, List<FlagCondition>> npcPresence) {
         this(id, collision, defaultSpawn, npcSpawns, regions, events, npcPresence, Set.of());
+    }
+
+    public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
+                    Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
+                    List<EventDefinition> events, Map<String, List<FlagCondition>> npcPresence,
+                    Set<String> sceneOnly) {
+        this(id, collision, defaultSpawn, npcSpawns, regions, events, npcPresence, sceneOnly, Map.of());
     }
 
     public EventMap {
@@ -57,6 +65,17 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
         if (!npcSpawns.keySet().containsAll(sceneOnly)
             || !java.util.Collections.disjoint(sceneOnly, npcPresence.keySet())) {
             throw new IllegalArgumentException("Scene-only NPC cannot have ordinary presence rules");
+        }
+        npcRoutines = Map.copyOf(npcRoutines);
+        for (var entry : npcRoutines.entrySet()) {
+            if (!npcSpawns.containsKey(entry.getKey()) || sceneOnly.contains(entry.getKey())) {
+                throw new IllegalArgumentException("Routine requires ordinary NPC: " + entry.getKey());
+            }
+            for (var step : entry.getValue().steps()) {
+                if (step instanceof NpcRoutine.Move move && !collision.isWalkable(move.target())) {
+                    throw new IllegalArgumentException("Blocked NPC routine target: " + entry.getKey() + "/" + move.target());
+                }
+            }
         }
         var occupied = new HashSet<TilePosition>();
         if (!collision.isWalkable(defaultSpawn)) {

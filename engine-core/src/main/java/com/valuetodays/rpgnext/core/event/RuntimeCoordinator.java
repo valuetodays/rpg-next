@@ -79,6 +79,7 @@ public final class RuntimeCoordinator {
         final long loadId;
         final GridMovement movement;
         final EventScheduler scheduler;
+        final NpcRoutineRuntime routines;
         final Map<String, Direction> facing = new HashMap<>();
         final Map<String, Attempt> requests = new HashMap<>();
         final Map<String, Attempt> completions = new HashMap<>();
@@ -105,6 +106,7 @@ public final class RuntimeCoordinator {
                 facing.put(id, Direction.DOWN);
             }
             scheduler = new EventScheduler(map, loadId, progress, this);
+            routines = new NpcRoutineRuntime(map);
         }
 
         /** Reconcile only outside an event, never erase a participating actor mid-scene. */
@@ -675,17 +677,27 @@ public final class RuntimeCoordinator {
 
         double remaining = seconds;
         while (remaining > 0 && current == r) {
-            double offered = Math.min(remaining, r.scheduler.remainingWait());
+            // Routines use the shared logical timeline and yield to every active/pending scene.
+            boolean dailyAllowed = r.scheduler.active() == null && r.scheduler.pending().isEmpty()
+                && r.locks.isEmpty() && !r.scheduler.closed();
+            if (dailyAllowed) {
+                r.routines.startReady(r.movement, r.facing);
+            }
+            var routineWaiting = dailyAllowed ? r.routines.waiting(r.movement) : List.<String>of();
+            double offered = Math.min(Math.min(remaining, r.scheduler.remainingWait()),
+                r.routines.remainingWait(routineWaiting));
             var advance = r.movement.advanceToNextCompletion(offered);
             double elapsed = offered - advance.remainingSeconds();
             // Only the wait that existed during this slice receives elapsed time.
             r.scheduler.advanceWait(elapsed);
+            r.routines.advanceWait(routineWaiting, elapsed);
             remaining -= elapsed;
             boolean playerArrived = false;
             for (var completion : advance.completions()) {
                 r.completions.put(completion.entityId(), completion);
                 boolean sceneStep = r.sceneSteps.remove(completion.entityId());
-                if (!sceneStep) {
+                boolean routineStep = r.routines.completed(completion.entityId());
+                if (!sceneStep && !routineStep) {
                     r.scheduler.admit(new TriggerFact.Step(r.loadId, completion.entityId(),
                         completion.from(), completion.target()));
                     if (PLAYER_ID.equals(completion.entityId())) {
