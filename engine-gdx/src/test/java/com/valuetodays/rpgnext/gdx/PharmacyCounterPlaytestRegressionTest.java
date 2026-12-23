@@ -43,6 +43,12 @@ class PharmacyCounterPlaytestRegressionTest {
         p.door("exit_to_m01", "M01", "from_pharmacy");
         p.talkActor("q02_customer", "q02_start");
         p.door("pharmacy_door", "M03", "player");
+        // Even with a pending side quest, the separate right-hand shop remains usable.
+        p.interactRegion("pharmacy_shop");
+        assertEquals(GameSession.Mode.SHOP, p.game.mode());
+        p.game.closeShop();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.door("pharmacy_door", "M03", "player");
         leftCounter(p, edge, "q02_confirm", mainFirst);
         p.drain();
         p.flag("q02_confirmed");

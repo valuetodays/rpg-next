@@ -1374,6 +1374,29 @@
               "value": "INTERACT"
             }
           ]
+        },
+        {
+          "id": 22,
+          "name": "q02-counter-access",
+          "type": "trigger",
+          "x": 352,
+          "y": 128,
+          "width": 64,
+          "height": 64,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "q02_counter_access"
+            },
+            {
+              "name": "interaction",
+              "type": "string",
+              "value": "INTERACT"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -1512,7 +1535,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 22,
+  "nextobjectid": 23,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

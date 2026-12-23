@@ -785,3 +785,7 @@ F05 [PR #72](https://github.com/valuetodays/rpg-next/pull/72) / [CI #362](https:
 ### 2026-12-23 第一章实机反馈统一实施 F06–F09
 
 F06.01 [PR #74](https://github.com/valuetodays/rpg-next/pull/74) / [CI #366](https://github.com/valuetodays/rpg-next/actions/runs/51260553050) SUCCESS，合并 main `eeaa6484b00b690ac01b39d695a9a97641b5c600`；此前 main #365 SUCCESS，本次合并 CI #367 in_progress，待核验。厨房仅隔离样板，正式 v3 未变。用户实机提出 #75 同行入场、#76 药铺支线阻断、#77 商店标识/商品、#78 独居小屋及等待/返回分镜、#79 银两扣款反馈。正式 [统一实施计划](design/f06-f09-playtest-implementation-plan.md)，优先 F07.01 复现并修复 #76，随后 F07.02–04、F06.02–06、F08、F09。D26、第二章、RC2 暂缓，不宣布成品冻结。本次仅计划与交接，不修复反馈。
+
+### F07.01 药铺左柜台真实交互阻断
+
+交接 [PR #80](https://github.com/valuetodays/rpg-next/pull/80) 已合并 main 32b6167；CI #367/#368/#369 SUCCESS。[F07.01 PR #81](https://github.com/valuetodays/rpg-next/pull/81) RED [CI #370](https://github.com/valuetodays/rpg-next/actions/runs/51273699213) 三新增回归按 E 失败，真实玩家格、面向、候选及资格见 [F07.01 实证与修复](design/f07-01-pharmacy-counter-regression.md)。新增左柜台外置交互区域，原站位、守卫、实际成员条件、商品、生产 Java 与存档结构不变；正式包 v4。补确认/交付真实输入与存档、主线先后、商店和日常对白回归，修复 CI 待核验，实机待集中验收。下一步 F07.02A（须先确认本 PR 与 main CI）。
