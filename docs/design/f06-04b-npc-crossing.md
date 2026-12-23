@@ -24,3 +24,8 @@
 CI #395：223 core 测试其中两条新用例失败，均是读档后没有先采样无方向键的释放帧，实际玩家未移动导致后续断言失败；修正输入序列，不更改引擎的方向键保护，等待复验。
 
 F06.05 的伙计需要在玩家一直留于大厅时仍可返回。A/B 的离屏冻结无法实现此体验；在启用正式厨房前增加 F06.04C 受限离屏返程能力，以外置配置显式启用、逻辑时间/菜单及场景暂停、当前存档与占位安全为门禁；不引入全世界 NPC 模拟。保持 A/B 已验证的未启用默认冻结语义。
+
+
+## 工程验收
+
+F06.04B [PR #90](https://github.com/valuetodays/rpg-next/pull/90) / [CI #396](https://github.com/valuetodays/rpg-next/actions/runs/51329136346) / [main #397](https://github.com/valuetodays/rpg-next/actions/runs/51329915857) SUCCESS，main `36946ea384fecea5fd0023fd123b0261cd4039a3`；两次 414 JUnit（223 core、191 gdx）0 failure/error/skipped，E05/native rollback/Unicode 自检 PASS，桌面 WGL BLOCKED_ENVIRONMENT。 两条 CI #395 用例修正方向键释放采样，复测全过。下一步 [F06.04C](f06-04c-offscreen-return.md)。

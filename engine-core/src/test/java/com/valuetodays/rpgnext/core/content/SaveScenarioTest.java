@@ -66,6 +66,40 @@ class SaveScenarioTest {
             scene.replace(route, "village/6,2/trail/4,2/UP") + slots)));
     }
 
+    @Test void externalOffscreenReturnPausesInInventoryAndResumesAfterDisk() throws Exception {
+        String raw;
+        try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
+            assertNotNull(stream);
+            raw = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        String extension = "\nmap.village.actor.elder.worldNpc=char_zz:HOME\n"
+            + "map.trail.actor.watcher.worldNpc=char_zz:VISIT\n"
+            + "map.village.actor.elder.routine=WAIT:0.25;CROSS:village/4,2/trail/4,2/UP\n"
+            + "map.trail.actor.watcher.routine=WAIT:5;CROSS_RETURN:trail/4,2/village/4,2/LEFT\n";
+        var g = new GameSession(ContentLoader.load(new java.io.StringReader(raw + extension)));
+        g.newGame();
+        for (int i = 0; i < 10; i++) {
+            g.update(.1, RuntimeCoordinator.Input.NONE);
+        }
+        var saved = g.snapshot();
+        assertEquals("trail", saved.world().worldNpcs().get("char_zz").mapId());
+        g.openInventory();
+        g.update(10, RuntimeCoordinator.Input.NONE);
+        g.closeInventory();
+        assertEquals(saved, g.snapshot());
+        var path = directory.resolve("remote-return.sav");
+        SaveFile.write(path, saved);
+        g.newGame();
+        g.restore(SaveFile.read(path));
+        assertEquals(saved, g.snapshot());
+        double remaining = saved.world().worldNpcs().get("char_zz").cursor().remaining();
+        g.update(remaining + .125, RuntimeCoordinator.Input.NONE);
+        assertEquals("village", g.snapshot().world().worldNpcs().get("char_zz").mapId());
+        assertEquals(new TilePosition(4, 2), g.runtime().movement().position("elder"));
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new java.io.StringReader(
+            raw + extension.replace("WAIT:5;CROSS_RETURN", "WAIT:5;FACE:UP;CROSS_RETURN"))));
+    }
+
     @Test void externalWorldNpcSlotsAndCurrentSessionSaveRoundTrip() throws Exception {
         String raw;
         try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {

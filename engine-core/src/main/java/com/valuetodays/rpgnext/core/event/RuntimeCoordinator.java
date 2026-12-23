@@ -81,6 +81,7 @@ public final class RuntimeCoordinator {
         final GridMovement movement;
         final EventScheduler scheduler;
         final NpcRoutineRuntime routines;
+        final List<RemoteReturn> remoteReturns;
         final Map<String, Direction> facing = new HashMap<>();
         final Map<String, Attempt> requests = new HashMap<>();
         final Map<String, Attempt> completions = new HashMap<>();
@@ -108,6 +109,7 @@ public final class RuntimeCoordinator {
             }
             scheduler = new EventScheduler(map, loadId, progress, this);
             routines = new NpcRoutineRuntime(map, catalog);
+            remoteReturns = returnsTo(map.id());
             for (String id : positions.keySet()) {
                 restoreWorldActor(id);
             }
@@ -337,7 +339,58 @@ public final class RuntimeCoordinator {
             return catalog.worldNpcSlot(map.id(), action.identity());
         }
 
-        /** Preflight both ends before changing the ledger or active occupancy. Remote time stays frozen. */
+        /** A configured remote return is eligible only from its committed exact door-side tile. */
+        private WorldNpc.State remoteState(RemoteReturn route) {
+            var state = worldNpcs.get(route.identity());
+            return state.mapId().equals(route.passage().fromMap()) && state.tile().equals(route.passage().exit())
+                ? state : null;
+        }
+
+        private void primeRemoteWaits() {
+            for (var route : remoteReturns) {
+                var state = remoteState(route);
+                if (state != null && state.cursor().index() == 0) {
+                    setRemoteWait(route, state, route.seconds());
+                }
+            }
+        }
+
+        private void startReadyRemoteReturns() {
+            primeRemoteWaits();
+            for (var route : remoteReturns) {
+                var state = remoteState(route);
+                if (state != null && state.cursor().remaining() == 0
+                    && !tryCross(route.identity(), route.passage(), false)) {
+                    setRemoteWait(route, state, .25);
+                }
+            }
+        }
+
+        private void setRemoteWait(RemoteReturn route, WorldNpc.State state, double remaining) {
+            worldNpcs.put(route.identity(), new WorldNpc.State(state.mapId(), state.tile(), state.facing(),
+                new NpcRoutine.CursorState(1, remaining)));
+        }
+
+        private List<RemoteReturn> waitingReturns() {
+            return remoteReturns.stream().filter(route -> {
+                var state = remoteState(route);
+                return state != null && state.cursor().remaining() > 0;
+            }).toList();
+        }
+
+        private double remainingRemoteWait(List<RemoteReturn> waiting) {
+            return waiting.stream().mapToDouble(route -> remoteState(route).cursor().remaining()).min()
+                .orElse(Double.POSITIVE_INFINITY);
+        }
+
+        private void advanceRemoteWait(List<RemoteReturn> waiting, double elapsed) {
+            for (var route : waiting) {
+                var state = remoteState(route);
+                setRemoteWait(route, state, Math.max(0, state.cursor().remaining() - elapsed));
+            }
+        }
+
+        /** Preflight both ends before changing the ledger or active occupancy. */
         private boolean tryCross(String identity, WorldNpc.Crossing passage, boolean scene) {
             boolean departing = map.id().equals(passage.fromMap());
             boolean arriving = map.id().equals(passage.toMap());
@@ -353,7 +406,7 @@ public final class RuntimeCoordinator {
                     || (scene && !locks.contains(source))) {
                     return false;
                 }
-            } else if (!scene || !state.tile().equals(passage.exit())) {
+            } else if (!state.tile().equals(passage.exit())) {
                 return false;
             }
             // A pending off-grid arrival owns its exact intended tile just like a committed remote actor.
@@ -378,7 +431,9 @@ public final class RuntimeCoordinator {
                 }
                 worldNpcs.put(identity, next);
                 restoreWorldActor(target);
-                locks.add(target);
+                if (scene) {
+                    locks.add(target);
+                }
             } else {
                 removeSceneActor(source);
                 worldNpcs.put(identity, next);
@@ -397,6 +452,26 @@ public final class RuntimeCoordinator {
             }
             return () -> publish(this, next);
         }
+    }
+
+    /** Only authored return-only routes targeting the active map are scheduled, in stable identity order. */
+    private record RemoteReturn(String identity, WorldNpc.Crossing passage, double seconds) {}
+
+    private List<RemoteReturn> returnsTo(String mapId) {
+        var routes = new java.util.ArrayList<RemoteReturn>();
+        for (var source : catalog.maps().values()) {
+            for (var entry : source.npcRoutines().entrySet()) {
+                if (entry.getValue().steps().getLast() instanceof NpcRoutine.Cross cross
+                    && cross.offscreenReturn() && cross.passage().toMap().equals(mapId)) {
+                    var wait = (NpcRoutine.Wait) entry.getValue().steps().getFirst();
+                    routes.add(new RemoteReturn(source.worldNpcs().get(entry.getKey()).identity(),
+                        cross.passage(), wait.seconds()));
+                }
+            }
+        }
+        routes.sort(java.util.Comparator.comparing(RemoteReturn::identity)
+            .thenComparing(route -> route.passage().fromMap()));
+        return List.copyOf(routes);
     }
 
     public RuntimeCoordinator(EventCatalog catalog, String initialMapId) {
@@ -869,16 +944,22 @@ public final class RuntimeCoordinator {
             boolean dailyAllowed = r.scheduler.active() == null && r.scheduler.pending().isEmpty()
                 && r.locks.isEmpty() && !r.scheduler.closed();
             if (dailyAllowed) {
+                // Return before local starts so new arrivals participate at this same boundary.
+                r.startReadyRemoteReturns();
                 r.routines.startReady(r.movement, r.facing, r::crossRoutine);
+                // A newly departed local actor begins its remote wait without losing this time slice.
+                r.primeRemoteWaits();
             }
+            var remoteWaiting = dailyAllowed ? r.waitingReturns() : List.<RemoteReturn>of();
             var routineWaiting = dailyAllowed ? r.routines.waiting(r.movement) : List.<String>of();
             double offered = Math.min(Math.min(remaining, r.scheduler.remainingWait()),
-                r.routines.remainingWait(routineWaiting));
+                Math.min(r.routines.remainingWait(routineWaiting), r.remainingRemoteWait(remoteWaiting)));
             var advance = r.movement.advanceToNextCompletion(offered);
             double elapsed = offered - advance.remainingSeconds();
             // Only the wait that existed during this slice receives elapsed time.
             r.scheduler.advanceWait(elapsed);
             r.routines.advanceWait(routineWaiting, elapsed);
+            r.advanceRemoteWait(remoteWaiting, elapsed);
             remaining -= elapsed;
             boolean playerArrived = false;
             for (var completion : advance.completions()) {

@@ -850,3 +850,10 @@ F06.04A PR #89 / CI #393 / main CI #394 SUCCESS，main `f644313671bcd86f0fc333f2
 [F06.04B 契约](design/f06-04b-npc-crossing.md)：日常 CROSS 自动格移到源门口，目标被占按 0.25 秒重试；剧情 NPC_CROSS 用永久 ID、精确源/目的格，锁内安全提交，支持剧情离开、远端同格返回及后续走位；失败不丢人物，取消不撤销已经提交的移动。离屏冻结、V4 不变。仅通用引擎和隔离测试，正式 v6 不变；本次 CI 待核验，通过后 F06.05 正式厨房接入。
 
 CI #395 两条读档后方向输入回归因缺少方向键释放采样而失败，修正测试等待复验。正式厨房前增加 F06.04C 受限离屏返程，解决玩家停留大厅时 NPC 自主返回；保持默认冻结，并另行验证。
+
+
+## F06.04C · 有限离屏返程（2026-12-23）
+
+F06.04B [PR #90](https://github.com/valuetodays/rpg-next/pull/90) / [CI #396](https://github.com/valuetodays/rpg-next/actions/runs/51329136346) / [main #397](https://github.com/valuetodays/rpg-next/actions/runs/51329915857) SUCCESS，main `36946ea384fecea5fd0023fd123b0261cd4039a3`；两次 414 JUnit（223 core、191 gdx）0 failure/error/skipped，E05/native rollback/Unicode 自检 PASS，桌面 WGL BLOCKED_ENVIRONMENT。
+
+[契约](design/f06-04c-offscreen-return.md)：明确 WAIT;CROSS_RETURN 仅推进目标为当前地图、远端源格精确匹配的配置人物；同一逻辑时间轴、场景/菜单暂停、源图接管、其他地图冻结、目标格和预留阻塞重试、V4 游标续接。隔离测试与正式文档待 CI；正式 v6 内容不变，通过后 F06.05 正式厨房。

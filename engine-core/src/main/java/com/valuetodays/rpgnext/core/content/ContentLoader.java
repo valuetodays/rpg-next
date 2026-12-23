@@ -297,6 +297,7 @@ public final class ContentLoader {
                 steps.add(switch (pair[0]) {
                     case "MOVE" -> new NpcRoutine.Move(tile(pair[1]));
                     case "CROSS" -> new NpcRoutine.Cross(npcCrossing(pair[1]));
+                    case "CROSS_RETURN" -> new NpcRoutine.Cross(npcCrossing(pair[1]), true);
                     case "WAIT" -> new NpcRoutine.Wait(Double.parseDouble(pair[1]));
                     case "FACE" -> new NpcRoutine.Face(com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(pair[1]));
                     default -> throw new IllegalArgumentException("Unknown NPC routine command: " + command);
