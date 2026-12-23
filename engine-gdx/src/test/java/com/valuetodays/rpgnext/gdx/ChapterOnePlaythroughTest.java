@@ -48,7 +48,11 @@ class ChapterOnePlaythroughTest {
     }
 
     @Test void noCluesAndNoSideQuest() throws Exception {
-        run(false, false, false);
+        var p = new Playthrough();
+        run(p, false, false, false);
+        assertMedicineStage(p, MedicineStage.NONE);
+        assertSide(p, TaskState.NOT_STARTED, "", Set.of());
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
     }
 
     @Test void npcDialogueRemainsAvailableAndChangesAfterStoryAndSaveRestore() throws Exception {
@@ -1130,7 +1134,12 @@ class ChapterOnePlaythroughTest {
         }
         p.openInvestigation();
         afterInvestigation.accept(p);
+        assertEquals("M03", p.map(), "Side-quest hook returns to the original main route");
         assertTrue(p.game.objective().contains("旧仓房"));
+        var sideItems = storyItemIds(p);
+        assertTrue(Set.of("paper_kite", "medicine_package", "q02_herb").containsAll(sideItems));
+        var priorScopes = p.game.snapshot().leaderScopes();
+        long priorExperience = p.game.experience();
         if (checkpoints) {
             p.roundTrip(directory.resolve("interview.sav"));
             p.flag("night_scene_done");
@@ -1158,6 +1167,7 @@ class ChapterOnePlaythroughTest {
             p.flag("dock_investigated");
         }
         p.door("warehouse_door", "M05", "player");
+        assertEquals(priorScopes, p.game.snapshot().leaderScopes());
         assertTrue(p.game.runtime().movement().positions().containsKey("shortknife"));
         assertTrue(p.game.runtime().movement().positions().containsKey("club"));
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
@@ -1178,13 +1188,13 @@ class ChapterOnePlaythroughTest {
         p.flag("warehouse_resolved");
         p.flag("copper_token_acquired");
         p.flag("compensation_held");
-        assertEquals(Set.of("copper_token", "medical_compensation"), p.game.storyItems().stream()
-            .map(item -> item.id()).collect(java.util.stream.Collectors.toSet()));
+        assertMainAndSideItems(p, sideItems, "copper_token", "medical_compensation");
+        assertEquals(priorScopes, p.game.snapshot().leaderScopes());
         assertFalse(p.game.runtime().movement().positions().containsKey("shortknife"));
         assertFalse(p.game.runtime().movement().positions().containsKey("club"));
         assertEquals(silver, p.game.silver());
         assertEquals(bag, p.game.bag());
-        assertEquals(12, p.game.experience());
+        assertEquals(priorExperience + 12, p.game.experience());
         assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M05", branch)));
         assertEquals(1, p.game.runtime().progress().completedOnce().stream()
             .filter(e -> e.mapId().equals("M05") && e.eventId().startsWith("warehouse_battle_")).count());
@@ -1231,8 +1241,8 @@ class ChapterOnePlaythroughTest {
         assertEquals(Set.of("沈舟", "柳清禾"), speakers);
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         p.flag("compensation_delivered");
-        assertEquals(Set.of("copper_token"), p.game.storyItems().stream()
-            .map(item -> item.id()).collect(java.util.stream.Collectors.toSet()));
+        assertMainAndSideItems(p, sideItems, "copper_token");
+        assertEquals(priorScopes, p.game.snapshot().leaderScopes());
         assertEquals(silver, p.game.silver());
         if (checkpoints) {
             p.roundTrip(directory.resolve("compensation-delivered.sav"));
@@ -1257,8 +1267,8 @@ class ChapterOnePlaythroughTest {
         assertEquals("回临溪客栈，到询问桌旁按 E，与柳清禾商议行程。", p.game.objective());
         p.repeatDialogue("xuyan", "npc_xuyan_letter_entrusted", "信就拜托二位了。往后的路，你们商量着走吧。");
         p.repeatDialogue("innkeeper", "npc_innkeeper_waiting_report", "那边桌子空着，二位坐下慢慢商量吧。");
-        assertEquals(Set.of("copper_token", "letter"), p.game.storyItems().stream()
-            .map(item -> item.id()).collect(java.util.stream.Collectors.toSet()));
+        assertMainAndSideItems(p, sideItems, "copper_token", "letter");
+        assertEquals(priorScopes, p.game.snapshot().leaderScopes());
         assertEquals(silver, p.game.silver());
         if (checkpoints) {
             p.door("exit_to_m01", "M01", "from_inn");
@@ -1297,6 +1307,8 @@ class ChapterOnePlaythroughTest {
             p.repeatDialogue("innkeeper", "npc_innkeeper_after_care", "照料");
         }
         p.door("exit_to_m01", "M01", "from_inn");
+        assertMainAndSideItems(p, sideItems, "copper_token", "letter");
+        assertEquals(priorScopes, p.game.snapshot().leaderScopes());
         if (lateSideQuest) {
             String objective = p.game.objective();
             assertSide(p, TaskState.NOT_STARTED, "", Set.of());
@@ -1321,11 +1333,276 @@ class ChapterOnePlaythroughTest {
             assertTrue(p.game.canSave());
             assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "chapter_finish")));
             p.assertTrialLeader();
+            assertEquals(priorScopes, p.game.snapshot().leaderScopes());
             assertEquals(new TilePosition(44, 14), p.player());
             assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
             assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Weather.LIGHT_RAIN,
                 p.game.environment().weather());
         }
+    }
+
+    private enum MedicineStage { NONE, STARTED, CONFIRMED, CLUE, COLLECTED, DELIVERED, THANKED }
+
+    @Test void onlyKiteQuestThenMainChapterFinishes() throws Exception {
+        runCompletedSideOrder(true, false, false);
+    }
+
+    @Test void onlyMedicineQuestThenMainChapterFinishes() throws Exception {
+        runCompletedSideOrder(false, true, false);
+    }
+
+    @Test void medicineThenKiteThenMainChapterFinishes() throws Exception {
+        runCompletedSideOrder(true, true, false);
+    }
+
+    @Test void kiteThenMedicineThenMainChapterFinishes() throws Exception {
+        runCompletedSideOrder(true, true, true);
+    }
+
+    private void runCompletedSideOrder(boolean kite, boolean medicine, boolean kiteFirst) throws Exception {
+        var p = new Playthrough();
+        playToExit(p, true, true, true, false, trial -> {
+            var bag = trial.game.bag();
+            long silver = trial.game.silver();
+            long xp = trial.game.experience();
+            String mainGoal = trial.game.objective();
+            if (kite && kiteFirst) {
+                completeKiteFromPharmacy(trial);
+            }
+            if (medicine) {
+                long before = trial.game.silver();
+                advanceMedicineFromPharmacy(trial, MedicineStage.THANKED);
+                assertEquals(before, trial.game.silver());
+            }
+            if (kite && !kiteFirst) {
+                completeKiteFromPharmacy(trial);
+            }
+            assertEquals(mainGoal, trial.game.objective());
+            assertEquals(bag, trial.game.bag());
+            assertEquals(xp, trial.game.experience());
+            assertEquals(silver + (kite ? 5 : 0), trial.game.silver());
+            assertEquals(Set.of(), storyItemIds(trial));
+            assertMedicineStage(trial, medicine ? MedicineStage.THANKED : MedicineStage.NONE);
+            assertSide(trial, kite ? TaskState.COMPLETE : TaskState.NOT_STARTED, "", Set.of());
+            assertTrue(trial.game.snapshot().leaderScopes().isEmpty());
+            assertDoesNotThrow(() -> trial.roundTrip(directory.resolve("completed-sides.sav")));
+        });
+        finishChapter(p, kite);
+        assertMedicineStage(p, medicine ? MedicineStage.THANKED : MedicineStage.NONE);
+        assertSide(p, kite ? TaskState.COMPLETE : TaskState.NOT_STARTED, "", Set.of());
+        assertMainAndSideItems(p, Set.of(), "copper_token", "letter");
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        p.roundTrip(directory.resolve("complete-ending.sav"));
+        assertEquals(GameSession.Mode.ENDING, p.game.mode());
+        assertMedicineStage(p, medicine ? MedicineStage.THANKED : MedicineStage.NONE);
+    }
+
+    @Test void interleavedKiteMedicineAndMainBattleRetainBothItemsAndGuideUntilDelivery() throws Exception {
+        var p = new Playthrough();
+        playToExit(p, true, true, true, false, trial -> {
+            var bag = trial.game.bag();
+            long silver = trial.game.silver();
+            long xp = trial.game.experience();
+            String mainGoal = trial.game.objective();
+            advanceMedicineFromPharmacy(trial, MedicineStage.CLUE);
+            assertMedicineStage(trial, MedicineStage.CLUE);
+            trial.door("exit_to_m01", "M01", "from_pharmacy");
+            trial.talkActor("kite_child", "kite_child_request");
+            assertRealGuide(trial);
+            trial.door("east_exit", "M04", "player");
+            trial.talkRegion("q02_herb", "q02_collect");
+            assertRealGuide(trial);
+            trial.retrieveKite();
+            assertRealGuide(trial);
+            assertMedicineStage(trial, MedicineStage.COLLECTED);
+            assertEquals(Set.of("paper_kite", "q02_herb"), storyItemIds(trial));
+            assertDoesNotThrow(() -> trial.roundTrip(directory.resolve("both-held-east-bank.sav")));
+            trial.door("west_exit", "M01", "from_m04");
+            trial.talkActor("aunt", "kite_child_return");
+            assertEquals(silver + 5, trial.game.silver());
+            trial.talkActor("aunt", "aunt_kite");
+            assertEquals(Set.of("medicine_package", "q02_herb"), storyItemIds(trial));
+            assertRealGuide(trial);
+            assertSide(trial, TaskState.ACTIVE, "将梁婶托付的药包交给周师傅。", Set.of("medicine_package"));
+            trial.door("pharmacy_door", "M03", "player");
+            assertEquals(mainGoal, trial.game.objective());
+            assertEquals(bag, trial.game.bag());
+            assertEquals(xp, trial.game.experience());
+            assertDoesNotThrow(() -> trial.roundTrip(directory.resolve("both-held-before-main.sav")));
+        });
+        // Neither side quest is finished, including through the actual warehouse battle and inn scenes.
+        assertRealGuide(p);
+        assertMedicineStage(p, MedicineStage.COLLECTED);
+        assertSide(p, TaskState.ACTIVE, "将梁婶托付的药包交给周师傅。", Set.of("medicine_package"));
+        assertMainAndSideItems(p, Set.of("medicine_package", "q02_herb"), "copper_token", "letter");
+        p.roundTrip(directory.resolve("both-held-after-main.sav"));
+        var bag = p.game.bag();
+        long silver = p.game.silver();
+        long xp = p.game.experience();
+        String mainGoal = p.game.objective();
+        p.talkActor("zhou", "zhou_medicine");
+        p.talkActor("aunt", "aunt_medicine_report");
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+        assertRealGuide(p);
+        p.talkActor("zhou", "kite_repair_pay");
+        p.talkActor("aunt", "kite_repair_tell");
+        assertEquals(TaskState.COMPLETE, repairTask(p).state());
+        assertEquals(silver - 2, p.game.silver());
+        assertRealGuide(p);
+        p.door("pharmacy_door", "M03", "player");
+        p.talkRegion("q02_counter", "q02_deliver");
+        assertMedicineStage(p, MedicineStage.DELIVERED);
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("q02_customer", "q02_thanks");
+        assertMedicineStage(p, MedicineStage.THANKED);
+        assertMainAndSideItems(p, Set.of(), "copper_token", "letter");
+        assertEquals(bag, p.game.bag());
+        assertEquals(silver - 2, p.game.silver());
+        assertEquals(xp, p.game.experience());
+        assertEquals(mainGoal, p.game.objective());
+        p.repeatDialogue("q02_customer", "npc_q02_customer_delivered", "药拿到了");
+        p.repeatDialogue("q02_clerk", "npc_q02_clerk_delivered", "货还在路上");
+        p.repeatDialogue("aunt", "npc_aunt_kite_repair_arranged", "纸鸢");
+        finishChapter(p, true);
+        p.roundTrip(directory.resolve("interleaved-ending.sav"));
+        assertEquals(GameSession.Mode.ENDING, p.game.mode());
+        assertMedicineStage(p, MedicineStage.THANKED);
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+    }
+
+    @Test void unfinishedMedicineAtEveryStableStageDoesNotBlockEndingOrConsumeQuestItem() throws Exception {
+        for (var stop : List.of(MedicineStage.STARTED, MedicineStage.CONFIRMED, MedicineStage.CLUE,
+                MedicineStage.COLLECTED, MedicineStage.DELIVERED)) {
+            var p = new Playthrough();
+            playToExit(p, false, false, true, false, trial -> {
+                advanceMedicineFromPharmacy(trial, stop);
+                assertMedicineStage(trial, stop);
+                assertDoesNotThrow(() -> trial.roundTrip(directory.resolve("unfinished-" + stop + ".sav")));
+                assertMedicineStage(trial, stop);
+            });
+            assertMedicineStage(p, stop);
+            if (stop == MedicineStage.CLUE || stop == MedicineStage.COLLECTED) {
+                assertRealGuide(p);
+            }
+            var expected = stop == MedicineStage.COLLECTED ? Set.of("q02_herb") : Set.<String>of();
+            assertMainAndSideItems(p, expected, "copper_token", "letter");
+            // The ending confirmation was cancelled once by playToExit; no scope/item changed.
+            finishChapter(p, false);
+            assertMedicineStage(p, stop);
+            assertMainAndSideItems(p, expected, "copper_token", "letter");
+            assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+            assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+            p.roundTrip(directory.resolve("unfinished-ending-" + stop + ".sav"));
+            assertEquals(GameSession.Mode.ENDING, p.game.mode());
+            assertMedicineStage(p, stop);
+            assertMainAndSideItems(p, expected, "copper_token", "letter");
+            assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        }
+    }
+
+    /** Real A–F input, stopped only at an authored stable boundary; returns to M03. */
+    private static void advanceMedicineFromPharmacy(Playthrough p, MedicineStage stop) {
+        assertEquals("M03", p.map());
+        assertNotEquals(MedicineStage.NONE, stop);
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("q02_customer", "q02_start");
+        assertMedicineStage(p, MedicineStage.STARTED);
+        p.door("pharmacy_door", "M03", "player");
+        if (stop == MedicineStage.STARTED) {
+            return;
+        }
+        p.talkRegion("q02_counter", "q02_confirm");
+        assertMedicineStage(p, MedicineStage.CONFIRMED);
+        if (stop == MedicineStage.CONFIRMED) {
+            return;
+        }
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("net_mender", "q02_clue");
+        assertMedicineStage(p, MedicineStage.CLUE);
+        assertRealGuide(p);
+        if (stop != MedicineStage.CLUE) {
+            p.door("east_exit", "M04", "player");
+            p.talkRegion("q02_herb", "q02_collect");
+            assertMedicineStage(p, MedicineStage.COLLECTED);
+            assertRealGuide(p);
+            p.door("west_exit", "M01", "from_m04");
+        }
+        p.door("pharmacy_door", "M03", "player");
+        if (stop == MedicineStage.CLUE || stop == MedicineStage.COLLECTED) {
+            return;
+        }
+        p.talkRegion("q02_counter", "q02_deliver");
+        assertMedicineStage(p, MedicineStage.DELIVERED);
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        if (stop == MedicineStage.THANKED) {
+            p.door("exit_to_m01", "M01", "from_pharmacy");
+            p.talkActor("q02_customer", "q02_thanks");
+            assertMedicineStage(p, MedicineStage.THANKED);
+            p.door("pharmacy_door", "M03", "player");
+        }
+    }
+
+    private static void completeKiteFromPharmacy(Playthrough p) {
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("kite_child", "kite_child_request");
+        p.door("east_exit", "M04", "player");
+        p.retrieveKite();
+        p.door("west_exit", "M01", "from_m04");
+        p.talkActor("aunt", "kite_child_return");
+        p.talkActor("aunt", "aunt_kite");
+        p.talkActor("zhou", "zhou_medicine");
+        p.talkActor("aunt", "aunt_medicine_report");
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+        p.door("pharmacy_door", "M03", "player");
+    }
+
+    private static void assertMedicineStage(Playthrough p, MedicineStage stage) {
+        String[] flags = {"q02_started", "q02_confirmed", "q02_clue", "q02_collected", "q02_delivered", "q02_thanked"};
+        EventKey[] events = {new EventKey("M01", "q02_start"), new EventKey("M03", "q02_confirm"),
+            new EventKey("M01", "q02_clue"), new EventKey("M04", "q02_collect"),
+            new EventKey("M03", "q02_deliver"), new EventKey("M01", "q02_thanks")};
+        for (int i = 0; i < flags.length; i++) {
+            assertEquals(stage.ordinal() > i, p.game.runtime().progress().flag(flags[i]), flags[i]);
+            assertEquals(stage.ordinal() > i, p.game.runtime().progress().completedOnce().contains(events[i]), events[i].toString());
+        }
+        assertEquals(stage.ordinal() >= MedicineStage.COLLECTED.ordinal(), p.game.runtime().progress().flag("q02_identified"));
+        assertEquals(stage != MedicineStage.NONE && stage.ordinal() < MedicineStage.DELIVERED.ordinal(),
+            p.game.runtime().progress().flag("q02_customer_waiting_inside"));
+        var task = p.game.storyTasks().stream().filter(t -> t.id().equals("q02")).findFirst().orElseThrow();
+        assertFalse(task.main());
+        assertEquals(stage == MedicineStage.NONE ? TaskState.NOT_STARTED
+            : stage == MedicineStage.THANKED ? TaskState.COMPLETE : TaskState.ACTIVE, task.state());
+        assertEquals(switch (stage) {
+            case NONE, THANKED -> "";
+            case STARTED -> "去药铺柜台左边询问掌柜。";
+            case CONFIRMED -> "向修网村民询问白沿草的下落。";
+            case CLUE -> "前往旧渡口东边寻找白沿草。";
+            case COLLECTED -> "带白沿草回药铺柜台左边交给掌柜。";
+            case DELIVERED -> "到药铺外与妇人告别。";
+        }, task.objective());
+        assertEquals(stage == MedicineStage.COLLECTED ? 1L : 0L,
+            p.game.storyItems().stream().filter(item -> item.id().equals("q02_herb")).count());
+    }
+
+    private static void assertRealGuide(Playthrough p) {
+        assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
+        assertEquals(List.of(new com.valuetodays.rpgnext.core.content.GameSave.LeaderScope(
+            "chapter01.q02.guide", "char_b")), p.game.snapshot().leaderScopes());
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+    }
+
+    private static Set<String> storyItemIds(Playthrough p) {
+        var ids = p.game.storyItems().stream().map(item -> item.id()).toList();
+        var unique = Set.copyOf(ids);
+        assertEquals(ids.size(), unique.size(), "Duplicate story item");
+        return unique;
+    }
+
+    private static void assertMainAndSideItems(Playthrough p, Set<String> sideItems, String... mainItems) {
+        var expected = new HashSet<>(sideItems);
+        expected.addAll(List.of(mainItems));
+        assertEquals(expected, storyItemIds(p));
     }
 
     private static void verifyBedsidePositions(Playthrough p) {

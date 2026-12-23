@@ -711,3 +711,9 @@ F03.06 [PR #61](https://github.com/valuetodays/rpg-next/pull/61) / [CI #335](htt
 ### F03.07 《一包药》完整正式接入
 
 [实现与验证](design/f03-07-medicine-integration.md)：正式物品表无食物，按既定剧本备选自然道谢，无物质奖励；F 一次性道谢、交付后的回访、任务才完成。将 A–F 已规划内容和试验地图对象、占位图配置统一接入正式包，删除重复的测试数据，测试读取真实包；不改生产 Java、存档和正式美术。CI 待核验；下一步 F03.08。
+
+F03.07 [PR #62](https://github.com/valuetodays/rpg-next/pull/62) / [CI #339](https://github.com/valuetodays/rpg-next/actions/runs/51105700600)、[main #340](https://github.com/valuetodays/rpg-next/actions/runs/51106610411) SUCCESS，合并 main 5f1bc96。内容 revision chapter-01-classified-v2；#337/#338 的美术 fallback 配置顺序问题在 #339 复验通过。
+
+### F03.08 《一包药》整章综合回归
+
+[矩阵及验证](design/f03-08-medicine-regression.md)：正式包真实输入主线和两支线独立、双顺序、交错、两个实际战斗、故事物品共存、领队 scope、五个阶段暂缓结章及当前版本存读档；沿用原主线断言及八项 Q02 专项测试。仅测试与正式文档，CI 待核验；下一步 F04.01。
