@@ -18,6 +18,7 @@ import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.GroundAnchor;
 import com.valuetodays.rpgnext.core.content.SceneEnvironment;
 import com.valuetodays.rpgnext.core.TileMap;
+import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 import com.valuetodays.rpgnext.core.content.BattleCommandSelection;
@@ -40,6 +41,9 @@ import java.util.function.DoubleSupplier;
 public final class StoryGame extends ApplicationAdapter {
     private static final float WIDTH = 960;
     private static final float HEIGHT = 540;
+    private static final Color SHOP_GLOW = Color.valueOf("b9adf0");
+    private static final Color SHOP_READY = Color.valueOf("e5dcff");
+    private static final Color SHOP_LABEL = Color.valueOf("302744");
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final ExplorationCamera explorationCamera = new ExplorationCamera();
     private ExplorationCamera openingCamera;
@@ -946,6 +950,36 @@ public final class StoryGame extends ApplicationAdapter {
         batch.setColor(Color.WHITE);
     }
 
+    private void drawShopMarkers(float size) {
+        var markers = session.shopMarkers();
+        if (markers.isEmpty()) {
+            return;
+        }
+        var player = session.runtime().movement().position("player");
+        for (var marker : markers) {
+            for (var tile : marker.tiles()) {
+                float x = tile.x() * size;
+                float y = tile.y() * size;
+                float edge = Math.max(2, size * .06f);
+                Color color = tile.equals(marker.readyTile()) ? SHOP_READY : SHOP_GLOW;
+                rect(x + edge, y + edge, size - 2 * edge, edge, color);
+                rect(x + edge, y + size - 2 * edge, size - 2 * edge, edge, color);
+                rect(x + edge, y + edge, edge, size - 2 * edge, color);
+                rect(x + size - 2 * edge, y + edge, edge, size - 2 * edge, color);
+            }
+            var labelTile = marker.readyTile() != null ? marker.readyTile() : marker.tiles().stream()
+                .min(Comparator.comparingLong((TilePosition tile) ->
+                    Math.abs((long) tile.x() - player.x()) + Math.abs((long) tile.y() - player.y()))
+                    .thenComparingInt(TilePosition::x)
+                    .thenComparingInt(com.valuetodays.rpgnext.core.TilePosition::y)).orElseThrow();
+            float center = (labelTile.x() + .5f) * size;
+            float y = (labelTile.y() + 1) * size;
+            String label = marker.readyTile() == null ? "商店" : "E 交易";
+            rect(center - 44, y + 2, 88, 23, SHOP_LABEL);
+            text(label, center - 44, y + 23, 88, Align.center, SHOP_READY);
+        }
+    }
+
     private void text(String value, float x, float top, float width, int align, Color color) {
         font.setColor(color);
         font.draw(batch, value, x, top, width, align, true);
@@ -1340,6 +1374,9 @@ public final class StoryGame extends ApplicationAdapter {
         }
         drawSceneArt(r, grid, SceneArtPlan.Layer.ABOVE_ACTORS);
         drawTiledLayers(tiledMap, grid, Set.of("Foreground"));
+
+        // A shop outline is drawn above counter/foreground art, just like actual portal activation tiles.
+        drawShopMarkers(size);
 
         // Draw the actual activation tile above the environment so door art cannot obscure it.
         portalAngle = ChapterPortals.advanceAngle(portalAngle, Gdx.graphics.getDeltaTime());

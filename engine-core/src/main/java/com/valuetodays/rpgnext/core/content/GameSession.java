@@ -10,6 +10,7 @@ import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventMatcher;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.event.SceneActorIdentities;
+import com.valuetodays.rpgnext.core.event.ShopInteractionMarkers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -626,6 +627,14 @@ public final class GameSession {
             }
         }
         return List.copyOf(result);
+    }
+
+    /** Shop presentation follows actual event eligibility without mutating the runtime. */
+    public List<ShopInteractionMarkers.Marker> shopMarkers() {
+        if (mode != Mode.EXPLORING || runtime == null) {
+            return List.of();
+        }
+        return ShopInteractionMarkers.collect(runtime, resources());
     }
 
     public List<Marker> restMarkers() {
