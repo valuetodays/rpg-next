@@ -777,3 +777,7 @@ F04.08 [PR #71](https://github.com/valuetodays/rpg-next/pull/71) / [CI #360](htt
 ### 2026-12-23 F02–F05 工程结项
 
 F05 [PR #72](https://github.com/valuetodays/rpg-next/pull/72) / [CI #362](https://github.com/valuetodays/rpg-next/actions/runs/51253531777)、[main #363](https://github.com/valuetodays/rpg-next/actions/runs/51254198516) SUCCESS，main f960d3a2。两次 JUnit 362 项（core 186、gdx 176）均通过，无失败/错误/跳过；16 种支线完成顺序、当前版完成档与隔离续接/回访通过。两次 E05 六阶段通过，62 项 EXE/app 与 96 项生产 Java 哈希清单前后相同；非法包拒绝及 Unicode self-check PASS，两条真实窗口路径 WGL BLOCKED_ENVIRONMENT。详见 [F05 最终证据](design/f05-integrated-regression.md)。本轮 F02–F05 工程收尾，不宣称第一章成品冻结。下一项先审查 D26 人物美术规格草案与当前正式内容/身份映射，用户确认画风及样板范围前不生成正式美术。正式武学/剧情特效及实机验收仍待完成；第二章与 RC2 保持暂停。
+
+### F06.01 临溪客栈厨房与通用 NPC 日常行为（实机反馈）
+
+用户确认厨房真实可进入，并考虑伙计进出、柜台/餐桌服务动线与后续剧情复用；新增通用 NPC 日常行为，剧情优先、对话暂停、完成后恢复。F05 结项 PR #73 / CI #364 SUCCESS 已合并 `4dfcca0b7e33403b6faafe1a16d9a9c9065377c0`，main #365 待最终核验。[F06 设计与分阶段计划](design/f06-inn-kitchen-npc-routines.md)；F06.01 隔离外置 M02/M07 样板与真实加载/切图/当前版磁盘存档测试已提交，CI 待确认。正式 v3 内容与引擎不变；下一步 F06.02。D26、第二章、RC2 暂缓。

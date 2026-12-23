@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F06 kitchen and NPC routines (2026-12-23)
+
+User playtest found the innkeeper's promise to boil water lacks a kitchen; user approved a real kitchen next to the counter, believable waiter access and reusable NPC daily routines. See [F06 plan](docs/design/f06-inn-kitchen-npc-routines.md). F06.01 is an isolated external layout prototype; no production changes until F06.05 after the general engine behavior is tested. Preserve the user's current F05 playtest baseline; D26 art discussion is deferred, no Chapter 02 or RC2. Verify actual main and CI before continuing.
+
 ## Current handoff · F02–F05 engineering closeout (2026-12-23)
 
 F05 PR #72 merged at `f960d3a2c41db2b0652af944f9643c349094110e`; PR CI #362 and main CI #363 SUCCESS, 362 JUnit tests passed and E05 frozen-engine evidence passed. See [F05 final evidence](docs/design/f05-integrated-regression.md) and [production roadmap](docs/design/chapter-01-production-roadmap.md). F02–F05 engineering work is complete, not Chapter 01 final product acceptance. Next: review the stale D26.01 character-art proposal (open PR #25) against today's permanent IDs, actual NPC roster, resource contracts and confirmed script; discuss visual direction and sample scope before any formal art generation. Keep placeholders, no Chapter 02 production, RC2 or final freeze. Do not merge the old draft unchanged. Verify actual main and CI when resuming.
