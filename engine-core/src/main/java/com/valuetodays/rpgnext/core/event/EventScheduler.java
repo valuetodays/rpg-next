@@ -693,6 +693,20 @@ public final class EventScheduler {
                         }
                         actionSucceeded(e, "despawned " + despawn.actorId());
                     }
+                    case CrossNpc crossing -> {
+                        String slot = context.crossNpc(crossing);
+                        if (context.positions().containsKey(slot)) {
+                            var expanded = new HashSet<>(e.locks);
+                            expanded.add(slot);
+                            e.locks = Set.copyOf(expanded);
+                        } else {
+                            e.poses.remove(slot);
+                            if (e.cameraActor.equals(slot)) {
+                                e.cameraActor = EventMap.PLAYER_ID;
+                            }
+                        }
+                        actionSucceeded(e, "NPC passage committed");
+                    }
                     case FaceActor face -> {
                         context.faceActor(face);
                         actionSucceeded(e, "faced " + face.actorId() + " " + face.direction());
@@ -1032,6 +1046,7 @@ public final class EventScheduler {
             case DespawnActor ignored -> "DESPAWN_ACTOR";
             case FaceActor ignored -> "FACE";
             case WalkTo ignored -> "MOVE_TO";
+            case CrossNpc ignored -> "NPC_CROSS";
             case MoveActor ignored -> "MOVE";
             case ConfirmChoice ignored -> "CONFIRM";
             case TransferMap ignored -> "TRANSFER_MAP";

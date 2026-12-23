@@ -22,6 +22,13 @@ public record EventCatalog(Map<String, EventMap> maps) {
             }
             for (var event : entry.getValue().events()) {
                 for (var action : event.actions()) {
+                    if (action instanceof CrossNpc cross) {
+                        var passage = cross.passage();
+                        if (!entry.getKey().equals(passage.fromMap()) && !entry.getKey().equals(passage.toMap())) {
+                            throw new IllegalArgumentException("NPC crossing scene must involve current map");
+                        }
+                        validateCrossing(maps, cross.identity(), passage);
+                    }
                     if (action instanceof EventDefinition.TransferMap transfer) {
                         var destination = maps.get(transfer.mapId());
                         if (destination == null) {
@@ -45,6 +52,15 @@ public record EventCatalog(Map<String, EventMap> maps) {
         }
         for (var map : maps.values()) {
             for (var entry : map.npcRoutines().entrySet()) {
+                for (var step : entry.getValue().steps()) {
+                    if (step instanceof NpcRoutine.Cross cross) {
+                        var slot = map.worldNpcs().get(entry.getKey());
+                        if (slot == null || !map.id().equals(cross.passage().fromMap())) {
+                            throw new IllegalArgumentException("NPC routine crossing requires its permanent source slot");
+                        }
+                        validateCrossing(maps, slot.identity(), cross.passage());
+                    }
+                }
                 var avoid = routineKeepClear(maps, map, entry.getKey());
                 if (avoid.contains(map.npcSpawns().get(entry.getKey()))
                     || entry.getValue().steps().stream().anyMatch(step ->
@@ -67,6 +83,25 @@ public record EventCatalog(Map<String, EventMap> maps) {
                 cursor = links.get(cursor);
             }
             checked.addAll(chain);
+        }
+    }
+
+    private static void validateCrossing(Map<String, EventMap> maps, String identity, WorldNpc.Crossing passage) {
+        validatePassageTile(maps, identity, passage.fromMap(), passage.exit());
+        validatePassageTile(maps, identity, passage.toMap(), passage.arrival());
+    }
+
+    private static void validatePassageTile(Map<String, EventMap> maps, String identity, String mapId, TilePosition tile) {
+        var map = maps.get(mapId);
+        if (map == null) {
+            throw new IllegalArgumentException("Unknown NPC passage map: " + mapId);
+        }
+        var slot = map.worldNpcs().entrySet().stream().filter(e -> e.getValue().identity().equals(identity))
+            .map(Map.Entry::getKey).findFirst().orElseThrow(() ->
+                new IllegalArgumentException("NPC passage requires a slot: " + mapId + "/" + identity));
+        if (!map.collision().isWalkable(tile) || map.defaultSpawn().equals(tile)
+            || routineKeepClear(maps, map, slot).contains(tile)) {
+            throw new IllegalArgumentException("NPC passage tile conflicts with protected geometry: " + mapId + "/" + tile);
         }
     }
 

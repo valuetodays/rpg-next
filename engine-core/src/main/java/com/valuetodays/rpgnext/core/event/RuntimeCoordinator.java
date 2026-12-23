@@ -321,6 +321,71 @@ public final class RuntimeCoordinator {
             requests.put(id, result);
         }
 
+        /** A routine can only depart from its currently materialized local slot. */
+        private boolean crossRoutine(String actor, WorldNpc.Crossing passage) {
+            var slot = map.worldNpcs().get(actor);
+            return slot != null && map.id().equals(passage.fromMap())
+                && tryCross(slot.identity(), passage, false);
+        }
+
+        @Override
+        public String crossNpc(EventDefinition.CrossNpc action) {
+            var passage = action.passage();
+            if (!locks.contains(PLAYER_ID) || !tryCross(action.identity(), passage, true)) {
+                throw new IllegalStateException("NPC crossing blocked or wrong source: " + action.identity());
+            }
+            return catalog.worldNpcSlot(map.id(), action.identity());
+        }
+
+        /** Preflight both ends before changing the ledger or active occupancy. Remote time stays frozen. */
+        private boolean tryCross(String identity, WorldNpc.Crossing passage, boolean scene) {
+            boolean departing = map.id().equals(passage.fromMap());
+            boolean arriving = map.id().equals(passage.toMap());
+            var state = worldNpcs.get(identity);
+            if ((!departing && !arriving) || state == null || !state.mapId().equals(passage.fromMap())) {
+                return false;
+            }
+            String source = catalog.worldNpcSlot(passage.fromMap(), identity);
+            String target = catalog.worldNpcSlot(passage.toMap(), identity);
+            if (departing) {
+                if (!movement.positions().containsKey(source) || !idle(source)
+                    || !movement.position(source).equals(passage.exit())
+                    || (scene && !locks.contains(source))) {
+                    return false;
+                }
+            } else if (!scene || !state.tile().equals(passage.exit())) {
+                return false;
+            }
+            // A pending off-grid arrival owns its exact intended tile just like a committed remote actor.
+            for (var other : worldNpcs.entrySet()) {
+                if (other.getKey().equals(identity) || !other.getValue().mapId().equals(passage.toMap())) {
+                    continue;
+                }
+                var occupied = other.getValue().tile();
+                if (arriving) {
+                    String local = catalog.worldNpcSlot(map.id(), other.getKey());
+                    occupied = movement.positions().getOrDefault(local, occupied);
+                }
+                if (occupied.equals(passage.arrival())) {
+                    return false;
+                }
+            }
+            var next = new WorldNpc.State(passage.toMap(), passage.arrival(), passage.facing(), NpcRoutine.CursorState.START);
+            if (arriving) {
+                // The occupancy API checks both committed position and in-flight reservation.
+                if (movement.positions().containsKey(target) || !movement.tryAddIdleActor(target, passage.arrival())) {
+                    return false;
+                }
+                worldNpcs.put(identity, next);
+                restoreWorldActor(target);
+                locks.add(target);
+            } else {
+                removeSceneActor(source);
+                worldNpcs.put(identity, next);
+            }
+            return true;
+        }
+
         @Override
         public PreparedTransfer prepareTransfer(EventDefinition.TransferMap action) {
             var next = prepare(action.mapId(), action.spawn());
@@ -804,7 +869,7 @@ public final class RuntimeCoordinator {
             boolean dailyAllowed = r.scheduler.active() == null && r.scheduler.pending().isEmpty()
                 && r.locks.isEmpty() && !r.scheduler.closed();
             if (dailyAllowed) {
-                r.routines.startReady(r.movement, r.facing);
+                r.routines.startReady(r.movement, r.facing, r::crossRoutine);
             }
             var routineWaiting = dailyAllowed ? r.routines.waiting(r.movement) : List.<String>of();
             double offered = Math.min(Math.min(remaining, r.scheduler.remainingWait()),

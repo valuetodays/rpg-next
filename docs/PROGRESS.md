@@ -841,3 +841,12 @@ F06.02 PR #87，PR [CI #389](https://github.com/valuetodays/rpg-next/actions/run
 F06.03 PR #88、[CI #391](https://github.com/valuetodays/rpg-next/actions/runs/51312401755)/[main #392](https://github.com/valuetodays/rpg-next/actions/runs/51313121244) SUCCESS，main `1afb4b96c8f92c7a8b2d98233e8aa807f5bbdd51`，401 tests（210 core +191 gdx），E05/原生更新回退/Unicode 自检 PASS，桌面 WGL 环境阻塞。
 
 [F06.04A 契约](design/f06-04a-world-npc-state.md) 实现外置 HOME/VISIT 绑定、唯一永久 ID 世界账本、当前位置/朝向/日常游标、离屏冻结、被占格安全延后出现、当前 v4 存档和校验。未启用正式角色；本次 CI 待核验。F06.04B 才实现 NPC 自主和剧情跨图命令；不宣称 F06.04 整体完成。
+
+
+## F06.04B · NPC 独立跨地图行动（2026-12-23）
+
+F06.04A PR #89 / CI #393 / main CI #394 SUCCESS，main `f644313671bcd86f0fc333f29aa25043ac8f9d1e`，两次 406 JUnit（215 core、191 gdx）0 failure/error/skipped；E05/native rollback/Unicode 自检 PASS，实际桌面 WGL BLOCKED_ENVIRONMENT。
+
+[F06.04B 契约](design/f06-04b-npc-crossing.md)：日常 CROSS 自动格移到源门口，目标被占按 0.25 秒重试；剧情 NPC_CROSS 用永久 ID、精确源/目的格，锁内安全提交，支持剧情离开、远端同格返回及后续走位；失败不丢人物，取消不撤销已经提交的移动。离屏冻结、V4 不变。仅通用引擎和隔离测试，正式 v6 不变；本次 CI 待核验，通过后 F06.05 正式厨房接入。
+
+CI #395 两条读档后方向输入回归因缺少方向键释放采样而失败，修正测试等待复验。正式厨房前增加 F06.04C 受限离屏返程，解决玩家停留大厅时 NPC 自主返回；保持默认冻结，并另行验证。

@@ -7,7 +7,7 @@ import java.util.Objects;
 
 /** Immutable, map-local daily behavior; independent of event commands and narrative flags. */
 public record NpcRoutine(List<Step> steps) {
-    public sealed interface Step permits Move, Wait, Face {}
+    public sealed interface Step permits Move, Wait, Face, Cross {}
 
     /** Index of next operation and remaining WAIT/retry time at a settled movement boundary. */
     public record CursorState(int index, double remaining) {
@@ -33,6 +33,13 @@ public record NpcRoutine(List<Step> steps) {
         }
     }
 
+    /** Walk to the declared exit, then retry the atomic crossing until the destination is free. */
+    public record Cross(WorldNpc.Crossing passage) implements Step {
+        public Cross {
+            Objects.requireNonNull(passage);
+        }
+    }
+
     public record Wait(double seconds) implements Step {
         public Wait {
             if (!Double.isFinite(seconds) || seconds < .05 || seconds > 60) {
@@ -51,6 +58,11 @@ public record NpcRoutine(List<Step> steps) {
         steps = List.copyOf(steps);
         if (steps.isEmpty() || steps.size() > 64 || steps.stream().noneMatch(Wait.class::isInstance)) {
             throw new IllegalArgumentException("NPC routine requires 1..64 steps and a positive WAIT");
+        }
+        for (int i = 0; i < steps.size(); i++) {
+            if (steps.get(i) instanceof Cross && i != steps.size() - 1) {
+                throw new IllegalArgumentException("NPC crossing must be the final local routine step");
+            }
         }
     }
 }
