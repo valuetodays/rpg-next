@@ -17,6 +17,37 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ChapterOneStoryContentTest {
     @Test
+    void externalNpcRoutineIsStrictAndProductionRemainsStatic() throws Exception {
+        var maps = ChapterOneTiledMaps.load();
+        var original = loadChapter(maps);
+        assertTrue(original.catalog().maps().values().stream().allMatch(map -> map.npcRoutines().isEmpty()));
+        var map = original.catalog().maps().get("M01");
+        var anchor = map.npcSpawns().get("net_mender");
+        assertNotNull(anchor);
+        String raw;
+        try (var input = ChapterOneStoryContentTest.class.getResourceAsStream("/content/chapter-01-map-content.properties")) {
+            assertNotNull(input);
+            raw = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        String key = "\nmap.M01.actor.net_mender.routine=";
+        String move = "MOVE:" + anchor.x() + "," + anchor.y();
+        var loaded = ContentLoader.loadChapterMaps(new java.io.StringReader(raw + key + move + ";FACE:UP;WAIT:0.25\n"),
+            maps.spatialCatalog());
+        var routine = loaded.catalog().maps().get("M01").npcRoutines().get("net_mender");
+        assertEquals(new com.valuetodays.rpgnext.core.event.NpcRoutine.Move(anchor), routine.steps().getFirst());
+        assertEquals(3, routine.steps().size());
+        for (String invalid : List.of("", move, "WAIT:NaN", "WAIT:0", "WAIT:1;", "FACE:NE;WAIT:1",
+            "MOVE:-1,-1;WAIT:1", "TRANSFER:M02;WAIT:1")) {
+            assertThrows(IllegalArgumentException.class, () -> ContentLoader.loadChapterMaps(
+                new java.io.StringReader(raw + key + invalid + "\n"), maps.spatialCatalog()), invalid);
+        }
+        for (String actor : List.of("unknown", "liuqinghe")) {
+            assertThrows(IllegalArgumentException.class, () -> ContentLoader.loadChapterMaps(
+                new java.io.StringReader(raw + "\nmap.M01.actor." + actor + ".routine=WAIT:1\n"), maps.spatialCatalog()));
+        }
+    }
+
+    @Test
     void productionCompanionEntrancesAndIndependentNpcSpawnsStayDistinct() throws Exception {
         var chapter = loadChapter(ChapterOneTiledMaps.load());
         var entrances = new java.util.HashSet<String>();

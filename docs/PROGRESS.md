@@ -820,3 +820,10 @@ F07.03 PR #84 / CI #381 / main #382 SUCCESS，main 7a088737，379 tests PASS。F
 ## F07.04B 正式同行者入场（2026-12-23）
 
 F07.04A PR #85 / #384 / main #385 SUCCESS，main 5136820f，383 JUnit tests PASS。B 接入 16 场实际同行者，独立 NPC 出场保留，Q03 商人两场为避免唯一相邻格死角调整 player 站位与朝向，章末保留确认后离场镜头。正式内容 v6，无生产 Java 或存档结构改变。新增四方向输入路径及资源分流验证；CI 待验证。详见 [F07.04 设计](design/f07-04-companion-entrance.md)，下一阶段 F06.02。
+
+
+## F06.02 · 通用 NPC 同图日常行为（2026-12-23）
+
+F07.04B PR #86，[PR CI #387](https://github.com/valuetodays/rpg-next/actions/runs/51296858746)、[main CI #388](https://github.com/valuetodays/rpg-next/actions/runs/51297808254) SUCCESS；main `86af4a19fe3273e651d8318c04c0efea6783dd3e`，385 JUnit tests（196 core + 189 gdx）。正式包 v6、16 同行入场，实机待集中验收。
+
+[F06.02 实施契约](design/f06-02-npc-routines.md)：可选 actor routine 定义及严格装载；绝对格目标、面对、有限等待循环，复用共享格移/逻辑时间，不触发剧情。测试循环、确定性、占用重试、默认静态、当前快照和外置解析。正式地图/剧情/素材 v6 不变；本阶段 PR CI 待核验。F06.03 再完善剧情接管和对话，F06.04 完善跨图与持久化日常游标。

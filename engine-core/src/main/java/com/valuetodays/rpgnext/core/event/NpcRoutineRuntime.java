@@ -1,0 +1,116 @@
+package com.valuetodays.rpgnext.core.event;
+
+import com.valuetodays.rpgnext.core.GridMovement;
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.MovementResult;
+import com.valuetodays.rpgnext.core.MovementState;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Transient active-map routine cursors. The coordinator owns elapsed time and event priority. */
+final class NpcRoutineRuntime {
+    private static final double RETRY_SECONDS = .25;
+
+    private static final class Cursor {
+        int index;
+        double remaining;
+    }
+
+    private final EventMap map;
+    private final List<String> actors;
+    private final Map<String, Cursor> cursors = new HashMap<>();
+    private final Set<String> inFlight = new HashSet<>();
+
+    NpcRoutineRuntime(EventMap map) {
+        this.map = map;
+        actors = map.npcRoutines().keySet().stream().sorted().toList();
+    }
+
+    void startReady(GridMovement movement, Map<String, Direction> facing) {
+        if (actors.isEmpty()) {
+            return;
+        }
+        var positions = movement.positions();
+        cursors.keySet().retainAll(positions.keySet());
+        for (String actor : actors) {
+            if (!positions.containsKey(actor) || movement.state(actor) != MovementState.IDLE) {
+                continue;
+            }
+            var cursor = cursors.computeIfAbsent(actor, ignored -> new Cursor());
+            if (cursor.remaining > 0) {
+                continue;
+            }
+            var steps = map.npcRoutines().get(actor).steps();
+            // A positive WAIT in every cycle guarantees this bounded instant-action loop.
+            for (int i = 0; i < steps.size(); i++) {
+                var step = steps.get(cursor.index);
+                if (step instanceof NpcRoutine.Move move) {
+                    if (!movement.position(actor).equals(move.target())) {
+                        startMove(actor, move, cursor, movement, facing);
+                        break;
+                    }
+                } else if (step instanceof NpcRoutine.Face face) {
+                    facing.put(actor, face.direction());
+                } else if (step instanceof NpcRoutine.Wait wait) {
+                    cursor.remaining = wait.seconds();
+                }
+                cursor.index = (cursor.index + 1) % steps.size();
+                if (cursor.remaining > 0) {
+                    break;
+                }
+            }
+        }
+    }
+
+    private void startMove(String actor, NpcRoutine.Move move, Cursor cursor,
+                           GridMovement movement, Map<String, Direction> facing) {
+        // Replan just one step at a settled boundary. Reservations arbitrate concurrent requests.
+        Direction direction;
+        try {
+            var route = SceneBlocking.plan(map, movement.positions(),
+                new EventDefinition.WalkTo(actor, List.of(move.target()), 1));
+            direction = route.getFirst().direction();
+        } catch (IllegalStateException blocked) {
+            // No route currently exists. Do not skip the waypoint or teleport.
+            cursor.remaining = RETRY_SECONDS;
+            return;
+        }
+        var attempt = movement.move(actor, direction);
+        if (attempt.result() == MovementResult.ACCEPTED) {
+            facing.put(actor, direction);
+            inFlight.add(actor);
+            return;
+        }
+        cursor.remaining = RETRY_SECONDS;
+    }
+
+    /** True only for a routine reservation; its arrival cannot admit a story trigger. */
+    boolean completed(String actor) {
+        return inFlight.remove(actor);
+    }
+
+    List<String> waiting(GridMovement movement) {
+        if (cursors.isEmpty()) {
+            return List.of();
+        }
+        var positions = movement.positions();
+        return actors.stream().filter(actor -> positions.containsKey(actor)
+            && movement.state(actor) == MovementState.IDLE && cursors.containsKey(actor)
+            && cursors.get(actor).remaining > 0).toList();
+    }
+
+    double remainingWait(List<String> waiting) {
+        return waiting.stream().mapToDouble(actor -> cursors.get(actor).remaining).min()
+            .orElse(Double.POSITIVE_INFINITY);
+    }
+
+    void advanceWait(List<String> waiting, double elapsed) {
+        for (String actor : waiting) {
+            var cursor = cursors.get(actor);
+            cursor.remaining = Math.max(0, cursor.remaining - elapsed);
+        }
+    }
+}

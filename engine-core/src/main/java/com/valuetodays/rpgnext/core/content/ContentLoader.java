@@ -9,6 +9,7 @@ import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventMap;
 import com.valuetodays.rpgnext.core.event.GridRegion;
+import com.valuetodays.rpgnext.core.event.NpcRoutine;
 import com.valuetodays.rpgnext.core.event.SceneAnimation;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
@@ -137,7 +138,8 @@ public final class ContentLoader {
             for (String event : ids(prefix + "events")) {
                 events.add(event(event, prefix + "event." + event + "."));
             }
-            maps.put(id, new EventMap(id, collision, tile(take(prefix + "spawn")), npcs, regions, events));
+            maps.put(id, new EventMap(id, collision, tile(take(prefix + "spawn")), npcs, regions, events,
+                Map.of(), Set.of(), routines(prefix, npcs.keySet())));
             views.put(id, new ContentPack.MapView(name, names));
         }
         var objectives = new ArrayList<ContentPack.Objective>();
@@ -219,7 +221,7 @@ public final class ContentLoader {
             validateSpatialEvents(spatial, events);
             validateNpcDialogues(id, npcs.keySet(), events);
             maps.put(id, new EventMap(id, spatial.collision(), spatial.defaultSpawn(),
-                npcs, spatial.regions(), events, presence, sceneOnly));
+                npcs, spatial.regions(), events, presence, sceneOnly, routines(prefix, npcs.keySet())));
             views.put(id, new ContentPack.MapView(name, names));
         }
         var journal = storyJournal(spatialCatalog);
@@ -258,6 +260,28 @@ public final class ContentLoader {
             }
         }
         return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal, environment);
+    }
+
+    private Map<String, NpcRoutine> routines(String prefix, Set<String> actors) {
+        var result = new HashMap<String, NpcRoutine>();
+        for (String actor : actors) {
+            String raw = data.remove(prefix + "actor." + actor + ".routine");
+            if (raw == null) {
+                continue;
+            }
+            var steps = new ArrayList<NpcRoutine.Step>();
+            for (String command : list(raw, ";")) {
+                var pair = parts(command, ":", 2);
+                steps.add(switch (pair[0]) {
+                    case "MOVE" -> new NpcRoutine.Move(tile(pair[1]));
+                    case "WAIT" -> new NpcRoutine.Wait(Double.parseDouble(pair[1]));
+                    case "FACE" -> new NpcRoutine.Face(com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(pair[1]));
+                    default -> throw new IllegalArgumentException("Unknown NPC routine command: " + command);
+                });
+            }
+            result.put(actor, new NpcRoutine(steps));
+        }
+        return Map.copyOf(result);
     }
 
     private SceneEnvironment environment() {
