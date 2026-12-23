@@ -789,3 +789,5 @@ F06.01 [PR #74](https://github.com/valuetodays/rpg-next/pull/74) / [CI #366](htt
 ### F07.01 药铺左柜台真实交互阻断
 
 交接 [PR #80](https://github.com/valuetodays/rpg-next/pull/80) 已合并 main 32b6167；CI #367/#368/#369 SUCCESS。[F07.01 PR #81](https://github.com/valuetodays/rpg-next/pull/81) RED [CI #370](https://github.com/valuetodays/rpg-next/actions/runs/51273699213) 三新增回归按 E 失败，真实玩家格、面向、候选及资格见 [F07.01 实证与修复](design/f07-01-pharmacy-counter-regression.md)。新增左柜台外置交互区域，原站位、守卫、实际成员条件、商品、生产 Java 与存档结构不变；正式包 v4。补确认/交付真实输入与存档、主线先后、商店和日常对白回归，修复 CI 待核验，实机待集中验收。下一步 F07.02A（须先确认本 PR 与 main CI）。
+
+CI #371 第一轮修复未通过：三个新用例已命中 Q02，但区域重叠触发通用队列追加主线，影响既有三项整章交错；两个新测试误要求直接到达静态柜台后的原掌柜。按实际 XML 修复三段交互区域不重叠（主线中段 x13–15，支线左侧 x11–12，商店 x16），日常回访以可达妇人为证据，不改全局调度，复验待确认。

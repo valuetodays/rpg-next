@@ -57,7 +57,7 @@ class PharmacyCounterPlaytestRegressionTest {
             p.talkRegion("pharmacy_counter", "pharmacy_evidence_before");
             p.flag("pharmacy_investigated");
         }
-        p.repeatDialogue("herbalist", "npc_herbalist_default", "药");
+        p.repeatDialogue("q02_customer_inside", "npc_q02_customer_inside_default", "等着");
         p.interactRegion("pharmacy_shop");
         assertEquals(GameSession.Mode.SHOP, p.game.mode());
         p.game.closeShop();
