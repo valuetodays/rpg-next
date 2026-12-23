@@ -242,19 +242,19 @@ class FamilyLetterQuestContentTest {
                         lines.add(line);
                     }
                     assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
-                    assertEquals(new TilePosition(4, 11), p.player());
+                    assertEquals(new TilePosition(3, 12), p.player());
                     assertEquals(new TilePosition(3, 11), runtime.movement().position("liuqinghe"));
                     if (line.startsWith("他既然不愿")) {
-                        assertEquals(Direction.RIGHT, runtime.facing("liuqinghe"));
+                        assertEquals(Direction.UP, runtime.facing("liuqinghe"));
                     }
                     if (line.equals("他为什么不愿意？")) {
-                        assertEquals(Direction.LEFT, runtime.facing("player"));
+                        assertEquals(Direction.DOWN, runtime.facing("player"));
                     }
                     if (line.startsWith("有些事情")) {
-                        assertEquals(Direction.UP, runtime.facing("player"));
+                        assertEquals(Direction.RIGHT, runtime.facing("player"));
                     }
                     if (line.equals("那……你替我交给他吧。")) {
-                        assertEquals(Direction.DOWN, runtime.facing("merchant"));
+                        assertEquals(Direction.LEFT, runtime.facing("merchant"));
                     }
                 }
             });
@@ -738,7 +738,7 @@ class FamilyLetterQuestContentTest {
 
     private static void inquire(ChapterOnePlaythroughTest.Playthrough p) {
         var lines = scene(p, "merchant", "q03_inquire", "q03_inquired",
-            new TilePosition(4, 11), new TilePosition(3, 11));
+            new TilePosition(3, 12), new TilePosition(3, 11));
         assertTrue(lines.stream().anyMatch(line -> line.contains("欠了些钱")));
         assertTrue(lines.stream().anyMatch(line -> line.contains("临走又不让我送")));
         assertTrue(lines.contains("还在我这里。"));

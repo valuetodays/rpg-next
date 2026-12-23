@@ -815,3 +815,8 @@ Issue #79：[设计与测试](design/f07-03-resource-feedback.md)。成功提交
 ## F07.04A 通用同行者入场（2026-12-23）
 
 F07.03 PR #84 / CI #381 / main #382 SUCCESS，main 7a088737，379 tests PASS。F07.04A 新增 ENTER_COMPANION 通用原语及测试，待 CI；正式剧情资源仍不变，F07.04B 再接入及审查同类场景。详见 [设计](design/f07-04-companion-entrance.md)。
+
+
+## F07.04B 正式同行者入场（2026-12-23）
+
+F07.04A PR #85 / #384 / main #385 SUCCESS，main 5136820f，383 JUnit tests PASS。B 接入 16 场实际同行者，独立 NPC 出场保留，Q03 商人两场为避免唯一相邻格死角调整 player 站位与朝向，章末保留确认后离场镜头。正式内容 v6，无生产 Java 或存档结构改变。新增四方向输入路径及资源分流验证；CI 待验证。详见 [F07.04 设计](design/f07-04-companion-entrance.md)，下一阶段 F06.02。

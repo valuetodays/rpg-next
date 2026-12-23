@@ -64,6 +64,53 @@ class MedicineQuestContentTest {
         map.M01.event.q02_test_rejoin.lock=ALL
         """;
 
+    @Test void pharmacyExteriorCompanionWalksFromLeaderBeforeFirstLineFromEveryApproach() throws Exception {
+        var p = new ChapterOnePlaythroughTest.Playthrough();
+        p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        var before = p.game.snapshot();
+        var goal = new TilePosition(23, 20);
+        for (Direction direction : Direction.values()) {
+            p.game.restore(before);
+            p.speed();
+            p.interactActorFrom("q02_customer", direction);
+            p.expectEvent("q02_start");
+            var visited = new ArrayList<TilePosition>();
+            var firstLine = new boolean[1];
+            p.drain(runtime -> {
+                var positions = runtime.movement().positions();
+                var companion = positions.get("liuqinghe");
+                if (companion != null && !firstLine[0]) {
+                    if (visited.isEmpty()) {
+                        var leader = positions.get("player");
+                        assertEquals(1, Math.abs(leader.x() - companion.x()) + Math.abs(leader.y() - companion.y()));
+                        assertNotEquals(goal, companion);
+                        assertNull(runtime.dialogue());
+                        assertNotNull(runtime.movement().process("liuqinghe"));
+                    } else {
+                        var previous = visited.getLast();
+                        assertTrue(Math.abs(previous.x() - companion.x()) + Math.abs(previous.y() - companion.y()) <= 1);
+                    }
+                    assertTrue(runtime.map().collision().isWalkable(companion));
+                    assertEquals("liuqinghe", runtime.movement().occupantAt(companion));
+                    visited.add(companion);
+                }
+                if (runtime.dialogue() != null && !firstLine[0]) {
+                    assertEquals("前些日子还只要三十文，怎么今日就要五十文了？", runtime.dialogue().text());
+                    assertEquals(goal, companion);
+                    assertNull(runtime.movement().process("liuqinghe"));
+                    assertEquals(Direction.RIGHT, runtime.facing("liuqinghe"));
+                    firstLine[0] = true;
+                }
+            });
+            assertTrue(firstLine[0]);
+            assertTrue(visited.stream().distinct().count() >= 2);
+            p.flag("q02_started");
+            assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+            p.roundTrip(directory.resolve("entrance-" + direction + ".sav"));
+        }
+    }
+
     @Test void productionQuestUsesRealMapInputAndPreservesEarlierLeaderAndResources() throws Exception {
         Path source = directory.resolve("medicine");
         fixture(source, true);
