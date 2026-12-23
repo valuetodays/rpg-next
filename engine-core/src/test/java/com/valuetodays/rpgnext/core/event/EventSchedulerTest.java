@@ -204,6 +204,30 @@ class EventSchedulerTest {
         assertEquals(1, context.releases);
     }
 
+    @Test void fractionalWaitIsReusableAndCannotBeSkippedByConfirm() {
+        var e = event("pause", "a", 0, Repeat.REPEATABLE, LockScope.ALL, List.of(),
+            new Wait(0.3), new WaitForConfirm());
+        var s = new EventScheduler(map("map", e), 1, new GameProgress(), new Context());
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertEquals(0.3, s.remainingWait(), 1e-9);
+        assertFalse(s.confirm());
+        s.advanceWait(0.1);
+        s.drain();
+        assertEquals(0.2, s.remainingWait(), 1e-9);
+        assertFalse(s.confirm());
+        s.advanceWait(0.1);
+        s.drain();
+        assertEquals(0.1, s.remainingWait(), 1e-9);
+        assertFalse(s.confirm());
+        s.advanceWait(s.remainingWait());
+        s.drain();
+        assertEquals(1, s.active().actionIndex());
+        assertTrue(s.confirm());
+        s.drain();
+        assertEquals(List.of("pause"), completed(s));
+    }
+
     @Test void repeatStateScopeAndFalseCondition() {
         var once = event("once", "a", 0, Repeat.ONCE, LockScope.NONE,
             List.of(), new ShowMessage("once"));
