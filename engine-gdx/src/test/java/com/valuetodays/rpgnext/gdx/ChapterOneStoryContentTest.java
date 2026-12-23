@@ -1,6 +1,10 @@
 package com.valuetodays.rpgnext.gdx;
 
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.ContentLoader;
+import com.valuetodays.rpgnext.core.event.NpcRoutine;
+import com.valuetodays.rpgnext.core.event.WorldNpc;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ActorInRegion;
 import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
@@ -17,10 +21,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ChapterOneStoryContentTest {
     @Test
-    void externalNpcRoutineIsStrictAndProductionRemainsStatic() throws Exception {
+    void externalNpcRoutineIsStrictAndOnlyWaiterHasProductionRoutines() throws Exception {
         var maps = ChapterOneTiledMaps.load();
         var original = loadChapter(maps);
-        assertTrue(original.catalog().maps().values().stream().allMatch(map -> map.npcRoutines().isEmpty()));
+        for (var location : original.catalog().maps().values()) {
+            var expected = switch (location.id()) {
+                case "M02" -> java.util.Map.of("waiter", new NpcRoutine(List.of(
+                    new NpcRoutine.Move(new TilePosition(18, 10)), new NpcRoutine.Face(Direction.LEFT),
+                    new NpcRoutine.Wait(4), new NpcRoutine.Cross(new WorldNpc.Crossing("M02",
+                        new TilePosition(18, 14), "M07", new TilePosition(8, 2), Direction.UP)))));
+                case "M07" -> java.util.Map.of("waiter", new NpcRoutine(List.of(new NpcRoutine.Wait(5),
+                    new NpcRoutine.Cross(new WorldNpc.Crossing("M07", new TilePosition(8, 2),
+                        "M02", new TilePosition(18, 14), Direction.DOWN), true))));
+                default -> java.util.Map.<String, NpcRoutine>of();
+            };
+            assertEquals(expected, location.npcRoutines(), location.id());
+        }
         var map = original.catalog().maps().get("M01");
         var anchor = map.npcSpawns().get("net_mender");
         assertNotNull(anchor);
@@ -209,7 +225,7 @@ class ChapterOneStoryContentTest {
                     map.id() + "/" + npc);
             }
         }
-        assertEquals(25, actors);
+        assertEquals(27, actors);
     }
 
     @Test
