@@ -794,6 +794,23 @@
               "value": "客栈伙计"
             }
           ]
+        },
+        {
+          "id": 13,
+          "name": "innkeeper",
+          "type": "point",
+          "x": 336,
+          "y": 240,
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "临溪客栈老板"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -804,7 +821,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 13,
+  "nextobjectid": 14,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",
@@ -833,7 +850,7 @@
     {
       "name": "blockoutVersion",
       "type": "string",
-      "value": "F06.05A"
+      "value": "F06.05B"
     }
   ]
 }

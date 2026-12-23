@@ -76,6 +76,25 @@ class ChapterOnePlaythroughTest {
         assertTrue(p.game.canSave());
     }
 
+    @Test void innkeeperReturnsToHisPermanentHomeAndRemainsAvailableAfterDiskRestore() throws Exception {
+        var p = new Playthrough();
+        p.openInvestigation();
+        var keeper = p.game.snapshot().world().worldNpcs().get("char_e");
+        assertNotNull(keeper);
+        assertEquals("M02", keeper.mapId());
+        assertEquals(new TilePosition(17, 12), keeper.tile());
+        assertEquals(Direction.DOWN, keeper.facing());
+        p.roundTrip(directory.resolve("innkeeper-returned.sav"));
+        assertEquals(keeper, p.game.snapshot().world().worldNpcs().get("char_e"));
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.door("inn_door", "M02", "player");
+        assertEquals(new TilePosition(17, 12), p.game.runtime().movement().position("innkeeper"));
+        p.repeatDialogue("innkeeper", "npc_innkeeper_after_interview", "旧仓房");
+        p.roundTrip(directory.resolve("innkeeper-revisited.sav"));
+        p.repeatDialogue("innkeeper", "npc_innkeeper_after_interview", "旧仓房");
+        p.flag("night_scene_done");
+    }
+
     @Test void preVisitSaveMigrationPreservesJoinedPartyWithoutReplayingVisit() throws Exception {
         var p = new Playthrough();
         p.openInvestigation();
@@ -2366,7 +2385,27 @@ class ChapterOnePlaythroughTest {
             var escort = new HashSet<TilePosition>();
             var collapseFrames = new HashSet<SceneAnimation.Frame>();
             var careFrames = new HashSet<SceneAnimation.Frame>();
+            var keeperJourney = new ArrayList<String>();
             drain(runtime -> {
+                assertEquals("M02", runtime.map().id());
+                var keeper = runtime.movement().position("innkeeper");
+                var dialogue = runtime.dialogue();
+                if (runtime.movement().process("innkeeper") != null && !keeperJourney.contains("out")) {
+                    keeperJourney.add("out");
+                    assertEquals("innkeeper", runtime.cameraActor());
+                }
+                if (dialogue != null && dialogue.text().equals("油布包放在他手边，别扯到伤口。")) {
+                    assertNull(keeper);
+                    assertEquals("liuqinghe", runtime.cameraActor());
+                    assertFalse(runtime.progress().flag("night_scene_done"));
+                    assertFalse(game.canSave());
+                    keeperJourney.add("away");
+                }
+                if (runtime.movement().process("innkeeper") != null && keeperJourney.contains("away")
+                    && !keeperJourney.contains("back")) {
+                    keeperJourney.add("back");
+                    assertEquals("innkeeper", runtime.cameraActor());
+                }
                 if (runtime.movement().process("xuyan") != null && runtime.movement().process("player") != null) {
                     escort.add(player());
                 }
@@ -2383,6 +2422,11 @@ class ChapterOnePlaythroughTest {
                     assertFalse(game.canSave());
                 }
             });
+            assertEquals(List.of("out", "away", "back"), keeperJourney);
+            assertEquals(new TilePosition(17, 12), game.runtime().movement().position("innkeeper"));
+            var keeper = game.snapshot().world().worldNpcs().get("char_e");
+            assertEquals("M02", keeper.mapId());
+            assertEquals(new TilePosition(17, 12), keeper.tile());
             assertTrue(escort.contains(new TilePosition(8, 6)));
             assertEquals(Set.of(
                 new SceneAnimation.Frame(
