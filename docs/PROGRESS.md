@@ -735,3 +735,9 @@ F04.02 [PR #65](https://github.com/valuetodays/rpg-next/pull/65) / [CI #345](htt
 ### F04.03 《迟到的家书》问询与线索
 
 [实施与验证](design/f04-03-family-letter-inquiry.md)：测试外置 A/B1/B2/C 四事件，现有 NPC 与真实 M01/M02 地图，双人在队、短领队 scope、终止原子 Flag；可选线索无序及完全跳过、商人只说明家书仍在自己手里。五项 JUnit 测试包含真实交互、既有领队、存读档、离队重入、错误提交及正式包隔离。仅测试数据/代码及文档，CI 待核验；下一步 F04.04。
+
+F04.03 [PR #66](https://github.com/valuetodays/rpg-next/pull/66) / [CI #347](https://github.com/valuetodays/rpg-next/actions/runs/51225955802)、[main #348](https://github.com/valuetodays/rpg-next/actions/runs/51231369691) SUCCESS，合并 main b721993b。
+
+### F04.04 《迟到的家书》分歧、交涉与取得家书
+
+[实施及验证](design/f04-04-family-letter-accept.md)：测试外置 D，双人在队、沈舟短长领队 scope、14 句正式对白和转向停顿、末尾取得独立家书事实；新增实际三来向交互、切图存读档、离队重入、取消/拒绝提交测试。仅测试及正式文档，生产 Java、正式地图与资源不变，CI 待核验；下一步 F04.05。

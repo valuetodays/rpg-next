@@ -2040,6 +2040,13 @@ class ChapterOnePlaythroughTest {
             interact();
         }
 
+        void interactActorFrom(String actor, Direction facing) {
+            assertTrue(game.runtime().movement().positions().containsKey(actor));
+            approach(Set.of(game.runtime().movement().position(actor)), false, true, facing);
+            assertEquals(facing, game.runtime().facing("player"));
+            interact();
+        }
+
         void interactRegion(String region) {
             approach(tiles(region), false, false);
             interact();
@@ -2092,6 +2099,10 @@ class ChapterOnePlaythroughTest {
 
         /** Find an actual reachable facing/position, avoiding incidental automatic transitions. */
         private void approach(Set<TilePosition> targets, boolean entering, boolean actorTarget) {
+            approach(targets, entering, actorTarget, null);
+        }
+
+        private void approach(Set<TilePosition> targets, boolean entering, boolean actorTarget, Direction requiredFacing) {
             assertEquals(GameSession.Mode.EXPLORING, game.mode());
             assertTrue(game.canSave(), "Cannot plan while an event is active");
             var runtime = game.runtime();
@@ -2113,7 +2124,8 @@ class ChapterOnePlaythroughTest {
             var start = new Pose(player(), runtime.facing("player"));
             Predicate<Pose> goal = pose -> {
                 var target = front(pose.tile(), pose.facing());
-                if (!targets.contains(target) || entering && (targets.contains(pose.tile()) || !free(target))) {
+                if (requiredFacing != null && pose.facing() != requiredFacing
+                        || !targets.contains(target) || entering && (targets.contains(pose.tile()) || !free(target))) {
                     return false;
                 }
                 // Region interaction should not accidentally target an unrelated NPC's event.
