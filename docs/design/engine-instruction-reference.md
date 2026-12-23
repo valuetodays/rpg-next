@@ -79,7 +79,7 @@ NPC 对话分派选择一条最高优先级、条件及重复资格都满足的�
 |---|---|---|
 | SAY | speaker, text，可选 gaze | 等待确认。gaze 为逗号分隔的地图演员 ID，首位说话人面向第二位，余者面向首位。启用时要求 PLAYER/ALL，至少两位且不重复，缺席或移动中拒绝；未列出的人保留朝向 |
 | CONFIRM | prompt | ALL；确认继续、取消终止；不是任意多选 |
-| WAIT | seconds | 有限非负 double；0 立即完成，使用逻辑时间 |
+| WAIT | seconds | 有限非负 double；0 立即完成，使用逻辑时间；例如 0.3 秒 |
 | SET_FLAG | flag, value | 立即设置单一布尔值；不回滚，重要交接优先用终止提交 |
 | COMMIT_FLAGS | expected, updates | ALL、最后一步、同事件不得有 SET_FLAG；校验全部守卫后一起写入 |
 
@@ -319,3 +319,14 @@ scope=chapter01.example
 ```
 
 人物 ID 不得用姓名或局部演员 ID。多任务分别使用唯一 scope；切图不结束任务、仅发言或转向也不切换领队。目标人物已在地图上以另一演员表示时拒绝指令，不消费 ONCE。详见 [F02.09 正式场景接入](f02-09-map-leader-regression.md)。
+
+### 通用剧情停顿（WAIT）
+
+`WAIT` 是引擎串行剧情指令，不依赖具体角色、章节、地图或支线。`seconds=0.3` 表示等待 0.3 秒的逻辑时间，然后才能执行下一指令；可在 FACE 与 SAY 之间使用，亦可独立使用。支持任意有限非负秒数，0 立即完成。等待不阻塞游戏线程；确认键不能跳过停顿或预先确认下一句对白。ALL/PARTICIPANTS 继续遵守本事件的输入锁契约。以逻辑时间测试为准，实际视觉节奏留集中试玩验收。
+
+```properties
+event.example.action.2.type=WAIT
+event.example.action.2.seconds=0.3
+```
+
+上述 `event.example` 为示意前缀，实际章节配置使用对应 map/event 前缀与连续动作编号。

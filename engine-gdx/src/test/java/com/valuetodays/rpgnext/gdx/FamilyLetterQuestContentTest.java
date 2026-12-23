@@ -4,8 +4,6 @@ import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.StoryJournal.TaskState;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -16,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F04.06: staged external data, existing production map geometry and actual player input. */
+/** F04.07: formal external data, existing production map geometry and actual player input. */
 class FamilyLetterQuestContentTest {
     @TempDir Path directory;
 
@@ -200,16 +198,18 @@ class FamilyLetterQuestContentTest {
         assertTrue(p.game.canSave());
     }
 
-    @Test void productionStillDoesNotExposePartialFamilyLetterQuest() throws Exception {
+    @Test void productionExposesCompleteFamilyLetterQuestOnlyAfterInvestigation() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough();
-        assertFalse(p.game.storyTasks().stream().anyMatch(view -> view.id().equals("q03")));
+        assertEquals(TaskState.NOT_STARTED, task(p).state());
         assertFalse(hasLetter(p));
-        open(p);
         p.talkActor("elder", "elder_chat");
         p.repeatDialogue("elder", "npc_elder_default", "针线");
-        assertFalse(p.game.runtime().progress().flag("q03_started"));
+        assertNotDone(p, "M01", "q03_start", "q03_started");
+        open(p);
+        p.talkActor("elder", "q03_start");
+        p.flag("q03_started");
+        assertEquals(TaskState.ACTIVE, task(p).state());
     }
-
 
     @Test void acceptFromEveryLegalApproachKeepsEarlierScopeAndPersistsLetterAcrossMaps() throws Exception {
         for (Direction facing : List.of(Direction.RIGHT, Direction.LEFT, Direction.UP)) {
@@ -280,7 +280,7 @@ class FamilyLetterQuestContentTest {
             assertEquals(expected, p.game.snapshot().leaderScopes());
             assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
             p.talkActor("merchant", "merchant_chat");
-            p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
+            p.repeatDialogue("merchant", "npc_q03_merchant_waiting", "信就托付给你们了");
             p.door("inn_door", "M02", "player");
             p.roundTrip(directory.resolve("held-" + facing + ".sav"));
             p.door("exit_to_m01", "M01", "from_inn");
@@ -313,7 +313,7 @@ class FamilyLetterQuestContentTest {
         assertFalse(p.game.isActiveIdentity("char_b"));
         assertTrue(hasLetter(p));
         p.talkActor("zhou", "q03_test_rejoin");
-        p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
+        p.repeatDialogue("merchant", "npc_q03_merchant_waiting", "信就托付给你们了");
         assertEquals(1L, p.game.storyItems().stream().filter(item -> item.id().equals("q03_letter")).count());
     }
 
@@ -468,7 +468,9 @@ class FamilyLetterQuestContentTest {
             assertEquals(held.stream().filter(item -> !item.id().equals("q03_letter")).toList(), p.game.storyItems());
             assertEquals(silver, p.game.silver());
             assertEquals(bag, p.game.bag());
-            p.repeatDialogue("elder", "npc_elder_default", "针线");
+            p.repeatDialogue("elder", "npc_q03_elder_delivered", "信我收着呢");
+            p.talkActor("merchant", "q03_merchant_report");
+            p.flag("q03_merchant_informed");
             p.talkActor("merchant", "merchant_chat");
             p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
             p.roundTrip(directory.resolve("delivered-" + facing + ".sav"));
@@ -644,6 +646,56 @@ class FamilyLetterQuestContentTest {
         assertTrue(hasLetter(p));
     }
 
+    @Test void optionalReportUsesActualPartyAndPersistsIndependentlyOfCompletion() throws Exception {
+        Path source = directory.resolve("report");
+        fixture(source, true);
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+        open(p);
+        p.talkActor("net_mender", "q03_test_leader");
+        p.talkActor("elder", "q03_start");
+        inquire(p);
+        p.talkActor("merchant", "q03_accept");
+        p.talkActor("elder", "q03_deliver");
+        assertDelivered(p);
+        assertNotDone(p, "M01", "q03_merchant_report", "q03_merchant_informed");
+        p.talkActor("aunt", "q03_test_leave");
+        p.repeatDialogue("elder", "npc_q03_elder_delivered", "信我收着呢");
+        p.talkActor("merchant", "merchant_chat");
+        p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
+        assertNotDone(p, "M01", "q03_merchant_report", "q03_merchant_informed");
+        p.roundTrip(directory.resolve("report-absent.sav"));
+        p.talkActor("zhou", "q03_test_rejoin");
+        var earlier = p.game.snapshot().leaderScopes();
+        var bag = p.game.bag();
+        var silver = p.game.silver();
+        var items = List.copyOf(p.game.storyItems());
+        var lines = new ArrayList<String>();
+        p.interactActor("merchant");
+        p.expectEvent("q03_merchant_report");
+        p.drain(runtime -> {
+            assertNotDone(p, "M01", "q03_merchant_report", "q03_merchant_informed");
+            if (runtime.dialogue() != null) {
+                String line = runtime.dialogue().text();
+                if (!lines.contains(line)) {
+                    lines.add(line);
+                }
+                assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+            }
+        });
+        assertEquals(List.of("那封信……交到他爹手上了？", "交到他手上了。"), lines);
+        p.flag("q03_merchant_informed");
+        assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "q03_merchant_report")));
+        assertEquals(earlier, p.game.snapshot().leaderScopes());
+        assertEquals(bag, p.game.bag());
+        assertEquals(silver, p.game.silver());
+        assertEquals(items, p.game.storyItems());
+        p.roundTrip(directory.resolve("report-done.sav"));
+        assertDelivered(p);
+        p.flag("q03_merchant_informed");
+        p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
+        p.repeatDialogue("elder", "npc_q03_elder_delivered", "信我收着呢");
+    }
+
     private static void assertDelivered(ChapterOnePlaythroughTest.Playthrough p) {
         p.flag("q03_letter_received");
         p.flag("q03_delivered");
@@ -744,19 +796,14 @@ class FamilyLetterQuestContentTest {
 
     static void fixture(Path source, boolean controls) throws Exception {
         StoryContentBundle.exportBundled(source);
+        if (!controls) {
+            return;
+        }
         var manifest = StoryContentBundle.load(source).manifest();
         Path chapter = source.resolve(manifest.chapter());
         String data = Files.readString(chapter);
-        data = addToList(data, "map.M01.events", "q03_start,q03_porter_clue,q03_inquire,q03_accept,q03_deliver");
-        data = addToList(data, "map.M02.events", "q03_innkeeper_clue");
-        data = addToList(data, "story.tasks", "q03");
-        data = addToList(data, "story.items", "q03_letter");
-        String delta = resource("chapter-additions.properties");
-        if (controls) {
-            data = addToList(data, "map.M01.events", "q03_test_leader,q03_test_leave,q03_test_rejoin");
-            delta += "\n" + CONTROLS;
-        }
-        Files.writeString(chapter, data.stripTrailing() + "\n\n" + delta);
+        data = addToList(data, "map.M01.events", "q03_test_leader,q03_test_leave,q03_test_rejoin");
+        Files.writeString(chapter, data.stripTrailing() + "\n\n" + CONTROLS);
     }
 
     private static String addToList(String data, String key, String extra) {
@@ -766,10 +813,4 @@ class FamilyLetterQuestContentTest {
         return data.replace(line, line + "," + extra);
     }
 
-    private static String resource(String name) throws IOException {
-        try (var input = FamilyLetterQuestContentTest.class.getResourceAsStream("/q03/" + name)) {
-            assertNotNull(input, name);
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        }
-    }
 }
