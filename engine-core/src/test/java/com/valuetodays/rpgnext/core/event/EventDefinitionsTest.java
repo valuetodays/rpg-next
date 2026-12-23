@@ -30,6 +30,22 @@ class EventDefinitionsTest {
         return EventMatcher.candidates(m, fact).stream().map(EventDefinition::id).toList();
     }
 
+    @Test void companionEntranceRequiresTemporarySlotWalkableTargetAndAllLock() {
+        var entry = new EnterCompanion("npc", List.of(t(3, 3)), com.valuetodays.rpgnext.core.GridMovement.Direction.UP, 1);
+        var triggers = List.<Trigger>of(new RegionInteraction("a"));
+        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("bad", triggers,
+            List.of(), List.of(entry), Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.PARTICIPANTS));
+        var scene = new EventDefinition("bad", triggers, List.of(), List.of(entry),
+            Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL);
+        assertThrows(IllegalArgumentException.class, () -> map(List.of(scene)));
+        var blocked = new EnterCompanion("npc", List.of(t(4, 4)), com.valuetodays.rpgnext.core.GridMovement.Direction.UP, 1);
+        assertThrows(IllegalArgumentException.class, () -> new EventMap("map",
+            new CollisionMap(new TileMap(8, 8, 32), Set.of(t(4, 4))), t(0, 0),
+            Map.of("npc", t(2, 2)), Map.of("a", GridRegion.tile("a", t(1, 1))),
+            List.of(new EventDefinition("bad", triggers, List.of(), List.of(blocked),
+                Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL)), Map.of(), Set.of("npc")));
+    }
+
     @Test void regionTransitionTruthTableAndOrDedup() {
         var m = map(List.of(event("enter", new PositionTrigger(Transition.ENTER, "a"),
             new PositionTrigger(Transition.ENTER, "b")),

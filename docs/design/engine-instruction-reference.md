@@ -330,3 +330,8 @@ event.example.action.2.seconds=0.3
 ```
 
 上述 `event.example` 为示意前缀，实际章节配置使用对应 map/event 前缀与连续动作编号。
+
+
+### ENTER_COMPANION（F07.04A）
+
+PLAYER + ALL 串行场景动作；`actor` 为具永久身份绑定的临时地图演员槽，`targets` 为分号分隔的目标格，`direction` 为最终朝向，`speed` 同 MOVE_TO。实际在队的非领队从领队相邻可达空格出现，正常逐格移动到目标并转向后继续下一动作。无空闲可达起点、身份不符或缺席时失败，不直接生成在目标格。正式内容接入见 [F07.04](f07-04-companion-entrance.md)。

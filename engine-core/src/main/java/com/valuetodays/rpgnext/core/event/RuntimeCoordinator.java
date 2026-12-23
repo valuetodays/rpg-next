@@ -210,6 +210,49 @@ public final class RuntimeCoordinator {
         }
 
         @Override
+        public java.util.ArrayDeque<EventDefinition.MoveActor> enterCompanion(EventDefinition.EnterCompanion action) {
+            String id = action.actorId();
+            String identity = actorIdentities.bindings().get(id);
+            String leader = mapLeader.get();
+            var snapshot = resources();
+            if (!locks.contains(PLAYER_ID) || !idle(PLAYER_ID) || !map.npcSpawns().containsKey(id)
+                || identity == null || leader == null || identity.equals(leader)
+                || snapshot == null || snapshot.activeParty() == null
+                || !snapshot.activeParty().contains(identity) || !snapshot.activeParty().contains(leader)
+                || facing.containsKey(id) || !movement.reservations().isEmpty()) {
+                throw new IllegalStateException("Unavailable companion: " + id);
+            }
+            var leaderTile = movement.position(PLAYER_ID);
+            var approach = facing.get(PLAYER_ID);
+            var candidates = switch (approach) {
+                case UP -> List.of(Direction.DOWN, Direction.LEFT, Direction.RIGHT, Direction.UP);
+                case DOWN -> List.of(Direction.UP, Direction.RIGHT, Direction.LEFT, Direction.DOWN);
+                case LEFT -> List.of(Direction.RIGHT, Direction.DOWN, Direction.UP, Direction.LEFT);
+                case RIGHT -> List.of(Direction.LEFT, Direction.UP, Direction.DOWN, Direction.RIGHT);
+            };
+            for (Direction side : candidates) {
+                var tile = front(leaderTile, side);
+                if (!map.collision().isWalkable(tile) || movement.occupantAt(tile) != null
+                    || action.targets().contains(tile)) {
+                    continue;
+                }
+                var proposed = new HashMap<>(movement.positions());
+                proposed.put(id, tile);
+                java.util.ArrayDeque<EventDefinition.MoveActor> route;
+                try {
+                    route = SceneBlocking.plan(map, proposed,
+                        new EventDefinition.WalkTo(id, action.targets(), action.speed()));
+                } catch (IllegalStateException blocked) {
+                    continue;
+                }
+                // All actors are settled and locked; the first step uses the existing reservation API.
+                spawnSceneActor(new EventDefinition.SpawnActor(id, tile, route.getFirst().direction()));
+                return route;
+            }
+            throw new IllegalStateException("No adjacent companion entrance route: " + id);
+        }
+
+        @Override
         public void despawnSceneActor(EventDefinition.DespawnActor action) {
             String id = action.actorId();
             requireSceneActor(id);

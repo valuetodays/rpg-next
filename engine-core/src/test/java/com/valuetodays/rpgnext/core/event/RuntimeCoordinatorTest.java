@@ -46,6 +46,95 @@ class RuntimeCoordinatorTest {
             && x.outcome() == Outcome.SUCCESS).map(Trace::detail).toList();
     }
 
+    private static EventMap companionMap(TilePosition start, Set<TilePosition> walls, Map<String, TilePosition> anchors) {
+        var scene = event("entrance", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new EnterCompanion("guest", List.of(t(4, 4)), LEFT, 1),
+            new ConfirmChoice("Ready?"), new DespawnActor("guest"), new SetFlag("done", true));
+        return new EventMap("a", new CollisionMap(new TileMap(7, 7, 32), walls),
+            start, anchors, Map.of("gate", GridRegion.tile("gate", t(3, 3))),
+            List.of(scene), Map.of(), Set.of("guest"));
+    }
+
+    @Test void companionEntersBesideActualLeaderFromFourDirectionsAndFacesBeforePrompt() {
+        var identities = new SceneActorIdentities(Map.of("guest", "char_b"));
+        var party = new EventMatcher.Resources(0, Map.of(), Set.of("char_a", "char_b", "char_c"));
+        for (var approach : Map.of(RIGHT, t(2, 3), LEFT, t(4, 3), UP, t(3, 2), DOWN, t(3, 4)).entrySet()) {
+            var catalog = new EventCatalog(Map.of("a", companionMap(approach.getValue(), Set.of(),
+                Map.of("guest", t(5, 5)))));
+            var leader = approach.getKey() == UP ? "char_c" : "char_a";
+            var r = new RuntimeCoordinator(catalog, "a", (destination, spawn) -> {}, () -> party,
+                flags -> {}, identities, () -> leader);
+            r.advanceFrame(.2, held(approach.getKey()));
+            assertEquals(t(3, 3), r.movement().position("player"));
+            assertEquals(approach.getValue(), r.movement().position("guest"));
+            assertEquals(Phase.MOVE_WAIT, r.activeEvent().phase());
+            assertNull(r.choicePrompt());
+            assertFalse(r.canSnapshot());
+            for (int i = 0; i < 20 && r.choicePrompt() == null; i++) {
+                var before = r.movement().position("guest");
+                r.advanceFrame(.2, NONE);
+                var after = r.movement().position("guest");
+                assertTrue(Math.abs(before.x() - after.x()) + Math.abs(before.y() - after.y()) <= 1);
+            }
+            assertNotNull(r.choicePrompt());
+            assertEquals(t(4, 4), r.movement().position("guest"));
+            assertEquals(LEFT, r.facing("guest"));
+            r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+            assertFalse(r.movement().positions().containsKey("guest"));
+            assertTrue(r.canSnapshot());
+            assertTrue(r.progress().completedOnce().isEmpty());
+        }
+    }
+
+    @Test void companionMissingOrLeaderFailsClosedThenRetriesAndSavesAfterExit() {
+        var catalog = new EventCatalog(Map.of("a", companionMap(t(2, 3), Set.of(),
+            Map.of("guest", t(5, 5)))));
+        var identities = new SceneActorIdentities(Map.of("guest", "char_b"));
+        var party = new java.util.concurrent.atomic.AtomicReference<>(new EventMatcher.Resources(0, Map.of(), Set.of("char_a")));
+        var leader = new java.util.concurrent.atomic.AtomicReference<>("char_a");
+        var r = new RuntimeCoordinator(catalog, "a", (destination, spawn) -> {}, party::get,
+            flags -> {}, identities, leader::get);
+        r.advanceFrame(.2, held(RIGHT));
+        assertTrue(r.canSnapshot());
+        assertFalse(r.movement().positions().containsKey("guest"));
+        party.set(new EventMatcher.Resources(0, Map.of(), Set.of("char_a", "char_b")));
+        leader.set("char_b");
+        r.advanceFrame(0, NONE);
+        r.advanceFrame(.2, held(LEFT));
+        r.advanceFrame(.2, held(RIGHT));
+        assertTrue(r.canSnapshot());
+        assertFalse(r.movement().positions().containsKey("guest"));
+        leader.set("char_a");
+        r.advanceFrame(0, NONE);
+        r.advanceFrame(.2, held(LEFT));
+        r.advanceFrame(.2, held(RIGHT));
+        for (int i = 0; i < 20 && r.choicePrompt() == null; i++) {
+            r.advanceFrame(.2, NONE);
+        }
+        assertNotNull(r.choicePrompt());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertTrue(r.progress().flag("done"));
+        assertFalse(r.movement().positions().containsKey("guest"));
+        assertTrue(r.movement().reservations().isEmpty());
+        var saved = r.snapshot();
+        assertEquals(saved, RuntimeCoordinator.restore(catalog, saved, party::get,
+            flags -> {}, identities, leader::get).snapshot());
+    }
+
+    @Test void companionUnreachableGoalDoesNotPublishActorOrConsumeOnce() {
+        var catalog = new EventCatalog(Map.of("a", companionMap(t(2, 3),
+            Set.of(t(4, 3), t(3, 4), t(5, 4), t(4, 5)), Map.of("guest", t(5, 5)))));
+        var r = new RuntimeCoordinator(catalog, "a", (destination, spawn) -> {},
+            () -> new EventMatcher.Resources(0, Map.of(), Set.of("char_a", "char_b")),
+            flags -> {}, new SceneActorIdentities(Map.of("guest", "char_b")), () -> "char_a");
+        r.advanceFrame(.2, held(RIGHT));
+        assertTrue(r.canSnapshot());
+        assertFalse(r.movement().positions().containsKey("guest"));
+        assertTrue(r.movement().reservations().isEmpty());
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertNull(r.choicePrompt());
+    }
+
     @Test void walkToAvoidsOccupiedGoalAndRestoresNormalTimingAfterFastSteps() {
         var r = runtime(event("approach", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
             new WalkTo("npc", List.of(t(1, 1), t(1, 2)), 2),
