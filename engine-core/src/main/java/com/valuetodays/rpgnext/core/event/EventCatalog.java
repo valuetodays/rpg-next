@@ -54,6 +54,7 @@ public record EventCatalog(Map<String, EventMap> maps) {
                 }
             }
         }
+        worldNpcHomes(maps);
         // Every segment has at most one terminal link. Reject cycles before starting the game.
         var checked = new HashSet<GameProgress.EventKey>();
         for (var start : links.keySet()) {
@@ -66,6 +67,51 @@ public record EventCatalog(Map<String, EventMap> maps) {
                 cursor = links.get(cursor);
             }
             checked.addAll(chain);
+        }
+    }
+
+    public Map<String, WorldNpc.State> worldNpcHomes() {
+        return worldNpcHomes(maps);
+    }
+
+    private static Map<String, WorldNpc.State> worldNpcHomes(Map<String, EventMap> maps) {
+        var homes = new HashMap<String, WorldNpc.State>();
+        var identities = new HashSet<String>();
+        for (var map : maps.values()) {
+            for (var entry : map.worldNpcs().entrySet()) {
+                var slot = entry.getValue();
+                identities.add(slot.identity());
+                if (slot.home() && homes.putIfAbsent(slot.identity(), new WorldNpc.State(map.id(),
+                    map.npcSpawns().get(entry.getKey()), com.valuetodays.rpgnext.core.GridMovement.Direction.DOWN,
+                    NpcRoutine.CursorState.START)) != null) {
+                    throw new IllegalArgumentException("Multiple homes for world NPC: " + slot.identity());
+                }
+            }
+        }
+        if (!identities.equals(homes.keySet())) {
+            throw new IllegalArgumentException("World NPC requires exactly one home");
+        }
+        return Map.copyOf(homes);
+    }
+
+    String worldNpcSlot(String mapId, String identity) {
+        return map(mapId).worldNpcs().entrySet().stream().filter(e -> e.getValue().identity().equals(identity))
+            .map(Map.Entry::getKey).findFirst().orElseThrow(() ->
+                new IllegalArgumentException("No world NPC slot: " + mapId + "/" + identity));
+    }
+
+    void validateWorldNpcs(Map<String, WorldNpc.State> states) {
+        if (!worldNpcHomes().keySet().equals(states.keySet())) {
+            throw new IllegalArgumentException("Saved world NPC identities differ from content");
+        }
+        for (var entry : states.entrySet()) {
+            var state = entry.getValue();
+            var map = map(state.mapId());
+            String slot = worldNpcSlot(map.id(), entry.getKey());
+            if (!map.collision().isWalkable(state.tile())) {
+                throw new IllegalArgumentException("Invalid saved world NPC tile: " + entry.getKey());
+            }
+            NpcRoutine.validateCursor(map.npcRoutines().get(slot), state.cursor());
         }
     }
 

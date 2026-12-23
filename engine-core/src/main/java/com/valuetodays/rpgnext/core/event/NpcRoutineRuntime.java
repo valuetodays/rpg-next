@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Transient active-map routine cursors. The coordinator owns elapsed time and event priority. */
+/** Active-map routine cursors. The coordinator owns elapsed time and event priority. */
 final class NpcRoutineRuntime {
     private static final double RETRY_SECONDS = .25;
 
@@ -92,6 +92,21 @@ final class NpcRoutineRuntime {
             return;
         }
         cursor.remaining = RETRY_SECONDS;
+    }
+
+    NpcRoutine.CursorState cursor(String actor) {
+        var cursor = cursors.get(actor);
+        return cursor == null ? NpcRoutine.CursorState.START : new NpcRoutine.CursorState(cursor.index, cursor.remaining);
+    }
+
+    void restoreCursor(String actor, NpcRoutine.CursorState saved) {
+        NpcRoutine.validateCursor(map.npcRoutines().get(actor), saved);
+        if (map.npcRoutines().containsKey(actor)) {
+            var cursor = new Cursor();
+            cursor.index = saved.index();
+            cursor.remaining = saved.remaining();
+            cursors.put(actor, cursor);
+        }
     }
 
     boolean settled() {

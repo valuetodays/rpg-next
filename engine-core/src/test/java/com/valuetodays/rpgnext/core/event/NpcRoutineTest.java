@@ -103,7 +103,9 @@ class NpcRoutineTest {
         assertEquals(LEFT, restored.facing("worker"));
         restored.advanceFrame(.125, NONE);
         assertEquals(t(4, 2), restored.movement().position("worker"));
-        assertEquals(UP, restored.facing("worker"));
+        assertEquals(LEFT, restored.facing("worker"));
+        assertTrue(restored.movement().reservations().isEmpty());
+        assertEquals(new NpcRoutine.CursorState(5, .25), restored.snapshot().localRoutines().get("worker"));
     }
 
     @Test void rejectsInvalidRoutineDefinitionsAndReferences() {

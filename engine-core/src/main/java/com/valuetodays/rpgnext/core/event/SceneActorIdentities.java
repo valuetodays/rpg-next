@@ -25,9 +25,16 @@ public record SceneActorIdentities(Map<String, String> bindings) {
 
     /** One non-control slot per permanent identity on each map; reuse across maps is allowed. */
     public void validateCatalog(EventCatalog catalog) {
+        var worldIds = catalog.worldNpcHomes().keySet();
+        if (bindings.values().stream().anyMatch(worldIds::contains)) {
+            throw new IllegalArgumentException("World NPC identities cannot also bind playable scene slots");
+        }
         var known = new HashSet<String>();
         known.add(PLAYER_ID);
         for (var map : catalog.maps().values()) {
+            if (map.worldNpcs().keySet().stream().anyMatch(bindings::containsKey)) {
+                throw new IllegalArgumentException("World NPC slot cannot also bind a playable scene actor");
+            }
             var identities = new HashSet<String>();
             for (String actor : map.npcSpawns().keySet()) {
                 known.add(actor);

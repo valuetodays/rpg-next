@@ -31,6 +31,34 @@ class SaveScenarioTest {
         g.update(direction == null ? 0 : .2, new RuntimeCoordinator.Input(direction, null, interact, confirm, List.of()));
     }
 
+    @Test void externalWorldNpcSlotsAndCurrentSessionSaveRoundTrip() throws Exception {
+        String raw;
+        try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
+            assertNotNull(stream);
+            raw = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        String extension = "\nmap.village.actor.elder.worldNpc=char_zz:HOME\n"
+            + "map.trail.actor.watcher.worldNpc=char_zz:VISIT\n"
+            + "map.village.actor.elder.routine=WAIT:1;FACE:UP\n";
+        var g = new GameSession(ContentLoader.load(new java.io.StringReader(raw + extension)));
+        g.newGame();
+        g.update(.25, RuntimeCoordinator.Input.NONE);
+        var saved = g.snapshot();
+        assertEquals("village", saved.world().worldNpcs().get("char_zz").mapId());
+        assertEquals(.75, saved.world().worldNpcs().get("char_zz").cursor().remaining(), 1e-12);
+        var path = directory.resolve("world-session.sav");
+        SaveFile.write(path, saved);
+        g.newGame();
+        g.restore(SaveFile.read(path));
+        assertEquals(saved, g.snapshot());
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new java.io.StringReader(
+            raw + extension.replace("char_zz:VISIT", "char_zz:HOME"))));
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new java.io.StringReader(
+            raw + extension.replace("char_zz:VISIT", "char_zz:INVALID"))));
+        assertThrows(IllegalArgumentException.class, () -> new GameSession(ContentLoader.load(new java.io.StringReader(
+            raw + extension.replace("char_zz", "char_a")))));
+    }
+
     @Test void savesEquipmentLootAndDialogueProgressThenRestoresWithoutReplaying() throws Exception {
         var g = game();
         g.openInventory();
@@ -71,7 +99,7 @@ class SaveScenarioTest {
         SaveFile.write(path, game.snapshot());
         byte[] all = Files.readAllBytes(path);
         byte[] payload = java.util.Arrays.copyOf(all, all.length - 32);
-        for (int version : List.of(1, 2, SaveFile.VERSION + 1)) {
+        for (int version : List.of(1, 2, 3, SaveFile.VERSION + 1)) {
             java.nio.ByteBuffer.wrap(payload).putInt(4, version);
             byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(payload);
             System.arraycopy(payload, 0, all, 0, payload.length);
@@ -87,7 +115,7 @@ class SaveScenarioTest {
         var path = directory.resolve("malformed-scopes.sav");
         SaveFile.write(path, initial);
         byte[] all = Files.readAllBytes(path);
-        // v3 stores the scope count and ordered UTF pairs last; initial save has zero scopes.
+        // Current format stores the scope count and ordered UTF pairs last; initial save has zero scopes.
         byte[] prefix = java.util.Arrays.copyOf(all, all.length - 32 - Integer.BYTES);
         for (var ids : List.of(
             List.of("duplicate", "char_a", "duplicate", "char_a"),
