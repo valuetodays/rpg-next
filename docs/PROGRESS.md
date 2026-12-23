@@ -745,3 +745,9 @@ F04.03 [PR #66](https://github.com/valuetodays/rpg-next/pull/66) / [CI #347](htt
 F04.04 CI #349 包加载失败：JUnit 报告明确 `Unknown story flags: [q03_delivered]`，暂移除未实现阶段的 released 引用，F04.05 随交付事实补齐；不改变生产校验。复验待确认。
 
 CI #350 仍加载失败，实际 XML 确认 released 属性键必填。改为显式空值而非删除属性；F04.05 填实际交付 flag。复验待确认。
+
+F04.04 [PR #67](https://github.com/valuetodays/rpg-next/pull/67) / [CI #351](https://github.com/valuetodays/rpg-next/actions/runs/51233361734)、[main #352](https://github.com/valuetodays/rpg-next/actions/runs/51234080424) SUCCESS，合并 main cbacd57d。
+
+### F04.05 《迟到的家书》交信与老人反应
+
+[实施与验证](design/f04-05-family-letter-delivery.md)：测试外置 E 前半段，五句正式对白、三次停顿、同屏站位及归位，精确解除长短 scope，原子提交交付及完成事实、释放家书。新增四来向、真实成员资格、无长 scope、切图存读档和拒绝/取消测试；正式内容未启用，CI 待核验。F04.06 同一事件终止前追加老人离开及沈柳对白。

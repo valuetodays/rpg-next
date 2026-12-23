@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F04.04: staged external data, existing production map geometry and actual player input. */
+/** F04.05: staged external data, existing production map geometry and actual player input. */
 class FamilyLetterQuestContentTest {
     @TempDir Path directory;
 
@@ -270,7 +270,8 @@ class FamilyLetterQuestContentTest {
             assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "q03_accept")));
             assertFalse(p.game.runtime().progress().flag("q03_delivered"));
             assertFalse(p.game.runtime().progress().flag("q03_completed"));
-            assertEquals(TaskState.COMPLETE, task(p).state()); // Temporary staged journal boundary.
+            assertEquals(TaskState.ACTIVE, task(p).state());
+            assertEquals("把家书送给老人。", task(p).objective());
             assertEquals(1L, p.game.storyItems().stream().filter(item -> item.id().equals("q03_letter")).count());
             assertEquals(held, p.game.storyItems().stream().filter(item -> !item.id().equals("q03_letter")).toList());
             assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
@@ -382,6 +383,186 @@ class FamilyLetterQuestContentTest {
         }
     }
 
+
+    @Test void deliverFromEveryLegalApproachReleasesLetterAndOnlyOwnScopes() throws Exception {
+        for (Direction facing : List.of(Direction.RIGHT, Direction.LEFT, Direction.UP, Direction.DOWN)) {
+            Path source = directory.resolve("deliver-" + facing);
+            fixture(source, true);
+            var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+            open(p);
+            p.talkActor("net_mender", "q03_test_leader");
+            var previous = p.game.snapshot().leaderScopes();
+            p.talkActor("elder", "q03_start");
+            inquire(p);
+            // Knowing about the letter is insufficient to deliver it.
+            p.talkActor("elder", "elder_chat");
+            assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
+            p.talkActor("merchant", "q03_accept");
+            assertTrue(hasLetter(p));
+            // Exercise a still-valid unrelated scope newly selected after acceptance as well.
+            if (facing == Direction.DOWN) {
+                p.talkActor("net_mender", "q03_test_leader");
+            }
+            var held = List.copyOf(p.game.storyItems());
+            var silver = p.game.silver();
+            var bag = p.game.bag();
+            p.door("inn_door", "M02", "player");
+            p.roundTrip(directory.resolve("before-deliver-" + facing + ".sav"));
+            p.door("exit_to_m01", "M01", "from_inn");
+            var lines = new ArrayList<String>();
+            p.interactActorFrom("elder", facing);
+            p.expectEvent("q03_deliver");
+            p.drain(runtime -> {
+                assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
+                assertFalse(runtime.progress().flag("q03_completed"));
+                assertTrue(hasLetter(p));
+                assertFalse(p.game.canSave());
+                if (runtime.dialogue() != null) {
+                    String line = runtime.dialogue().text();
+                    if (!lines.contains(line)) {
+                        lines.add(line);
+                    }
+                    assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+                    assertEquals(new TilePosition(11, 13), p.player());
+                    assertEquals(new TilePosition(12, 13), runtime.movement().position("liuqinghe"));
+                    assertEquals(new TilePosition(11, 12), runtime.movement().position("elder"));
+                    assertEquals(Direction.DOWN, runtime.facing("player"));
+                    assertEquals(Direction.DOWN, runtime.facing("liuqinghe"));
+                    assertEquals(Direction.UP, runtime.facing("elder"));
+                }
+            });
+            assertEquals(List.of("老人家，我们遇见了一个同您儿子一道做过生意的人。他说，这是您儿子写给您的信。",
+                "这孩子……打小就这样。", "摔了一跤，明明疼得厉害，偏要说不疼。",
+                "欠了钱，慢慢还就是了。", "家里又不是没他的床。"), lines);
+            assertDelivered(p);
+            assertEquals(previous, p.game.snapshot().leaderScopes());
+            assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
+            assertEquals(held.stream().filter(item -> !item.id().equals("q03_letter")).toList(), p.game.storyItems());
+            assertEquals(silver, p.game.silver());
+            assertEquals(bag, p.game.bag());
+            p.repeatDialogue("elder", "npc_elder_default", "针线");
+            p.talkActor("merchant", "merchant_chat");
+            p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
+            p.roundTrip(directory.resolve("delivered-" + facing + ".sav"));
+            assertDelivered(p);
+            assertEquals(previous, p.game.snapshot().leaderScopes());
+        }
+    }
+
+    @Test void deliverRequiresCurrentPartyAndCanResumeWithoutDeliveryScope() throws Exception {
+        Path source = directory.resolve("deliver-members");
+        fixture(source, true);
+        // Reuse the test control to release only the delivery scope before attempting E,
+        // exercising the documented no-op restore of an absent scope.
+        var manifest = StoryContentBundle.load(source).manifest();
+        Path chapter = source.resolve(manifest.chapter());
+        String data = Files.readString(chapter);
+        String control = "map.M01.event.q03_test_leader.action.2.";
+        String old = control + "type=SET_MAP_LEADER\n" + control + "scope=fixture.q03.previous\n"
+            + control + "target=char_b";
+        assertTrue(data.contains(old));
+        data = data.replace(old, control + "type=RESTORE_MAP_LEADER\n" + control + "scope=chapter01.q03.delivery");
+        Files.writeString(chapter, data);
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+        open(p);
+        p.talkActor("elder", "q03_start");
+        inquire(p);
+        p.talkActor("merchant", "q03_accept");
+        p.talkActor("aunt", "q03_test_leave");
+        assertFalse(p.game.isActiveIdentity("char_b"));
+        p.talkActor("elder", "elder_chat");
+        assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
+        assertFalse(p.game.runtime().progress().flag("q03_completed"));
+        assertTrue(hasLetter(p));
+        p.roundTrip(directory.resolve("deliver-absent.sav"));
+        p.talkActor("zhou", "q03_test_rejoin");
+        p.talkActor("net_mender", "q03_test_leader");
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        p.talkActor("elder", "q03_deliver");
+        assertDelivered(p);
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+    }
+
+    @Test void cancelledOrRejectedDeliveryPreservesLetterAndPriorScopes() throws Exception {
+        for (boolean cancel : List.of(true, false)) {
+            Path source = directory.resolve("deliver-interrupt-" + cancel);
+            fixture(source, true);
+            var manifest = StoryContentBundle.load(source).manifest();
+            Path chapter = source.resolve(manifest.chapter());
+            String data = Files.readString(chapter);
+            String prefix = "map.M01.event.q03_deliver.";
+            if (cancel) {
+                // Only in this test copy: cancel after scope cleanup, before atomic commit.
+                data = data.replace(prefix + "actions=18", prefix + "actions=19")
+                    .replace(prefix + "action.18.", prefix + "action.19.")
+                    .replace(prefix + "action.19.type=COMMIT_FLAGS",
+                        prefix + "action.18.type=CONFIRM\n" + prefix + "action.18.prompt=测试取消？\n"
+                            + prefix + "action.19.type=COMMIT_FLAGS");
+            } else {
+                String guard = prefix + "action.18.expected=investigation_open:true";
+                assertTrue(data.contains(guard));
+                data = data.replace(guard, guard.replace(":true", ":false"));
+            }
+            Files.writeString(chapter, data);
+            var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+            open(p);
+            p.talkActor("net_mender", "q03_test_leader");
+            p.talkActor("elder", "q03_start");
+            inquire(p);
+            p.talkActor("merchant", "q03_accept");
+            var previous = p.game.snapshot().leaderScopes();
+            var held = List.copyOf(p.game.storyItems());
+            var silver = p.game.silver();
+            var bag = p.game.bag();
+            p.interactActor("elder");
+            p.expectEvent("q03_deliver");
+            if (cancel) {
+                for (int i = 0; i < 2048 && p.game.runtime().activeEvent() != null
+                        && p.game.runtime().choicePrompt() == null; i++) {
+                    if (p.game.runtime().dialogue() != null) {
+                        p.game.update(0, new com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input(
+                            null, null, false, true, List.of()));
+                    } else {
+                        p.game.update(.05, com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input.NONE);
+                    }
+                }
+                assertNotNull(p.game.runtime().choicePrompt());
+                p.game.update(0, new com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input(
+                    null, null, false, false, List.of(), true));
+            } else {
+                p.drain();
+                assertTrue(p.game.runtime().history().stream().anyMatch(t -> "COMMIT_FLAGS".equals(t.actionType())
+                    && t.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.FAILED));
+            }
+            assertNull(p.game.runtime().activeEvent());
+            assertTrue(p.game.canSave());
+            assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
+            assertFalse(p.game.runtime().progress().flag("q03_completed"));
+            assertEquals(TaskState.ACTIVE, task(p).state());
+            assertEquals(previous, p.game.snapshot().leaderScopes());
+            assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+            assertEquals(held, p.game.storyItems());
+            assertEquals(silver, p.game.silver());
+            assertEquals(bag, p.game.bag());
+            assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+            p.roundTrip(directory.resolve("deliver-interrupted-" + cancel + ".sav"));
+            assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
+            assertTrue(hasLetter(p));
+            assertEquals(previous, p.game.snapshot().leaderScopes());
+        }
+    }
+
+    private static void assertDelivered(ChapterOnePlaythroughTest.Playthrough p) {
+        p.flag("q03_letter_received");
+        p.flag("q03_delivered");
+        p.flag("q03_completed");
+        assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "q03_deliver")));
+        assertFalse(hasLetter(p));
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+        assertEquals(TaskState.COMPLETE, task(p).state());
+    }
+
     private static boolean hasLetter(ChapterOnePlaythroughTest.Playthrough p) {
         return p.game.storyItems().stream().anyMatch(item -> item.id().equals("q03_letter"));
     }
@@ -475,7 +656,7 @@ class FamilyLetterQuestContentTest {
         var manifest = StoryContentBundle.load(source).manifest();
         Path chapter = source.resolve(manifest.chapter());
         String data = Files.readString(chapter);
-        data = addToList(data, "map.M01.events", "q03_start,q03_porter_clue,q03_inquire,q03_accept");
+        data = addToList(data, "map.M01.events", "q03_start,q03_porter_clue,q03_inquire,q03_accept,q03_deliver");
         data = addToList(data, "map.M02.events", "q03_innkeeper_clue");
         data = addToList(data, "story.tasks", "q03");
         data = addToList(data, "story.items", "q03_letter");
