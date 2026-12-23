@@ -92,6 +92,7 @@ class WorldNpcCrossingTest {
         assertFalse(r.progress().flags().containsKey("incidental"));
         r.advanceFrame(3, NONE);
         r = restore(catalog, r);
+        r.advanceFrame(0, NONE);
         r.advanceFrame(.25, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
         assertEquals("b", r.map().id());
         assertEquals(t(4, 2), r.movement().position("visitor"));
@@ -115,6 +116,7 @@ class WorldNpcCrossingTest {
         assertEquals(t(3, 2), r.movement().position("player"));
         assertEquals("a", r.snapshot().worldNpcs().get(ID).mapId());
         r = restore(catalog, r);
+        r.advanceFrame(0, NONE);
         r.advanceFrame(.25, new RuntimeCoordinator.Input(UP, null, false, false, List.of()));
         r.advanceFrame(.75, NONE);
         assertEquals("b", r.snapshot().worldNpcs().get(ID).mapId());

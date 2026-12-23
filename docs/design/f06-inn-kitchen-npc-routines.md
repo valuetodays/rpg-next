@@ -57,3 +57,5 @@ F06.03 PR #88、CI #391/main #392 SUCCESS（401 tests）。F06.04A [世界 NPC �
 
 
 F06.04A 验收：F06.04A PR #89 / CI #393 / main CI #394 SUCCESS，main `f644313671bcd86f0fc333f29aa25043ac8f9d1e`，两次 406 JUnit（215 core、191 gdx）0 failure/error/skipped；E05/native rollback/Unicode 自检 PASS，实际桌面 WGL BLOCKED_ENVIRONMENT。 B [独立跨图](f06-04b-npc-crossing.md) 实现待 CI。正式内容仍未启用厨房；下一步 F06.05。
+
+正式厨房前增加 F06.04C：默认离屏冻结不变；显式配置有限返程，让玩家不跟进厨房时仍能观察伙计自然返回。不得以支线专用 Java 解决。
