@@ -21,3 +21,5 @@
 静态核对属性键唯一、编号连续、最终 COMMIT_FLAGS、剧本对白及动作。CI 运行结果待核验；玩家视觉与节奏不作通过声明。下一步 F04.05 老人收信及反应，仍不启用正式支线。不改生产 Java、正式地图、资源、存档格式，不制作美术、不开发第二章。
 
 [CI #349](https://github.com/valuetodays/rpg-next/actions/runs/51232453210) 的 7 个隔离 Q03 测试在包加载时失败；实际 JUnit XML 原因为 StoryJournal.validateReferences 拒绝尚未定义的 q03_delivered。遵循 F03.05 同样的阶段契约，暂不声明 released，F04.05 与交付事实同时补上；保留加载器严格校验，不在生产或测试内容中虚构交付事件。修复待复验。
+
+[CI #350](https://github.com/valuetodays/rpg-next/actions/runs/51232895772) JUnit XML 确认 released 属性键本身为必填，报 Missing content key。按 F03.05 夹具约定保留 `story.item.q03_letter.released=` 空值（非未定义 Flag），待 F04.05 填入真实交付事实；复验待确认。
