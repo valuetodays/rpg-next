@@ -723,3 +723,9 @@ F03.08 [PR #63](https://github.com/valuetodays/rpg-next/pull/63) / CI #341、[ma
 ### 2026-12-23 F04.01 《迟到的家书》人物档案
 
 [人物档案与知情边界](design/f04-01-family-letter-characters.md)：依真实 M01/M02 演员和对话复用修理旧物老人、卸货商贩、搬运者、客栈老板；与 Q01 周师傅和 Q02 家庭区分。确定儿子姓周及左眉疤痕、离家及委托撤回、商贩选择、老人阅读及各自知情来源；第一章不生成儿子。保留第二章实际工作／合理报酬解决返乡银两障碍的约束，不实施第二章。仅文档，未动 Java、正式数据、美术和存档；CI 待核验，下一步 F04.02 正式剧本、可达站位与事件契约。
+
+F04.01 [PR #64](https://github.com/valuetodays/rpg-next/pull/64) / [CI #343](https://github.com/valuetodays/rpg-next/actions/runs/51214729456)、[main #344](https://github.com/valuetodays/rpg-next/actions/runs/51215578178) SUCCESS，合并 main 6d3b9ef。
+
+### F04.02 《迟到的家书》正式剧本、分镜、站位与事件契约
+
+[正式实施剧本](design/f04-02-family-letter-script.md)：保留老人原锚点，从已有西侧支路望向进村道路；搬运者、客栈老板线索可选，直接找商贩也成立；分别问询与交涉，家书交付及最后银子对白作为同一完整事件。真实 M01/M02 TMJ 静态四邻接 BFS 审查全部相邻来向、临时演员锚点、老人退场与中断重试回锚；待运行时验证。独立 Q03 事实、家书持有物、实际双人队伍条件、短长 scope 和原 NPC 日常分派。仅文档，生产 Java、地图、事件、资源、存档格式不变。CI 待核验；下一步 F04.03 村口问询与线索（测试外置内容）。
