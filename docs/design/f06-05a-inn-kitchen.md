@@ -11,3 +11,5 @@
 ## 本地自动化验证（2026-12-23）
 
 CI #400 三次因账户计算额度耗尽未分配 runner，确认无构建步骤。用户决定先由 Windows 11 本地运行自动化、上传 ZIP，保留原 GitHub Actions 工作流。新增 tools/verify-local-ci.ps1，使用完整预期 SHA 和独立干净 worktree，依次调用原 PR CI 的 Gradle build/test、installDist、内容更新回退、native E05、实际桌面；不执行仅 workflow_dispatch 的候选发布。证据含 SHA、平台、JDK、起止时间、步骤耗时、退出码、JUnit XML、既有 txt/log/PNG、ZIP 哈希。失败或桌面阻塞如实记录，非 PASS 返回非零。不上传 app-image、存档或凭据；日志可能含本机路径，上传前可检查。脚本未在 Windows 上执行，待首次本地验证。GitHub CI 仍失败，合并需检查门禁和明确处理本地证据策略，不能冒充 GitHub SUCCESS 或绕过保护。
+
+用户确认日常入口优先使用 Git Bash；新增 `tools/verify-local-ci.sh <完整预期 SHA>` 作为 Windows Git Bash 入口，调用现有 PowerShell 7 后端（原脚本含 jpackage、Win32 原生启动检查和桌面报告），避免重复实现测试。Git Bash 处理路径转换，非 Windows 环境明确拒绝。后续跨平台验证默认 Bash，只有已有 Windows 专用验证使用 PowerShell。首次真实执行待用户上传 ZIP。
