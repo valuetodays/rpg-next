@@ -14,7 +14,7 @@ class ShopMarkerPlaythroughTest {
 
     @Test void actualPharmacyMarkersFollowDialogueTradeAndSaveReload() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough();
-        assertTrue(p.game.shopMarkers().isEmpty());
+        assertEquals(List.of("equipment_shop"), p.game.shopMarkers().stream().map(m -> m.eventId()).toList());
         p.door("pharmacy_door", "M03", "player");
         var targets = p.game.runtime().map().regions().get("pharmacy_shop").tiles();
         var initial = p.game.shopMarkers().getFirst();
@@ -49,7 +49,7 @@ class ShopMarkerPlaythroughTest {
         p.game.closeShop();
         assertEquals(before, p.game.shopMarkers().getFirst());
         p.door("exit_to_m01", "M01", "from_pharmacy");
-        assertTrue(p.game.shopMarkers().isEmpty());
+        assertEquals(List.of("equipment_shop"), p.game.shopMarkers().stream().map(m -> m.eventId()).toList());
         p.door("pharmacy_door", "M03", "player");
         assertEquals(initial.tiles(), p.game.shopMarkers().getFirst().tiles());
     }

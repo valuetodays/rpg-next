@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ClassifiedRuleFilesTest {
     @TempDir Path directory;
 
-    /** Reconstruct the legacy revision using the frozen core scenario, not the new JSON. */
+    /** Reconstruct the legacy revision using the independent properties scenario, not the JSON. */
     static void exportLegacy(Path root) throws Exception {
         StoryContentBundle.exportBundled(root);
         var manifest = StoryContentBundle.load(root).manifest();
@@ -56,8 +56,8 @@ class ClassifiedRuleFilesTest {
         }
         var loaded = StoryContentBundle.load(root);
         assertTrue(legacy.manifest().rules().isEmpty());
-        assertEquals("chapter-01-classified-v4", loaded.manifest().revision());
-        assertEquals(291, old.size());
+        assertEquals("chapter-01-classified-v5", loaded.manifest().revision());
+        assertEquals(293, old.size());
         assertEquals(4, loaded.manifest().rules().size());
         var classified = new LinkedHashMap<>(ClassifiedRuleFiles.load(loaded.manifest().rules(), StoryContentBundle.directory(root)));
         assertEquals(old, classified);

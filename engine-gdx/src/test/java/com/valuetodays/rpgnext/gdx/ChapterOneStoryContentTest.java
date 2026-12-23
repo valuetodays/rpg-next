@@ -131,7 +131,7 @@ class ChapterOneStoryContentTest {
                     map.id() + "/" + npc);
             }
         }
-        assertEquals(24, actors);
+        assertEquals(25, actors);
     }
 
     @Test

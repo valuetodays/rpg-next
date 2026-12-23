@@ -147,7 +147,13 @@
         "antidote": {
           "buy": 4,
           "sell": 2
-        },
+        }
+      }
+    },
+    {
+      "id": "equipment",
+      "name": "青溪装备铺",
+      "prices": {
         "sword": {
           "buy": 18,
           "sell": 9
