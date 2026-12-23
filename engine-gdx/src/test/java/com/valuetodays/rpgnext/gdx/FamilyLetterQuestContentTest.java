@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F04.03: staged external data, existing production map geometry and actual player input. */
+/** F04.04: staged external data, existing production map geometry and actual player input. */
 class FamilyLetterQuestContentTest {
     @TempDir Path directory;
 
@@ -109,7 +109,6 @@ class FamilyLetterQuestContentTest {
             p.flag("q03_porter_clue");
             p.flag("q03_innkeeper_clue");
             inquire(p);
-            p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
             assertEquals(earlier, p.game.snapshot().leaderScopes());
             assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
             assertEquals(silver, p.game.silver());
@@ -142,8 +141,6 @@ class FamilyLetterQuestContentTest {
             p.repeatDialogue("innkeeper", "npc_innkeeper_after_interview", "旧仓房");
             assertEquals(clue.equals("innkeeper"), p.game.runtime().progress().flag("q03_innkeeper_clue"));
             p.door("exit_to_m01", "M01", "from_inn");
-            p.talkActor("merchant", "merchant_chat");
-            p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
             assertFalse(p.game.runtime().progress().flag("q03_letter_received"));
         }
     }
@@ -206,10 +203,187 @@ class FamilyLetterQuestContentTest {
     @Test void productionStillDoesNotExposePartialFamilyLetterQuest() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough();
         assertFalse(p.game.storyTasks().stream().anyMatch(view -> view.id().equals("q03")));
+        assertFalse(hasLetter(p));
         open(p);
         p.talkActor("elder", "elder_chat");
         p.repeatDialogue("elder", "npc_elder_default", "针线");
         assertFalse(p.game.runtime().progress().flag("q03_started"));
+    }
+
+
+    @Test void acceptFromEveryLegalApproachKeepsEarlierScopeAndPersistsLetterAcrossMaps() throws Exception {
+        for (Direction facing : List.of(Direction.RIGHT, Direction.LEFT, Direction.UP)) {
+            Path source = directory.resolve("accept-" + facing);
+            fixture(source, true);
+            var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+            open(p);
+            p.talkActor("net_mender", "q03_test_leader");
+            var previous = p.game.snapshot().leaderScopes();
+            p.talkActor("elder", "q03_start");
+            inquire(p);
+            p.roundTrip(directory.resolve("before-accept-" + facing + ".sav"));
+            var held = List.copyOf(p.game.storyItems());
+            var bag = p.game.bag();
+            var silver = p.game.silver();
+            p.interactActorFrom("merchant", facing);
+            p.expectEvent("q03_accept");
+            var lines = new ArrayList<String>();
+            var lookedEast = new boolean[1];
+            p.drain(runtime -> {
+                assertFalse(hasLetter(p));
+                assertNotDone(p, "M01", "q03_accept", "q03_letter_received");
+                assertFalse(p.game.canSave());
+                if (runtime.facing("merchant") == Direction.RIGHT) {
+                    lookedEast[0] = true;
+                }
+                if (runtime.dialogue() != null) {
+                    String line = runtime.dialogue().text();
+                    if (!lines.contains(line)) {
+                        lines.add(line);
+                    }
+                    assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+                    assertEquals(new TilePosition(4, 11), p.player());
+                    assertEquals(new TilePosition(3, 11), runtime.movement().position("liuqinghe"));
+                    if (line.startsWith("他既然不愿")) {
+                        assertEquals(Direction.RIGHT, runtime.facing("liuqinghe"));
+                    }
+                    if (line.equals("他为什么不愿意？")) {
+                        assertEquals(Direction.LEFT, runtime.facing("player"));
+                    }
+                    if (line.startsWith("有些事情")) {
+                        assertEquals(Direction.UP, runtime.facing("player"));
+                    }
+                    if (line.equals("那……你替我交给他吧。")) {
+                        assertEquals(Direction.DOWN, runtime.facing("merchant"));
+                    }
+                }
+            });
+            assertTrue(lookedEast[0]);
+            assertEquals(List.of("那封信，您还打算留着？",
+                "他既然不愿让父亲知道，我们替他做这个决定，合适吗？", "他为什么不愿意？",
+                "大概是怕父亲担心吧。", "那他三年没有音信，他父亲就不担心了？",
+                "有些事情，知道了，反倒比不知道好受些。", "可我答应过他，不把信送出去。",
+                "那你为什么一直留着这封信？", "这……", "我总想着，兴许哪天他想通了，还会来找我要。",
+                "你下次见到他，就告诉他，是我执意要送的。", "你又不认识他，何苦担这个埋怨？",
+                "总得有人去做。", "那……你替我交给他吧。"), lines);
+            p.flag("q03_letter_received");
+            assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "q03_accept")));
+            assertFalse(p.game.runtime().progress().flag("q03_delivered"));
+            assertFalse(p.game.runtime().progress().flag("q03_completed"));
+            assertEquals(TaskState.COMPLETE, task(p).state()); // Temporary staged journal boundary.
+            assertEquals(1L, p.game.storyItems().stream().filter(item -> item.id().equals("q03_letter")).count());
+            assertEquals(held, p.game.storyItems().stream().filter(item -> !item.id().equals("q03_letter")).toList());
+            assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+            var expected = new ArrayList<>(previous);
+            expected.add(new com.valuetodays.rpgnext.core.content.GameSave.LeaderScope("chapter01.q03.delivery", "char_a"));
+            assertEquals(expected, p.game.snapshot().leaderScopes());
+            assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+            p.talkActor("merchant", "merchant_chat");
+            p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
+            p.door("inn_door", "M02", "player");
+            p.roundTrip(directory.resolve("held-" + facing + ".sav"));
+            p.door("exit_to_m01", "M01", "from_inn");
+            assertEquals(expected, p.game.snapshot().leaderScopes());
+            assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+            assertEquals(1L, p.game.storyItems().stream().filter(item -> item.id().equals("q03_letter")).count());
+            assertEquals(silver, p.game.silver());
+            assertEquals(bag, p.game.bag());
+        }
+    }
+
+    @Test void acceptChecksActualPartyAtEachInteraction() throws Exception {
+        Path source = directory.resolve("accept-members");
+        fixture(source, true);
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+        open(p);
+        p.talkActor("elder", "q03_start");
+        inquire(p);
+        p.talkActor("aunt", "q03_test_leave");
+        assertFalse(p.game.isActiveIdentity("char_b"));
+        p.talkActor("merchant", "merchant_chat");
+        p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
+        assertNotDone(p, "M01", "q03_accept", "q03_letter_received");
+        assertFalse(hasLetter(p));
+        p.roundTrip(directory.resolve("accept-absent.sav"));
+        p.talkActor("zhou", "q03_test_rejoin");
+        p.talkActor("merchant", "q03_accept");
+        assertTrue(hasLetter(p));
+        p.talkActor("aunt", "q03_test_leave");
+        assertFalse(p.game.isActiveIdentity("char_b"));
+        assertTrue(hasLetter(p));
+        p.talkActor("zhou", "q03_test_rejoin");
+        p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
+        assertEquals(1L, p.game.storyItems().stream().filter(item -> item.id().equals("q03_letter")).count());
+    }
+
+    @Test void cancelledOrRejectedAcceptRollsBackLongScopeAndDoesNotAcquireLetter() throws Exception {
+        for (boolean cancel : List.of(true, false)) {
+            Path source = directory.resolve("accept-interrupt-" + cancel);
+            fixture(source, true);
+            var manifest = StoryContentBundle.load(source).manifest();
+            Path chapter = source.resolve(manifest.chapter());
+            String data = Files.readString(chapter);
+            String prefix = "map.M01.event.q03_accept.";
+            if (cancel) {
+                // Test-only cancellation after setting the delivery scope, before committing facts.
+                data = data.replace(prefix + "actions=32", prefix + "actions=33")
+                    .replace(prefix + "action.32.", prefix + "action.33.")
+                    .replace(prefix + "action.33.type=COMMIT_FLAGS",
+                        prefix + "action.32.type=CONFIRM\n" + prefix + "action.32.prompt=测试取消？\n"
+                            + prefix + "action.33.type=COMMIT_FLAGS");
+            } else {
+                String guard = prefix + "action.32.expected=investigation_open:true";
+                assertTrue(data.contains(guard));
+                data = data.replace(guard, guard.replace(":true", ":false"));
+            }
+            Files.writeString(chapter, data);
+            var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+            open(p);
+            p.talkActor("net_mender", "q03_test_leader");
+            p.talkActor("elder", "q03_start");
+            inquire(p);
+            var previous = p.game.snapshot().leaderScopes();
+            var held = List.copyOf(p.game.storyItems());
+            var silver = p.game.silver();
+            var bag = p.game.bag();
+            p.interactActor("merchant");
+            p.expectEvent("q03_accept");
+            if (cancel) {
+                for (int i = 0; i < 2048 && p.game.runtime().activeEvent() != null
+                        && p.game.runtime().choicePrompt() == null; i++) {
+                    if (p.game.runtime().dialogue() != null) {
+                        p.game.update(0, new com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input(
+                            null, null, false, true, List.of()));
+                    } else {
+                        p.game.update(.05, com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input.NONE);
+                    }
+                }
+                assertNotNull(p.game.runtime().choicePrompt());
+                p.game.update(0, new com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input(
+                    null, null, false, false, List.of(), true));
+            } else {
+                p.drain();
+                assertTrue(p.game.runtime().history().stream().anyMatch(t -> "COMMIT_FLAGS".equals(t.actionType())
+                    && t.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.FAILED));
+            }
+            assertNull(p.game.runtime().activeEvent());
+            assertTrue(p.game.canSave());
+            assertNotDone(p, "M01", "q03_accept", "q03_letter_received");
+            assertEquals(TaskState.ACTIVE, task(p).state());
+            assertEquals(previous, p.game.snapshot().leaderScopes());
+            assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
+            assertEquals(held, p.game.storyItems());
+            assertEquals(silver, p.game.silver());
+            assertEquals(bag, p.game.bag());
+            assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+            p.roundTrip(directory.resolve("accept-interrupted-" + cancel + ".sav"));
+            assertNotDone(p, "M01", "q03_accept", "q03_letter_received");
+            assertEquals(previous, p.game.snapshot().leaderScopes());
+        }
+    }
+
+    private static boolean hasLetter(ChapterOnePlaythroughTest.Playthrough p) {
+        return p.game.storyItems().stream().anyMatch(item -> item.id().equals("q03_letter"));
     }
 
     private static void open(ChapterOnePlaythroughTest.Playthrough p) {
@@ -241,8 +415,9 @@ class FamilyLetterQuestContentTest {
         assertTrue(lines.stream().anyMatch(line -> line.contains("欠了些钱")));
         assertTrue(lines.stream().anyMatch(line -> line.contains("临走又不让我送")));
         assertTrue(lines.contains("还在我这里。"));
-        // This fixture has only the first mandatory step; final content extends the journal.
-        assertEquals(TaskState.COMPLETE, task(p).state());
+        assertEquals(TaskState.ACTIVE, task(p).state());
+        assertEquals("再与商人交谈。", task(p).objective());
+        assertFalse(hasLetter(p));
         assertFalse(p.game.runtime().progress().flag("q03_letter_received"));
     }
 
@@ -300,9 +475,10 @@ class FamilyLetterQuestContentTest {
         var manifest = StoryContentBundle.load(source).manifest();
         Path chapter = source.resolve(manifest.chapter());
         String data = Files.readString(chapter);
-        data = addToList(data, "map.M01.events", "q03_start,q03_porter_clue,q03_inquire");
+        data = addToList(data, "map.M01.events", "q03_start,q03_porter_clue,q03_inquire,q03_accept");
         data = addToList(data, "map.M02.events", "q03_innkeeper_clue");
         data = addToList(data, "story.tasks", "q03");
+        data = addToList(data, "story.items", "q03_letter");
         String delta = resource("chapter-additions.properties");
         if (controls) {
             data = addToList(data, "map.M01.events", "q03_test_leader,q03_test_leave,q03_test_rejoin");
