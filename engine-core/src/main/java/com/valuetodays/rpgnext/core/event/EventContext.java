@@ -40,6 +40,11 @@ public interface EventContext {
         throw new UnsupportedOperationException("Scene spawn unavailable");
     }
 
+    /** Atomically stage a companion and return its preflighted, nonempty ordinary movement route. */
+    default java.util.ArrayDeque<EventDefinition.MoveActor> enterCompanion(EventDefinition.EnterCompanion action) {
+        throw new UnsupportedOperationException("Companion entrance unavailable");
+    }
+
     default void despawnSceneActor(EventDefinition.DespawnActor action) {
         throw new UnsupportedOperationException("Scene despawn unavailable");
     }

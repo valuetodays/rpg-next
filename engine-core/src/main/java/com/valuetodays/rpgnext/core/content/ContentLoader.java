@@ -575,6 +575,9 @@ public final class ContentLoader {
                     take(key + "title"), take(key + "text"), data.remove(key + "image"));
                 case "SPAWN_ACTOR" -> new SpawnActor(take(key + "actor"), tile(take(key + "at")),
                     com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")));
+                case "ENTER_COMPANION" -> new EnterCompanion(take(key + "actor"),
+                    list(take(key + "targets"), ";").stream().map(ContentLoader::tile).toList(),
+                    com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")), sceneSpeed(key));
                 case "DESPAWN_ACTOR" -> new DespawnActor(take(key + "actor"));
                 case "FACE" -> new FaceActor(take(key + "actor"),
                     com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "direction")));

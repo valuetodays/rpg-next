@@ -810,3 +810,8 @@ F07.02B [PR #83](https://github.com/valuetodays/rpg-next/pull/83) / [CI #378](ht
 ### F07.03 通用资源收支反馈
 
 Issue #79：[设计与测试](design/f07-03-resource-feedback.md)。成功提交后发出一次性、带真实方向/金额的瞬态 receipt；模型层无 UI，表现层共用物品/银两 1.8 秒非阻塞提示条，交易成功展示金额，失败仍用原错误提示。保留原守卫、余额、ONCE 与任务标志语义；读档/新游戏无历史 receipt。正式 v5 资源不变，无正式美术/第二章/RC2。真实 Q01 5 两奖励、2 两修补料钱、取消/余额不足/回访/磁盘存档与通用外置测试（守卫、队伍满员、溢出、装备交易、物品）扩充。CI 待核验；下一步 F07.04，待本 PR/main CI。
+
+
+## F07.04A 通用同行者入场（2026-12-23）
+
+F07.03 PR #84 / CI #381 / main #382 SUCCESS，main 7a088737，379 tests PASS。F07.04A 新增 ENTER_COMPANION 通用原语及测试，待 CI；正式剧情资源仍不变，F07.04B 再接入及审查同类场景。详见 [设计](design/f07-04-companion-entrance.md)。

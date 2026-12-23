@@ -90,7 +90,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange, MapLeaderChange,
-        FaceActor, MoveActor, WalkTo, ConfirmChoice, CommitFlags, SpawnActor, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
+        FaceActor, MoveActor, WalkTo, ConfirmChoice, CommitFlags, SpawnActor, EnterCompanion, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -351,6 +351,18 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
+    /** Stage a real non-leader party member beside the leader and walk to an authored goal. */
+    public record EnterCompanion(String actorId, List<TilePosition> targets, Direction direction, double speed) implements Action {
+        public EnterCompanion {
+            var walk = new WalkTo(actorId, targets, speed);
+            targets = walk.targets();
+            Objects.requireNonNull(direction);
+            if (EventMap.PLAYER_ID.equals(actorId)) {
+                throw new IllegalArgumentException("Cannot enter as the control actor");
+            }
+        }
+    }
+
     /** Remove a temporary NPC introduced by this execution, once idle. */
     public record DespawnActor(String actorId) implements Action {
         public DespawnActor {
@@ -585,7 +597,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             if ((actions.get(i) instanceof WalkTo || actions.get(i) instanceof Say line && !line.gaze().isEmpty()
                 || actions.get(i) instanceof FaceActor || actions.get(i) instanceof MoveActor
                 || actions.get(i) instanceof ConfirmChoice || actions.get(i) instanceof SpawnActor
-                || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
+                || actions.get(i) instanceof EnterCompanion || actions.get(i) instanceof DespawnActor || actions.get(i) instanceof PoseActor
                 || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation
                 || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile || actions.get(i) instanceof PlaySound
                 || actions.get(i) instanceof PlayEffect || actions.get(i) instanceof ScreenCue || actions.get(i) instanceof Parallel || actions.get(i) instanceof EnvironmentCue

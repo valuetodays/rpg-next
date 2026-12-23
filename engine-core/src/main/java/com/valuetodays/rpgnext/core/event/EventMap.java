@@ -107,6 +107,14 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                         throw new IllegalArgumentException("Invalid scene spawn: " + spawn.actorId());
                     }
                 }
+                if (action instanceof EnterCompanion entry) {
+                    if ((!sceneOnly.contains(entry.actorId()) && !npcPresence.containsKey(entry.actorId()))
+                        || entry.targets().stream().anyMatch(tile -> !collision.isWalkable(tile))
+                        || spawned.putIfAbsent(entry.actorId(), entry.targets().getFirst()) != null) {
+                        throw new IllegalArgumentException("Invalid companion entrance: " + entry.actorId());
+                    }
+                    dynamic.add(entry.actorId());
+                }
                 if (action instanceof Say line) {
                     for (String actor : line.gaze()) {
                         if (!PLAYER_ID.equals(actor) && !npcSpawns.containsKey(actor)) {
@@ -153,6 +161,7 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     case MoveActor move -> move.actorId();
                     case WalkTo walk -> walk.actorId();
                     case SpawnActor spawn -> spawn.actorId();
+                    case EnterCompanion entry -> entry.actorId();
                     case DespawnActor despawn -> despawn.actorId();
                     case PoseActor pose -> pose.actorId();
                     case PlayAnimation animation -> animation.actorId();

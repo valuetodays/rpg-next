@@ -508,7 +508,14 @@ public final class EventScheduler {
                 }
                 if (--e.sceneStepsRemaining == 0) {
                     e.route = null;
-                    actionSucceeded(e, "scene movement completed");
+                    try {
+                        if (e.definition.actions().get(e.index) instanceof EnterCompanion entry) {
+                            context.faceActor(new FaceActor(entry.actorId(), entry.direction()));
+                        }
+                        actionSucceeded(e, "scene movement completed");
+                    } catch (RuntimeException failure) {
+                        fail(failure);
+                    }
                 } else {
                     try {
                         context.startSceneStep(e.route == null ? move : e.route.getFirst());
@@ -658,6 +665,17 @@ public final class EventScheduler {
                         expanded.add(spawn.actorId());
                         e.locks = Set.copyOf(expanded);
                         actionSucceeded(e, "spawned " + spawn.actorId());
+                    }
+                    case EnterCompanion entry -> {
+                        var route = context.enterCompanion(entry);
+                        var expanded = new HashSet<>(e.locks);
+                        expanded.add(entry.actorId());
+                        e.locks = Set.copyOf(expanded);
+                        context.startSceneStep(route.getFirst());
+                        e.route = route;
+                        e.sceneStepsRemaining = route.size();
+                        e.phase = Phase.MOVE_WAIT;
+                        log(e, Outcome.RUNNING, "companion walking to scene destination");
                     }
                     case DespawnActor despawn -> {
                         context.despawnSceneActor(despawn);
@@ -1002,6 +1020,7 @@ public final class EventScheduler {
             case Wait ignored -> "WAIT";
             case WaitForConfirm ignored -> "WAIT_FOR_CONFIRM";
             case SpawnActor ignored -> "SPAWN_ACTOR";
+            case EnterCompanion ignored -> "ENTER_COMPANION";
             case DespawnActor ignored -> "DESPAWN_ACTOR";
             case FaceActor ignored -> "FACE";
             case WalkTo ignored -> "MOVE_TO";
