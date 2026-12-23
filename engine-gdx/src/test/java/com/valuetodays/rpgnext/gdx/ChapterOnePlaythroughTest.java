@@ -792,7 +792,7 @@ class ChapterOnePlaythroughTest {
             map.M06.event.fixture_gain_item.repeat=ONCE
             map.M06.event.fixture_gain_item.priority=80
             map.M06.event.fixture_gain_item.lock=ALL
-            map.M06.event.fixture_guard_mismatch.triggers=REGION:inn_counter
+            map.M06.event.fixture_guard_mismatch.triggers=REGION:rest_point
             map.M06.event.fixture_guard_mismatch.conditions=FLAG_TRUE:fixture_item_gained
             map.M06.event.fixture_guard_mismatch.actions=1
             map.M06.event.fixture_guard_mismatch.action.1.type=GAIN_MONEY
@@ -1049,6 +1049,9 @@ class ChapterOnePlaythroughTest {
         p.roundTrip(directory.resolve("fixture-item-gained.sav"));
         p.interactRegion("inn_counter");
         assertEquals(2, p.game.bag().count("fixture_herb"));
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
+        // Separate trigger from item gain: region dispatch can queue all matching events.
+        p.interactRegion("rest_point");
         assertEquals(4, p.game.silver());
         assertEquals("当前无法交易", p.game.notice());
         assertTrue(p.game.drainResourceFeedback().isEmpty());
