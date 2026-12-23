@@ -761,3 +761,9 @@ F04.05 [PR #68](https://github.com/valuetodays/rpg-next/pull/68) / [CI #353](htt
 ### F04.07 《迟到的家书》回访与正式接入
 
 [实施与验证](design/f04-07-family-letter-integration.md)：完整 A–F 移入正式第一章资源，删除重复测试剧情，保留测试专用队伍控制；老人完成回访、商人待交提示、双人实际在队才可一次告知，独立保存知情事实；通用 WAIT 契约明确 0.3 秒。正式包 revision v3；CI 待核验。下一步 F04.08。
+
+F04.07 [PR #70](https://github.com/valuetodays/rpg-next/pull/70) / [CI #358](https://github.com/valuetodays/rpg-next/actions/runs/51249037738)、[main #359](https://github.com/valuetodays/rpg-next/actions/runs/51249933743) SUCCESS，合并 main 6fe404cc。CI #357 唯一失败为回访测试未先消耗原一次性日常，复测修正测试，不改变原分派。
+
+### F04.08 《迟到的家书》整章综合回归
+
+[实施与验证](design/f04-08-family-letter-regression.md)：正式包无支线、Q03 独立、三条完成顺序交换、Q02/Q03 长 scope 双顺序叠加、三个持有物经过实际纸鸢与仓房战斗、不同顺序解除非顶层 scope、四个暂缓阶段继续结章、回访及磁盘存读档。只改测试和文档，CI 待核验；下一步 F05。
