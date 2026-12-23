@@ -12,4 +12,4 @@
 
 正式加载、前置主线限制、全部 A–E 原测试改用正式内容、阶段性回访、双人缺席及重新加入、告知前后存读档、旧 scope 保持、原对白回退与无奖励断言。待 CI；F04.08 将增加整章综合运行回归。无生产 Java、正式地图、正式美术或第二章变更。当前版本存档测试，不承诺旧开发存档兼容；实际画面与对白节奏统一试玩验收。
 
-CI #357 首轮：核心通过，engine-gdx 171 项中新增独立回访测试 1 项失败；JUnit 证实未消耗 priority 50 的原 elder_chat，先于 priority 10 回访正确分派。补充真实缺席断言及原一次日常对白互动，再验证重复回访；生产内容和优先级保持不变。复测待 CI。
+CI #357 首轮：核心通过，engine-gdx 171 项中新增独立回访测试 1 项失败；JUnit 证实未消耗 priority 50 的原 elder_chat，先于 priority 10 回访正确分派。补充真实缺席断言及原一次日常对白互动，再验证重复回访；生产内容和优先级保持不变。复测 [CI #358](https://github.com/valuetodays/rpg-next/actions/runs/51249037738) SUCCESS，合并 [PR #70](https://github.com/valuetodays/rpg-next/pull/70)，main 6fe404cc， [main CI #359](https://github.com/valuetodays/rpg-next/actions/runs/51249933743) SUCCESS。
