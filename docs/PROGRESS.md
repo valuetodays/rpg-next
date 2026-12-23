@@ -717,3 +717,9 @@ F03.07 [PR #62](https://github.com/valuetodays/rpg-next/pull/62) / [CI #339](htt
 ### F03.08 《一包药》整章综合回归
 
 [矩阵及验证](design/f03-08-medicine-regression.md)：正式包真实输入主线和两支线独立、双顺序、交错、两个实际战斗、故事物品共存、领队 scope、五个阶段暂缓结章及当前版本存读档；沿用原主线断言及八项 Q02 专项测试。仅测试与正式文档，CI 待核验；下一步 F04.01。
+
+F03.08 [PR #63](https://github.com/valuetodays/rpg-next/pull/63) / CI #341、[main #342](https://github.com/valuetodays/rpg-next/actions/runs/51213410750) SUCCESS，合并 main 609fcc6；343 项测试通过（PR CI）。
+
+### 2026-12-23 F04.01 《迟到的家书》人物档案
+
+[人物档案与知情边界](design/f04-01-family-letter-characters.md)：依真实 M01/M02 演员和对话复用修理旧物老人、卸货商贩、搬运者、客栈老板；与 Q01 周师傅和 Q02 家庭区分。确定儿子姓周及左眉疤痕、离家及委托撤回、商贩选择、老人阅读及各自知情来源；第一章不生成儿子。保留第二章实际工作／合理报酬解决返乡银两障碍的约束，不实施第二章。仅文档，未动 Java、正式数据、美术和存档；CI 待核验，下一步 F04.02 正式剧本、可达站位与事件契约。
