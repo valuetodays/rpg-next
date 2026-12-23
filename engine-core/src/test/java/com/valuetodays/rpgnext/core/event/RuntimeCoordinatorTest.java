@@ -94,20 +94,20 @@ class RuntimeCoordinatorTest {
         var leader = new java.util.concurrent.atomic.AtomicReference<>("char_a");
         var r = new RuntimeCoordinator(catalog, "a", (destination, spawn) -> {}, party::get,
             flags -> {}, identities, leader::get);
-        r.advanceFrame(.2, held(RIGHT));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
         assertTrue(r.canSnapshot());
         assertFalse(r.movement().positions().containsKey("guest"));
         party.set(new EventMatcher.Resources(0, Map.of(), Set.of("char_a", "char_b")));
         leader.set("char_b");
         r.advanceFrame(0, NONE);
-        r.advanceFrame(.2, held(LEFT));
-        r.advanceFrame(.2, held(RIGHT));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(LEFT, null, false, false, List.of()));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
         assertTrue(r.canSnapshot());
         assertFalse(r.movement().positions().containsKey("guest"));
         leader.set("char_a");
         r.advanceFrame(0, NONE);
-        r.advanceFrame(.2, held(LEFT));
-        r.advanceFrame(.2, held(RIGHT));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(LEFT, null, false, false, List.of()));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
         for (int i = 0; i < 20 && r.choicePrompt() == null; i++) {
             r.advanceFrame(.2, NONE);
         }
