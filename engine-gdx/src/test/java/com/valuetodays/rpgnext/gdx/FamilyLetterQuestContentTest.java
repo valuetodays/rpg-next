@@ -617,9 +617,9 @@ class FamilyLetterQuestContentTest {
         Path chapter = source.resolve(manifest.chapter());
         String data = Files.readString(chapter);
         // Test-only blocking actor: keep the actual departure route and obstruct its second step.
-        String anchor = "map.M01.event.q03_deliver.action.4.at=12,13";
+        String anchor = "map.M01.event.q03_deliver.action.4.targets=12,13";
         assertTrue(data.contains(anchor));
-        Files.writeString(chapter, data.replace(anchor, "map.M01.event.q03_deliver.action.4.at=10,11"));
+        Files.writeString(chapter, data.replace(anchor, "map.M01.event.q03_deliver.action.4.targets=10,11"));
         var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
         open(p);
         p.talkActor("net_mender", "q03_test_leader");
