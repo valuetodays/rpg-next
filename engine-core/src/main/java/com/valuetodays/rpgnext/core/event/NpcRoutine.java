@@ -24,6 +24,13 @@ public record NpcRoutine(List<Step> steps) {
         if (routine == null ? !CursorState.START.equals(cursor) : cursor.index() >= routine.steps().size()) {
             throw new IllegalArgumentException("Cursor differs from authored NPC routine");
         }
+        if (routine != null && routine.steps().getLast() instanceof Cross cross && cross.offscreenReturn()) {
+            var wait = (Wait) routine.steps().getFirst();
+            if (cursor.index() == 0 && cursor.remaining() != 0
+                || cursor.index() == 1 && cursor.remaining() > Math.max(wait.seconds(), .25)) {
+                throw new IllegalArgumentException("Invalid offscreen return cursor");
+            }
+        }
     }
 
     /** Absolute destination; movement still uses normal cardinal reservations. */
@@ -34,7 +41,11 @@ public record NpcRoutine(List<Step> steps) {
     }
 
     /** Walk to the declared exit, then retry the atomic crossing until the destination is free. */
-    public record Cross(WorldNpc.Crossing passage) implements Step {
+    public record Cross(WorldNpc.Crossing passage, boolean offscreenReturn) implements Step {
+        public Cross(WorldNpc.Crossing passage) {
+            this(passage, false);
+        }
+
         public Cross {
             Objects.requireNonNull(passage);
         }
@@ -60,6 +71,10 @@ public record NpcRoutine(List<Step> steps) {
             throw new IllegalArgumentException("NPC routine requires 1..64 steps and a positive WAIT");
         }
         for (int i = 0; i < steps.size(); i++) {
+            if (steps.get(i) instanceof Cross cross && cross.offscreenReturn()
+                && (steps.size() != 2 || !(steps.getFirst() instanceof Wait) || i != 1)) {
+                throw new IllegalArgumentException("Offscreen return requires exactly WAIT;CROSS_RETURN");
+            }
             if (steps.get(i) instanceof Cross && i != steps.size() - 1) {
                 throw new IllegalArgumentException("NPC crossing must be the final local routine step");
             }

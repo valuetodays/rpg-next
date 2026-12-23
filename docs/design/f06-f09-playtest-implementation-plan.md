@@ -78,3 +78,8 @@ F06.03 PR #88/main CI #392 SUCCESS。F06.04 拆为 A [世界身份、位置与�
 F06.04A PR #89 / CI #393 / main CI #394 SUCCESS，main `f644313671bcd86f0fc333f29aa25043ac8f9d1e`，两次 406 JUnit（215 core、191 gdx）0 failure/error/skipped；E05/native rollback/Unicode 自检 PASS，实际桌面 WGL BLOCKED_ENVIRONMENT。 [NPC 独立跨图契约](f06-04b-npc-crossing.md) 实现及隔离测试待本次 CI；通过后 F06.05，预留独立 NPC 门侧格，不占玩家出入口；正式 v6 不变，集中实机待验收。
 
 F06.05 前增加 F06.04C：受限、显式启用的离屏返程（默认冻结保持），使伙计在玩家一直留在大厅时仍自然返场；要求逻辑时间、暂停、占位及当前存档自动化验证，不执行全世界 NPC 模拟。
+
+
+## 10. F06.04C 续接（2026-12-23）
+
+F06.04B [PR #90](https://github.com/valuetodays/rpg-next/pull/90) / [CI #396](https://github.com/valuetodays/rpg-next/actions/runs/51329136346) / [main #397](https://github.com/valuetodays/rpg-next/actions/runs/51329915857) SUCCESS，main `36946ea384fecea5fd0023fd123b0261cd4039a3`；两次 414 JUnit（223 core、191 gdx）0 failure/error/skipped，E05/native rollback/Unicode 自检 PASS，桌面 WGL BLOCKED_ENVIRONMENT。 [有限离屏返程](f06-04c-offscreen-return.md) 实现/测试待本次 CI；通过后 F06.05，正式包 v6 未改，真实桌面集中验收。

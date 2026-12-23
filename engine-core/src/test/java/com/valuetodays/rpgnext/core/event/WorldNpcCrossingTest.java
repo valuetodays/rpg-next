@@ -204,6 +204,108 @@ class WorldNpcCrossingTest {
         assertFalse(r.movement().positions().containsKey("worker"));
     }
 
+    private static NpcRoutine remoteReturn(double seconds) {
+        return new NpcRoutine(List.of(new NpcRoutine.Wait(seconds), new NpcRoutine.Cross(BACK, true)));
+    }
+
+    @Test void remoteReturnUsesSharedLogicalTimeAndIsFramePartitionIndependent() {
+        var catalog = catalog(journey(OUT), remoteReturn(1), List.of());
+        var whole = runtime(catalog);
+        var split = runtime(catalog);
+        whole.advanceFrame(1.625, NONE);
+        for (int i = 0; i < 13; i++) {
+            split.advanceFrame(.125, NONE);
+        }
+        assertEquals(whole.snapshot(), split.snapshot());
+        assertEquals("a", whole.map().id());
+        assertEquals(t(1, 1), whole.movement().position("player"));
+        assertEquals(t(3, 2), whole.movement().position("worker"));
+        assertEquals(LEFT, whole.facing("worker"));
+        assertFalse(whole.progress().flags().containsKey("incidental"));
+        // After returning the actor is not scene-locked; it can start the next trip.
+        whole.advanceFrame(.25, NONE);
+        assertEquals("b", whole.snapshot().worldNpcs().get(ID).mapId());
+    }
+
+    @Test void remoteWaitSurvivesDiskAndSceneCancellationWithoutCountingPausedTime() throws Exception {
+        var pause = scene("pause", "talk", List.of(new ConfirmChoice("pause?")));
+        var catalog = catalog(journey(OUT), remoteReturn(1), List.of(pause));
+        var r = runtime(catalog);
+        r.advanceFrame(.625, NONE);
+        var remote = r.snapshot().worldNpcs().get(ID);
+        assertEquals("b", remote.mapId());
+        assertEquals(new NpcRoutine.CursorState(1, .875), remote.cursor());
+        r = restore(catalog, r);
+        r.advanceFrame(5, INTERACT);
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertEquals(remote, r.snapshot().worldNpcs().get(ID));
+        r.advanceFrame(1, NONE);
+        assertEquals("a", r.snapshot().worldNpcs().get(ID).mapId());
+        assertEquals(t(3, 2), r.movement().position("worker"));
+    }
+
+    @Test void remoteReturnWaitsOnOccupiedOrReservedArrivalThenRestoresAndRetries() throws Exception {
+        var depart = scene("depart", "talk", List.of(new WalkTo("worker", List.of(OUT.exit()), 1),
+            new CrossNpc(ID, OUT)));
+        var catalog = catalog(null, remoteReturn(1), List.of(depart));
+        var r = runtime(catalog);
+        r.advanceFrame(.375, INTERACT);
+        // Reserve the return tile immediately before the remote wait expires.
+        r.resetMap("a", t(3, 3));
+        r.advanceFrame(.75, NONE);
+        r.advanceFrame(.25, new RuntimeCoordinator.Input(DOWN, null, false, false, List.of()));
+        assertEquals(t(3, 2), r.movement().position("player"));
+        assertFalse(r.movement().positions().containsKey("worker"));
+        assertEquals("b", r.snapshot().worldNpcs().get(ID).mapId());
+        r.advanceFrame(.5, NONE);
+        r = restore(catalog, r);
+        r.advanceFrame(0, NONE);
+        assertEquals("b", r.snapshot().worldNpcs().get(ID).mapId());
+        r.advanceFrame(.25, new RuntimeCoordinator.Input(UP, null, false, false, List.of()));
+        r.advanceFrame(.5, NONE);
+        assertEquals(t(3, 2), r.movement().position("worker"));
+        assertEquals(t(3, 3), r.movement().position("player"));
+        assertEquals("a", r.snapshot().worldNpcs().get(ID).mapId());
+    }
+
+    @Test void visitingSourceResumesSameCursorAndUnrelatedMapFreezesReturn() {
+        var a = map("a", "worker", true, journey(OUT), List.of());
+        var b = map("b", "visitor", false, remoteReturn(1), List.of());
+        var c = new EventMap("c", new CollisionMap(new TileMap(8, 8, 32), Set.of()),
+            t(1, 1), Map.of(), Map.of(), List.of());
+        var catalog = new EventCatalog(Map.of("a", a, "b", b, "c", c));
+        var r = runtime(catalog);
+        r.advanceFrame(.625, NONE);
+        var remote = r.snapshot().worldNpcs().get(ID);
+        r.resetMap("c", t(1, 1));
+        r.advanceFrame(5, NONE);
+        assertEquals(remote, r.snapshot().worldNpcs().get(ID));
+        r.resetMap("b", t(1, 1));
+        assertEquals(t(4, 2), r.movement().position("visitor"));
+        r.advanceFrame(.375, NONE);
+        assertEquals(new NpcRoutine.CursorState(1, .5), r.snapshot().worldNpcs().get(ID).cursor());
+        r.resetMap("a", t(1, 1));
+        r.advanceFrame(.625, NONE);
+        assertEquals(t(3, 2), r.movement().position("worker"));
+    }
+
+    @Test void remoteReturnNeverMovesFromWrongSourceTileAndRefusesUnboundedConfiguration() {
+        var alternate = new WorldNpc.Crossing("a", OUT.exit(), "b", t(5, 2), UP);
+        var r = runtime(catalog(journey(alternate), remoteReturn(1), List.of()));
+        r.advanceFrame(5, NONE);
+        assertEquals(new WorldNpc.State("b", t(5, 2), UP, NpcRoutine.CursorState.START),
+            r.snapshot().worldNpcs().get(ID));
+        assertFalse(r.movement().positions().containsKey("worker"));
+        r.resetMap("b", t(1, 1));
+        r.advanceFrame(1.5, NONE);
+        assertEquals("a", r.snapshot().worldNpcs().get(ID).mapId());
+        assertThrows(IllegalArgumentException.class, () -> new NpcRoutine(List.of(new NpcRoutine.Wait(.25),
+            new NpcRoutine.Face(UP), new NpcRoutine.Cross(BACK, true))));
+        assertThrows(IllegalArgumentException.class, () -> NpcRoutine.validateCursor(remoteReturn(1),
+            new NpcRoutine.CursorState(1, 2)));
+    }
+
     @Test void refusesWrongMapSlotProtectedDoorAndNonterminalCrossing() {
         assertThrows(IllegalArgumentException.class, () -> catalog(journey(new WorldNpc.Crossing(
             "b", t(3, 2), "a", t(4, 2), DOWN)), null, List.of()));
