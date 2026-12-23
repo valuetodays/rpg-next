@@ -24,3 +24,8 @@ RuntimeCoordinator 统一在格移完成、事件等待与日常等待的最早�
 - 全量既有通关、支线、当前版本存读档以及 E05 同引擎安装/更新/回退门禁；记录 PR/main CI 实际结果，实际桌面效果仍待集中验收。
 
 不制作美术、不编写支线专用生产 Java、不开发第二章、不发布 RC2，不修改正式包版本。
+
+
+## 阶段验收
+
+PR #87 已合并 main `b1119c409d1dbb62f0cec5071b90fd89ab9cb8cd`，PR CI #389 与 main CI #390 SUCCESS；391 tests（201 core +190 gdx），0 failures/errors/skipped；E05/外置安装与回退/原生/Unicode 自检 PASS。图形 desktop 为 WGL/OpenGL 环境阻塞，真实玩家集中验收待执行。正式 v6 未改。

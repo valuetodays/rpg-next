@@ -106,7 +106,7 @@ public final class RuntimeCoordinator {
                 facing.put(id, Direction.DOWN);
             }
             scheduler = new EventScheduler(map, loadId, progress, this);
-            routines = new NpcRoutineRuntime(map);
+            routines = new NpcRoutineRuntime(map, catalog);
         }
 
         /** Reconcile only outside an event, never erase a participating actor mid-scene. */
@@ -119,6 +119,7 @@ public final class RuntimeCoordinator {
             for (String id : movement.positions().keySet().stream().sorted().toList()) {
                 if (!PLAYER_ID.equals(id) && !desired.containsKey(id) && idle(id)) {
                     movement.removeIdleActor(id);
+                    routines.removed(id);
                     facing.remove(id);
                     requests.remove(id);
                     completions.remove(id);
@@ -148,6 +149,16 @@ public final class RuntimeCoordinator {
         @Override
         public boolean idle(String actorId) {
             return movement.state(actorId) == MovementState.IDLE;
+        }
+
+        @Override
+        public boolean routineStepsSettled() {
+            return routines.settled();
+        }
+
+        @Override
+        public boolean routineActor(String actorId) {
+            return map.npcRoutines().containsKey(actorId);
         }
 
         @Override
@@ -191,6 +202,7 @@ public final class RuntimeCoordinator {
 
         private void removeSceneActor(String id) {
             movement.removeIdleActor(id);
+            routines.removed(id);
             facing.remove(id);
             requests.remove(id);
             completions.remove(id);
@@ -621,8 +633,14 @@ public final class RuntimeCoordinator {
         if (!r.map.collision().grid().contains(target.x(), target.y())) {
             return;
         }
-        r.scheduler.admit(new TriggerFact.Interaction(r.loadId, PLAYER_ID, tile, target,
-            r.movement.occupantAt(target)));
+        String actor = r.movement.occupantAt(target);
+        if (actor == null) {
+            String arriving = r.movement.reservedBy(target);
+            if (arriving != null && r.routines.inFlight(arriving)) {
+                actor = arriving;
+            }
+        }
+        r.scheduler.admit(new TriggerFact.Interaction(r.loadId, PLAYER_ID, tile, target, actor));
     }
 
     /** All controls are sampled at the start of an update, not generated per sub-slice. */
@@ -672,7 +690,9 @@ public final class RuntimeCoordinator {
         r.reconcileNpcPresence();
         playerInput(r, input.pressed(), input.held());
         for (var move : input.npcMoves()) {
-            request(r, move.actorId(), move.direction());
+            if (!r.routineActor(move.actorId()) || (r.scheduler.active() == null && r.scheduler.pending().isEmpty())) {
+                request(r, move.actorId(), move.direction());
+            }
         }
 
         double remaining = seconds;

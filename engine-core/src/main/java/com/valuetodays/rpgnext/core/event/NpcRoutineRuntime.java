@@ -4,6 +4,7 @@ import com.valuetodays.rpgnext.core.GridMovement;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.MovementResult;
 import com.valuetodays.rpgnext.core.MovementState;
+import com.valuetodays.rpgnext.core.TilePosition;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -21,12 +22,16 @@ final class NpcRoutineRuntime {
 
     private final EventMap map;
     private final List<String> actors;
+    private final Map<String, Set<TilePosition>> keepClear = new HashMap<>();
     private final Map<String, Cursor> cursors = new HashMap<>();
     private final Set<String> inFlight = new HashSet<>();
 
-    NpcRoutineRuntime(EventMap map) {
+    NpcRoutineRuntime(EventMap map, EventCatalog catalog) {
         this.map = map;
         actors = map.npcRoutines().keySet().stream().sorted().toList();
+        for (String actor : actors) {
+            keepClear.put(actor, catalog.routineKeepClear(map, actor));
+        }
     }
 
     void startReady(GridMovement movement, Map<String, Direction> facing) {
@@ -69,9 +74,11 @@ final class NpcRoutineRuntime {
                            GridMovement movement, Map<String, Direction> facing) {
         // Replan just one step at a settled boundary. Reservations arbitrate concurrent requests.
         Direction direction;
+        var avoided = new HashSet<>(keepClear.get(actor));
+        avoided.addAll(movement.reservations().keySet());
         try {
             var route = SceneBlocking.plan(map, movement.positions(),
-                new EventDefinition.WalkTo(actor, List.of(move.target()), 1));
+                new EventDefinition.WalkTo(actor, List.of(move.target()), 1), avoided);
             direction = route.getFirst().direction();
         } catch (IllegalStateException blocked) {
             // No route currently exists. Do not skip the waypoint or teleport.
@@ -85,6 +92,19 @@ final class NpcRoutineRuntime {
             return;
         }
         cursor.remaining = RETRY_SECONDS;
+    }
+
+    boolean settled() {
+        return inFlight.isEmpty();
+    }
+
+    boolean inFlight(String actor) {
+        return inFlight.contains(actor);
+    }
+
+    void removed(String actor) {
+        cursors.remove(actor);
+        inFlight.remove(actor);
     }
 
     /** True only for a routine reservation; its arrival cannot admit a story trigger. */
