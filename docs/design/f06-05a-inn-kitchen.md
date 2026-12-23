@@ -17,3 +17,7 @@ CI #400 三次因账户计算额度耗尽未分配 runner，确认无构建步�
 首次 Windows 11 本地验证（2026-12-23 22:56:10–22:59:00 +08:00）：预期与实际 SHA 均为 `7bcde2add7bbd44bd4c3eb3f70a37928870dd834`，PowerShell 7.6.6、Temurin 25.0.2。ZIP `rpg-next-7bcde2add7bb-20261223T145610543Z.zip`，SHA256 `65da10a75422980fe76d638c6858a489a31028ae472be5b2436d401e6860466b`。01-build-test 耗时 168.209 秒，退出 1；421 JUnit（core 229/229、gdx 188/192），417 PASS、4 failure、0 error/skipped；三项正式厨房/伙计测试均 PASS。因 fail-fast 未执行后续 installDist、内容更新回退、native E05、桌面验证。总耗时 169.918 秒，RESULT FAIL，不视为合并证据。修正测试夹具永久 ID 对应的全部 membership flags；旧静态 NPC 断言改为精确检查 M02/M07 伙计日常及其他地图无 routine；NPC 默认闲聊槽 25→27、物理门 8→10 与章节出口 1（明确检查厨房双向门）。保留原断言性质，不跳过测试，不改生产代码或正式资源。修订后需重新执行全套本地验证；GitHub hosted CI 和 main 合并仍待处理。
 
 用户要求将本地验证产物集中放在 `%TEMP%\rpg-next\`。脚本自动创建项目级目录，每次仍保留带完整运行时间标记的独立证据目录和同名 ZIP，结束输出 EVIDENCE_ROOT、EVIDENCE_DIR、EVIDENCE_ZIP、ZIP_SHA256；不迁移或删除已有报告，不改验证步骤。此路径调整待下一次 Windows 本地执行验证。
+
+## 工程验收
+
+F06.05A PR #92 已合并 main `343834530b6530171cd3f347ba4352fb379f8970`。用户明确确认 GitHub Actions 额度恢复前暂以精确 PR HEAD 的本地全套自动化 PASS 为合并依据；保留 hosted workflow，不修改现有分支保护、不冒充 CI SUCCESS，合并后仍核对 main CI；恢复 hosted 额度后恢复原正常门禁。Windows 11 实际验证 `69d15cf1a907fdb03eb8e8cfe34194ed06c7311f`、ZIP SHA256 `3e6af9b592f044a585741b055ba9dfa6fcaa6e4f8b384dde2cee02f76d12424a`，2026-12-23 23:13:02–23:14:52 +08:00（110.177s）；421 JUnit（229+192）全 PASS、0 failure/error/skipped，五阶段均 exit 0，内容回退、native E05、实际桌面空格/Unicode 均 PASS。PR CI #404 与 main CI #405 均 failure、未运行任何 job steps，不能视为 hosted PASS。用户认可 %TEMP%\\rpg-next 报告目录。

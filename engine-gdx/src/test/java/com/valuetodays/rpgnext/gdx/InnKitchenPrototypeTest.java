@@ -55,6 +55,9 @@ class InnKitchenPrototypeTest {
         assertFalse(kitchen.collision().isWalkable(new TilePosition(2, 8)), "Stove");
         assertFalse(kitchen.collision().isWalkable(new TilePosition(4, 5)), "Chopping table");
         assertTrue(bundle.manifest().maps().containsKey("M07"));
+        assertEquals(new TilePosition(10, 2), kitchen.actors().get("innkeeper"));
+        assertReachable(hall, new TilePosition(17, 12), new TilePosition(19, 13));
+        assertReachable(kitchen, new TilePosition(10, 2), new TilePosition(9, 3));
     }
 
     @Test void playerCanEnterSaveRestoreAndReturnWithoutPortalBounce() throws Exception {
@@ -65,7 +68,9 @@ class InnKitchenPrototypeTest {
         step(game, Direction.LEFT);
         assertEquals("M07", game.runtime().map().id());
         assertEquals(new TilePosition(9, 2), game.runtime().movement().position("player"));
+        assertFalse(game.runtime().movement().positions().containsKey("innkeeper"));
         var saved = game.snapshot();
+        assertEquals("M02", saved.world().worldNpcs().get("char_e").mapId());
         Path savePath = directory.resolve("kitchen.sav");
         SaveFile.write(savePath, saved);
         var reloaded = GameSession.forChapter(bundle.base(), bundle.chapter());
