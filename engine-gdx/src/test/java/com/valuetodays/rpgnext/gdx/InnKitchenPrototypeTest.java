@@ -65,7 +65,7 @@ class InnKitchenPrototypeTest {
         var game = GameSession.forChapter(bundle.base(), bundle.chapter());
         game.newGame();
         game.runtime().resetMap("M02", new TilePosition(20, 14));
-        step(game, Direction.LEFT);
+        holdAcrossPortal(game, Direction.LEFT);
         assertEquals("M07", game.runtime().map().id());
         assertEquals(new TilePosition(9, 2), game.runtime().movement().position("player"));
         assertFalse(game.runtime().movement().positions().containsKey("innkeeper"));
@@ -76,7 +76,7 @@ class InnKitchenPrototypeTest {
         var reloaded = GameSession.forChapter(bundle.base(), bundle.chapter());
         reloaded.restore(SaveFile.read(savePath));
         assertEquals(saved, reloaded.snapshot());
-        step(reloaded, Direction.DOWN);
+        holdAcrossPortal(reloaded, Direction.DOWN);
         assertEquals("M02", reloaded.runtime().map().id());
         assertEquals(new TilePosition(20, 14), reloaded.runtime().movement().position("player"));
         assertEquals(saved.world().flags(), reloaded.snapshot().world().flags());
@@ -107,6 +107,57 @@ class InnKitchenPrototypeTest {
         assertEquals(saved.world().flags(), restored.snapshot().world().flags());
     }
 
+    @Test void blockedWaiterReturnSurvivesSaveAndResumesWithoutPushingPlayer() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var game = GameSession.forChapter(bundle.base(), bundle.chapter());
+        game.newGame();
+        game.runtime().resetMap("M02", new TilePosition(17, 14));
+        game.runtime().setConfig(new MovementConfig(0.01));
+        // The protected story targets around the counter leave (17,14) on the only route.
+        // Keep it occupied past WAIT:4 and verify the waiter is retrying CROSS in the hall.
+        for (int frame = 0; frame < 120; frame++) {
+            game.update(0.05, RuntimeCoordinator.Input.NONE);
+        }
+        assertTrue(game.canSave());
+        var departure = game.snapshot().world().worldNpcs().get("char_f");
+        assertEquals("M02", departure.mapId());
+        assertEquals(new TilePosition(18, 10), departure.tile());
+        assertEquals(3, departure.cursor().index());
+        assertEquals(new TilePosition(17, 14), game.runtime().movement().position("player"));
+
+        tapInHall(game, Direction.DOWN);
+        assertEquals(new TilePosition(17, 13), game.runtime().movement().position("player"));
+        awaitWaiterMap(game, "M07");
+        tapInHall(game, Direction.UP);
+        assertEquals(new TilePosition(17, 14), game.runtime().movement().position("player"));
+        tapInHall(game, Direction.RIGHT);
+        var blockedTile = new TilePosition(18, 14);
+        assertEquals(blockedTile, game.runtime().movement().position("player"));
+        for (int frame = 0; frame < 140; frame++) {
+            game.update(0.05, RuntimeCoordinator.Input.NONE);
+        }
+        assertTrue(game.canSave());
+        var saved = game.snapshot();
+        assertEquals("M07", saved.world().worldNpcs().get("char_f").mapId());
+        assertEquals(new TilePosition(8, 2), saved.world().worldNpcs().get("char_f").tile());
+        assertFalse(game.runtime().movement().positions().containsKey("waiter"));
+        assertEquals(blockedTile, game.runtime().movement().position("player"));
+        Path file = directory.resolve("blocked-waiter.sav");
+        SaveFile.write(file, saved);
+        var restored = GameSession.forChapter(bundle.base(), bundle.chapter());
+        restored.restore(SaveFile.read(file));
+        assertEquals(saved, restored.snapshot());
+        tapInHall(restored, Direction.LEFT);
+        awaitWaiterMap(restored, "M02");
+        assertEquals(blockedTile, restored.runtime().movement().position("waiter"));
+        assertEquals(new TilePosition(17, 14), restored.runtime().movement().position("player"));
+        assertEquals(saved.world().worldNpcs().get("char_e"), restored.snapshot().world().worldNpcs().get("char_e"));
+        assertEquals(saved.world().flags(), restored.snapshot().world().flags());
+        assertEquals(saved.characters(), restored.snapshot().characters());
+        assertEquals(saved.bag(), restored.snapshot().bag());
+        assertEquals(saved.silver(), restored.snapshot().silver());
+    }
+
     private static void awaitWaiterMap(GameSession game, String expected) {
         for (int frame = 0; frame < 1000; frame++) {
             if (game.canSave() && expected.equals(game.snapshot().world().worldNpcs().get("char_f").mapId())) {
@@ -117,7 +168,20 @@ class InnKitchenPrototypeTest {
         fail("Waiter did not reach " + expected);
     }
 
-    private static void step(GameSession game, Direction direction) {
+    private static void tapInHall(GameSession game, Direction direction) {
+        game.runtime().setConfig(new MovementConfig(0.01));
+        game.update(0, RuntimeCoordinator.Input.NONE);
+        long load = game.runtime().mapLoadId();
+        // A held direction would request another step on arrival within this same frame.
+        game.update(0.05, new RuntimeCoordinator.Input(direction, null, false, false, List.of()));
+        var arrival = game.runtime().movement().position("player");
+        game.update(0.05, RuntimeCoordinator.Input.NONE);
+        assertEquals(load, game.runtime().mapLoadId());
+        assertEquals("M02", game.runtime().map().id());
+        assertEquals(arrival, game.runtime().movement().position("player"));
+    }
+
+    private static void holdAcrossPortal(GameSession game, Direction direction) {
         game.runtime().setConfig(new MovementConfig(0.01));
         game.update(0, RuntimeCoordinator.Input.NONE);
         game.update(0.05, new RuntimeCoordinator.Input(direction, direction, false, false, List.of()));
