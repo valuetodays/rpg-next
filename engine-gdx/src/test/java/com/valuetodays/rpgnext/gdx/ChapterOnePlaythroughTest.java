@@ -2453,6 +2453,10 @@ class ChapterOnePlaythroughTest {
             interact();
         }
 
+        void approachInteractionTiles(Set<TilePosition> targets) {
+            approach(targets, false, false);
+        }
+
         void interactRegion(String region) {
             approach(tiles(region), false, false);
             interact();

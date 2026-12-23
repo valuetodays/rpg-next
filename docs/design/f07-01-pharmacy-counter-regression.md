@@ -24,3 +24,7 @@
 ## #371 第一轮修复回归与修正
 
 [CI #371](https://github.com/valuetodays/rpg-next/actions/runs/51274510066) FAILURE，JUnit XML artifact 17638131363。3 新测试均已正确命中 q02_confirm，但左端重叠使同一 REGION 输入追加主线对白（一个失败），并影响 3 项既有交错/结束档回访测试；另外 2 新测试试图直接到达柜台后掌柜 ACTOR，而当前静态地图无合法相邻路径（原默认定义未改，并非本次触发修复引入）。EventScheduler 对 ACTOR 选择一个分支，对 REGION 则保留既有排队语义；不全局改变调度。现将主线交互区域左边界移向中段 x13，保留 x13–15 两行；支线 x11–12、商店 x16，三段互不重叠。旧 q02_counter 别名与新 access 区重叠但只指向同一 Q02 事件，不产生不同事件冲突。更新测试日常回访使用真正可达的妇人，保留原掌柜 ACTOR 默认定义及其他既有测试；不声称原柜台后掌柜可直接接近。重新执行全量 CI，待核验。
+
+## 工程结项
+
+PR #81 已合并 main `6deeb53234622f4c9d876f512a711d5a88d4d7a7`；CI #372/#373 均 SUCCESS，367 项通过（core 186、gdx 181），E05/native rollback PASS，Unicode PASS，hosted desktop WGL BLOCKED_ENVIRONMENT。Issue #76 工程已验证，待集中实机确认，不关闭。

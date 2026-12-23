@@ -2,7 +2,7 @@
 
 ## Current handoff · F06–F09 consolidated playtest fixes (2026-12-23)
 
-Read [the consolidated playtest implementation plan](docs/design/f06-f09-playtest-implementation-plan.md) first. F06.01 PR #74 / CI #366 SUCCESS and merged; main #367 pending at the time of writing. Check actual main, handoff PR/CI and Issues #75–79 including follow-up comments. Next priority is F07.01: reproduce the Q02 pharmacy progression blocker (#76) with real inputs before fixing it. Then follow the ordered plan, including reusable map interaction feedback, money feedback, companion entrance, resume F06.02–06 and F08 elderly-home staging, F09 regression. This ordering supersedes earlier F06/D26 next-step notes. No formal art, Chapter 02 or RC2; no per-increment user manual gates. Keep permanent IDs, current-version save tests and external content-first design.
+Read [the consolidated playtest implementation plan](docs/design/f06-f09-playtest-implementation-plan.md) first. F06.01 PR #74 / CI #366 SUCCESS and merged; main #367 pending at the time of writing. Check actual main, handoff PR/CI and Issues #75–79 including follow-up comments. F07.01 PR #81, CI #372/main #373 SUCCESS; main 6deeb532, 367 tests pass, Issue #76 pending integrated real playtest. F07.02A reusable shop markers next (see docs/design/f07-02a-shop-interaction-markers.md); then F07.02B shop goods, money feedback, companion entrance, resume F06.02–06 and F08 elderly-home staging, F09 regression. This ordering supersedes earlier F06/D26 next-step notes. No formal art, Chapter 02 or RC2; no per-increment user manual gates. Keep permanent IDs, current-version save tests and external content-first design.
 
 ## Current handoff · F06 kitchen and NPC routines (2026-12-23)
 
