@@ -659,6 +659,9 @@ class FamilyLetterQuestContentTest {
         assertDelivered(p);
         assertNotDone(p, "M01", "q03_merchant_report", "q03_merchant_informed");
         p.talkActor("aunt", "q03_test_leave");
+        assertFalse(p.game.isActiveIdentity("char_b"));
+        // Preserve the original priority-50 daily conversation before the repeatable stage hint.
+        p.talkActor("elder", "elder_chat");
         p.repeatDialogue("elder", "npc_q03_elder_delivered", "信我收着呢");
         p.talkActor("merchant", "merchant_chat");
         p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
