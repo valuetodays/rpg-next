@@ -70,8 +70,38 @@
 
 - **DOCS** 核验文件列表、模式、UTF-8 文本、无 NUL、非空正文、冲突标记及新增或修改的仓库相对链接。删除或移动时检查原路径的既有入链，断链需修复。仅检查新引入的问题，历史问题单列。外链不作联网可用性门禁。保留变更摘要与审查结论。检查失败不得用完整构建的成功覆盖。
 - **FULL** 按原门禁执行完整链。混合变更同时检查涉及的说明文档。交付材料还要核对源文件存在、打包映射和归档条目，建议增加解包内容与源文件逐字节比对。实施前明确单独的打包验证入口，不能把普通五阶段当作已测试候选包，也不自动发布。
-- **统一结果** 保留原工作流触发与 build 检查名称，优先在同一 job 内先分类再按条件运行步骤，末尾汇总。仅 DOCS 可将完整链标记为不适用。所需步骤失败、取消、意外跳过、缺证据或结果未知均不得通过。任务取消不能产生成功结论。上线前核实实际分支保护所需检查，不依靠跳过整个工作流，不更改保护规则。
+- **统一结果** 保留原工作流触发与 build 检查名称，将判定、执行和结果核对分开，目标结构见 3.4。仅 DOCS 可将完整链标记为不适用。所需步骤失败、取消、意外跳过、缺证据或结果未知均不得通过。任务取消不能产生成功结论。上线前核实实际分支保护所需检查，不依靠跳过整个工作流，不更改保护规则。
 - **本地与托管** 共用一套判定及样例。旧本地命令缺少可信 base 时仍完整执行。DOCS 报告单列类型、规则版本、事件、各 SHA、文件状态与路径、理由、各检查结果、起止时间与耗时，写入 %TEMP%\rpg-next\ 并附 ZIP 哈希。不得填写虚构的 JUnit 成绩。托管即使只运行分类器也需要可用 runner，不能解决完全无额度问题。
+
+### 3.4 对照 EnvShelf 的执行与门禁设计
+
+参考 EnvShelf main [6d52563b](https://github.com/valuetodays/envshelf/blob/6d52563bd6aeb981b52055135784a6f410ef4374/.github/workflows/ci.yml) 和 [release.yml](https://github.com/valuetodays/envshelf/blob/6d52563bd6aeb981b52055135784a6f410ef4374/.github/workflows/release.yml)，固定到本次查阅版本。以下是对 RPG Next 的设计建议，尚未改变现有 Windows build。
+
+| EnvShelf 已有做法 | RPG Next 取舍 |
+|---|---|
+| plan 拉取完整历史，先测策略，再由 [detect-changes.py](https://github.com/valuetodays/envshelf/blob/6d52563bd6aeb981b52055135784a6f410ef4374/tools/ci/detect-changes.py) 输出 12 个开关和原因。混合路径取检查并集，无法比较则全部选中 | 复用完整差异、原因和保守回退。首版只输出 DOCS 或 FULL、选择原因及附加检查。区分“缺历史可降级为完整验证”和“策略自身测试失败必须阻断” |
+| [check-docs.py](https://github.com/valuetodays/envshelf/blob/6d52563bd6aeb981b52055135784a6f410ef4374/tools/ci/check-docs.py) 检查跟踪的 Markdown 编码、NUL 与冲突标记 | 保留 3.1–3.3 的模式、路径、变更链接及交付物边界。文档检查与路径分类分别测试 |
+| verify 为 Linux 和 Windows 矩阵，按步骤开关。consumers 和 import 按 job 开关 | 纯文档时 EnvShelf 仍调度 verify 矩阵。RPG Next 只有一条 Windows 完整链，应在 job 层决定是否申请 Windows runner，不复制矩阵，也不拆分共享同一镜像的五阶段 |
+| [check-gate.sh](https://github.com/valuetodays/envshelf/blob/6d52563bd6aeb981b52055135784a6f410ef4374/tools/ci/check-gate.sh) 核对必选与跳过，[check-perf-browser.sh](https://github.com/valuetodays/envshelf/blob/6d52563bd6aeb981b52055135784a6f410ef4374/tools/ci/check-perf-browser.sh) 再核对 job 内各步骤结果 | 同时检查任务和步骤，避免 job 成功但必跑步骤因条件错误未执行。托管的图形环境阻塞仍单列，临时本地门禁要求实际桌面通过 |
+| 发布流程通过 workflow_call 复用验证。[release-profile.sh](https://github.com/valuetodays/envshelf/blob/6d52563bd6aeb981b52055135784a6f410ef4374/tools/ci/release-profile.sh) 仅在同一 SHA 的 main push 和 CI Gate 成功时允许试用发布缩减范围 | 只借鉴证据绑定。保留手动完整验证，不引入 quick、trial、标签发布或历史通过抵扣 |
+
+**托管目标结构**
+
+1. **plan** 在轻量 Linux job 运行策略自测、差异判定与文档检查，输出模式、原因、受检提交、文档和交付检查要求。使用只读权限、固定版本依赖和完整历史，不保留 checkout 凭据。建议共享策略使用 PowerShell 7 与 Git，沿用本地已有依赖。受信策略决定范围，候选策略仅供自测。
+2. **windows-full** 仅当 plan 成功并明确选中 FULL 时运行。保持原 Windows 环境与五阶段顺序。补充每阶段的实际 outcome 和证据清单，手动打包与独立冒烟保留原条件。DOCS 不触发 Windows job。
+3. **汇总检查** 直接依赖 plan 与 windows-full，使用 always() 核对结果，缺失输入不按 false 处理。沿用实际要求的 build 检查身份，先确认仓库的检查名称与来源。CI-04A 期间保留原 build，新增汇总只作比对。CI-04B 经批准才切换，避免两个同名检查并存。如无法保证兼容，维持原链。无需引入 CI Gate 这个新必需名称。
+
+| plan 与策略自测 | 计划 | Windows 实际结果 | 汇总结论 |
+|---|---|---|---|
+| 成功，文档检查通过 | DOCS | skipped | 允许通过，记录五阶段未选中 |
+| 成功 | FULL | success | 逐项核对所选步骤、交付要求和证据，均合格才通过 |
+| 成功 | DOCS | success、failure 或 cancelled | 计划与执行不符，阻断 |
+| 成功 | FULL | skipped、failure 或 cancelled | 阻断 |
+| 失败、取消、身份不符，或必要字段缺失 | 任意 | 任意 | 阻断，禁止将未知模式解释为 DOCS |
+
+此表用于正式启用后的判定。试运行期以 FULL 作为执行计划，另记建议分类。若 Linux 执行器也不可用，不能凭推断把托管检查记为成功。本地调用同一套计划和结果核对规则，分别记录预期与实测，不要求本地运行 GitHub job。
+
+**对照验证** 在临时目录运行 EnvShelf 的 [分类器测试](https://github.com/valuetodays/envshelf/blob/6d52563bd6aeb981b52055135784a6f410ef4374/tools/ci/test_detect_changes.py) 4 项和 [门禁脚本测试](https://github.com/valuetodays/envshelf/blob/6d52563bd6aeb981b52055135784a6f410ef4374/tools/ci/test-gate.sh) 8 例，均通过。将 RPG Next 路径单独传入其 from_paths，docs/release/PLAYER-README.md 会被归为 docs，AGENTS.md 则选择全部 12 项。前者需要本项目的交付检查，后者保留文档检查加治理审查。这些结果仅验证参考实现，不代表 RPG Next 的分类器已经实现或 Windows CI 已通过。
 
 ## 4. 样例与验收
 
@@ -103,7 +133,7 @@ CI-03 至少要将以下情形固化为可重复测试，断言分类、原因�
 | 阶段 | 工作与退出条件 |
 |---|---|
 | CI-01 / CI-02 本次 | 完成依赖盘点与设计提案。评审白名单、治理文档和发行材料边界。仅文档，不实施 |
-| CI-03 | 单独 PR 实现共享判定、文档检查及测试。使用临时 Git 仓库覆盖多提交、删除、移动、模式和异常，回放上表。全套验证保持开启 |
+| CI-03 | 单独 PR 实现共享判定、文档检查及测试。使用临时 Git 仓库覆盖多提交、删除、移动、模式和异常，回放路径样例和 3.4 的汇总真值表，加入必选步骤漏跑、意外执行、空开关和策略自测失败用例。全套验证保持开启 |
 | CI-04A | 托管与本地并行记录建议分类，仍运行原验证。对同一组 base/head 核对两端输入与结果，验证失败、取消与过期证据不能误通过。无可用托管运行时保持待验证 |
 | CI-04B | 经明确批准后启用 DOCS，确认实际所需检查持续上报、轻量路径不启动 Gradle、FULL 覆盖未减少。新政策写入 AGENTS.md 后才适用后续 PR |
 | CI-05 | 用实测耗时、误判和依赖覆盖决定是否细分内容或模块。未证明等价前一律 FULL |
