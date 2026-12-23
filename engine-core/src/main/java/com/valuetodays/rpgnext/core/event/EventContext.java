@@ -55,6 +55,11 @@ public interface EventContext {
         throw new UnsupportedOperationException("Scene despawn unavailable");
     }
 
+    /** Cross one permanent NPC; returns the affected local slot for scene lock/camera bookkeeping. */
+    default String crossNpc(EventDefinition.CrossNpc action) {
+        throw new UnsupportedOperationException("NPC crossing unavailable");
+    }
+
     /** Prepare and validate without mutating the active map; failures throw RuntimeException.
      * A successful preparation returns a non-failing commit operation. */
     PreparedTransfer prepareTransfer(EventDefinition.TransferMap action);

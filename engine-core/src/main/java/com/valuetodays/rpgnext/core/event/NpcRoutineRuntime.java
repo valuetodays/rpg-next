@@ -34,7 +34,8 @@ final class NpcRoutineRuntime {
         }
     }
 
-    void startReady(GridMovement movement, Map<String, Direction> facing) {
+    void startReady(GridMovement movement, Map<String, Direction> facing,
+                    java.util.function.BiPredicate<String, WorldNpc.Crossing> cross) {
         if (actors.isEmpty()) {
             return;
         }
@@ -57,6 +58,15 @@ final class NpcRoutineRuntime {
                         startMove(actor, move, cursor, movement, facing);
                         break;
                     }
+                } else if (step instanceof NpcRoutine.Cross crossing) {
+                    var passage = crossing.passage();
+                    if (!movement.position(actor).equals(passage.exit())) {
+                        startMove(actor, new NpcRoutine.Move(passage.exit()), cursor, movement, facing);
+                    } else if (!cross.test(actor, passage)) {
+                        cursor.remaining = RETRY_SECONDS;
+                    }
+                    // Success removes this source actor/cursor; destination starts its own routine.
+                    break;
                 } else if (step instanceof NpcRoutine.Face face) {
                     facing.put(actor, face.direction());
                 } else if (step instanceof NpcRoutine.Wait wait) {

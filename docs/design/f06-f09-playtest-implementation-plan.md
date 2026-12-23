@@ -71,3 +71,8 @@ F06.02 PR #87、CI #389/main #390 全绿（391 tests）。F06.03 [日常优先�
 ## 8. F06.04A 续接（2026-12-23）
 
 F06.03 PR #88/main CI #392 SUCCESS。F06.04 拆为 A [世界身份、位置与存档](f06-04a-world-npc-state.md) 和 B 独立 NPC 跨图指令及测试。A 完成实现待 CI，保持 v6 正式资源、剧情不变；B 通过后才进入 F06.05。最终实机集中验证。
+
+
+## 9. F06.04B 续接（2026-12-23）
+
+F06.04A PR #89 / CI #393 / main CI #394 SUCCESS，main `f644313671bcd86f0fc333f29aa25043ac8f9d1e`，两次 406 JUnit（215 core、191 gdx）0 failure/error/skipped；E05/native rollback/Unicode 自检 PASS，实际桌面 WGL BLOCKED_ENVIRONMENT。 [NPC 独立跨图契约](f06-04b-npc-crossing.md) 实现及隔离测试待本次 CI；通过后 F06.05，预留独立 NPC 门侧格，不占玩家出入口；正式 v6 不变，集中实机待验收。

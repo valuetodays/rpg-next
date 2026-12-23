@@ -54,3 +54,6 @@ F06.02 PR #87 / CI #389 / main #390 SUCCESS（391 tests），main b1119c409。�
 ## F06.04 分批执行
 
 F06.03 PR #88、CI #391/main #392 SUCCESS（401 tests）。F06.04A [世界 NPC 身份、位置与存档](f06-04a-world-npc-state.md) 先建立唯一身份和多地图槽、离屏冻结、安全出现与当前 v4 存档；CI 待核验。F06.04B 再实现独立 NPC 过门（自治/剧情两种入口），不是调用玩家 transfer。A/B 都不启用正式厨房或修改家书剧情。
+
+
+F06.04A 验收：F06.04A PR #89 / CI #393 / main CI #394 SUCCESS，main `f644313671bcd86f0fc333f29aa25043ac8f9d1e`，两次 406 JUnit（215 core、191 gdx）0 failure/error/skipped；E05/native rollback/Unicode 自检 PASS，实际桌面 WGL BLOCKED_ENVIRONMENT。 B [独立跨图](f06-04b-npc-crossing.md) 实现待 CI。正式内容仍未启用厨房；下一步 F06.05。

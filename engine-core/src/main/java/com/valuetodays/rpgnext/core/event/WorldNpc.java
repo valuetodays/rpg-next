@@ -20,6 +20,20 @@ public final class WorldNpc {
         }
     }
 
+    /** Authored NPC-only passage between exact settled tiles. Map IDs are not player transfers. */
+    public record Crossing(String fromMap, TilePosition exit, String toMap, TilePosition arrival, Direction facing) {
+        public Crossing {
+            EventDefinition.requireId(fromMap);
+            EventDefinition.requireId(toMap);
+            Objects.requireNonNull(exit);
+            Objects.requireNonNull(arrival);
+            Objects.requireNonNull(facing);
+            if (fromMap.equals(toMap)) {
+                throw new IllegalArgumentException("NPC crossing requires distinct maps");
+            }
+        }
+    }
+
     /** Committed tile and local routine progress. A blocked appearance keeps this state off-grid. */
     public record State(String mapId, TilePosition tile, Direction facing, NpcRoutine.CursorState cursor) {
         public State {

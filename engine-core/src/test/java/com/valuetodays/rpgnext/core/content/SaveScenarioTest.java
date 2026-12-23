@@ -31,6 +31,41 @@ class SaveScenarioTest {
         g.update(direction == null ? 0 : .2, new RuntimeCoordinator.Input(direction, null, interact, confirm, List.of()));
     }
 
+    @Test void externalNpcCrossingCommandsAndDiskRoundTrip() throws Exception {
+        String raw;
+        try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
+            assertNotNull(stream);
+            raw = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        String slots = "\nmap.village.actor.elder.worldNpc=char_zz:HOME\n"
+            + "map.trail.actor.watcher.worldNpc=char_zz:VISIT\n";
+        String route = "village/4,2/trail/4,2/UP";
+        String routine = "map.village.actor.elder.routine=WAIT:0.25;CROSS:" + route + "\n";
+        var g = new GameSession(ContentLoader.load(new java.io.StringReader(raw + slots + routine)));
+        g.newGame();
+        for (int i = 0; i < 10; i++) {
+            g.update(.1, RuntimeCoordinator.Input.NONE);
+        }
+        var saved = g.snapshot();
+        assertEquals("village", saved.world().mapId());
+        assertEquals("trail", saved.world().worldNpcs().get("char_zz").mapId());
+        assertFalse(saved.world().positions().containsKey("elder"));
+        var path = directory.resolve("crossing-session.sav");
+        SaveFile.write(path, saved);
+        g.newGame();
+        g.restore(SaveFile.read(path));
+        assertEquals(saved, g.snapshot());
+
+        String scene = raw.replace("map.village.event.briefing.lock=PARTICIPANTS", "map.village.event.briefing.lock=ALL")
+            .replace("map.village.event.briefing.actions=4", "map.village.event.briefing.actions=5")
+            + "\nmap.village.event.briefing.action.5.type=NPC_CROSS\n"
+            + "map.village.event.briefing.action.5.identity=char_zz\n"
+            + "map.village.event.briefing.action.5.route=" + route + "\n";
+        assertNotNull(ContentLoader.load(new java.io.StringReader(scene + slots)));
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new java.io.StringReader(
+            scene.replace(route, "village/6,2/trail/4,2/UP") + slots)));
+    }
+
     @Test void externalWorldNpcSlotsAndCurrentSessionSaveRoundTrip() throws Exception {
         String raw;
         try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {

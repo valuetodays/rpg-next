@@ -25,3 +25,8 @@ SaveFile v4：新增确定性排序的世界 NPC 条目及当前地图未跟踪�
 - 原全量测试、E05 续接/同引擎安装回退、原生和 Unicode 继续验证；实际桌面与集中实机待执行。
 
 CI 待核验，下一步 F06.04B 独立 NPC 跨图动作。无正式美术、第二章开发或 RC2。
+
+
+## 工程验收
+
+F06.04A PR #89 / CI #393 / main CI #394 SUCCESS，main `f644313671bcd86f0fc333f29aa25043ac8f9d1e`，两次 406 JUnit（215 core、191 gdx）0 failure/error/skipped；E05/native rollback/Unicode 自检 PASS，实际桌面 WGL BLOCKED_ENVIRONMENT。 [PR](https://github.com/valuetodays/rpg-next/pull/89) · [PR CI](https://github.com/valuetodays/rpg-next/actions/runs/51316358160) · [main CI](https://github.com/valuetodays/rpg-next/actions/runs/51317372189)。下一阶段 [F06.04B](f06-04b-npc-crossing.md)。

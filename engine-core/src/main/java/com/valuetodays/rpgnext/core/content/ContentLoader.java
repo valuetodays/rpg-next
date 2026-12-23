@@ -296,6 +296,7 @@ public final class ContentLoader {
                 var pair = parts(command, ":", 2);
                 steps.add(switch (pair[0]) {
                     case "MOVE" -> new NpcRoutine.Move(tile(pair[1]));
+                    case "CROSS" -> new NpcRoutine.Cross(npcCrossing(pair[1]));
                     case "WAIT" -> new NpcRoutine.Wait(Double.parseDouble(pair[1]));
                     case "FACE" -> new NpcRoutine.Face(com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(pair[1]));
                     default -> throw new IllegalArgumentException("Unknown NPC routine command: " + command);
@@ -304,6 +305,12 @@ public final class ContentLoader {
             result.put(actor, new NpcRoutine(steps));
         }
         return Map.copyOf(result);
+    }
+
+    private static com.valuetodays.rpgnext.core.event.WorldNpc.Crossing npcCrossing(String raw) {
+        var fields = parts(raw, "/", 5);
+        return new com.valuetodays.rpgnext.core.event.WorldNpc.Crossing(fields[0], tile(fields[1]),
+            fields[2], tile(fields[3]), com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(fields[4]));
     }
 
     private SceneEnvironment environment() {
@@ -632,6 +639,7 @@ public final class ContentLoader {
                     Integer.parseInt(take(key + "steps")), sceneSpeed(key));
                 case "MOVE_TO" -> new WalkTo(take(key + "actor"),
                     list(take(key + "targets"), ";").stream().map(ContentLoader::tile).toList(), sceneSpeed(key));
+                case "NPC_CROSS" -> new CrossNpc(take(key + "identity"), npcCrossing(take(key + "route")));
                 case "CONFIRM" -> new ConfirmChoice(take(key + "prompt"));
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));
                 case "SHOP" -> new OpenShop(take(key + "shop"));

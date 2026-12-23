@@ -90,7 +90,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange, MapLeaderChange,
-        FaceActor, MoveActor, WalkTo, ConfirmChoice, CommitFlags, SpawnActor, EnterCompanion, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
+        FaceActor, MoveActor, WalkTo, CrossNpc, ConfirmChoice, CommitFlags, SpawnActor, EnterCompanion, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -536,6 +536,14 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
+    /** Cross a permanent NPC at an exact authored exit; never changes the player's map. */
+    public record CrossNpc(String identity, WorldNpc.Crossing passage) implements Action {
+        public CrossNpc {
+            WorldNpc.requireIdentity(identity);
+            Objects.requireNonNull(passage);
+        }
+    }
+
     public record TransferMap(String mapId, TilePosition spawn, String nextEvent,
                               boolean carryBlackout, boolean carryEnvironment) implements Action {
         public TransferMap(String mapId, TilePosition spawn, String nextEvent) {
@@ -601,7 +609,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 || actions.get(i) instanceof ShowProp || actions.get(i) instanceof PlayAnimation
                 || actions.get(i) instanceof FocusCamera || actions.get(i) instanceof FocusTile || actions.get(i) instanceof PlaySound
                 || actions.get(i) instanceof PlayEffect || actions.get(i) instanceof ScreenCue || actions.get(i) instanceof Parallel || actions.get(i) instanceof EnvironmentCue
-                || actions.get(i) instanceof MapLeaderChange)
+                || actions.get(i) instanceof MapLeaderChange || actions.get(i) instanceof CrossNpc)
                 && (eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL)) {
                 throw new IllegalArgumentException("Scene action requires player-only ALL lock: " + id);
             }
