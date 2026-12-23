@@ -884,3 +884,5 @@ F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，ma
 2026-12-24：PR #94 首轮本地回归 424 项、423 PASS、1 failure（伙计尚未到 M07、真正返场阻塞尚未验证），未执行后四阶段，未合并。详见 [F06.06 阻塞交接](design/f06-06-kitchen-integrated-regression.md)。根因待查；用户要求暂停新功能，先记录问题，F08.01 未开始。
 
 2026-12-24：F06.06 [去程阻塞定位](design/f06-06-kitchen-integrated-regression.md) 已确认原起点占住必经格。保留该场景，新增去程阻塞与主动让路验证，再执行原返场阻塞和磁盘恢复断言。待 PR #94 新 HEAD 的 Windows 五阶段报告，未合并，F08 暂停。
+
+2026-12-24：PR #94 第二轮 3bbc9bf9 仍为 423/424，去程已通过，右移长按导致玩家误入厨房。已拆分厅内单击和跨图长按，保留原断言并检查地图不变。[第二轮证据和修复](design/f06-06-kitchen-integrated-regression.md)。待新 HEAD 全套本地验证，未合并，F08 暂停。
