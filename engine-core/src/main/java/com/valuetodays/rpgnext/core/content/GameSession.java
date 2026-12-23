@@ -112,6 +112,7 @@ public final class GameSession {
     private String encounterId;
     private InventoryContent.Shop shop;
     private String notice = "";
+    private final List<ResourceFeedback> resourceFeedback = new ArrayList<>();
     public record TradeOption(String itemId, boolean buy, int price) {}
     public record ItemOption(String itemId, String actorId, boolean unequip) {}
 
@@ -244,6 +245,13 @@ public final class GameSession {
     public Inventory bag() { return bag; }
     public InventoryContent.Shop shop() { return shop; }
     public String notice() { return notice; }
+
+    /** Consume each committed receipt exactly once. Presentation state is never saved. */
+    public List<ResourceFeedback> drainResourceFeedback() {
+        var result = List.copyOf(resourceFeedback);
+        resourceFeedback.clear();
+        return result;
+    }
     public int owned(String id) {
         return bag.count(id) + (int) roster.characters.values().stream().flatMap(a -> a.equipment().values().stream())
             .filter(gear -> gear.id().equals(id)).count();
@@ -337,6 +345,7 @@ public final class GameSession {
         roster = new PartyRoster();
         bag = Inventory.empty();
         silver = 0;
+        resourceFeedback.clear();
         clearBattle();
         mode = Mode.TITLE;
     }
@@ -423,6 +432,7 @@ public final class GameSession {
         silver = save.silver();
         shop = null;
         notice = "";
+        resourceFeedback.clear();
         clearBattle();
         mode = completed() ? Mode.ENDING : Mode.EXPLORING;
     }
@@ -440,6 +450,7 @@ public final class GameSession {
         bag = content.inventory().initial();
         shop = null;
         notice = "";
+        resourceFeedback.clear();
         clearBattle();
         mode = Mode.EXPLORING;
     }
@@ -674,6 +685,9 @@ public final class GameSession {
         roster.characters.putAll(next);
         notice = "休整完成，队伍已恢复";
         runtime.completeSessionAction(true);
+        if (rest.price() > 0) {
+            resourceFeedback.add(ResourceFeedback.money(-rest.price()));
+        }
     }
 
     private EventMatcher.Resources resources() {
@@ -723,7 +737,8 @@ public final class GameSession {
         // Commit flags and ONCE completion in the same synchronous frame as the balance.
         silver = next;
         runtime.completeSessionAction(true);
-        notice = (money.gain() ? "获得银两：" : "支付银两：") + money.amount();
+        notice = "";
+        resourceFeedback.add(ResourceFeedback.money(money.gain() ? money.amount() : -money.amount()));
     }
 
     private void changeItem(ItemChange item) {
@@ -748,7 +763,8 @@ public final class GameSession {
         }
         bag = next;
         runtime.completeSessionAction(true);
-        notice = (item.gain() ? "获得物品：" : "交付物品：") + definition.name() + " ×" + item.quantity();
+        notice = "";
+        resourceFeedback.add(ResourceFeedback.item(definition.name(), item.gain() ? item.quantity() : -item.quantity()));
     }
 
     private void gainExperience(ExperienceGain xp) {
@@ -824,8 +840,13 @@ public final class GameSession {
         // All quantity and arithmetic checks complete before publishing the reward.
         bag = next;
         silver = nextSilver;
-        notice = "获得宝箱物品及银两";
+        notice = "";
         runtime.completeSessionAction(true);
+        loot.items().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(item ->
+            resourceFeedback.add(ResourceFeedback.item(content.inventory().item(item.getKey()).name(), item.getValue())));
+        if (loot.silver() > 0) {
+            resourceFeedback.add(ResourceFeedback.money(loot.silver()));
+        }
     }
 
     public List<TradeOption> tradeOptions() {
@@ -869,6 +890,7 @@ public final class GameSession {
         }
         bag = next;
         silver = nextSilver;
+        resourceFeedback.add(ResourceFeedback.money(buy ? -amount : amount));
     }
 
     public void closeShop() {
@@ -1030,6 +1052,7 @@ public final class GameSession {
             roster = new PartyRoster();
             silver = 0;
             bag = Inventory.empty();
+            resourceFeedback.clear();
             mode = Mode.TITLE;
         }
         clearBattle();

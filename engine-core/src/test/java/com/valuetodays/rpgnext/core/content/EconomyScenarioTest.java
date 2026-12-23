@@ -65,24 +65,47 @@ class EconomyScenarioTest {
         assertEquals(8, g.silver());
         assertEquals(3, g.bag().count("herb"));
         assertEquals(1, g.bag().count("shoes"));
+        assertEquals(List.of(ResourceFeedback.item("金疮药", 1), ResourceFeedback.item("轻履", 1),
+            ResourceFeedback.money(8)), g.drainResourceFeedback());
+        assertTrue(g.drainResourceFeedback().isEmpty());
         assertTrue(g.lootMarkers().isEmpty());
         interact(g);
         release(g);
         assertEquals(8, g.silver());
+        assertTrue(g.drainResourceFeedback().isEmpty());
         merchant(g);
         assertThrows(IllegalArgumentException.class, () -> g.trade("herb", true, 2));
         assertEquals(8, g.silver());
         assertEquals(3, g.bag().count("herb"));
+        assertTrue(g.drainResourceFeedback().isEmpty());
         g.trade("herb", true, 1);
         assertEquals(3, g.silver());
         assertEquals(4, g.bag().count("herb"));
+        assertEquals(List.of(ResourceFeedback.money(-5)), g.drainResourceFeedback());
         g.trade("herb", false, 1);
         assertEquals(5, g.silver());
         assertEquals(3, g.bag().count("herb"));
+        assertEquals(List.of(ResourceFeedback.money(2)), g.drainResourceFeedback());
         assertThrows(IllegalArgumentException.class, () -> g.trade("letter", false, 1));
+        assertTrue(g.drainResourceFeedback().isEmpty());
         g.closeShop();
         assertFalse(g.runtime().locked("player"));
         assertThrows(IllegalStateException.class, () -> g.trade("herb", true, 1));
+    }
+
+    @Test void newGameAndRestoreDiscardUnreadFeedbackWithoutChangingResources() throws Exception {
+        var g = game(false);
+        chest(g);
+        var saved = g.snapshot();
+        g.restore(saved);
+        assertEquals(saved, g.snapshot());
+        assertTrue(g.drainResourceFeedback().isEmpty());
+
+        g.newGame();
+        chest(g);
+        g.newGame();
+        assertEquals(0, g.silver());
+        assertTrue(g.drainResourceFeedback().isEmpty());
     }
 
     @Test void fullBagLeavesEntireChestAvailableAndCountsEquippedItems() throws Exception {
@@ -92,6 +115,7 @@ class EconomyScenarioTest {
         assertEquals(0, g.silver());
         assertEquals(0, g.bag().count("shoes"));
         assertEquals(1, g.lootMarkers().size());
+        assertTrue(g.drainResourceFeedback().isEmpty());
         merchant(g);
         g.trade("herb", false, 1);
         assertEquals(2, g.silver());

@@ -804,3 +804,9 @@ F07.02A [PR #82](https://github.com/valuetodays/rpg-next/pull/82) / [CI #375](ht
 ### F07.02B 青溪装备铺与药铺商品分离
 
 2026-12-23 用户明确决定新增装备店，暂不关联剧情。青溪村主街南侧新增临时装备摊位（独立柜台、普通商贩及通用 SHOP 标记），药铺仅药品，四种装备移到青溪装备铺，买卖价格与起始背包、奖励不变。正式内容 v5；无生产 Java 改动，无新正式美术；[设计与验证](design/f07-02b-equipment-shop.md)。新测试覆盖真实进店、分类拒绝、买卖、装备、当前版磁盘存档、NPC 普通对白及旗标/任务不变；全章回归待 CI。下一步 F07.03（需先确认本 PR/main CI），用户集中实机验收。
+
+F07.02B [PR #83](https://github.com/valuetodays/rpg-next/pull/83) / [CI #378](https://github.com/valuetodays/rpg-next/actions/runs/51283130064) / [main #379](https://github.com/valuetodays/rpg-next/actions/runs/51283975358) SUCCESS，main 66992702；两次均 375 项（core 191、gdx 184）PASS，E05/native rollback/Unicode self-check PASS，WGL BLOCKED_ENVIRONMENT。#377 唯一失败为旧美术格式裁切后漏掌柜定义，移回角色声明区修复；新装备店两测试通过。#77 工程完成、待实机。
+
+### F07.03 通用资源收支反馈
+
+Issue #79：[设计与测试](design/f07-03-resource-feedback.md)。成功提交后发出一次性、带真实方向/金额的瞬态 receipt；模型层无 UI，表现层共用物品/银两 1.8 秒非阻塞提示条，交易成功展示金额，失败仍用原错误提示。保留原守卫、余额、ONCE 与任务标志语义；读档/新游戏无历史 receipt。正式 v5 资源不变，无正式美术/第二章/RC2。真实 Q01 5 两奖励、2 两修补料钱、取消/余额不足/回访/磁盘存档与通用外置测试（守卫、队伍满员、溢出、装备交易、物品）扩充。CI 待核验；下一步 F07.04，待本 PR/main CI。

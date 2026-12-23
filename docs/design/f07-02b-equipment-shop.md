@@ -26,4 +26,4 @@
 
 静态商品完整性、价格、原始背包和掉落；真实移动/标记、掌柜日常对话、跨店买卖与拒绝、余额不足、装备后不可从背包出售、当前版本磁盘存读档、无剧情旗标/任务变化。保留全部主支线、旧载体分类等价、外置内容安装回退以及 E05 测试。桌面可读性和摆位待用户集中验收，不以 CI 作为正式视觉验收。
 
-CI 待核验。
+[PR #83](https://github.com/valuetodays/rpg-next/pull/83)、[CI #378](https://github.com/valuetodays/rpg-next/actions/runs/51283130064)、[main #379](https://github.com/valuetodays/rpg-next/actions/runs/51283975358) SUCCESS，main 6699270211855849d585ffab96644efb70ca38a6。两次 XML core 191 + gdx 184 = 375 PASS、0 failure/error/skipped，新增两测试通过；E05、native rollback、Unicode self-check PASS，真实 WGL 窗口 BLOCKED_ENVIRONMENT。#377 唯一失败为旧美术格式裁切后缺掌柜角色，角色声明移回原区修复，未放宽断言。工程已验证，集中实机待验。
