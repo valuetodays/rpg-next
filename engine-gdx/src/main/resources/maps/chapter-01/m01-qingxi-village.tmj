@@ -4621,9 +4621,9 @@
         0,
         0,
         0,
-        0,
-        0,
-        0,
+        9,
+        9,
+        9,
         0,
         0,
         0,
@@ -7241,6 +7241,24 @@
               "value": "true"
             }
           ]
+        },
+        {
+          "id": 34,
+          "name": "equipment-counter",
+          "type": "collision",
+          "x": 960,
+          "y": 736,
+          "width": 96,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -7338,6 +7356,29 @@
               "name": "regionId",
               "type": "string",
               "value": "chapter_exit"
+            }
+          ]
+        },
+        {
+          "id": 35,
+          "name": "equipment-shop",
+          "type": "trigger",
+          "x": 960,
+          "y": 736,
+          "width": 96,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "equipment_shop"
+            },
+            {
+              "name": "interaction",
+              "type": "string",
+              "value": "INTERACT"
             }
           ]
         }
@@ -7612,6 +7653,25 @@
               "value": "伙计"
             }
           ]
+        },
+        {
+          "id": 36,
+          "name": "equipment_vendor",
+          "type": "point",
+          "x": 1008,
+          "y": 720,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "装备铺掌柜"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -7622,7 +7682,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 34,
+  "nextobjectid": 37,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

@@ -798,3 +798,9 @@ F07.01 [PR #81](https://github.com/valuetodays/rpg-next/pull/81) / [CI #372](htt
 ### F07.02A 通用商店交互标记
 
 [设计与验证](design/f07-02a-shop-interaction-markers.md)：从 SHOP 事件、真实资格和目标格派生通用标记，合法面向时显示 E 交易；演员分派和区域歧义安全抑制，事件/非探索时隐藏；纯投影、不修改调度，不更改商品及正式 v4 内容。core 与正式 M03 真实输入/对白/交易/保存回归新增测试。CI 待核验；F07.02B 商品配置另行处理，实机统一验收。
+
+F07.02A [PR #82](https://github.com/valuetodays/rpg-next/pull/82) / [CI #375](https://github.com/valuetodays/rpg-next/actions/runs/51279833716) / [main #376](https://github.com/valuetodays/rpg-next/actions/runs/51280539014) SUCCESS，main d3aadd59；373 JUnit（core 191、gdx 182）0 failure/error/skipped，E05、native rollback 与 Unicode self-check PASS，桌面 WGL BLOCKED_ENVIRONMENT。#374 的唯一失败为新增单测漏模拟方向键释放，已修正。#77 待商品配置及实机。
+
+### F07.02B 青溪装备铺与药铺商品分离
+
+2026-12-23 用户明确决定新增装备店，暂不关联剧情。青溪村主街南侧新增临时装备摊位（独立柜台、普通商贩及通用 SHOP 标记），药铺仅药品，四种装备移到青溪装备铺，买卖价格与起始背包、奖励不变。正式内容 v5；无生产 Java 改动，无新正式美术；[设计与验证](design/f07-02b-equipment-shop.md)。新测试覆盖真实进店、分类拒绝、买卖、装备、当前版磁盘存档、NPC 普通对白及旗标/任务不变；全章回归待 CI。下一步 F07.03（需先确认本 PR/main CI），用户集中实机验收。

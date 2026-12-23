@@ -10,4 +10,4 @@
 - core 纯逻辑投影，gdx 仅渲染占位几何与文字；不做正式美术，不新增贴图、不改变商品和价格、不更改正式 v4 地图、事件、角色身份、存档结构或商品配置。F07.02B 后续单独执行。
 - 测试：旗标／资源／实际成员／空间条件，重复、一次／每图一次、演员缺席、封闭格、NPC优先及区域冲突、无副作用、移动朝向、请求及关闭；M03 正式地图真实移动按 E、对白抑制、菜单暂停、同版本磁盘存读档、交易/关闭、离店回访。现有 F07.01 与全章回归继续执行。真实画面可读性与视觉表现待集中 Windows 实机验收；不把 CI 当实际视觉验收。
 
-CI 待核验。
+[PR #82](https://github.com/valuetodays/rpg-next/pull/82)、[CI #375](https://github.com/valuetodays/rpg-next/actions/runs/51279833716) 及 [main #376](https://github.com/valuetodays/rpg-next/actions/runs/51280539014) SUCCESS；main d3aadd59226ea486fa91440c82a04ff168934050。两次 XML core 191 / gdx 182，373 PASS、0 failure/error/skipped；E05_FROZEN_ENGINE_PASS、NATIVE_CONTENT_UPDATE_ROLLBACK_PASS、Unicode self-check PASS；真实 WGL 两路径 BLOCKED_ENVIRONMENT。#374 失败系新测试未模拟交易后方向键释放，修正并新增真实 MOVING 断言后通过。工程已验证，视觉集中验收未执行。
