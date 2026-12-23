@@ -44,6 +44,10 @@ public final class StoryGame extends ApplicationAdapter {
     private static final Color SHOP_GLOW = Color.valueOf("b9adf0");
     private static final Color SHOP_READY = Color.valueOf("e5dcff");
     private static final Color SHOP_LABEL = Color.valueOf("302744");
+    private static final Color RESOURCE_PANEL = Color.valueOf("172c30");
+    private static final Color RESOURCE_GAIN = Color.valueOf("eacb92");
+    private static final Color RESOURCE_SPEND = Color.valueOf("efb2a0");
+    private final ResourceFeedbackPlayback resourceFeedback = new ResourceFeedbackPlayback();
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final ExplorationCamera explorationCamera = new ExplorationCamera();
     private ExplorationCamera openingCamera;
@@ -498,8 +502,11 @@ public final class StoryGame extends ApplicationAdapter {
                 var option = options.get(shopCursor);
                 try {
                     session.trade(option.itemId(), option.buy(), 1);
-                    tradeMessage = "交易成功";
+                    // Each new transaction is immediately visible, never queued behind old trades.
+                    resourceFeedback.clear();
+                    tradeMessage = "";
                 } catch (IllegalArgumentException | ArithmeticException rejected) {
+                    resourceFeedback.clear();
                     tradeMessage = "交易失败：银两或物品数量不足，或已达上限";
                 }
                 shopCursor = Math.min(shopCursor, session.tradeOptions().size() - 1);
@@ -522,6 +529,18 @@ public final class StoryGame extends ApplicationAdapter {
         if (image != null) {
             staticImageArt.contain(batch, image, x, y, 64, 64);
         }
+    }
+
+    private void drawResourceFeedback() {
+        var receipt = resourceFeedback.current();
+        if (receipt == null) {
+            return;
+        }
+        float y = session.mode() == GameSession.Mode.SHOP ? 65 : 449;
+        rect(224, y, 512, 39, RESOURCE_PANEL);
+        Color accent = receipt.gain() ? RESOURCE_GAIN : RESOURCE_SPEND;
+        rect(224, y, 4, 39, accent);
+        text(receipt.text(), 236, y + 31, 488, Align.center, accent);
     }
 
     private void shopScreen() {
@@ -745,6 +764,7 @@ public final class StoryGame extends ApplicationAdapter {
             try {
                 refreshFont();
                 var previousMode = session.mode();
+                var previousRuntime = session.runtime();
                 long previousMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
                 var previousDialogue = session.runtime() == null ? null : session.runtime().dialogue();
                 if (desktopSmoke) {
@@ -757,6 +777,16 @@ public final class StoryGame extends ApplicationAdapter {
                     };
                 }
                 update();
+                long feedbackMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
+                if (previousMode != session.mode() || previousRuntime != session.runtime() || previousMap != feedbackMap) {
+                    resourceFeedback.clear();
+                }
+                var receipts = session.drainResourceFeedback();
+                if (session.mode() == GameSession.Mode.EXPLORING || session.mode() == GameSession.Mode.SHOP) {
+                    resourceFeedback.advance(Gdx.graphics.getDeltaTime(), receipts);
+                } else {
+                    resourceFeedback.clear();
+                }
                 endingElapsed = session.mode() == GameSession.Mode.ENDING
                     ? endingElapsed + Gdx.graphics.getDeltaTime() : 0;
                 var nextDialogue = session.runtime() == null ? null : session.runtime().dialogue();
@@ -839,6 +869,10 @@ public final class StoryGame extends ApplicationAdapter {
             if (session.mode() == GameSession.Mode.PAUSED) {
                 menu(true);
             }
+        }
+        if (startupError == null && openingCinematic == null
+            && (session.mode() == GameSession.Mode.EXPLORING || session.mode() == GameSession.Mode.SHOP)) {
+            drawResourceFeedback();
         }
         if (startupError == null && sceneFade > 0) {
             rect(0, 0, WIDTH, HEIGHT, new Color(.025f, .04f, .045f, .75f * sceneFade / .24f));

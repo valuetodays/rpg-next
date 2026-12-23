@@ -8,6 +8,7 @@ import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
 import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
 import com.valuetodays.rpgnext.core.content.ContentPack;
 import com.valuetodays.rpgnext.core.content.GameSession;
+import com.valuetodays.rpgnext.core.content.ResourceFeedback;
 import com.valuetodays.rpgnext.core.content.SaveFile;
 import com.valuetodays.rpgnext.core.content.StoryJournal.TaskState;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
@@ -275,6 +276,7 @@ class ChapterOnePlaythroughTest {
         p.openInvestigation();
         p.door("exit_to_m01", "M01", "from_pharmacy");
         assertEquals(0, p.game.silver());
+        p.game.drainResourceFeedback();
         p.talkActor("kite_child", "kite_child_request");
         p.enter("east_exit");
         p.retrieveKite();
@@ -283,12 +285,16 @@ class ChapterOnePlaythroughTest {
         p.expectEvent("kite_child_return");
         p.drain(runtime -> {
             assertEquals(0, p.game.silver());
+            assertTrue(p.game.drainResourceFeedback().isEmpty());
             assertFalse(runtime.progress().flag("paper_kite_returned"));
             assertFalse(p.game.canSave());
         });
         assertEquals(5, p.game.silver());
         p.flag("paper_kite_returned");
+        assertEquals(List.of(ResourceFeedback.money(5)), p.game.drainResourceFeedback());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         p.roundTrip(directory.resolve("kite-reward.sav"));
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         p.talkActor("aunt", "aunt_kite");
         p.talkActor("zhou", "zhou_medicine");
         p.talkActor("aunt", "aunt_medicine_report");
@@ -303,11 +309,13 @@ class ChapterOnePlaythroughTest {
         p.interactRegion("pharmacy_shop");
         assertEquals(GameSession.Mode.SHOP, p.game.mode());
         p.game.trade("herb", true, 1);
+        assertEquals(List.of(ResourceFeedback.money(-5)), p.game.drainResourceFeedback());
         assertEquals(0, p.game.silver());
         p.game.closeShop();
         p.door("exit_to_m01", "M01", "from_pharmacy");
         p.talkActor("zhou", "kite_repair_pay");
         assertEquals("银两不足，无法支付", p.game.notice());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertEquals(0, p.game.silver());
         assertRepairUnpaid(p);
         assertSide(p, TaskState.COMPLETE, "", Set.of());
@@ -324,18 +332,23 @@ class ChapterOnePlaythroughTest {
             p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
         }
         assertNotNull(p.game.runtime().choicePrompt());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertEquals(5, p.game.silver());
         assertFalse(p.game.canSave());
         p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
         assertEquals(5, p.game.silver());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertRepairUnpaid(p);
         p.talkActor("zhou", "kite_repair_pay");
         assertEquals(3, p.game.silver());
         p.flag("kite_repair_paid");
+        assertEquals(List.of(ResourceFeedback.money(-2)), p.game.drainResourceFeedback());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "kite_repair_pay")));
         assertEquals(TaskState.ACTIVE, repairTask(p).state());
         assertEquals("告诉梁婶，周师傅可以修补纸鸢。", repairTask(p).objective());
         p.roundTrip(directory.resolve("kite-repair-paid.sav"));
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         p.repeatDialogue("zhou", "npc_zhou_kite_repair_paid", "料钱");
         assertEquals(3, p.game.silver());
         assertFalse(p.game.runtime().progress().flag("kite_repair_told"));
@@ -346,6 +359,7 @@ class ChapterOnePlaythroughTest {
         p.repeatDialogue("zhou", "npc_zhou_kite_repair_paid", "料钱");
         assertEquals(3, p.game.silver());
         assertEquals(mainObjective, p.game.objective());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertSide(p, TaskState.COMPLETE, "", Set.of());
     }
 
@@ -541,7 +555,9 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.characters().containsKey("char_g"));
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_overflow")));
         long silver = p.game.silver();
+        p.game.drainResourceFeedback();
         p.talkActor("elder", "fixture_paid_overflow");
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertEquals(silver, p.game.silver());
         assertFalse(p.game.runtime().progress().flag("fixture_paid"));
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_paid_overflow")));
@@ -660,7 +676,7 @@ class ChapterOnePlaythroughTest {
             map.M06.name=测试小屋
             map.M06.actors=fixture_keeper
             map.M06.actor.fixture_keeper.name=试验守屋人
-            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_reward,fixture_gain,fixture_pay,fixture_take_item,fixture_item_short,fixture_money_short,fixture_gain_item,fixture_exp,fixture_recover,fixture_attribute,fixture_default
+            map.M06.events=fixture_exit,fixture_take,fixture_return,fixture_reward,fixture_gain,fixture_pay,fixture_take_item,fixture_item_short,fixture_money_short,fixture_gain_item,fixture_guard_mismatch,fixture_exp,fixture_recover,fixture_attribute,fixture_default
             map.M06.event.fixture_exit.triggers=ENTER:exit_to_m01
             map.M06.event.fixture_exit.conditions=REGION:exit_to_m01
             map.M06.event.fixture_exit.actions=1
@@ -776,6 +792,16 @@ class ChapterOnePlaythroughTest {
             map.M06.event.fixture_gain_item.repeat=ONCE
             map.M06.event.fixture_gain_item.priority=80
             map.M06.event.fixture_gain_item.lock=ALL
+            map.M06.event.fixture_guard_mismatch.triggers=REGION:inn_counter
+            map.M06.event.fixture_guard_mismatch.conditions=FLAG_TRUE:fixture_item_gained
+            map.M06.event.fixture_guard_mismatch.actions=1
+            map.M06.event.fixture_guard_mismatch.action.1.type=GAIN_MONEY
+            map.M06.event.fixture_guard_mismatch.action.1.amount=999
+            map.M06.event.fixture_guard_mismatch.action.1.expected=fixture_paid:false;fixture_guard_done:false
+            map.M06.event.fixture_guard_mismatch.action.1.updates=fixture_guard_done:true
+            map.M06.event.fixture_guard_mismatch.repeat=ONCE
+            map.M06.event.fixture_guard_mismatch.priority=80
+            map.M06.event.fixture_guard_mismatch.lock=ALL
             map.M06.event.fixture_exp.triggers=ACTOR:fixture_keeper
             map.M06.event.fixture_exp.conditions=FLAG_TRUE:fixture_item_gained;FLAG_FALSE:fixture_exp_gained
             map.M06.event.fixture_exp.actions=2
@@ -913,6 +939,8 @@ class ChapterOnePlaythroughTest {
         p.interactActor("fixture_keeper");
         assertNull(p.game.runtime().activeEvent());
         assertEquals(1, p.game.bag().count("fixture_herb"));
+        assertEquals(List.of(ResourceFeedback.item(p.game.content().inventory().item("fixture_herb").name(), 1)),
+            p.game.drainResourceFeedback());
         assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M06", "fixture_reward")));
 
         var payKey = new EventKey("M06", "fixture_pay");
@@ -922,6 +950,7 @@ class ChapterOnePlaythroughTest {
         p.talkActor("fixture_keeper", "fixture_pay");
         assertEquals(0, p.game.silver());
         assertEquals("银两不足，无法支付", p.game.notice());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertFalse(p.game.runtime().progress().flag("fixture_paid"));
         assertFalse(p.game.runtime().progress().completedOnce().contains(payKey));
         assertTrue(p.game.canSave());
@@ -934,17 +963,20 @@ class ChapterOnePlaythroughTest {
         p.speed();
         p.interactRegion("rest_point");
         assertEquals(Long.MAX_VALUE, p.game.silver());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertFalse(p.game.runtime().progress().flag("fixture_funded"));
         assertFalse(p.game.runtime().progress().completedOnce().contains(gainKey));
         p.game.restore(beforeGain);
         p.speed();
         p.interactRegion("rest_point");
         assertEquals(10, p.game.silver());
+        assertEquals(List.of(ResourceFeedback.money(10)), p.game.drainResourceFeedback());
         p.flag("fixture_funded");
         assertTrue(p.game.runtime().progress().completedOnce().contains(gainKey));
         p.roundTrip(directory.resolve("fixture-money-held.sav"));
         p.interactRegion("rest_point");
         assertEquals(10, p.game.silver());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
 
         p.interactActor("fixture_keeper");
         p.expectEvent("fixture_pay");
@@ -952,12 +984,18 @@ class ChapterOnePlaythroughTest {
         assertNotNull(p.game.runtime().choicePrompt());
         p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
         assertEquals(10, p.game.silver());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertFalse(p.game.runtime().progress().flag("fixture_paid"));
         assertFalse(p.game.runtime().progress().completedOnce().contains(payKey));
         p.talkActor("fixture_keeper", "fixture_pay");
         assertEquals(4, p.game.silver());
+        // Leave the receipt unread to prove successful restore clears it instead of replaying it.
         p.flag("fixture_paid");
         assertTrue(p.game.runtime().progress().completedOnce().contains(payKey));
+        var paidSnapshot = p.game.snapshot();
+        p.game.restore(paidSnapshot);
+        p.speed();
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         p.roundTrip(directory.resolve("fixture-money-done.sav"));
 
         var resourceBaseline = p.game.snapshot();
@@ -987,6 +1025,8 @@ class ChapterOnePlaythroughTest {
         p.talkActor("fixture_keeper", "fixture_take_item");
         assertEquals(0, p.game.bag().count("fixture_herb"));
         p.flag("fixture_item_taken");
+        assertEquals(List.of(ResourceFeedback.item(p.game.content().inventory().item("fixture_herb").name(), -1)),
+            p.game.drainResourceFeedback());
         p.roundTrip(directory.resolve("fixture-item-taken.sav"));
 
         var emptyBag = p.game.snapshot();
@@ -996,6 +1036,7 @@ class ChapterOnePlaythroughTest {
         p.speed();
         p.interactRegion("inn_counter");
         assertEquals(99, p.game.bag().count("fixture_herb"));
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertFalse(p.game.runtime().progress().flag("fixture_item_gained"));
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M06", "fixture_gain_item")));
         p.game.restore(emptyBag);
@@ -1003,9 +1044,16 @@ class ChapterOnePlaythroughTest {
         p.interactRegion("inn_counter");
         assertEquals(2, p.game.bag().count("fixture_herb"));
         p.flag("fixture_item_gained");
+        assertEquals(List.of(ResourceFeedback.item(p.game.content().inventory().item("fixture_herb").name(), 2)),
+            p.game.drainResourceFeedback());
         p.roundTrip(directory.resolve("fixture-item-gained.sav"));
         p.interactRegion("inn_counter");
         assertEquals(2, p.game.bag().count("fixture_herb"));
+        assertEquals(4, p.game.silver());
+        assertEquals("当前无法交易", p.game.notice());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
+        assertFalse(p.game.runtime().progress().flag("fixture_guard_done"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M06", "fixture_guard_mismatch")));
 
         long beforeXp = p.game.experience();
         assertEquals(0, beforeXp);
