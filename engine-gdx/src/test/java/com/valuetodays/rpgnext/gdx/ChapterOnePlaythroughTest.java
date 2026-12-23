@@ -1667,17 +1667,7 @@ class ChapterOnePlaythroughTest {
                 if (familyFirst) {
                     advanceFamilyFromPharmacy(trial, FamilyStage.HELD);
                     assertEquals(List.of(FAMILY_SCOPE), trial.game.snapshot().leaderScopes());
-                    // A new real Q02 guide must coexist with the older Q03 delivery scope.
-                    trial.door("exit_to_m01", "M01", "from_pharmacy");
-                    trial.talkActor("q02_customer", "q02_start");
-                    trial.door("pharmacy_door", "M03", "player");
-                    trial.talkRegion("q02_counter", "q02_confirm");
-                    trial.door("exit_to_m01", "M01", "from_pharmacy");
-                    trial.talkActor("net_mender", "q02_clue");
-                    trial.door("east_exit", "M04", "player");
-                    trial.talkRegion("q02_herb", "q02_collect");
-                    trial.door("west_exit", "M01", "from_m04");
-                    trial.door("pharmacy_door", "M03", "player");
+                    collectMedicineWhileFamilyHeld(trial);
                 } else {
                     advanceMedicineFromPharmacy(trial, MedicineStage.COLLECTED);
                     advanceFamilyFromPharmacy(trial, FamilyStage.HELD);
@@ -1809,6 +1799,23 @@ class ChapterOnePlaythroughTest {
         }
     }
 
+    private static void collectMedicineWhileFamilyHeld(Playthrough p) {
+        assertFamilyStage(p, FamilyStage.HELD);
+        assertEquals(List.of(FAMILY_SCOPE), p.game.snapshot().leaderScopes());
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("q02_customer", "q02_start");
+        p.door("pharmacy_door", "M03", "player");
+        p.talkRegion("q02_counter", "q02_confirm");
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("net_mender", "q02_clue");
+        p.door("east_exit", "M04", "player");
+        p.talkRegion("q02_herb", "q02_collect");
+        p.door("west_exit", "M01", "from_m04");
+        p.door("pharmacy_door", "M03", "player");
+        assertMedicineStage(p, MedicineStage.COLLECTED);
+        assertEquals(List.of(FAMILY_SCOPE, MEDICINE_SCOPE), p.game.snapshot().leaderScopes());
+    }
+
     private static void finishMedicineFromVillage(Playthrough p) {
         p.door("pharmacy_door", "M03", "player");
         p.talkRegion("q02_counter", "q02_deliver");
@@ -1839,6 +1846,163 @@ class ChapterOnePlaythroughTest {
         }, task.objective());
         assertEquals(stage == FamilyStage.HELD ? 1L : 0L,
             p.game.storyItems().stream().filter(item -> item.id().equals("q03_letter")).count());
+    }
+
+    private enum SideRoute { KITE, MEDICINE, FAMILY }
+
+    @Test void remainingThreeQuestPermutationsAndPairOrdersFinishFullChapter() throws Exception {
+        var routes = List.of(
+            List.of(SideRoute.KITE, SideRoute.FAMILY, SideRoute.MEDICINE),
+            List.of(SideRoute.MEDICINE, SideRoute.KITE, SideRoute.FAMILY),
+            List.of(SideRoute.MEDICINE, SideRoute.FAMILY, SideRoute.KITE),
+            List.of(SideRoute.FAMILY, SideRoute.KITE, SideRoute.MEDICINE),
+            List.of(SideRoute.KITE, SideRoute.FAMILY),
+            List.of(SideRoute.FAMILY, SideRoute.KITE),
+            List.of(SideRoute.MEDICINE, SideRoute.FAMILY),
+            List.of(SideRoute.FAMILY, SideRoute.MEDICINE));
+        for (var route : routes) {
+            var p = new Playthrough();
+            String label = route.stream().map(Enum::name).collect(java.util.stream.Collectors.joining("-"));
+            playToExit(p, true, true, true, false, trial -> {
+                var done = new HashSet<SideRoute>();
+                var bag = trial.game.bag();
+                long silver = trial.game.silver();
+                long xp = trial.game.experience();
+                String mainGoal = trial.game.objective();
+                for (var side : route) {
+                    switch (side) {
+                        case KITE -> completeKiteFromPharmacy(trial);
+                        case MEDICINE -> advanceMedicineFromPharmacy(trial, MedicineStage.THANKED);
+                        case FAMILY -> advanceFamilyFromPharmacy(trial, FamilyStage.REPORTED);
+                    }
+                    assertTrue(done.add(side));
+                    assertCompletedSides(trial, done);
+                    assertTrue(trial.game.snapshot().leaderScopes().isEmpty());
+                    assertEquals("char_a", trial.game.mapLeaderIdentity().orElseThrow());
+                    assertEquals(Set.of(), storyItemIds(trial));
+                    assertEquals(bag, trial.game.bag());
+                    assertEquals(silver + (done.contains(SideRoute.KITE) ? 5 : 0), trial.game.silver());
+                    assertEquals(xp, trial.game.experience());
+                    assertEquals(mainGoal, trial.game.objective());
+                    assertDoesNotThrow(() -> trial.roundTrip(directory.resolve(label + "-" + side + ".sav")));
+                }
+            });
+            var done = Set.copyOf(route);
+            assertCompletedSides(p, done);
+            assertMainAndSideItems(p, Set.of(), "copper_token", "letter");
+            finishChapter(p, done.contains(SideRoute.KITE));
+            p.roundTrip(directory.resolve(label + "-ending.sav"));
+            assertEquals(GameSession.Mode.ENDING, p.game.mode());
+            assertCompletedSides(p, done);
+            assertMainAndSideItems(p, Set.of(), "copper_token", "letter");
+            assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        }
+    }
+
+    private static void assertCompletedSides(Playthrough p, Set<SideRoute> done) {
+        assertSide(p, done.contains(SideRoute.KITE) ? TaskState.COMPLETE : TaskState.NOT_STARTED, "", Set.of());
+        assertMedicineStage(p, done.contains(SideRoute.MEDICINE) ? MedicineStage.THANKED : MedicineStage.NONE);
+        assertFamilyStage(p, done.contains(SideRoute.FAMILY) ? FamilyStage.REPORTED : FamilyStage.NONE);
+    }
+
+    @Test void installedCurrentEndingWithThreePendingSidesContinuesAndAllowsRealRevisit() throws Exception {
+        Path home = directory.resolve("三支线 install");
+        String revision = ContentInstallation.initialize(home);
+        var installed = ContentInstallation.resolve(home);
+        assertEquals(revision, installed.getFileName().toString());
+        var old = new Playthrough(StoryContentBundle.load(installed));
+        playToExit(old, true, true, true, false, ChapterOnePlaythroughTest::prepareThreePendingSides);
+        assertThreePendingSides(old);
+        assertEquals(List.of(FAMILY_SCOPE, MEDICINE_SCOPE), old.game.snapshot().leaderScopes());
+        assertEquals("char_b", old.game.mapLeaderIdentity().orElseThrow());
+        old.roundTrip(directory.resolve("three-pending-before-ending.sav"));
+        finishChapter(old, true);
+        assertEquals(GameSession.Mode.ENDING, old.game.mode());
+        assertThreePendingSides(old);
+        assertTrue(old.game.snapshot().leaderScopes().isEmpty());
+        old.roundTrip(directory.resolve("three-pending-current-ending.sav"));
+        var ending = old.game.snapshot();
+
+        // Test-only continuation probe, not actual Chapter 02 or an update of the installed resource directory.
+        Path source = directory.resolve("three-pending-continuation-probe");
+        StoryContentBundle.exportBundled(source);
+        Path chapter = source.resolve(StoryContentBundle.load(source).manifest().chapter());
+        Files.writeString(chapter, continuationProbe(Files.readString(chapter)));
+        var bundle = StoryContentBundle.load(source);
+        var resumed = new Playthrough(bundle);
+        resumed.game.restore(SaveFile.read(directory.resolve("three-pending-current-ending.sav")));
+        resumed.speed();
+        resumed.assertSpawn("M02", "player");
+        assertFalse(resumed.game.canSave());
+        resumed.drain();
+        var arrived = resumed.game.snapshot();
+        assertEquals(ending.characters(), arrived.characters());
+        assertEquals(ending.bag(), arrived.bag());
+        assertEquals(ending.silver(), arrived.silver());
+        assertEquals(ending.world().flags(), arrived.world().flags());
+        var history = new HashSet<>(ending.world().completedOnce());
+        history.add(new EventKey("M02", "arrival"));
+        assertEquals(history, arrived.world().completedOnce());
+        assertThreePendingSides(resumed);
+        assertTrue(arrived.leaderScopes().isEmpty());
+        assertEquals("char_a", resumed.game.mapLeaderIdentity().orElseThrow());
+
+        var live = new Playthrough(bundle);
+        playToExit(live, true, true, true, false, ChapterOnePlaythroughTest::prepareThreePendingSides);
+        finishChapter(live, true);
+        assertEquals(arrived, live.game.snapshot());
+        resumed.roundTrip(directory.resolve("three-pending-arrived.sav"));
+        resumed.door("exit_to_m01", "M01", "from_inn");
+        long silver = resumed.game.silver();
+        long xp = resumed.game.experience();
+        var bag = resumed.game.bag();
+        var party = resumed.game.snapshot().characters();
+        String mainGoal = resumed.game.objective();
+        // Both long scopes were cleared by Chapter 01 completion; delivery must not revive them.
+        deliverAndReportFamily(resumed, true);
+        finishMedicineFromVillage(resumed);
+        resumed.talkActor("aunt", "kite_child_return");
+        resumed.talkActor("aunt", "aunt_kite");
+        resumed.talkActor("zhou", "zhou_medicine");
+        resumed.talkActor("aunt", "aunt_medicine_report");
+        assertCompletedSides(resumed, Set.of(SideRoute.KITE, SideRoute.MEDICINE, SideRoute.FAMILY));
+        assertMainAndSideItems(resumed, Set.of(), "copper_token", "letter");
+        assertEquals(silver + 5, resumed.game.silver());
+        assertEquals(xp, resumed.game.experience());
+        assertEquals(bag, resumed.game.bag());
+        assertEquals(party, resumed.game.snapshot().characters());
+        assertEquals(mainGoal, resumed.game.objective());
+        assertTrue(resumed.game.snapshot().leaderScopes().isEmpty());
+        resumed.roundTrip(directory.resolve("three-pending-revisited.sav"));
+        resumed.door("inn_door", "M02", "player");
+        resumed.talkActor("innkeeper", "trial_end");
+        assertEquals(GameSession.Mode.ENDING, resumed.game.mode());
+        resumed.roundTrip(directory.resolve("three-pending-probe-ending.sav"));
+        assertCompletedSides(resumed, Set.of(SideRoute.KITE, SideRoute.MEDICINE, SideRoute.FAMILY));
+        assertMainAndSideItems(resumed, Set.of(), "copper_token", "letter");
+        assertTrue(resumed.game.snapshot().leaderScopes().isEmpty());
+        assertEquals(revision, Files.readString(home.resolve("active.txt")).strip());
+    }
+
+    private static void prepareThreePendingSides(Playthrough p) {
+        advanceFamilyFromPharmacy(p, FamilyStage.HELD);
+        collectMedicineWhileFamilyHeld(p);
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("kite_child", "kite_child_request");
+        p.door("east_exit", "M04", "player");
+        p.retrieveKite();
+        assertEquals(Set.of("paper_kite", "q02_herb", "q03_letter"), storyItemIds(p));
+        assertEquals(List.of(FAMILY_SCOPE, MEDICINE_SCOPE), p.game.snapshot().leaderScopes());
+        p.door("west_exit", "M01", "from_m04");
+        p.door("pharmacy_door", "M03", "player");
+    }
+
+    private static void assertThreePendingSides(Playthrough p) {
+        assertSide(p, TaskState.ACTIVE, "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
+        assertMedicineStage(p, MedicineStage.COLLECTED);
+        assertFamilyStage(p, FamilyStage.HELD);
+        assertMainAndSideItems(p, Set.of("paper_kite", "q02_herb", "q03_letter"), "copper_token", "letter");
+        assertEquals(List.of("char_a", "char_b"), p.game.party().stream().map(c -> c.growth().id()).toList());
     }
 
     private static void verifyBedsidePositions(Playthrough p) {
@@ -1955,12 +2119,10 @@ class ChapterOnePlaythroughTest {
         assertTrue(p.game.snapshot().leaderScopes().isEmpty());
     }
 
-    @Test void chapterRouteContinuesLiveAndFromLegacyEndingWithoutReplaying() throws Exception {
-        Path source = directory.resolve("chapter-route");
-        StoryContentBundle.exportBundled(source);
-        Path chapter = source.resolve(StoryContentBundle.load(source).manifest().chapter());
-        String data = replaceFixture(Files.readString(chapter), "story.tasks=main,kite,kite_repair",
-            "story.tasks=main,kite,kite_repair,trial");
+    /** Isolated continuation data only, never part of the production content pack. */
+    private static String continuationProbe(String data) {
+        data = replaceFixture(data, "story.tasks=main,kite,kite_repair,q02,q03",
+            "story.tasks=main,kite,kite_repair,q02,q03,trial");
         data = replaceFixture(data, "map.M02.events=exit_inn,", "map.M02.events=arrival,trial_end,exit_inn,");
         data += """
 
@@ -1996,6 +2158,14 @@ class ChapterOnePlaythroughTest {
             map.M02.event.trial_end.priority=1000
             map.M02.event.trial_end.lock=ALL
             """;
+        return data;
+    }
+
+    @Test void chapterRouteContinuesLiveAndFromLegacyEndingWithoutReplaying() throws Exception {
+        Path source = directory.resolve("chapter-route");
+        StoryContentBundle.exportBundled(source);
+        Path chapter = source.resolve(StoryContentBundle.load(source).manifest().chapter());
+        String data = continuationProbe(Files.readString(chapter));
         for (String invalid : List.of(data.replace("entry.spawn=player", "entry.spawn=missing"),
             data.replace("entry.event=arrival", "entry.event=exit_inn"),
             data.replace("arrival.repeat=ONCE", "arrival.repeat=REPEATABLE"),
