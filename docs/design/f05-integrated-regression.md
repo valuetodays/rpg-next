@@ -23,4 +23,12 @@ CI #360 JUnit 共 360（core 186、gdx 174），0 failure/error/skipped。已抽
 - 正式 Windows 环境集中试玩入口、雨夜序章/跳过、三条支线及主线、队伍切换和临时覆盖、同屏站位/朝向/停顿、战斗动作和音效、存读档和回访、章末提示与取消；可选不接支线通关作第二条路线。玩家不必逐个运行 JUnit 或重复人工验证 16 种完成顺序。
 - 人物美术、武学/剧情正式特效和实际视听手感尚待约定阶段；Issue #1 M05 长按暂缓、Issue #2 新提示体验及 Issue #13 敌方目标选择仍待集中核实。自动化不代替视觉验收；不发布 RC2、不开始正式第二章、不宣布第一章成品冻结。
 
-本轮仅测试及文档，待 CI。通过且合并后另记整体工程证据；剩余产品事项按用户确认顺序讨论。
+本轮仅测试及文档。剩余产品事项按用户确认顺序讨论。
+
+## 2026-12-23 · F05 最终工程证据
+
+[PR #72](https://github.com/valuetodays/rpg-next/pull/72) 已合并，功能与测试基线 main `f960d3a2c41db2b0652af944f9643c349094110e`。[PR CI #362](https://github.com/valuetodays/rpg-next/actions/runs/51253531777)、[main CI #363](https://github.com/valuetodays/rpg-next/actions/runs/51254198516) 均 completed/success。两次 JUnit XML 分别核验 core 186、gdx 176，共 362 项，0 failure/error/skipped；两项新增综合测试通过，连同前序覆盖全部 16 种支线完成顺序（1+3+6+6），三条待交任务的当前版完成档隔离续接及返回交付成功。并非穷举每个可能的输入和交错状态。
+
+两次 native-content-evidence：E05 baseline/live/live-restart/upgrade/upgrade-restart/rollback 六阶段 PASS，非法入口拒绝、指针不变，E05_FROZEN_ENGINE_PASS；62 项 EXE/app、96 项生产 Java SHA-256 清单前后逐字节一致。同一引擎、v3 正式包与隔离测试包的工程验收成功，不代表正式第二章已有。两次 desktop-evidence：Unicode self-check PASS，desktop-spaces/desktop-unicode BLOCKED_ENVIRONMENT（hosted WGL/OpenGL 不可用）。[原始 PR 实证记录](https://github.com/valuetodays/rpg-next/pull/72#issuecomment-7980469005)。
+
+F02–F05 本轮工程研发与自动化回归收尾；玩家实机、正式人物/武学/剧情特效及成品冻结未完成。后续参照 [第一章成品制作路线](chapter-01-production-roadmap.md)，先讨论人物资源设计基线，未获确认不生成正式美术、不启动第二章、不发布 RC2。Issue #1 保持暂缓，Issue #2、#13 实际体验待集中核查。
