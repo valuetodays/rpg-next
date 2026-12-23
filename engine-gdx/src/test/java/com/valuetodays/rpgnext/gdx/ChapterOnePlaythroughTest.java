@@ -83,12 +83,14 @@ class ChapterOnePlaythroughTest {
         assertNotNull(keeper);
         assertEquals("M02", keeper.mapId());
         assertEquals(new TilePosition(17, 12), keeper.tile());
-        assertEquals(Direction.DOWN, keeper.facing());
+        // The subsequent interview includes two original innkeeper gaze cues toward the beds.
+        assertEquals(Direction.LEFT, keeper.facing());
         p.roundTrip(directory.resolve("innkeeper-returned.sav"));
         assertEquals(keeper, p.game.snapshot().world().worldNpcs().get("char_e"));
         p.door("exit_to_m01", "M01", "from_pharmacy");
         p.door("inn_door", "M02", "player");
         assertEquals(new TilePosition(17, 12), p.game.runtime().movement().position("innkeeper"));
+        assertEquals(keeper, p.game.snapshot().world().worldNpcs().get("char_e"));
         p.repeatDialogue("innkeeper", "npc_innkeeper_after_interview", "旧仓房");
         p.roundTrip(directory.resolve("innkeeper-revisited.sav"));
         p.repeatDialogue("innkeeper", "npc_innkeeper_after_interview", "旧仓房");
@@ -2429,6 +2431,7 @@ class ChapterOnePlaythroughTest {
             var keeper = game.snapshot().world().worldNpcs().get("char_e");
             assertEquals("M02", keeper.mapId());
             assertEquals(new TilePosition(17, 12), keeper.tile());
+            assertEquals(Direction.DOWN, keeper.facing(), "Night scene return faces south before the interview");
             assertTrue(escort.contains(new TilePosition(8, 6)));
             assertEquals(Set.of(
                 new SceneAnimation.Frame(

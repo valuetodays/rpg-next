@@ -14,3 +14,7 @@
 ## 首轮本地回归
 
 2026-12-23 23:28:32–23:30:16 +08:00，PR #93 首次 Windows 11 本地验证：实际/预期 SHA `0bb497309f934ec5d62fd0f6b1c8b4765a5b9506` 一致；ZIP SHA256 `08ef62939ecd8b51dbd2a03a8d1a35fea78c81c986927652560b70f203c8d0d2`；422 JUnit（core 229/229、gdx 139/193，合计 368 PASS、54 failures、0 errors/skips）。54 个失败均为同一新增测试观察器在老板离开大厅后调用 GridMovement.position("innkeeper") 抛出 Unknown occupant；源码确认 process() 同样要求人物在当前占用表。改用 positions().get() 并仅在人物存在时读 process()，保留离屏、返场、镜头和存读档断言。生产 Java/剧情资源不改；01-build-test exit 1，耗时 101.987s，总耗时 103.253s；后续四阶段未执行。等待修订 SHA 全套复验，不合并。
+
+## 第二轮本地回归
+
+2026-12-23 23:42:57–23:44:26 +08:00，PR #93 第二轮本地验证：实际/预期 `d70cb9ac6d10d992a8711cb135b22e63b3e913f4` 一致，ZIP SHA256 `58088217c8ed95d615a63dd47fabefae362caddbe36357cba3fe64b50c0922bc`，422 JUnit（core 229/229、gdx 192/193），421 PASS、1 failure、0 errors/skips；前 54 个失败已消失。唯一失败为新测试在完成 openInvestigation 后仍期待老板朝南，实际朝左；原 xuyan_interview 35/38 两次 gaze 含 innkeeper，次晨离场时应捕获最后朝向 LEFT。将 DOWN 断言移到 night_scene 完成、interview 开始前；保留访后 LEFT 和跨地图、磁盘往返、回访账本一致性断言。生产 Java/剧情不改。01-build-test exit 1，88.308s，总 88.968s，未运行后四阶段。待全套复验，不合并。
