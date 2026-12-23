@@ -15,3 +15,5 @@ CI #400 三次因账户计算额度耗尽未分配 runner，确认无构建步�
 用户确认日常入口优先使用 Git Bash；新增 `tools/verify-local-ci.sh <完整预期 SHA>` 作为 Windows Git Bash 入口，调用现有 PowerShell 7 后端（原脚本含 jpackage、Win32 原生启动检查和桌面报告），避免重复实现测试。Git Bash 处理路径转换，非 Windows 环境明确拒绝。后续跨平台验证默认 Bash，只有已有 Windows 专用验证使用 PowerShell。首次真实执行待用户上传 ZIP。
 
 首次 Windows 11 本地验证（2026-12-23 22:56:10–22:59:00 +08:00）：预期与实际 SHA 均为 `7bcde2add7bbd44bd4c3eb3f70a37928870dd834`，PowerShell 7.6.6、Temurin 25.0.2。ZIP `rpg-next-7bcde2add7bb-20261223T145610543Z.zip`，SHA256 `65da10a75422980fe76d638c6858a489a31028ae472be5b2436d401e6860466b`。01-build-test 耗时 168.209 秒，退出 1；421 JUnit（core 229/229、gdx 188/192），417 PASS、4 failure、0 error/skipped；三项正式厨房/伙计测试均 PASS。因 fail-fast 未执行后续 installDist、内容更新回退、native E05、桌面验证。总耗时 169.918 秒，RESULT FAIL，不视为合并证据。修正测试夹具永久 ID 对应的全部 membership flags；旧静态 NPC 断言改为精确检查 M02/M07 伙计日常及其他地图无 routine；NPC 默认闲聊槽 25→27、物理门 8→10 与章节出口 1（明确检查厨房双向门）。保留原断言性质，不跳过测试，不改生产代码或正式资源。修订后需重新执行全套本地验证；GitHub hosted CI 和 main 合并仍待处理。
+
+用户要求将本地验证产物集中放在 `%TEMP%\rpg-next\`。脚本自动创建项目级目录，每次仍保留带完整运行时间标记的独立证据目录和同名 ZIP，结束输出 EVIDENCE_ROOT、EVIDENCE_DIR、EVIDENCE_ZIP、ZIP_SHA256；不迁移或删除已有报告，不改验证步骤。此路径调整待下一次 Windows 本地执行验证。

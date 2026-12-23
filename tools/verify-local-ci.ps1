@@ -9,7 +9,9 @@ $repo = Split-Path -Parent $PSScriptRoot
 $started = [DateTimeOffset]::Now
 $timer = [Diagnostics.Stopwatch]::StartNew()
 $runId = 'rpg-next-' + $ExpectedCommit.Substring(0,12) + '-' + $started.UtcDateTime.ToString('yyyyMMddTHHmmssfffZ')
-$out = Join-Path ([IO.Path]::GetTempPath()) $runId
+$evidenceRoot = Join-Path ([IO.Path]::GetTempPath()) 'rpg-next'
+New-Item -ItemType Directory -Path $evidenceRoot -Force | Out-Null
+$out = Join-Path $evidenceRoot $runId
 $zip = "$out.zip"
 New-Item -ItemType Directory -Path $out | Out-Null
 $meta = Join-Path $out 'summary.txt'
@@ -129,6 +131,7 @@ try {
     Record "RESULT $status"
     Record "END $([DateTimeOffset]::Now.ToString('o')) elapsed_ms=$($timer.ElapsedMilliseconds)"
     Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip
+    Write-Host "EVIDENCE_ROOT=$evidenceRoot"
     Write-Host "EVIDENCE_DIR=$out"
     Write-Host "EVIDENCE_ZIP=$zip"
     Write-Host "ZIP_SHA256=$((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash)"
