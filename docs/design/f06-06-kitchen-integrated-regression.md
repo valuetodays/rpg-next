@@ -1,5 +1,24 @@
 # F06.06 · 厨房与 NPC 行为综合回归
 
+## 2026-12-24 第三轮验证与合并结论
+
+2026-12-24，[PR #94](https://github.com/valuetodays/rpg-next/pull/94) 按临时门禁合并至 main `bd223951a6fcc4d6bbc774e6230c6504663009fb`。Windows 本地验证 PR HEAD `b16f71c4e6e9fdc8fa51050fd237e707cfa32fd3`，424/424 JUnit 通过，五阶段全部通过。GitHub Actions [PR #413](https://github.com/valuetodays/rpg-next/actions/runs/51464123146) 和 [main #414](https://github.com/valuetodays/rpg-next/actions/runs/51465339361) 均为 failure，build 未返回执行步骤，无法据此确定失败原因。正式内容保持 v8，生产 Java 未改。F06.06 工程回归完成，集中试玩待验收。按用户要求停在此处，F08 未启动，不制作正式美术、不开发第二章、不发布 RC2。
+
+- ZIP `rpg-next-b16f71c4e6e9-20261223T233138204Z.zip`，SHA256 `509a9075071a1c9b7022a87374cd8daef5e228d3fc0f82a23aecee3e2646f107`。归档完整性检查通过。Windows 11 x64、PowerShell 7.6.6、Temurin 25.0.2，07:31:38–07:36:58 +08:00，320.471 秒。脚本通过干净工作区检查，预期和实际 SHA 与合并前 PR HEAD 一致。合并后逐个核对 8 个变更文件，Git blob 均与已验证版本相同。
+- JUnit XML 汇总为 engine-core 229/229、engine-gdx 195/195，失败、错误、跳过均为 0。原失败用例 blockedWaiterReturnSurvivesSaveAndResumesWithoutPushingPlayer 通过，覆盖去程让路、返场受阻、磁盘存读档、释放后实际落位及人物、剧情、背包和银两不变。前两轮故障记录保留在下方。
+
+| 阶段 | 耗时（秒） | 退出码 | 验证结果 |
+|---|---:|---:|---|
+| 01-build-test | 199.055 | 0 | clean、test、build 通过 |
+| 02-install-dist | 40.189 | 0 | 桌面分发安装通过 |
+| 03-content-update | 12.510 | 0 | 安装、激活并回退至 v8 |
+| 04-native-e05 | 50.799 | 0 | 非法内容拒绝、回退、E05_FROZEN_ENGINE_PASS |
+| 05-desktop | 13.989 | 0 | 空格路径、Unicode 自检和 Unicode 桌面均通过 |
+
+两个桌面路径各记录 72 帧，Intel Iris Xe，音频资源就绪，8 张 1280×720 PNG。stderr 有 LWJGL JNI 版本及 Unsafe 弃用警告，本轮未导致进程失败。此处仅记录自动化桌面证据，未进行人工视听验收。
+
+## 历史基线与实施过程
+
 F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，main `ce600dec87d074d47d4bc2f4c0a57b17402a1812`。精确 PR HEAD `ddb51bc0b3194e9aaaea1324affead34cd0545c7` Windows 11 本地全套 PASS（用户确认临时门禁）：ZIP `rpg-next-ddb51bc0b319-20261223T154728275Z.zip` SHA256 `87635ac3ca4df8c0b04a30e5ecc46ee7530e53c72f44225e99636a575abf43fb`，2026-12-23 23:47:28–23:50:06 +08:00，158.501s；422 JUnit（229 core、193 gdx）全 PASS、0 failure/error/skipped；五阶段 exit 0，native E05、内容更新回退及实际桌面空格/Unicode PASS（8 PNG）。前两轮测试观察器及朝向误断言均修正。Hosted #408 与 main #409 failure、无 job steps，不视为 hosted SUCCESS。
 
 ## 回归增量
@@ -9,7 +28,7 @@ F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，ma
 - 正式资源实测伙计由 M02 赴 M07，玩家占据伙计返场格 (18,14)，等待超过完整离屏时钟后仍安全保持 M07、玩家不被挤走；阻塞中磁盘保存、恢复，释放格后实际返场，检查老板 char_e 状态及剧情/背包/银两不变。
 - 继续执行现有 16 种支线完成顺序、未完成支线、领队与章末状态、当前格式磁盘存读档、外置更新/拒绝/回退、E05/native、空格及 Unicode 路径和真实桌面。不得仅凭测试断言声称正式艺术/真实玩家体验通过。
 
-正式内容保持 v8、生产 Java 不变；不新增正式美术、第二章或 RC2。新增两个 JUnit 测试，另强化双顺序既有通关回归。待完整 Windows 验证（预计 424 项，以 XML 实际为准）；通过并合并后继续 F08.01 老人独居小屋隔离样板，最后集中实机验收。
+正式内容保持 v8、生产 Java 不变；不新增正式美术、第二章或 RC2。新增两个 JUnit 测试，另强化双顺序既有通关回归。实际验证结论见文首。
 
 ## 2026-12-24 首轮本地回归及阻塞交接
 
