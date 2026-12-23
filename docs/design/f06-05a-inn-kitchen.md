@@ -7,3 +7,7 @@
 - E05 的三张旧隔离实验 M06/M07/M08 实际占用正式 M07/M08 候选编号，迁往 M90–M92，M06 仍供单独测试。固定原大厅模板为隔离夹具，避免随正式布局/演员演化污染实验；保留所有原生续接/回退断言。实验身份 char_za～char_zd 与正式 char_f 分离。
 - 正式厨房包加载、原厅几何、设施路线、格移双向门无回弹、当前格式磁盘存档、单身份离屏返程及复原自动化；整章、支线、E05/native/Unicode 回归继续运行。本 PR CI 待核验。
 - 不增加正式美术、不写生产 Java、不开发第二章、不发 RC2。F06.05B 在第 41 句后安排老板 char_e 独立跨图与原剧情返场，单独 PR。
+
+## 本地自动化验证（2026-12-23）
+
+CI #400 三次因账户计算额度耗尽未分配 runner，确认无构建步骤。用户决定先由 Windows 11 本地运行自动化、上传 ZIP，保留原 GitHub Actions 工作流。新增 tools/verify-local-ci.ps1，使用完整预期 SHA 和独立干净 worktree，依次调用原 PR CI 的 Gradle build/test、installDist、内容更新回退、native E05、实际桌面；不执行仅 workflow_dispatch 的候选发布。证据含 SHA、平台、JDK、起止时间、步骤耗时、退出码、JUnit XML、既有 txt/log/PNG、ZIP 哈希。失败或桌面阻塞如实记录，非 PASS 返回非零。不上传 app-image、存档或凭据；日志可能含本机路径，上传前可检查。脚本未在 Windows 上执行，待首次本地验证。GitHub CI 仍失败，合并需检查门禁和明确处理本地证据策略，不能冒充 GitHub SUCCESS 或绕过保护。
