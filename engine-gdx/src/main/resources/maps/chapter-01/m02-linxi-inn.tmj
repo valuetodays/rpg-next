@@ -411,7 +411,7 @@
         0,
         0,
         0,
-        0,
+        6,
         0,
         0,
         0,
@@ -754,7 +754,7 @@
         7,
         7,
         7,
-        7,
+        0,
         7,
         7,
         7,
@@ -1805,6 +1805,29 @@
               "value": "INTERACT"
             }
           ]
+        },
+        {
+          "id": 23,
+          "name": "kitchen-door",
+          "type": "trigger",
+          "x": 608,
+          "y": 32,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "exit_to_kitchen"
+            },
+            {
+              "name": "targetMap",
+              "type": "string",
+              "value": "M07"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -1832,6 +1855,23 @@
               "name": "spawnType",
               "type": "string",
               "value": "default"
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "name": "from_kitchen",
+          "type": "point",
+          "x": 656,
+          "y": 48,
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "spawnType",
+              "type": "string",
+              "value": "return"
             }
           ]
         }
@@ -1914,6 +1954,23 @@
               "value": "报信弟子"
             }
           ]
+        },
+        {
+          "id": 25,
+          "name": "waiter",
+          "type": "point",
+          "x": 592,
+          "y": 176,
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "客栈伙计"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -1924,7 +1981,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 23,
+  "nextobjectid": 26,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

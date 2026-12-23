@@ -85,7 +85,7 @@ public final class E05Acceptance {
             assertFalse(p.game.canSave());
             p.drain();
         }
-        p.assertSpawn("M06", "player");
+        p.assertSpawn("M90", "player");
         assertFalse(p.game.completed());
         assertEquals("邀请演练伙伴。", p.game.objective());
         var old = read("ending");
@@ -95,7 +95,7 @@ public final class E05Acceptance {
         assertEquals(old.bag(), arrived.bag());
         assertEquals(old.world().flags(), arrived.world().flags());
         var once = new HashSet<>(old.world().completedOnce());
-        once.add(new EventKey("M06", "trial_intro"));
+        once.add(new EventKey("M90", "trial_intro"));
         assertEquals(once, arrived.world().completedOnce());
         if (live) {
             save("arrival");
@@ -109,7 +109,7 @@ public final class E05Acceptance {
             p.talkActor("clerk", "clerk_daily");
             assertEquals(1, p.game.bag().count("sample5"));
         }
-        p.door("exit_to_m01", "M07", "player");
+        p.door("exit_to_m01", "M91", "player");
         fight(false);
         save(path);
     }
@@ -153,7 +153,7 @@ public final class E05Acceptance {
         p.talkActor("scout", "scout_daily");
         p.talkActor("judge", "judge_daily");
         assertEquals(read(path).silver(), p.game.silver());
-        p.door("exit_to_m01", "M08", "player");
+        p.door("exit_to_m01", "M92", "player");
         fight(true);
         p.talkActor("master", "master_daily");
         p.door("exit_to_m01", "M01", "from_inn");

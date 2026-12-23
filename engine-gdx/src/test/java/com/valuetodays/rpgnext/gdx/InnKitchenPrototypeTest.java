@@ -7,8 +7,6 @@ import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.content.SaveFile;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -26,41 +24,17 @@ class InnKitchenPrototypeTest {
         return input;
     }
 
-    private StoryContentBundle prototype() throws Exception {
-        Path root = directory.resolve("inn-prototype");
-        StoryContentBundle.exportBundled(root);
-        var baseline = StoryContentBundle.load(root);
-        Path manifest = root.resolve(StoryContentBundle.MANIFEST);
-        Path chapter = root.resolve(baseline.manifest().chapter());
-        Path art = root.resolve(baseline.manifest().art());
-        Path hall = root.resolve(baseline.manifest().maps().get("M02"));
-        Path kitchen = hall.resolveSibling("m07-inn-kitchen.tmj");
-        try (var input = fixture("inn.tmj")) {
-            Files.copy(input, hall, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        }
-        try (var input = fixture("kitchen.tmj")) {
-            Files.copy(input, kitchen);
-        }
-        Files.writeString(manifest, Files.readString(manifest)
-            .replace("maps=M01,M02,M03,M04,M05", "maps=M01,M02,M03,M04,M05,M07")
-            + "\nmap.M07=maps/chapter-01/m07-inn-kitchen.tmj\n");
-        try (var input = fixture("events.properties")) {
-            Files.writeString(chapter, Files.readString(chapter)
-                .replace("maps=M01,M02,M03,M04,M05", "maps=M01,M02,M03,M04,M05,M07")
-                .replace("map.M02.events=exit_inn,", "map.M02.events=exit_inn,enter_kitchen,")
-                + new String(input.readAllBytes(), StandardCharsets.UTF_8));
-        }
-        Files.writeString(art, Files.readString(art) + "\nmap.M07=COURTYARD\n");
-        return StoryContentBundle.load(root);
-    }
-
     @Test void serviceAccessPreservesTheHallAndKitchenWorkingSpace() throws Exception {
-        var baseline = StoryContentBundle.load((Path) null);
-        var bundle = prototype();
-        var original = baseline.maps().map("M02");
+        var bundle = StoryContentBundle.load((Path) null);
+        TiledBlockoutMap original;
+        try (var input = fixture("inn.tmj")) {
+            original = TiledBlockoutMap.load(input);
+        }
         var hall = bundle.maps().map("M02");
         var kitchen = bundle.maps().map("M07");
-        assertEquals(original.actors(), hall.actors());
+        var existingActors = new java.util.HashMap<>(hall.actors());
+        assertEquals(new TilePosition(18, 10), existingActors.remove("waiter"));
+        assertEquals(original.actors(), existingActors);
         assertEquals(original.spawns().get("player"), hall.spawns().get("player"));
         for (int y = 0; y < original.height(); y++) {
             for (int x = 0; x < original.width(); x++) {
@@ -80,11 +54,11 @@ class InnKitchenPrototypeTest {
         }
         assertFalse(kitchen.collision().isWalkable(new TilePosition(2, 8)), "Stove");
         assertFalse(kitchen.collision().isWalkable(new TilePosition(4, 5)), "Chopping table");
-        assertFalse(baseline.manifest().maps().containsKey("M07"));
+        assertTrue(bundle.manifest().maps().containsKey("M07"));
     }
 
     @Test void playerCanEnterSaveRestoreAndReturnWithoutPortalBounce() throws Exception {
-        var bundle = prototype();
+        var bundle = StoryContentBundle.load((Path) null);
         var game = GameSession.forChapter(bundle.base(), bundle.chapter());
         game.newGame();
         game.runtime().resetMap("M02", new TilePosition(20, 14));
@@ -101,6 +75,41 @@ class InnKitchenPrototypeTest {
         assertEquals("M02", reloaded.runtime().map().id());
         assertEquals(new TilePosition(20, 14), reloaded.runtime().movement().position("player"));
         assertEquals(saved.world().flags(), reloaded.snapshot().world().flags());
+    }
+
+
+    @Test void waiterCrossesAndReturnsInRealContentWithoutMovingPlayer() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var game = GameSession.forChapter(bundle.base(), bundle.chapter());
+        game.newGame();
+        game.runtime().resetMap("M02", new TilePosition(10, 2));
+        game.runtime().setConfig(new MovementConfig(0.01));
+        awaitWaiterMap(game, "M07");
+        assertEquals("M02", game.runtime().map().id());
+        assertEquals(new TilePosition(10, 2), game.runtime().movement().position("player"));
+        assertFalse(game.runtime().movement().positions().containsKey("waiter"));
+        var saved = game.snapshot();
+        assertEquals(new TilePosition(8, 2), saved.world().worldNpcs().get("char_f").tile());
+        Path save = directory.resolve("waiter-away.sav");
+        SaveFile.write(save, saved);
+        var restored = GameSession.forChapter(bundle.base(), bundle.chapter());
+        restored.restore(SaveFile.read(save));
+        assertEquals(saved, restored.snapshot());
+        restored.runtime().setConfig(new MovementConfig(0.01));
+        awaitWaiterMap(restored, "M02");
+        assertNotNull(restored.runtime().movement().position("waiter"));
+        assertEquals(new TilePosition(10, 2), restored.runtime().movement().position("player"));
+        assertEquals(saved.world().flags(), restored.snapshot().world().flags());
+    }
+
+    private static void awaitWaiterMap(GameSession game, String expected) {
+        for (int frame = 0; frame < 1000; frame++) {
+            if (game.canSave() && expected.equals(game.snapshot().world().worldNpcs().get("char_f").mapId())) {
+                return;
+            }
+            game.update(0.05, RuntimeCoordinator.Input.NONE);
+        }
+        fail("Waiter did not reach " + expected);
     }
 
     private static void step(GameSession game, Direction direction) {

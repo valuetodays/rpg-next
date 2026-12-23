@@ -47,3 +47,8 @@ RPG Next 尚未发布 v0.0.1。**不要求读取历史开发版本的存档**；
 - 既有内容、主支线、战斗、装备、当前存档测试继续执行。F02.01A.03 不修改引擎运行时、正式剧情或资源，不新增历史开发档迁移。CI 状态以本 PR 的实际运行记录为准；桌面图形和最终玩家验收仍未完成。
 
 [PR #47](https://github.com/valuetodays/rpg-next/pull/47) 的 [CI #301](https://github.com/valuetodays/rpg-next/actions/runs/51039171746) SUCCESS，已合并 main `47ac1ddc`；[main CI #302](https://github.com/valuetodays/rpg-next/actions/runs/51040043802) SUCCESS。人物身份改造自动化验收完成，进入 F02.02。[领队状态模型](f02-02-map-leader-state.md)仍与地图控制格和战斗名册独立。
+
+
+## F06.05A 身份分配
+
+char_e 保留给临溪客栈老板（F06.05B 绑定），char_f 为临溪客栈伙计，永久世界身份由 HOME/VISIT 槽配置，非成长角色；测试扩展伙伴改用 char_za～char_zd，禁止与正式人名册冲突。

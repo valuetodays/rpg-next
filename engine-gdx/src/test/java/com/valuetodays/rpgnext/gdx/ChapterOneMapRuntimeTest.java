@@ -32,7 +32,7 @@ class ChapterOneMapRuntimeTest {
         var content = loadContent();
 
         assertEquals("M01", content.initialMap());
-        assertEquals(Set.of("M01", "M02", "M03", "M04", "M05"),
+        assertEquals(Set.of("M01", "M02", "M03", "M04", "M05", "M07"),
             content.catalog().maps().keySet());
         assertEquals("修补渔网的人",
             content.views().get("M01").npcNames().get("net_mender"));
@@ -125,7 +125,7 @@ class ChapterOneMapRuntimeTest {
         var flags = new java.util.HashMap<>(snapshot.flags());
         flags.put(flagId, true);
         var seeded = new RuntimeCoordinator.Snapshot(snapshot.mapId(), snapshot.positions(),
-            snapshot.facing(), flags, snapshot.completedOnce(), snapshot.completedPerLoad());
+            snapshot.facing(), flags, snapshot.completedOnce(), snapshot.completedPerLoad(), snapshot.worldNpcs(), snapshot.localRoutines());
         return RuntimeCoordinator.restore(catalog, seeded);
     }
 

@@ -87,7 +87,7 @@ class ChapterOnePlaythroughTest {
         var completed = new HashSet<>(world.completedOnce());
         completed.remove(new EventKey("M03", "next_day_visit"));
         var legacy = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
-            flags, completed, world.completedPerLoad());
+            flags, completed, world.completedPerLoad(), world.worldNpcs(), world.localRoutines());
         p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(
             legacy, save.characters(), save.bag(), save.silver()));
         p.flag("interview_discussed");
@@ -460,7 +460,7 @@ class ChapterOnePlaythroughTest {
         Path growth = source.resolve(manifest.rules().get("growth"));
         String json = Files.readString(growth);
         var extras = new ArrayList<String>();
-        for (String id : List.of("char_e", "char_f", "char_g", "char_h")) {
+        for (String id : List.of("char_za", "char_zb", "char_zc", "char_zd")) {
             extras.add("""
                 {"id":"%s","name":"测试伙伴 %s","controlled":true,"startLevel":2,"flag":"fixture_%s",
                  "levels":[{"xp":0,"hp":30,"mp":10,"attack":5,"defense":2,"speed":5,"learn":["thrust"]},
@@ -471,16 +471,16 @@ class ChapterOnePlaythroughTest {
         int close = json.lastIndexOf(']');
         Files.writeString(growth, json.substring(0, close) + "," + String.join(",", extras) + json.substring(close));
         Path art = source.resolve(manifest.art());
-        Files.writeString(art, Files.readString(art) + "\nactor.char_e=GUARD\nactor.char_f=GUARD\nactor.char_g=GUARD\nactor.char_h=GUARD\n");
+        Files.writeString(art, Files.readString(art) + "\nactor.char_za=GUARD\nactor.char_zb=GUARD\nactor.char_zc=GUARD\nactor.char_zd=GUARD\n");
         Path chapter = source.resolve(manifest.chapter());
         String original = Files.readString(chapter);
         var events = new LinkedHashMap<String, String>();
         events.put("fixture_join_a", rosterEvent("net_mender", "FLAG_FALSE:fixture_char_e;FLAG_FALSE:fixture_left", 90,
             "SET_FLAG", "flag=fixture_char_e", "value=true"));
         events.put("fixture_train_a", rosterEvent("net_mender", "FLAG_TRUE:fixture_char_e;FLAG_FALSE:fixture_trained", 100,
-            "GAIN_EXP", "target=char_e", "amount=20", "expected=fixture_trained:false", "updates=fixture_trained:true"));
+            "GAIN_EXP", "target=char_za", "amount=20", "expected=fixture_trained:false", "updates=fixture_trained:true"));
         events.put("fixture_attribute_a", rosterEvent("net_mender", "FLAG_TRUE:fixture_trained;FLAG_FALSE:fixture_bonus", 99,
-            "GAIN_ATTRIBUTE", "target=char_e", "hp=2", "mp=1", "attack=1", "defense=0", "speed=0",
+            "GAIN_ATTRIBUTE", "target=char_za", "hp=2", "mp=1", "attack=1", "defense=0", "speed=0",
             "expected=fixture_bonus:false", "updates=fixture_bonus:true"));
         events.put("fixture_item_a", rosterEvent("net_mender", "FLAG_TRUE:fixture_bonus;FLAG_FALSE:fixture_coat", 98,
             "GAIN_ITEM", "item=coat", "quantity=1", "expected=fixture_coat:false", "updates=fixture_coat:true"));
@@ -535,24 +535,24 @@ class ChapterOnePlaythroughTest {
         assertEquals(old.game.snapshot(), p.game.snapshot());
         assertEquals(Set.of("char_a"), p.game.characters().keySet());
         p.talkActor("net_mender", "fixture_join_a");
-        assertEquals(2, p.game.characters().get("char_e").level());
-        assertEquals(10, p.game.characters().get("char_e").experience());
+        assertEquals(2, p.game.characters().get("char_za").level());
+        assertEquals(10, p.game.characters().get("char_za").experience());
         p.talkActor("net_mender", "fixture_train_a");
-        assertEquals(3, p.game.characters().get("char_e").level());
+        assertEquals(3, p.game.characters().get("char_za").level());
         p.talkActor("net_mender", "fixture_attribute_a");
         p.talkActor("net_mender", "fixture_item_a");
         p.game.openInventory();
-        p.game.equip("coat", "char_e");
+        p.game.equip("coat", "char_za");
         p.game.closeInventory();
         p.talkActor("merchant", "fixture_temp");
         assertFalse(p.game.runtime().progress().flag("fixture_char_h"));
-        assertEquals(2, p.game.characters().get("char_h").level(), "A same-frame join/leave still creates persistent state");
+        assertEquals(2, p.game.characters().get("char_zd").level(), "A same-frame join/leave still creates persistent state");
         p.talkActor("merchant", "fixture_join_b");
-        assertEquals(List.of("char_a", "char_e", "char_f"), partyIds(p));
+        assertEquals(List.of("char_a", "char_za", "char_zb"), partyIds(p));
         var full = p.game.snapshot();
         p.talkActor("porter", "fixture_overflow");
         assertFalse(p.game.runtime().progress().flag("fixture_char_g"));
-        assertFalse(p.game.characters().containsKey("char_g"));
+        assertFalse(p.game.characters().containsKey("char_zc"));
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_overflow")));
         long silver = p.game.silver();
         p.game.drainResourceFeedback();
@@ -566,39 +566,39 @@ class ChapterOnePlaythroughTest {
         flags.put("fixture_char_g", true);
         var world = full.world();
         var overfull = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
-            flags, world.completedOnce(), world.completedPerLoad());
+            flags, world.completedOnce(), world.completedPerLoad(), world.worldNpcs(), world.localRoutines());
         var stable = p.game.snapshot();
         assertThrows(IllegalArgumentException.class, () -> p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(
             overfull, full.characters(), full.bag(), full.silver())));
         assertEquals(stable, p.game.snapshot());
         // Seed a valid injured/poisoned checkpoint to exercise persisted resources (not battle outcomes).
         var people = new HashMap<>(stable.characters());
-        var char_e = people.get("char_e");
-        var injured = new com.valuetodays.rpgnext.core.content.GameSave.Person(char_e.experience(), char_e.permanent(),
-            char_e.hp() - 3, char_e.mp() - 2, Set.of(BattleEngine.Status.POISON), char_e.equipment());
-        people.put("char_e", injured);
+        var char_za = people.get("char_za");
+        var injured = new com.valuetodays.rpgnext.core.content.GameSave.Person(char_za.experience(), char_za.permanent(),
+            char_za.hp() - 3, char_za.mp() - 2, Set.of(BattleEngine.Status.POISON), char_za.equipment());
+        people.put("char_za", injured);
         p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(stable.world(), people, stable.bag(), stable.silver()));
         p.speed();
         p.talkActor("net_mender", "fixture_swap");
-        assertEquals(List.of("char_a", "char_f", "char_g"), partyIds(p));
-        assertEquals(injured, p.game.snapshot().characters().get("char_e"));
+        assertEquals(List.of("char_a", "char_zb", "char_zc"), partyIds(p));
+        assertEquals(injured, p.game.snapshot().characters().get("char_za"));
         assertEquals(0, p.game.bag().count("coat"));
         p.roundTrip(directory.resolve("inactive-roster.sav"));
-        assertEquals(injured, p.game.snapshot().characters().get("char_e"));
+        assertEquals(injured, p.game.snapshot().characters().get("char_za"));
         p.talkActor("merchant", "fixture_train_party");
-        assertEquals(injured, p.game.snapshot().characters().get("char_e"));
+        assertEquals(injured, p.game.snapshot().characters().get("char_za"));
         p.talkActor("elder", "fixture_rejoin");
-        assertEquals(List.of("char_a", "char_e", "char_f"), partyIds(p));
-        assertEquals(injured, p.game.snapshot().characters().get("char_e"));
-        assertEquals(2, p.game.characters().get("char_g").level());
+        assertEquals(List.of("char_a", "char_za", "char_zb"), partyIds(p));
+        assertEquals(injured, p.game.snapshot().characters().get("char_za"));
+        assertEquals(2, p.game.characters().get("char_zc").level());
         p.roundTrip(directory.resolve("rejoined-roster.sav"));
         assertEquals(5, p.game.characters().size());
-        assertEquals(1, p.game.characters().get("char_e").equipment().size());
-        assertEquals(List.of("thrust", "wind"), p.game.characters().get("char_e").battleEntry().skills().stream()
+        assertEquals(1, p.game.characters().get("char_za").equipment().size());
+        assertEquals(List.of("thrust", "wind"), p.game.characters().get("char_za").battleEntry().skills().stream()
             .map(com.valuetodays.rpgnext.core.battle.SkillDefinition::id).toList());
         var beforeLeave = p.game.snapshot();
         var fallen = new HashMap<>(beforeLeave.characters());
-        for (String id : List.of("char_a", "char_f")) {
+        for (String id : List.of("char_a", "char_zb")) {
             var person = fallen.get(id);
             fallen.put(id, new com.valuetodays.rpgnext.core.content.GameSave.Person(person.experience(),
                 person.permanent(), 0, person.mp(), person.statuses(), person.equipment()));
@@ -607,7 +607,7 @@ class ChapterOnePlaythroughTest {
             beforeLeave.world(), fallen, beforeLeave.bag(), beforeLeave.silver()));
         p.speed();
         p.talkActor("porter", "fixture_last_living");
-        assertEquals(List.of("char_a", "char_e", "char_f"), partyIds(p));
+        assertEquals(List.of("char_a", "char_za", "char_zb"), partyIds(p));
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_last_living")));
         p.roundTrip(directory.resolve("last-living.sav"));
         p.game.newGame();
@@ -646,13 +646,17 @@ class ChapterOnePlaythroughTest {
         Path manifestFile = source.resolve(StoryContentBundle.MANIFEST);
         String fixtureMapPath = "maps/chapter-01/m06-test-fixture.tmj";
         editFixture(manifestFile, "revision=" + first, "revision=engine-readiness-fixture");
-        editFixture(manifestFile, "maps=M01,M02,M03,M04,M05", "maps=M01,M02,M03,M04,M05,M06");
+        editFixture(manifestFile, "maps=M01,M02,M03,M04,M05,M07", "maps=M01,M02,M03,M04,M05,M07,M06");
         Files.writeString(manifestFile, Files.readString(manifestFile) + "\nmap.M06=" + fixtureMapPath + "\n");
 
         // Test-only extra map. Retarget the existing inn door only in this isolated fixture.
         Path village = source.resolve(manifest.maps().get("M01"));
         editFixture(village, "\"M02\"", "\"M06\"");
-        String room = Files.readString(source.resolve(manifest.maps().get("M02")));
+        String room;
+        try (var input = ChapterOnePlaythroughTest.class.getResourceAsStream("/fixtures/e05/inn-template.tmj")) {
+            assertNotNull(input);
+            room = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
         room = replaceFixture(room, "\"M02\"", "\"M06\"");
         room = replaceFixture(room, "\"临溪客栈\"", "\"测试小屋\"");
         room = replaceFixture(room, "\"innkeeper\"", "\"fixture_keeper\"");
@@ -660,7 +664,7 @@ class ChapterOnePlaythroughTest {
         Files.writeString(source.resolve(fixtureMapPath), room);
 
         Path chapter = source.resolve(manifest.chapter());
-        editFixture(chapter, "maps=M01,M02,M03,M04,M05", "maps=M01,M02,M03,M04,M05,M06");
+        editFixture(chapter, "maps=M01,M02,M03,M04,M05,M07", "maps=M01,M02,M03,M04,M05,M07,M06");
         editFixture(chapter, "map.M01.event.enter_inn.action.1.map=M02",
             "map.M01.event.enter_inn.action.1.map=M06");
         editFixture(chapter, "animations=collapse,medical_care,offer", "animations=collapse,medical_care,offer,fixture_offer");
@@ -899,7 +903,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(first, ContentInstallation.resolve(home).getFileName().toString());
         ContentInstallation.activate(home, "engine-readiness-fixture");
         var bundle = StoryContentBundle.load(ContentInstallation.resolve(home));
-        assertEquals(6, bundle.maps().maps().size());
+        assertEquals(7, bundle.maps().maps().size());
         assertEquals(StoryArtPlan.Role.MERCHANT, bundle.art().role("fixture_keeper"));
         assertTrue(bundle.base().battle().heroGrowth().skills(0).stream()
             .anyMatch(skill -> skill.id().equals("fixture_skill")));
@@ -1111,7 +1115,7 @@ class ChapterOnePlaythroughTest {
         var old = new Playthrough(oldBundle);
         old.game.restore(SaveFile.read(baselineSave));
         assertEquals(initial, old.game.snapshot());
-        assertEquals(5, oldBundle.maps().maps().size());
+        assertEquals(6, oldBundle.maps().maps().size());
         assertFalse(oldBundle.base().inventory().items().containsKey("fixture_herb"));
         assertFalse(oldBundle.base().battle().heroGrowth().skills(0).stream()
             .anyMatch(skill -> skill.id().equals("fixture_skill")));
@@ -2067,7 +2071,7 @@ class ChapterOnePlaythroughTest {
             var facing = new HashMap<>(world.facing());
             facing.put("player", entry.getValue());
             var staged = new RuntimeCoordinator.Snapshot(world.mapId(), positions, facing,
-                world.flags(), world.completedOnce(), world.completedPerLoad());
+                world.flags(), world.completedOnce(), world.completedPerLoad(), world.worldNpcs(), world.localRoutines());
             p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(staged,
                 saved.characters(), saved.bag(), saved.silver(), saved.leaderScopes()));
             p.speed();
@@ -2235,7 +2239,7 @@ class ChapterOnePlaythroughTest {
         var initial = resumed.game.snapshot();
         var world = initial.world();
         var impossible = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
-            world.flags(), Set.of(new EventKey("M02", "arrival")), world.completedPerLoad());
+            world.flags(), Set.of(new EventKey("M02", "arrival")), world.completedPerLoad(), world.worldNpcs(), world.localRoutines());
         assertThrows(IllegalArgumentException.class, () -> resumed.game.restore(
             new com.valuetodays.rpgnext.core.content.GameSave(impossible, initial.characters(),
                 initial.bag(), initial.silver())));

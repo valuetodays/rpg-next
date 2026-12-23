@@ -83,3 +83,8 @@ F06.05 前增加 F06.04C：受限、显式启用的离屏返程（默认冻结�
 ## 10. F06.04C 续接（2026-12-23）
 
 F06.04B [PR #90](https://github.com/valuetodays/rpg-next/pull/90) / [CI #396](https://github.com/valuetodays/rpg-next/actions/runs/51329136346) / [main #397](https://github.com/valuetodays/rpg-next/actions/runs/51329915857) SUCCESS，main `36946ea384fecea5fd0023fd123b0261cd4039a3`；两次 414 JUnit（223 core、191 gdx）0 failure/error/skipped，E05/native rollback/Unicode 自检 PASS，桌面 WGL BLOCKED_ENVIRONMENT。 [有限离屏返程](f06-04c-offscreen-return.md) 实现/测试待本次 CI；通过后 F06.05，正式包 v6 未改，真实桌面集中验收。
+
+
+## F06.05A · 正式厨房及伙计（2026-12-23）
+
+F06.04C PR #91 / CI #398 / main CI #399 SUCCESS；main `68b3f35cb5ad2409895dae8e47a54b1ec882e02c`，420 JUnit（229 core、191 gdx）。正式包升 v7，M07 厨房与 M02 双向门启用；新增唯一世界 NPC char_f，复用 MOVE/WAIT/CROSS/CROSS_RETURN，两个地图槽共享身份。测试及 CI 待核验。F06.05B 才接入老板第 41 句后的实际厨房动作；不改原台词、支线或生产 Java。集中实机验收待完成。

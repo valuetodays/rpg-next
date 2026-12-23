@@ -33,13 +33,14 @@ class TiledBlockoutMapTest {
     }
 
     @Test
-    void allFiveChapterMapsLoadWithExpectedDimensionsAndLayers() throws Exception {
+    void allSixChapterMapsLoadWithExpectedDimensionsAndLayers() throws Exception {
         var cases = new Object[][] {
             {"m01-qingxi-village.tmj", "M01", 48, 36},
             {"m02-linxi-inn.tmj", "M02", 22, 16},
             {"m03-pharmacy.tmj", "M03", 18, 14},
             {"m04-east-bank.tmj", "M04", 44, 28},
-            {"m05-old-warehouse.tmj", "M05", 22, 16}
+            {"m05-old-warehouse.tmj", "M05", 22, 16},
+            {"m07-inn-kitchen.tmj", "M07", 12, 10}
         };
         for (var entry : cases) {
             var map = load((String) entry[0]);
@@ -152,7 +153,7 @@ class TiledBlockoutMapTest {
         var maps = ChapterOneTiledMaps.load(TiledBlockoutMapTest.class.getClassLoader());
         MapSpatialCatalog catalog = maps.spatialCatalog();
 
-        assertEquals(Set.of("M01", "M02", "M03", "M04", "M05"), catalog.maps().keySet());
+        assertEquals(Set.of("M01", "M02", "M03", "M04", "M05", "M07"), catalog.maps().keySet());
         assertEquals(new TilePosition(9, 17), catalog.map("M01").defaultSpawn());
         assertEquals(new TilePosition(33, 19), catalog.map("M01").spawnPoint("from_inn"));
         assertEquals(new TilePosition(18, 19), catalog.map("M01").spawnPoint("from_pharmacy"));
