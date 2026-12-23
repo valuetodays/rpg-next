@@ -17,6 +17,32 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ChapterOneStoryContentTest {
     @Test
+    void productionCompanionEntrancesAndIndependentNpcSpawnsStayDistinct() throws Exception {
+        var chapter = loadChapter(ChapterOneTiledMaps.load());
+        var entrances = new java.util.HashSet<String>();
+        var independent = new java.util.HashSet<String>();
+        for (var map : chapter.catalog().maps().values()) {
+            for (var event : map.events()) {
+                for (var action : event.actions()) {
+                    if (action instanceof EventDefinition.EnterCompanion entry) {
+                        assertEquals("liuqinghe", entry.actorId());
+                        assertEquals(LockScope.ALL, event.lockScope());
+                        assertTrue(entrances.add(map.id() + ":" + event.id()));
+                    } else if (action instanceof EventDefinition.SpawnActor spawn) {
+                        independent.add(map.id() + ":" + event.id() + ":" + spawn.actorId());
+                    }
+                }
+            }
+        }
+        assertEquals(java.util.Set.of("M01:q02_start", "M03:q02_confirm", "M01:q02_clue", "M03:q02_deliver",
+            "M01:q03_start", "M01:q03_porter_clue", "M02:q03_innkeeper_clue", "M01:q03_inquire",
+            "M01:q03_accept", "M01:q03_deliver", "M04:kite_tree", "M02:package_transfer",
+            "M02:compensation_delivery", "M02:care_arrangement", "M02:urgent_report", "M01:chapter_finish"), entrances);
+        assertEquals(java.util.Set.of("M02:night_scene:xuyan", "M02:urgent_report:messenger",
+            "M03:next_day_visit:liuqinghe", "M04:kite_tree:kite_thug"), independent);
+    }
+
+    @Test
     void storyEnvironmentFollowsSceneAndCommittedFlagsWithoutIndoorRain() throws Exception {
         var env = loadChapter(ChapterOneTiledMaps.load()).environment();
         var arrival = env.resolve("M01", null, java.util.Map.of());
