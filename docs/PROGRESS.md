@@ -751,3 +751,9 @@ F04.04 [PR #67](https://github.com/valuetodays/rpg-next/pull/67) / [CI #351](htt
 ### F04.05 《迟到的家书》交信与老人反应
 
 [实施与验证](design/f04-05-family-letter-delivery.md)：测试外置 E 前半段，五句正式对白、三次停顿、同屏站位及归位，精确解除长短 scope，原子提交交付及完成事实、释放家书。新增四来向、真实成员资格、无长 scope、切图存读档和拒绝/取消测试；正式内容未启用，CI 待核验。F04.06 同一事件终止前追加老人离开及沈柳对白。
+
+F04.05 [PR #68](https://github.com/valuetodays/rpg-next/pull/68) / [CI #353](https://github.com/valuetodays/rpg-next/actions/runs/51235338349)、[main #354](https://github.com/valuetodays/rpg-next/actions/runs/51236085350) SUCCESS，合并 main 0c851e56。
+
+### F04.06 《迟到的家书》离开、转向、停顿与银子对白
+
+[实施与验证](design/f04-06-family-letter-tail.md)：同一测试外置 E 中原 14 动作后插入 17 动作、六句对白与四次停顿，三格离去，末尾统一提交；扩展完整四来向、朝向/逻辑帧、非原锚点重试与切图存档、受阻失败测试。生产 Java、正式地图与资产不变；CI 待核验。下一步 F04.07 回访及正式接入。
