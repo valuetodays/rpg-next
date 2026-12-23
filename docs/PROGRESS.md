@@ -729,3 +729,9 @@ F04.01 [PR #64](https://github.com/valuetodays/rpg-next/pull/64) / [CI #343](htt
 ### F04.02 《迟到的家书》正式剧本、分镜、站位与事件契约
 
 [正式实施剧本](design/f04-02-family-letter-script.md)：保留老人原锚点，从已有西侧支路望向进村道路；搬运者、客栈老板线索可选，直接找商贩也成立；分别问询与交涉，家书交付及最后银子对白作为同一完整事件。真实 M01/M02 TMJ 静态四邻接 BFS 审查全部相邻来向、临时演员锚点、老人退场与中断重试回锚；待运行时验证。独立 Q03 事实、家书持有物、实际双人队伍条件、短长 scope 和原 NPC 日常分派。仅文档，生产 Java、地图、事件、资源、存档格式不变。CI 待核验；下一步 F04.03 村口问询与线索（测试外置内容）。
+
+F04.02 [PR #65](https://github.com/valuetodays/rpg-next/pull/65) / [CI #345](https://github.com/valuetodays/rpg-next/actions/runs/51216686570)、[main #346](https://github.com/valuetodays/rpg-next/actions/runs/51225120251) SUCCESS，合并 main 7688b12。
+
+### F04.03 《迟到的家书》问询与线索
+
+[实施与验证](design/f04-03-family-letter-inquiry.md)：测试外置 A/B1/B2/C 四事件，现有 NPC 与真实 M01/M02 地图，双人在队、短领队 scope、终止原子 Flag；可选线索无序及完全跳过、商人只说明家书仍在自己手里。五项 JUnit 测试包含真实交互、既有领队、存读档、离队重入、错误提交及正式包隔离。仅测试数据/代码及文档，CI 待核验；下一步 F04.04。
