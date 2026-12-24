@@ -146,6 +146,14 @@ try {
             foreach ($required in @('RpgNext.exe','app','runtime','runtime/legal','PLAYER-README.md','BUILD-INFO.txt','THIRD-PARTY-NOTICES/dependencies.txt','ASSET-LICENSES.md','game-content/active.txt','game-content/versions')) {
                 if (!(Test-Path (Join-Path $extractedImage $required))) { throw "Missing archive entry: $required" }
             }
+            foreach ($mapping in @(@('docs/release/PLAYER-README.md','PLAYER-README.md'), @('ASSET-LICENSES.md','ASSET-LICENSES.md'))) {
+                $sourceHash = (Get-FileHash -LiteralPath $mapping[0] -Algorithm SHA256).Hash
+                $archiveHash = (Get-FileHash -LiteralPath (Join-Path $extractedImage $mapping[1]) -Algorithm SHA256).Hash
+                if ($sourceHash -ne $archiveHash) {
+                    throw "Delivery document differs from source: $($mapping[1])"
+                }
+            }
+            Write-Host "DELIVERY_DOCUMENTS_MATCH $($case.Key)"
             Invoke-Smoke 'self-check' 'SELF_CHECK_PASS' $extractedImage "archive-$($case.Key)-self-check.txt" | Out-Host
             $active = (Get-Content (Join-Path $extractedImage 'game-content/active.txt') -Raw).Trim()
             $receiptLines = @(Get-Content (Join-Path $out "archive-$($case.Key)-self-check.txt"))

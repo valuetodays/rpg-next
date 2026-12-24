@@ -904,3 +904,8 @@ F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，ma
 ## CI-04A 托管观察接入（2026-12-24）
 
 PR #98 已合并到 main `daa74ceaaea7f0439acc423c4e40ce3ce189ed1f`，托管 [CI #423](https://github.com/valuetodays/rpg-next/actions/runs/51481398173) 三个 job SUCCESS。26 项策略测试实际执行通过；mode=FULL、execution_mode=FULL、head d633c992，merge preview e1a7b810，与 build checkout 完全相符，全部五阶段 outcome=success，scope audit errors=[]。文档两个树差异无新增断链，历史 docs/design/README.md 中 research/README.md 相对链接错误在本次纯文档 PR 修复。托管图形受限 (BLOCKED_ENVIRONMENT)，不视为真实桌面通过。main CI 仍需复核。CI-04A 继续全套验证；以本 PR 测试 DOCS 建议但 FULL 执行；可选 Windows 本地 ScopeBase 仍未实测，CI-04B 未启用。F08 暂停。
+
+
+### 2026-12-24 · CI-04B implementation
+
+Main #430 SUCCESS verified; user approved activation. Implement trusted baseline scope selection, independent Windows-full job, preserved build/audit check names, delivery package verification and outcome audit. Local Linux policy 35 PASS; hosted FULL and independent DOCS execution pending. Local Windows full procedure remains unchanged. No gameplay change, formal art, Chapter 02 or RC2. See [CI design](design/ci-01-02-path-based-verification.md) §8.
