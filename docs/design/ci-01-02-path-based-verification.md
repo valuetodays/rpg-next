@@ -162,3 +162,9 @@ CI-04 接入前继续保持原策略。待 Windows 全套通过后按现行门�
 - PR #97 HEAD `85cabcea10066955cb2f06ce4557a0d83e718b29`，ZIP `rpg-next-85cabcea1006-20261224T010031292Z(1).zip`，SHA256 `317b15b9f9be3a4b01a10f9b12799c63719e9c6db6f4be3b7eff119a570f7e0e`。Windows NT 10.0.22621.0 x64，PowerShell 7.7.0，Temurin 25.0.5.1，09:00:31–09:01:01 +08:00，总耗时 30.372 秒。精确 SHA 一致，归档完整。
 - 01-build-test exit 0（29.165s），424/424 JUnit PASS（core 229、gdx 195），失败、错误、跳过均 0。02-install-dist exit 0（0.744s）；03-content-update 启动子进程前报错，04、05 未执行。报告整体 FAIL，未合并。原独立 Python 策略日志未随 ZIP 提供，无法单独核验 Windows 策略测试结果。
 - 原脚本 `(Get-Command pwsh -CommandType Application).Source` 返回两个 Microsoft Store / WindowsApps 应用执行别名，在字符串参数绑定时展开为一个含两个路径的无效命令。改为从当前 PowerShell 7 的 `$PSHOME` 定位单一 pwsh.exe，检查实体文件并记录真实路径。仅修正子进程启动，不改变五阶段、验证标准或正式工作流。此环境未安装 pwsh，无法直接执行 PowerShell 或验证 Windows Store 安装路径；需用新 HEAD Windows 完整复验。
+
+### 2026-12-24 · CI-03 第二轮全套 PASS
+
+PR #97 已合并至 `9b226f7d9d26308181bf1b988708d24d3481687e`。精确 PR HEAD `49c04fd1b7fabac387cd5013320bd0213e46054c` 的 hosted [CI #419](https://github.com/valuetodays/rpg-next/actions/runs/51478891364) SUCCESS（实际 job steps 完成），Windows 本地完整五阶段 PASS。本地 424/424 JUnit、0 failure/error/skipped。22 项 Python 策略测试在 Linux 通过；独立 Windows 策略日志未上传，不单独宣称其已验证。托管 CI 恢复迹象已确认，main [#420](https://github.com/valuetodays/rpg-next/actions/runs/51480003401) 在本次记录时仍运行中，持续复核。CI-03 仍只提供建议分类，CI-04 尚未接入，F08 暂停。PR #96 的设计已随 #97 落地，原草案已关闭。
+
+- ZIP `rpg-next-49c04fd1b7fa-20261224T010807319Z.zip`，SHA256 `35b29d6fd9d9fc4b8e61bd37a05537972fb65e68fc362938581510f859b818c4`。Windows 11 x64、PowerShell 7.7.0、Temurin 25.0.5.1，09:08:07–09:09:16 +08:00，总耗时 68.945 秒。精确 SHA 相符，归档完整；pwsh_executable 确认来自当前 PowerShell 安装目录。五阶段均 exit 0，分别为 37.379、0.938、5.498、18.012、6.553 秒。E05_FROZEN_ENGINE_PASS、非法内容拒绝、回退到 v8、空格及 Unicode 桌面验证均 PASS，8 张 PNG。仍有 LWJGL JNI 与 Unsafe 警告，未影响本轮运行。

@@ -108,3 +108,9 @@ F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，ma
 [回归方案及新增测试](f06-06-kitchen-integrated-regression.md)：夜间主线前重复进出厨房、两种领队 scope 叠加顺序持三支线物品的厨房存读档与完整通关、阻塞伙计返场存读档及释放。正式 v8 与生产 Java 不改；待全套复验，下一阶段 F08.01。
 
 2026-12-24：PR #94 首轮本地回归 424 项、423 PASS、1 failure（伙计尚未到 M07、真正返场阻塞尚未验证），未执行后四阶段，未合并。详见 [F06.06 阻塞交接](f06-06-kitchen-integrated-regression.md)。根因待查；用户要求暂停新功能，先记录问题，F08.01 未开始。
+
+## F06.06 最终状态
+
+2026-12-24，[PR #94](https://github.com/valuetodays/rpg-next/pull/94) 按临时门禁合并至 main `bd223951a6fcc4d6bbc774e6230c6504663009fb`。Windows 本地验证 PR HEAD `b16f71c4e6e9fdc8fa51050fd237e707cfa32fd3`，424/424 JUnit 通过，五阶段全部通过。GitHub Actions [PR #413](https://github.com/valuetodays/rpg-next/actions/runs/51464123146) 和 [main #414](https://github.com/valuetodays/rpg-next/actions/runs/51465339361) 均为 failure，build 未返回执行步骤，无法据此确定失败原因。正式内容保持 v8，生产 Java 未改。F06.06 工程回归完成，集中试玩待验收。按用户要求停在此处，F08 未启动，不制作正式美术、不开发第二章、不发布 RC2。
+
+[完整验证记录](f06-06-kitchen-integrated-regression.md)

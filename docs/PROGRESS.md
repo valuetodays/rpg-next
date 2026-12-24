@@ -1,6 +1,18 @@
 # RPG Next Progress
 
-Updated: 2026-12-21
+Updated: 2026-12-24
+
+## 最新交接 · CI-03 已合并
+
+PR #97 已合并至 `9b226f7d9d26308181bf1b988708d24d3481687e`。精确 PR HEAD `49c04fd1b7fabac387cd5013320bd0213e46054c` 的 hosted [CI #419](https://github.com/valuetodays/rpg-next/actions/runs/51478891364) SUCCESS（实际 job steps 完成），Windows 本地完整五阶段 PASS。本地 424/424 JUnit、0 failure/error/skipped。22 项 Python 策略测试在 Linux 通过；独立 Windows 策略日志未上传，不单独宣称其已验证。托管 CI 恢复迹象已确认，main [#420](https://github.com/valuetodays/rpg-next/actions/runs/51480003401) 在本次记录时仍运行中，持续复核。CI-03 仍只提供建议分类，CI-04 尚未接入，F08 暂停。PR #96 的设计已随 #97 落地，原草案已关闭。
+
+[CI-03 设计、实现与验证记录](design/ci-01-02-path-based-verification.md)
+
+## 最新交接 · F06.06 工程回归完成
+
+2026-12-24，[PR #94](https://github.com/valuetodays/rpg-next/pull/94) 按临时门禁合并至 main `bd223951a6fcc4d6bbc774e6230c6504663009fb`。Windows 本地验证 PR HEAD `b16f71c4e6e9fdc8fa51050fd237e707cfa32fd3`，424/424 JUnit 通过，五阶段全部通过。GitHub Actions [PR #413](https://github.com/valuetodays/rpg-next/actions/runs/51464123146) 和 [main #414](https://github.com/valuetodays/rpg-next/actions/runs/51465339361) 均为 failure，build 未返回执行步骤，无法据此确定失败原因。正式内容保持 v8，生产 Java 未改。F06.06 工程回归完成，集中试玩待验收。按用户要求停在此处，F08 未启动，不制作正式美术、不开发第二章、不发布 RC2。
+
+[第三轮报告哈希、阶段耗时与历史故障](design/f06-06-kitchen-integrated-regression.md)
 
 ## 当前交接 · OBJ-01
 
@@ -886,3 +898,5 @@ F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，ma
 2026-12-24：F06.06 [去程阻塞定位](design/f06-06-kitchen-integrated-regression.md) 已确认原起点占住必经格。保留该场景，新增去程阻塞与主动让路验证，再执行原返场阻塞和磁盘恢复断言。待 PR #94 新 HEAD 的 Windows 五阶段报告，未合并，F08 暂停。
 
 2026-12-24：PR #94 第二轮 3bbc9bf9 仍为 423/424，去程已通过，右移长按导致玩家误入厨房。已拆分厅内单击和跨图长按，保留原断言并检查地图不变。[第二轮证据和修复](design/f06-06-kitchen-integrated-regression.md)。待新 HEAD 全套本地验证，未合并，F08 暂停。
+
+2026-12-24 第三轮通过并合并，详见文首及 [F06.06 最终验证记录](design/f06-06-kitchen-integrated-regression.md)。
