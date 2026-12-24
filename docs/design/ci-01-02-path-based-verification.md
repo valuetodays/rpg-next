@@ -214,3 +214,17 @@ PR #100 已合并至 `26a185ae19b937827ed74dd77450e998225b98df`，托管 [CI #42
 ### 独立 DOCS 验证
 
 本次后续 PR 只维护设计及进度 Markdown，不修改策略、工作流、运行时、资源或发布交付文档。预期受信 base 与 PR 合并预览均判定 DOCS，文档检查成功、windows-full job skipped 且无 Windows 步骤或产物，scope-audit-shadow 与最终 build 均 success。核对实际运行才认可轻量路径，不把预期写为已验证。若结果不符，保持 PR 未合并，诊断并修复。待 main #432 FULL 和独立 DOCS PR 成功后记录最终证据，再讨论 Ruleset。仍不开发 F08、正式美术、第二章，不发布 RC2。
+
+
+### CI-04B 验收关闭（2026-12-24）
+
+[main #432](https://github.com/valuetodays/rpg-next/actions/runs/51487050691) 确认 FULL SUCCESS，head/checkout `5446bc612f689b54b08b36aecfa6349c522cbc93`，五阶段及 delivery outcome 均 success，docs_status=success，审计 errors=[]，build success，desktop=BLOCKED_ENVIRONMENT。
+
+[独立 PR #103](https://github.com/valuetodays/rpg-next/pull/103) 的 [#433](https://github.com/valuetodays/rpg-next/actions/runs/51487165977) 为实际 DOCS SUCCESS。合并后 [main #434](https://github.com/valuetodays/rpg-next/actions/runs/51487665288) 再次实际 DOCS SUCCESS，head/checkout `6f6e3dce658f51ca4676bee065bbcc42756e3096`，base `5446bc612f689b54b08b36aecfa6349c522cbc93`。两次均：
+- plan-shadow success，受信基线文档检查 success，delivery_required=false。
+- windows-full skipped，无任何 Windows job steps，五阶段、checkout、desktop、delivery 回执均为空；只生成 ci-scope-plan、ci-scope-audit 两个归档。
+- scope-audit-shadow success，errors=[]，最终 build success。没有执行游戏单测，不能用 DOCS 报告替代 FULL 游戏验证。
+
+实测样本按第一 job 日志开始至最终 build 日志结束：#431 FULL 约 214 秒（含实际工程候选包校验），#433 DOCS 约 33 秒，约少 181 秒。这里只比较这两次端到端观测，不是账单节省、日后稳定耗时或等工作量基准。DOCS 授权确实避免 Windows runner 的整条验证链。CI-04B 托管激活与验收达成；本地完整五阶段保持原样，近期真实 Windows 桌面 PASS 是 CI-04A 的既有报告，不把托管图形限制视为通过。本条关闭文档本身仍须按 DOCS 门禁通过方可合并。
+
+仓库尚无强制 Ruleset，保留流程要求全部适用检查通过才能合并；若后续用户导入 EnvShelf 的 Protect main，建议 Required status check 选 GitHub Actions 的 `build` 最终汇总，勿将 windows-full 当作唯一/必需门禁。配置待用户决定，本阶段未修改仓库设置。F08、正式美术、第二章、RC2 均保持暂停。
