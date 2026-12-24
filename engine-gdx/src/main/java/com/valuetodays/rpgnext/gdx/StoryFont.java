@@ -16,7 +16,7 @@ import java.util.LinkedHashSet;
 final class StoryFont {
     private StoryFont() {}
 
-    static final String UI_TEXT = "开始新游戏继续游戏暂停退出游戏方向键移动交谈交互确认返回菜单"
+    static final String UI_TEXT = "→开始新游戏继续游戏暂停退出游戏方向键移动交谈交互确认返回菜单"
         + "序章探索尚未完待续线索已获前往山道村口返回请先与长对话当前"
         + "剧情暂告一段落按继续新游戏将重置当前进度"
         + "目标调查失踪的送药队伍寻找下一步消息地图开发中的占位画面"

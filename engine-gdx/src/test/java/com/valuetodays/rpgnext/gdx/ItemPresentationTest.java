@@ -40,7 +40,7 @@ class ItemPresentationTest {
         var sword = (Equipment) game.content().inventory().item("sword");
         var row = ItemPresentation.rows(game).stream().filter(item -> item.itemId().equals("sword")).findFirst().orElseThrow();
         assertTrue(ItemPresentation.equipmentPreview(before, sword, false).stream()
-            .anyMatch(line -> line.contains("攻击 10 > 13 (+3)")));
+            .anyMatch(line -> line.contains("攻击 10 → 13 (+3)")));
         assertEquals(before, game.heroState());
         assertEquals(1, game.bag().count("sword"));
         assertTrue(ItemPresentation.actions(game, row).isEmpty());
@@ -53,7 +53,7 @@ class ItemPresentationTest {
         assertEquals(sword, game.heroState().equipment().get(Slot.WEAPON));
         assertEquals(1, game.owned("sword"));
         assertTrue(ItemPresentation.equipmentPreview(game.heroState(), sword, true).stream()
-            .anyMatch(line -> line.contains("攻击 13 > 10 (-3)")));
+            .anyMatch(line -> line.contains("攻击 13 → 10 (-3)")));
         var remove = ItemPresentation.equipmentActions(game, "char_a", Slot.WEAPON).getFirst();
         assertTrue(remove.unequip());
         game.applyItemOption(remove);
@@ -98,9 +98,26 @@ class ItemPresentationTest {
         var remove = ItemPresentation.styledEquipmentPreview(member.equip(sword), sword, true);
         assertTrue(remove.stream().flatMap(line -> line.spans().stream())
             .anyMatch(span -> span.equals(new Span("(-3)", Tone.NEGATIVE))));
-        assertTrue(equip.stream().anyMatch(line -> line.plainText().contains("攻击 10 > 13 (+3)")));
-        assertTrue(remove.stream().anyMatch(line -> line.plainText().contains("攻击 13 > 10 (-3)")));
+        assertTrue(equip.stream().anyMatch(line -> line.plainText().contains("攻击 10 → 13 (+3)")));
+        assertTrue(remove.stream().anyMatch(line -> line.plainText().contains("攻击 13 → 10 (-3)")));
         assertEquals(member, game.heroState());
+    }
+
+    @Test void everyEquipmentAttributeUsesDirectionalArrowAndFontRequiresGlyph() throws Exception {
+        var game = game();
+        var sword = (Equipment) game.content().inventory().item("sword");
+        for (var preview : List.of(ItemPresentation.styledEquipmentPreview(game.heroState(), sword, false),
+            ItemPresentation.styledEquipmentPreview(game.heroState().equip(sword), sword, true))) {
+            var text = String.join("\n", preview.stream().map(UiRichText::plainText).toList());
+            assertEquals(5, text.chars().filter(ch -> ch == '→').count());
+            assertFalse(text.contains(" > "));
+            assertTrue(text.contains("最大生命"));
+            assertTrue(text.contains("内力"));
+            assertTrue(text.contains("攻击"));
+            assertTrue(text.contains("防御"));
+            assertTrue(text.contains("速度"));
+        }
+        assertTrue(StoryFont.UI_TEXT.contains("→"), "The installed font must contain the required arrow glyph");
     }
 
     @Test void allCategoriesHaveDistinctAccentsWithoutChangingDetailTextOrQuantityMeaning() throws Exception {

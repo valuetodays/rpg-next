@@ -13,3 +13,10 @@
 ## 验证
 
 新增 6 项 JUnit（4 结构化/真实 libGDX CPU 字形换行、2 装备差值/全类别和商店标签），增强已有调试小屋真实交互断言，原测试不删。实际桌面与用户颜色确认尚未执行；目标 482 项，待精确 FULL PR/main 门禁。无 CI 策略、存档、正式地图或正式资源改动；#122/美术/Chapter 02/RC2 暂缓。实际可见图标、正式剧情关键词选取待后续，不宣称本次已完成。
+
+## 2026-12-24 用户实机验收与 A1 小修
+
+- PR #145 / [PR CI #490](https://github.com/valuetodays/rpg-next/actions/runs/51588279167) / [main CI #491](https://github.com/valuetodays/rpg-next/actions/runs/51588886212) FULL SUCCESS。main `bbf0d41d6767135c6d61fb1fed7acff9c0395569`，实际 XML 两次各 482/482（238 core、244 gdx），零 failure/error/skip，audit errors=[]，hosted desktop BLOCKED_ENVIRONMENT。证据见 [PR 验收评论](https://github.com/valuetodays/rpg-next/pull/145#issuecomment-8033609048)。
+- 用户再次提供实际装备截图并明确“除了对话中带图标icon，其它均验收”：括号内正绿负红、商店“持有”、药品/所有装备部位类别颜色、对白文字高亮，四项用户验收通过。分类颜色已经满足需求，不额外要求分类图标。对白行内图标 F10.09B 尚未实现/未验收；不把整体 F10 或其他实机问题标为已验收。
+- F10.09A1：截图中的 `>` 容易解释为大于关系，用户同意改为真正的方向箭头 `→`。五项属性均使用同一个预览格式，保留正负及零颜色、现值与新值、原计算规则。将 U+2192 加入 StoryFont 必需字符集合，原字体覆盖门禁不降低；新增 1 项回归，其他断言适配符号但保留数值与颜色检查。新符号待 FULL PR/main 门禁与后续实机确认，不能视为已被旧截图验收。
+- 本轮无正式地图、剧情和资源改动；不关闭其他问题；A1 后恢复 F10.03A2b，F10.09B 仍为待办。

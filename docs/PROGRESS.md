@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.09A1 箭头与用户验收（候选）
+
+F10.09A PR #145 / [PR #490](https://github.com/valuetodays/rpg-next/actions/runs/51588279167) / [main #491](https://github.com/valuetodays/rpg-next/actions/runs/51588886212) FULL SUCCESS，main `bbf0d41d6767135c6d61fb1fed7acff9c0395569`，实际 XML 各 482/482，audit errors=[]。用户实机明确除对白行内 icon 外，属性差值颜色、商店持有、分类颜色、对白高亮均验收。新增箭头候选，统一五属性变化格式，U+2192 必需字体覆盖，新增一项回归；待 FULL PR/main 与后续实机确认。见 [A/A1](design/f10-09a-ui-color-and-dialogue-highlight.md)。F10.09B 行内图标仍待办，其余反馈不关闭；A1 后恢复 F10.03A2b。
+
 ## 最新交接 · F10.09A 追加 UI 可读性（候选）
 
 F10.03A2a PR #144 / [PR #488](https://github.com/valuetodays/rpg-next/actions/runs/51585090728) / [main #489](https://github.com/valuetodays/rpg-next/actions/runs/51585637289) FULL SUCCESS，main `c3ff92cacb510951bafab93c704c5b1a78af8b30`，实际 XML 各 476/476、audit errors=[]、desktop BLOCKED_ENVIRONMENT。用户截图反馈装备差值、商店持有、分类颜色、对白高亮，允许独立实现。详见 [F10.09A](design/f10-09a-ui-color-and-dialogue-highlight.md)。六项新测试候选，调试小屋普通对白高亮；正式内容不改、行内图标暂缓。FULL PR/main 后恢复 F10.03A2b，不关闭反馈。
