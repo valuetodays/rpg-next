@@ -191,7 +191,8 @@ class ElderHomeDirectedDoorCandidateTest {
         Path root = directory.resolve(name);
         StoryContentBundle.exportBundled(root);
         Path map = root.resolve("maps/chapter-01/m08-elder-home.tmj");
-        var tmj = Files.readString(map);
+        // The Windows checkout may export CRLF; match the same authored content on either platform.
+        var tmj = Files.readString(map).replace("\r\n", "\n");
         tmj = replace(tmj, "\"name\": \"elder-home-exit\",\n          \"type\": \"trigger\",\n          \"x\": 0",
             "\"name\": \"elder-home-exit\",\n          \"type\": \"trigger\",\n          \"x\": 32");
         tmj = replace(tmj, ",\n            {\n              \"name\": \"interaction\",\n"
@@ -200,7 +201,7 @@ class ElderHomeDirectedDoorCandidateTest {
             "\"name\": \"player\",\n          \"type\": \"point\",\n          \"x\": 80,\n          \"y\": 144");
         Files.writeString(map, tmj);
         Path chapter = root.resolve("content/chapter-01-map-content.properties");
-        var data = Files.readString(chapter);
+        var data = Files.readString(chapter).replace("\r\n", "\n");
         data = replace(data, "map.M08.event.exit_home.triggers=REGION:exit_elder_home",
             "map.M08.event.exit_home.triggers=ENTER:exit_elder_home");
         data = replace(data, "map.M08.event.exit_home.conditions=\n",
