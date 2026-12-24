@@ -3,6 +3,12 @@ package com.valuetodays.rpgnext.gdx;
 import com.valuetodays.rpgnext.core.content.ContentLoader;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Medicine;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Goods;
+import com.valuetodays.rpgnext.core.character.Attributes;
+import java.util.Set;
+import java.util.List;
+import static com.valuetodays.rpgnext.gdx.UiRichText.*;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import com.valuetodays.rpgnext.core.content.GameSave;
 import java.io.InputStreamReader;
@@ -80,4 +86,39 @@ class ItemPresentationTest {
         assertTrue(game.heroState().equipment().isEmpty());
     }
 
+    @Test void equipmentChangeColorsOnlyParenthesizedDeltaAndLeavesValuesUnchanged() throws Exception {
+        var game = game();
+        var member = game.heroState();
+        var sword = (Equipment) game.content().inventory().item("sword");
+        var equip = ItemPresentation.styledEquipmentPreview(member, sword, false);
+        assertTrue(equip.stream().flatMap(line -> line.spans().stream())
+            .anyMatch(span -> span.equals(new Span("(+3)", Tone.POSITIVE))));
+        assertTrue(equip.stream().flatMap(line -> line.spans().stream())
+            .anyMatch(span -> span.equals(new Span("(0)", Tone.ZERO))));
+        var remove = ItemPresentation.styledEquipmentPreview(member.equip(sword), sword, true);
+        assertTrue(remove.stream().flatMap(line -> line.spans().stream())
+            .anyMatch(span -> span.equals(new Span("(-3)", Tone.NEGATIVE))));
+        assertTrue(equip.stream().anyMatch(line -> line.plainText().contains("攻击 10 > 13 (+3)")));
+        assertTrue(remove.stream().anyMatch(line -> line.plainText().contains("攻击 13 > 10 (-3)")));
+        assertEquals(member, game.heroState());
+    }
+
+    @Test void allCategoriesHaveDistinctAccentsWithoutChangingDetailTextOrQuantityMeaning() throws Exception {
+        var game = game();
+        var items = List.of(new Medicine("med", "药", 1, 0, false, Attributes.ZERO),
+            new Equipment("weapon", "剑", Slot.WEAPON, Attributes.ZERO, Set.of("char_a")),
+            new Equipment("armor", "衣", Slot.ARMOR, Attributes.ZERO, Set.of()),
+            new Equipment("shoes", "鞋", Slot.SHOES, Attributes.ZERO, Set.of()),
+            new Equipment("accessory", "佩", Slot.ACCESSORY, Attributes.ZERO, Set.of()),
+            new Goods("quest", "信", true), new Goods("goods", "物", false));
+        assertEquals(7, items.stream().map(ItemPresentation::categoryTone).distinct().count());
+        for (var item : items) {
+            var details = ItemPresentation.styledDetails(game.content(), item);
+            assertEquals(ItemPresentation.details(game.content(), item), details.stream().map(UiRichText::plainText).toList());
+            assertEquals(1, details.stream().flatMap(line -> line.spans().stream())
+                .filter(span -> span.tone() != Tone.PLAIN).count());
+        }
+        assertEquals("价格 4 银两  持有 4", ItemPresentation.shopQuantity(4, 4));
+        assertEquals("价格 2 银两  持有 0", ItemPresentation.shopQuantity(2, 0));
+    }
 }

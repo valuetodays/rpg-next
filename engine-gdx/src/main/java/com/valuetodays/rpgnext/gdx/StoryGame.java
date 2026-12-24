@@ -611,7 +611,7 @@ public final class StoryGame extends ApplicationAdapter {
             var option = options.get(Math.min(shopCursor, options.size() - 1));
             var item = session.content().inventory().item(option.itemId());
             text(item.name(), 468, 452, 370, Align.left, Color.valueOf("eacb92"));
-            text("价格 " + option.price() + " 银两  背包 " + session.bag().count(item.id()),
+            text(ItemPresentation.shopQuantity(option.price(), session.bag().count(item.id())),
                 468, 414, 370, Align.left, Color.WHITE);
             itemDetails(item, 468, 382, 26);
             detailIcon(item.id(), 854, 405);
@@ -624,8 +624,8 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void itemDetails(com.valuetodays.rpgnext.core.item.ItemDefinition item, float x, float y, float spacing) {
-        for (String line : ItemPresentation.details(session.content(), item)) {
-            text(line, x, y, 450, Align.left, Color.LIGHT_GRAY);
+        for (var line : ItemPresentation.styledDetails(session.content(), item)) {
+            richText(line, x, y, 450, Align.left, Color.LIGHT_GRAY);
             y -= spacing;
         }
     }
@@ -1127,6 +1127,26 @@ public final class StoryGame extends ApplicationAdapter {
         font.draw(batch, value, x, top, width, align, true);
     }
 
+    private void richText(UiRichText value, float x, float top, float width, int align, Color color) {
+        boolean previous = font.getData().markupEnabled;
+        try {
+            font.getData().markupEnabled = true;
+            text(value.markup(), x, top, width, align, color);
+        } finally {
+            font.getData().markupEnabled = previous;
+        }
+    }
+
+    private void layoutDialogue(UiRichText value, float width) {
+        boolean previous = font.getData().markupEnabled;
+        try {
+            font.getData().markupEnabled = true;
+            dialogueTextLayout.setText(font, value.markup(), Color.WHITE, width, Align.left, true);
+        } finally {
+            font.getData().markupEnabled = previous;
+        }
+    }
+
     private void endingScreen() {
         rect(0, 0, WIDTH, HEIGHT, Color.BLACK);
         text(session.content().ending().title(), 120, 390, 720, Align.center, Color.valueOf("eacb92"));
@@ -1257,8 +1277,8 @@ public final class StoryGame extends ApplicationAdapter {
                 var gear = (Equipment) session.content().inventory().item(option.itemId());
                 itemDetails(gear, 468, 327);
                 float top = 186;
-                for (String line : ItemPresentation.equipmentPreview(member, gear, option.unequip())) {
-                    text(line, 468, top, 450, Align.left, Color.valueOf("eacb92"));
+                for (var line : ItemPresentation.styledEquipmentPreview(member, gear, option.unequip())) {
+                    richText(line, 468, top, 450, Align.left, Color.valueOf("eacb92"));
                     top -= 25;
                 }
             }
@@ -1547,8 +1567,8 @@ public final class StoryGame extends ApplicationAdapter {
         String portrait = line == null ? null
             : artPlan.characterArt().portrait(artPlan.identityForActor(line.portraitActor()), line.expression());
         float extra = 0;
-        if (portrait != null && r.prop() == null && r.choicePrompt() == null) {
-            dialogueTextLayout.setText(font, line.text(), Color.WHITE, 792, Align.left, true);
+        if (line != null && r.prop() == null && r.choicePrompt() == null) {
+            layoutDialogue(UiRichText.dialogue(line.text()), portrait != null ? 792 : 872);
             extra = Math.max(0, dialogueTextLayout.height - 36);
         }
         rect(24, 16, WIDTH - 48, 113 + extra, Color.valueOf("172c30"));
@@ -1570,10 +1590,10 @@ public final class StoryGame extends ApplicationAdapter {
             if (portrait != null) {
                 staticImageArt.contain(batch, portrait, 44, 45, 64, 64);
                 text(line.speaker(), 124, 112 + extra, 792, Align.left, Color.valueOf("eacb92"));
-                text(line.text(), 124, 81 + extra, 792, Align.left, Color.WHITE);
+                font.draw(batch, dialogueTextLayout, 124, 81 + extra);
             } else {
-                text(line.speaker(), 44, 112, 220, Align.left, Color.valueOf("eacb92"));
-                text(line.text(), 44, 81, 872, Align.left, Color.WHITE);
+                text(line.speaker(), 44, 112 + extra, 872, Align.left, Color.valueOf("eacb92"));
+                font.draw(batch, dialogueTextLayout, 44, 81 + extra);
             }
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
         } else if (r.canSkipParallel()) {
