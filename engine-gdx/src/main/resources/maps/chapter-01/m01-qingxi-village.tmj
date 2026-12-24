@@ -4698,9 +4698,9 @@
         0,
         0,
         0,
-        0,
-        0,
-        0,
+        8,
+        8,
+        8,
         0,
         0,
         0,
@@ -4746,9 +4746,9 @@
         0,
         0,
         0,
-        0,
-        0,
-        0,
+        16,
+        8,
+        8,
         0,
         0,
         0,
@@ -4794,9 +4794,9 @@
         0,
         0,
         0,
-        0,
-        0,
-        0,
+        8,
+        8,
+        8,
         0,
         0,
         0,
@@ -7259,6 +7259,24 @@
               "value": "true"
             }
           ]
+        },
+        {
+          "id": 39,
+          "name": "elder-home-building",
+          "type": "collision",
+          "x": 352,
+          "y": 800,
+          "width": 96,
+          "height": 96,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -7381,6 +7399,29 @@
               "value": "INTERACT"
             }
           ]
+        },
+        {
+          "id": 37,
+          "name": "elder-home-door",
+          "type": "trigger",
+          "x": 320,
+          "y": 832,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "elder_home_door"
+            },
+            {
+              "name": "targetMap",
+              "type": "string",
+              "value": "M08"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -7461,6 +7502,23 @@
               "value": "return"
             }
           ]
+        },
+        {
+          "id": 38,
+          "name": "from_elder_home",
+          "type": "point",
+          "x": 304,
+          "y": 848,
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "spawnType",
+              "type": "string",
+              "value": "return"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -7529,8 +7587,8 @@
           "id": 23,
           "name": "elder",
           "type": "point",
-          "x": 368,
-          "y": 752,
+          "x": 336,
+          "y": 912,
           "point": true,
           "rotation": 0,
           "visible": true,
@@ -7682,7 +7740,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 37,
+  "nextobjectid": 40,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

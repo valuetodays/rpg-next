@@ -85,7 +85,7 @@ class ExternalMapLeaderContentTest {
         assertEquals(roster, party(p));
         p.door("exit_to_m01", "M01", "from_inn");
 
-        talk(p, "elder", "fixture_leader_release_old");
+        talk(p, "equipment_vendor", "fixture_leader_release_old");
         leader(p, "char_d", OVERLAY);
         talk(p, "aunt", "fixture_leader_leave");
         leader(p, "char_a");

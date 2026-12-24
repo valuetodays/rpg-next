@@ -21,11 +21,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ChapterOneStoryContentTest {
     @Test
-    void externalNpcRoutineIsStrictAndOnlyWaiterHasProductionRoutines() throws Exception {
+    void externalNpcRoutineIsStrictAndOnlyDeclaredActorsHaveProductionRoutines() throws Exception {
         var maps = ChapterOneTiledMaps.load();
         var original = loadChapter(maps);
         for (var location : original.catalog().maps().values()) {
             var expected = switch (location.id()) {
+                case "M01" -> java.util.Map.of("elder", new NpcRoutine(List.of(
+                    new NpcRoutine.Move(new TilePosition(10, 7)), new NpcRoutine.Face(Direction.DOWN),
+                    new NpcRoutine.Wait(4))));
+                case "M08" -> java.util.Map.of("elder", new NpcRoutine(List.of(
+                    new NpcRoutine.Move(new TilePosition(4, 3)), new NpcRoutine.Face(Direction.UP),
+                    new NpcRoutine.Wait(4))));
                 case "M02" -> java.util.Map.of("waiter", new NpcRoutine(List.of(
                     new NpcRoutine.Move(new TilePosition(18, 10)), new NpcRoutine.Face(Direction.LEFT),
                     new NpcRoutine.Wait(4), new NpcRoutine.Cross(new WorldNpc.Crossing("M02",
@@ -103,7 +109,7 @@ class ChapterOneStoryContentTest {
             }
         }
         assertEquals(java.util.Set.of("M01:q02_start", "M03:q02_confirm", "M01:q02_clue", "M03:q02_deliver",
-            "M01:q03_start", "M01:q03_porter_clue", "M02:q03_innkeeper_clue", "M01:q03_inquire",
+            "M08:q03_start", "M01:q03_porter_clue", "M02:q03_innkeeper_clue", "M01:q03_inquire",
             "M01:q03_accept", "M01:q03_deliver", "M04:kite_tree", "M02:package_transfer",
             "M02:compensation_delivery", "M02:care_arrangement", "M02:urgent_report", "M01:chapter_finish"), entrances);
         assertEquals(java.util.Set.of("M02:night_scene:xuyan", "M02:urgent_report:messenger",
@@ -225,7 +231,7 @@ class ChapterOneStoryContentTest {
                     map.id() + "/" + npc);
             }
         }
-        assertEquals(28, actors);
+        assertEquals(30, actors);
     }
 
     @Test
