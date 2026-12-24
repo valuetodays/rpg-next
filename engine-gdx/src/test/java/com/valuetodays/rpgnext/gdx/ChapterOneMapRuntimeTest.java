@@ -78,7 +78,8 @@ class ChapterOneMapRuntimeTest {
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
             Direction.RIGHT, Direction.RIGHT, false, false, List.of()));
-        assertMapAndPlayer(runtime, "M04", new TilePosition(4, 14));
+        assertMapAndPlayer(runtime, "M04", new TilePosition(3, 14));
+        assertEquals(Direction.RIGHT, runtime.facing("player"));
 
         runtime.resetMap("M04", new TilePosition(3, 14));
         runtime = withFlag(content.catalog(), runtime, "investigation_open");
@@ -86,7 +87,8 @@ class ChapterOneMapRuntimeTest {
         runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
         runtime.advanceFrame(0.05, new RuntimeCoordinator.Input(
             Direction.LEFT, Direction.LEFT, false, false, List.of()));
-        assertMapAndPlayer(runtime, "M01", new TilePosition(42, 17));
+        assertMapAndPlayer(runtime, "M01", new TilePosition(43, 17));
+        assertEquals(Direction.LEFT, runtime.facing("player"));
     }
 
     private static TilePosition transferSpawn(ChapterOneMapContent content, String mapId,

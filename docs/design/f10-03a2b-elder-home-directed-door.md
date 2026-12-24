@@ -25,3 +25,8 @@ F10.09B 对白行内图标用户明确暂缓，独立保留，不影响 F10.03 �
 ## 第二轮 CI #495
 
 [PR CI #495](https://github.com/valuetodays/rpg-next/actions/runs/51594575124) FULL FAILED，实际 XML artifact 17771866559：487 项，486 通过、1 失败（0 error/skip）。换行修复确认有效；几何、双向输入与磁盘恢复、两端守卫拒绝与重试均通过。完整 Q03 已完成送信与老人返家，但返家对白断言命中尚未执行的高优先级 ONCE `elder_chat`（原剧情优先级）。候选测试补入原 F08 生命周期也执行的初访 `elder_chat` 及默认对白两次、正常离屋，再完成调查和 Q03；保留返家后 `npc_q03_elder_delivered` 的原断言，不改正式优先级或事件规则。重新 FULL。
+
+
+## 正式验证结论
+
+F10.03A2b PR #147 / [PR CI #496](https://github.com/valuetodays/rpg-next/actions/runs/51594955237) / [main CI #497](https://github.com/valuetodays/rpg-next/actions/runs/51597593274) FULL SUCCESS，main `81337bdd3d22eae86c600a6668d331b413425718`，实际 XML 两次 487/487（238 core、249 gdx；4 个新场景均通过），零 failure/error/skip，audit errors=[]，桌面 BLOCKED_ENVIRONMENT，未宣称视觉验收。 PR XML 17772112801 / audit 17772465595，main XML 17771229830 / audit 17773391213，准确 head/base/preview 已核验，门禁成功，合并树一致；前两轮失败及修复保留。下一步 B1/B2 正式分步迁移，不改变玩家验收范围。

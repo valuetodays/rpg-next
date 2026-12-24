@@ -103,9 +103,9 @@ class TiledBlockoutMapTest {
         assertTrue(map.collision().isWalkable(new TilePosition(21, 9)));
         assertFalse(map.collision().isWalkable(new TilePosition(26, 17)));
         assertTrue(map.collision().isWalkable(new TilePosition(26, 16)));
-        assertReachable(map, new TilePosition(4, 14), new TilePosition(11, 10));
-        assertReachable(map, new TilePosition(4, 14), new TilePosition(21, 9));
-        assertReachable(map, new TilePosition(4, 14), new TilePosition(26, 16));
+        assertReachable(map, new TilePosition(3, 14), new TilePosition(11, 10));
+        assertReachable(map, new TilePosition(3, 14), new TilePosition(21, 9));
+        assertReachable(map, new TilePosition(3, 14), new TilePosition(26, 16));
     }
 
     @Test
@@ -158,7 +158,7 @@ class TiledBlockoutMapTest {
         assertEquals(new TilePosition(9, 17), catalog.map("M01").defaultSpawn());
         assertEquals(new TilePosition(33, 19), catalog.map("M01").spawnPoint("from_inn"));
         assertEquals(new TilePosition(18, 19), catalog.map("M01").spawnPoint("from_pharmacy"));
-        assertEquals(new TilePosition(42, 17), catalog.map("M01").spawnPoint("from_m04"));
+        assertEquals(new TilePosition(43, 17), catalog.map("M01").spawnPoint("from_m04"));
         assertEquals(new TilePosition(26, 15), catalog.map("M04").spawnPoint("from_warehouse"));
         assertTrue(catalog.map("M05").actorAnchors().containsKey("shen"));
         assertFalse(catalog.map("M05").spawnPoints().containsKey("shen"));
