@@ -331,7 +331,9 @@ public final class StoryGame extends ApplicationAdapter {
                 boolean cancel = choosing && edge(Keys.ESCAPE);
                 boolean interact = !inDialogue && !choosing && !skipping && edge(Keys.E);
                 long beforeLoad = session.runtime().mapLoadId();
-                var input = new RuntimeCoordinator.Input(arrow(true), arrow(false), interact, confirm, List.of(), cancel);
+                var input = resourceFeedback.explorationInput(
+                    new RuntimeCoordinator.Input(arrow(true), arrow(false), interact, confirm, List.of(), cancel),
+                    inDialogue || choosing || skipping);
                 if (isolatedRun == null) {
                     session.update(Gdx.graphics.getDeltaTime(), input);
                 } else {
@@ -545,7 +547,7 @@ public final class StoryGame extends ApplicationAdapter {
                     session.trade(option.itemId(), option.buy(), 1);
                     tradeMessage = "";
                 } catch (IllegalArgumentException | ArithmeticException rejected) {
-                    tradeMessage = "交易失败：银两或物品数量不足，或已达上限";
+                    tradeMessage = "";
                     frameMessages.add(GameMessage.warn("交易失败：银两、物品不足或超限"));
                 }
                 shopCursor = Math.min(shopCursor, session.tradeOptions().size() - 1);
@@ -571,31 +573,29 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void drawResourceFeedback() {
-        float y = session.mode() == GameSession.Mode.SHOP ? 65 : 449;
-        var urgent = resourceFeedback.urgentMessage();
-        var normal = resourceFeedback.message();
-        if (urgent != null) {
-            drawMessage(urgent, y);
-        }
-        if (normal != null) {
-            drawMessage(normal, urgent == null ? y : y + (session.mode() == GameSession.Mode.SHOP ? 41 : -41));
+        boolean shop = session.mode() == GameSession.Mode.SHOP;
+        float y = shop ? 65 : 407;
+        float height = shop ? 31 : 39;
+        for (var row : resourceFeedback.visibleRows()) {
+            drawMessage(row, y, height);
+            y += shop ? 33 : -41;
         }
     }
 
-    private void drawMessage(GameMessage message, float y) {
-        var accent = GameMessagePresentation.accent(message.level());
-        rect(224, y, 512, 39, RESOURCE_PANEL);
-        rect(224, y, 4, 39, accent);
-        text(GameMessagePresentation.body(message), 236, y + 31, 488, Align.center, accent);
+    private void drawMessage(ResourceFeedbackPlayback.Row row, float y, float height) {
+        var accent = GameMessagePresentation.accent(row.message().level());
+        rect(224, y, 512, height, RESOURCE_PANEL);
+        rect(224, y, 4, height, accent);
+        text(row.body(), 236, y + height - 5, 488, Align.center, accent);
     }
 
     private void shopScreen() {
         text(session.shop().name() + "  /  银两 " + session.silver(), 24, 510, 912, Align.center, Color.valueOf("eacb92"));
         var options = session.tradeOptions();
-        int start = Math.max(0, Math.min(shopCursor - 3, options.size() - 10));
-        rect(24, 105, 410, 373, Color.valueOf("172c30"));
-        rect(450, 105, 486, 373, Color.valueOf("172c30"));
-        for (int i = start; i < Math.min(start + 10, options.size()); i++) {
+        int start = Math.max(0, Math.min(shopCursor - 3, options.size() - 7));
+        rect(24, 200, 410, 278, Color.valueOf("172c30"));
+        rect(450, 200, 486, 278, Color.valueOf("172c30"));
+        for (int i = start; i < Math.min(start + 7, options.size()); i++) {
             var option = options.get(i);
             float top = 458 - (i - start) * 34;
             if (i == shopCursor) {
@@ -608,20 +608,23 @@ public final class StoryGame extends ApplicationAdapter {
         if (!options.isEmpty()) {
             var option = options.get(Math.min(shopCursor, options.size() - 1));
             var item = session.content().inventory().item(option.itemId());
-            text(item.name(), 468, 452, 450, Align.left, Color.valueOf("eacb92"));
+            text(item.name(), 468, 452, 370, Align.left, Color.valueOf("eacb92"));
             text("价格 " + option.price() + " 银两  背包 " + session.bag().count(item.id()),
-                468, 414, 450, Align.left, Color.WHITE);
-            itemDetails(item, 468, 372);
-            detailIcon(item.id(), 854, 120);
+                468, 414, 370, Align.left, Color.WHITE);
+            itemDetails(item, 468, 382, 26);
+            detailIcon(item.id(), 854, 405);
         }
-        text(tradeMessage, 44, 91, 872, Align.left, Color.valueOf("eacb92"));
         text("上下选择  Enter 交易一件  Esc 离开", 44, 49, 872, Align.left, Color.LIGHT_GRAY);
     }
 
     private void itemDetails(com.valuetodays.rpgnext.core.item.ItemDefinition item, float x, float y) {
+        itemDetails(item, x, y, 32);
+    }
+
+    private void itemDetails(com.valuetodays.rpgnext.core.item.ItemDefinition item, float x, float y, float spacing) {
         for (String line : ItemPresentation.details(session.content(), item)) {
             text(line, x, y, 450, Align.left, Color.LIGHT_GRAY);
-            y -= 32;
+            y -= spacing;
         }
     }
 
@@ -836,7 +839,8 @@ public final class StoryGame extends ApplicationAdapter {
                 double visibleSeconds = visible && previousMode == session.mode() && sceneFade == 0
                     && (previousMap == feedbackMap || isolatedRewrite) ? Gdx.graphics.getDeltaTime() : 0;
                 if (session.mode() != GameSession.Mode.TITLE && session.mode() != GameSession.Mode.ENDING) {
-                    resourceFeedback.advance(visibleSeconds, receipts, frameMessages);
+                    resourceFeedback.advance(visibleSeconds, receipts, frameMessages,
+                        session.mode() == GameSession.Mode.EXPLORING && previousMode != GameSession.Mode.SHOP);
                 } else {
                     resourceFeedback.clear();
                 }

@@ -29,12 +29,17 @@ public final class RuntimeCoordinator {
 
     /** Sample once at the frame boundary. NPC requests are discrete, not patrol AI. */
     public record Input(Direction pressed, Direction held, boolean interact, boolean confirm,
-                        List<MoveInput> npcMoves, boolean cancel) {
+                        List<MoveInput> npcMoves, boolean cancel, boolean blockPlayerControl) {
         public static final Input NONE = new Input(null, null, false, false, List.of());
 
         public Input(Direction pressed, Direction held, boolean interact, boolean confirm,
                      List<MoveInput> npcMoves) {
             this(pressed, held, interact, confirm, npcMoves, false);
+        }
+
+        public Input(Direction pressed, Direction held, boolean interact, boolean confirm,
+                     List<MoveInput> npcMoves, boolean cancel) {
+            this(pressed, held, interact, confirm, npcMoves, cancel, false);
         }
 
         public Input {
@@ -909,6 +914,10 @@ public final class RuntimeCoordinator {
         Objects.requireNonNull(input);
         sceneSounds.clear();
         var r = current;
+        if (input.blockPlayerControl()) {
+            // Let a committed tile step finish, but do not carry a buffered player command into another tile.
+            r.buffered = null;
+        }
         if ((r.scheduler.battleRequest() != null || r.scheduler.sessionRequest() != null) || r.scheduler.closed()) {
             return;
         }
@@ -938,7 +947,7 @@ public final class RuntimeCoordinator {
             return;
         }
         r.reconcileNpcPresence();
-        if (input.interact() && !wasChoice) {
+        if (input.interact() && !wasChoice && !input.blockPlayerControl()) {
             interact(r);
             r.scheduler.drain();
         }
@@ -946,7 +955,9 @@ public final class RuntimeCoordinator {
             return;
         }
         r.reconcileNpcPresence();
-        playerInput(r, input.pressed(), input.held());
+        if (!input.blockPlayerControl()) {
+            playerInput(r, input.pressed(), input.held());
+        }
         for (var move : input.npcMoves()) {
             if (!r.routineActor(move.actorId()) || (r.scheduler.active() == null && r.scheduler.pending().isEmpty())) {
                 request(r, move.actorId(), move.direction());
@@ -998,7 +1009,7 @@ public final class RuntimeCoordinator {
             if (playerArrived) {
                 Direction next = r.buffered != null ? r.buffered : input.held();
                 r.buffered = null;
-                if (next != null && !r.suppressArrows && !r.locks.contains(PLAYER_ID)) {
+                if (next != null && !input.blockPlayerControl() && !r.suppressArrows && !r.locks.contains(PLAYER_ID)) {
                     request(r, PLAYER_ID, next);
                 }
             }

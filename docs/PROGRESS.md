@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.02B1 叠加反馈与短暂停顿（候选）
+
+B3 PR #140 合并 main `6d61d70c43b4a93cd00a80c066b790c3cf0e4053`；[PR #479](https://github.com/valuetodays/rpg-next/actions/runs/51566818030) / [main #480](https://github.com/valuetodays/rpg-next/actions/runs/51567484816) FULL SUCCESS，实际 XML 各461/461（235 core、226 gdx），零 failures/errors/skips，audit errors=[]，五阶段及 final build success，桌面 BLOCKED_ENVIRONMENT。用户截图仍为此前带等级文字构建，反馈余额已41而旧消息仍称重置为1；证实串行等待是实际代码风险，未断言精确截图构建或全部原因。 3普通+1紧急同时展示，满位同项计数，不同溢出FIFO，独立2秒；地图正常回馈0.5秒输入门禁，已承诺一格完成、清缓冲、NPC/对白/商店不阻塞。5新增回归，商店预留底栏，参见 [F10.02B1](design/f10-01b-debug-room-stations.md)。FULL PR/main待核验，实际视觉未验收。F10.02A未提交，禁扩大范围。
+
 ## 最新交接 · F10.01B3 消息视觉精简（候选）
 
 B2 PR #139 合并 main `1b02cd2a853f19e2bcc5b09d5842a0c8b535c0d1`；[PR #477](https://github.com/valuetodays/rpg-next/actions/runs/51563068789) / [main #478](https://github.com/valuetodays/rpg-next/actions/runs/51563657905) FULL SUCCESS，实际 XML 分别459/459（235 core、224 gdx），零 failures/errors/skips，audit errors=[]，五阶段及 plan/audit/build success；桌面 BLOCKED_ENVIRONMENT。用户实机截图确认装备铺 WARN 已显示，但要求取消“警告”这类等级文字。 全部分级消息去除自动等级文字，保留既有色条/文字颜色与原始正文，位置及队列不变，新增两项回归。见 [B3](design/f10-01b-debug-room-stations.md)。待 FULL PR/main gate；真实效果未核验。F10.02A 未提交，#122、正式美术、第二章、RC2 暂缓。

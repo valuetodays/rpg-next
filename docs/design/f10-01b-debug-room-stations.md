@@ -69,3 +69,12 @@ PR #138 合并 main `cbd5fface5465b29bf6977dc1f049936c52d75f9`；[PR #475](https
 B2 PR #139 合并 main `1b02cd2a853f19e2bcc5b09d5842a0c8b535c0d1`；[PR #477](https://github.com/valuetodays/rpg-next/actions/runs/51563068789) / [main #478](https://github.com/valuetodays/rpg-next/actions/runs/51563657905) FULL SUCCESS，实际 XML 分别459/459（235 core、224 gdx），零 failures/errors/skips，audit errors=[]，五阶段及 plan/audit/build success；桌面 BLOCKED_ENVIRONMENT。用户实机截图确认装备铺 WARN 已显示，但要求取消“警告”这类等级文字。
 
 统一消息渲染只显示原始正文，INFO/SUCCESS/WARN/ERROR 保留为内部类型，不自动加“信息/成功/警告/错误”。复用既有蓝/绿/黄/红文字及左侧色条，不额外添加图标，不剥离正文原有词语。探索与商店共享样式；位置、双通道 FIFO、2秒逻辑、真实事务和正常/隔离范围不变。新增两项纯呈现回归，保留现有459项。待 FULL PR/main 实际证据，真实像素效果未核验。#130/#132 开放，F10.02A 未提交，完整 F10.02B 尚未验收。
+
+## F10.02B1 · 叠加反馈与短暂输入停顿（用户授权）
+
+B3 PR #140 合并 main `6d61d70c43b4a93cd00a80c066b790c3cf0e4053`；[PR #479](https://github.com/valuetodays/rpg-next/actions/runs/51566818030) / [main #480](https://github.com/valuetodays/rpg-next/actions/runs/51567484816) FULL SUCCESS，实际 XML 各461/461（235 core、226 gdx），零 failures/errors/skips，audit errors=[]，五阶段及 final build success，桌面 BLOCKED_ENVIRONMENT。用户截图仍为此前带等级文字构建，反馈余额已41而旧消息仍称重置为1；证实串行等待是实际代码风险，未断言精确截图构建或全部原因。
+
+- 普通 INFO/SUCCESS 同时最多三条，WARN/ERROR 独立一条；按实际顺序填空位，各条首次可见起至少2秒；没有按键跳过或替换。满位时相同可见收据/消息（且无前序待播）合并次数并重置2秒；连续相同待播也计数。不同内容溢出仍按顺序等待，不丢失收据，不能保证任意高频的不同消息完全零延迟。预算不超过四个可见行；不更改实际提交/失败语义。正文无等级前缀；仅合并时附“（N 次）”。
+- 地图普通 INFO/SUCCESS 到达时短暂停顿0.5秒，与2秒展示分离；禁玩家方向及新的E交互，已承诺的一格允许正常完成，清除旧缓冲避免多走一格；持续按方向将在时间结束后恢复，不需要重新按键。WARN/ERROR 不触发停顿；正常脚本对白、物件、选项、演出确认及 NPC/时间线不暂停，菜单与商店不锁输入。隐藏/切换按既有上下文规则清理或暂停显示时间。
+- 探索叠加位置下移一行，最多4行，不侵入底部对白区域；商店为叠加保留底部区域，列表改7项可滚动视窗、详情行距略收紧，仍用真实交易；去除同一失败的底部重复文字。非正式美术，实际像素清晰度需集中试玩核验。
+- 保留原测试覆盖的真实收据、顺序、最短时长、失败、清理等断言，按并行语义更新串行测试，新增5项（3队列/时间/输入，2真实调试场景）。待 FULL PR/main；F10.02A 未提交，F10.02B 完整验收仍待完成。#130/#132 开放，#122、正式美术、第二章、RC2 暂缓。

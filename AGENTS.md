@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.02B1 stacked messages and brief input hold (2026-12-24)
+
+B3 PR #140 / PR #479 / main #480 FULL SUCCESS, main `6d61d70c43b4a93cd00a80c066b790c3cf0e4053`, actual XML 461/461 each, audit errors=[], desktop BLOCKED_ENVIRONMENT. User reported delayed receipts while moving, approved short hold and stacking. Candidate: 3 normal + 1 urgent visible, each at least 2s; full identical feedback counted, distinct overflow FIFO; exploration normal message .5s player input gate, committed tile finishes, buffered command discarded, NPC/script/shop unaffected, no severity text. Shop footer reserved, actual pixels unverified. Five added regression tests; see [B1](docs/design/f10-01b-debug-room-stations.md). Exact FULL PR/main gate; #130/#132 remain open, F10.02A uncommitted, F10.02B not fully accepted; #122/art/Chapter 02/RC2 deferred.
+
 ## Current handoff · F10.01B3 message presentation (2026-12-24)
 
 B2 PR #139 / PR #477 / main #478 FULL SUCCESS, main `1b02cd2a853f19e2bcc5b09d5842a0c8b535c0d1`, actual XML 459/459 both, audit errors=[], desktop BLOCKED_ENVIRONMENT. User screenshot confirms shop WARN and requests no severity words. B3 candidate shows unmodified message body with existing distinct accent/color stripe, no extra icon, two new presentation tests, same queue, duration, position and transactions. See [B3](docs/design/f10-01b-debug-room-stations.md). Exact FULL PR/main gate, no real desktop PASS claim; #130/#132 open, F10.02A not committed, F10.02B not fully accepted; #122/art/Chapter 02/RC2 deferred.
