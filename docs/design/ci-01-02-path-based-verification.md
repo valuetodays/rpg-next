@@ -185,3 +185,7 @@ PR #98 已合并到 main `daa74ceaaea7f0439acc423c4e40ce3ce189ed1f`，托管 [CI
 ### CI-04A 本地观察入口解析缺陷（2026-12-24）
 
 PR #99 精确 HEAD a5fe3411 的本地运行在 PowerShell 参数表第 6 行报 ParserError，未开始测试或生成报告。根因是生成变更时 JavaScript 字符串替换的 `$'` 特殊序列展开了原脚本后缀，造成脚本重复。以已通过 Windows 完整验证的 49c04fd1 版本为基础重新构造参数及 ScopeBase 观察段，仅保留一次原五阶段脚本；结果需重新验证。托管 #423、#424、#425、#426 SUCCESS，但当时托管工作流未解析本地入口，不能作为故障版本的本地验证证据。新增 PowerShell AST 解析检查，覆盖 tools 下所有 PowerShell 脚本、自测 malformed input、核对本地入口参数及唯一 Invoke-Step 函数；在 plan-shadow 实际运行，无需执行 Windows 专用命令。保持 FULL 和现有合并门禁，CI-04B 未启用。本地可使用后续 DOCS 观察样例新 HEAD 验证，不修改旧 worktree 内容冒充已验证 SHA。
+
+### 修复后的 DOCS 观察复验
+
+PR #100 已合并至 `26a185ae19b937827ed74dd77450e998225b98df`，托管 [CI #427](https://github.com/valuetodays/rpg-next/actions/runs/51483973109) 三个 job SUCCESS；PowerShell AST 检查实测解析 8 个脚本，26 项 Python 策略自测实测 0.852s。修复后的本地入口仍需运行。本提交仅更新设计文档，以新精确 HEAD 与当前 main base 重新核对 DOCS 建议、FULL 实际执行及同一 ZIP 的策略证据。main 合并后 CI 也需复查。CI-04B 未启用。
