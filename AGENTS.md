@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F08.01 resumed (2026-12-24)
+
+User explicitly resumed F08.01 after main CI #438 SUCCESS at `56af78406f60fb67c63eb817a868f49b838e49e6`. Read [F08.01 detailed design](docs/design/f08-01-elder-home-layout.md) and issue #78 first. Design-only PR precedes isolated test fixture implementation; no production manifest/map/content/Java changes in F08.01. Follow active Ruleset and exact hosted gate below. F08.02/03 follow only after F08.01 sample and main CI success. Historical F08 pause below is superseded for this scope; no formal art, Chapter 02 or RC2.
+
 ## Temporary verification policy · 2026-12-23
 
 The user explicitly approved full local Windows CI PASS for an exact PR HEAD as a temporary merge gate while hosted Actions compute is exhausted. Preserve workflows and branch protection; do not represent local results as hosted CI success. Verify exact head, clean checkout, full five-step evidence ZIP, record its hash/results and actual main CI after merge; resume normal hosted CI gate when allowance returns. F06.05A PR #92 merged, main 34383453, local 421 tests and actual desktop PASS, hosted #404/#405 failure without steps. F06.05B PR #93 merged, main ce600dec, exact local 422 tests and all five steps PASS, hosted #408/#409 failure without steps. [F06.06 integrated kitchen regression](docs/design/f06-06-kitchen-integrated-regression.md) merged via PR #94 at bd223951. Exact PR HEAD b16f71c4 passed all 424 tests and five local stages. Hosted #413 and #414 failed without recorded steps. User paused new features; do not start F08.01 until explicitly resumed. For user-run Bash/PowerShell commands provide an estimated duration when possible. Keep all prior content and product constraints.
