@@ -21,3 +21,10 @@ B2 将在正式 manifest/map/content 注册 M08、分配 char_g（身份标准�
 
 
 首次 [CI #451](https://github.com/valuetodays/rpg-next/actions/runs/51514591589) core 235 项、gdx 203 项（2 failure）。下载真实 JUnit XML：真实外置包玩家进出门、存读档及资源状态测试 PASS；两个负例在构造变异样板前的字符串锚点断言失败（第 58、74 行），Windows 检出换行与 LF 锚点不一致，尚未执行拒绝校验。改用 Files.readAllLines 后统一为 LF；两个变异锚点与预期拒绝消息断言均保留，生产 Java 不改，FULL 复验待执行。
+
+
+## 最终验证
+
+F08.02B1 [PR #111](https://github.com/valuetodays/rpg-next/pull/111) 合并至 `721e9b97605ca1a5e800dc56161e1286ef0ce86e`，[PR CI #452](https://github.com/valuetodays/rpg-next/actions/runs/51515031696) 与 [main CI #453](https://github.com/valuetodays/rpg-next/actions/runs/51515593006) FULL SUCCESS；两份实际 XML 各 438/438（235 core、203 gdx），0 failure/error/skipped，新增三项全部通过，五阶段 success、audit errors=[]、最终 build success。PR head 90864f314d4fc9c3d23403e55987a2889ed469ce，base 56cf82a50e8097a5e7bfdb68f23e4c2df7e30a92，merge preview fbf6c90ce19f882afc210223e1fb819ddb3f0c80 均核验；Protect main active、无 bypass。delivery 按策略 skipped，实际桌面 BLOCKED_ENVIRONMENT。
+
+B1 工程完成；[B2A 生命周期候选](f08-02b2a-elder-lifecycle-candidate.md) 先用真实外置包验证完整路线，再由 B2B 正式迁移及全部既有用例适配。

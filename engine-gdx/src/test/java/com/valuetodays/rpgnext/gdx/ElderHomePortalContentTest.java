@@ -77,7 +77,7 @@ class ElderHomePortalContentTest {
         assertTrue(failure.getMessage().contains("Interaction portal has no walkable neighbour"), failure.getMessage());
     }
 
-    private static void fixture(Path root) throws Exception {
+    static void fixture(Path root) throws Exception {
         StoryContentBundle.exportBundled(root);
         copy("/fixtures/f08-01/village.tmj", root.resolve("maps/chapter-01/m01-qingxi-village.tmj"));
         copy("/fixtures/f08-01/elder-home.tmj", root.resolve(HOME));
