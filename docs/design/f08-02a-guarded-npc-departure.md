@@ -31,3 +31,10 @@ NPC_CROSS_COMMIT = NPC_CROSS + COMMIT_FLAGS 的单一终结操作，字段 ident
 首次 [CI #447](https://github.com/valuetodays/rpg-next/actions/runs/51512403644) core 235 项、2 failure，gdx 未运行。解析真实 XML：磁盘重试夹具临时写入未声明 ready flag 导致保存恢复拒绝（引擎严格校验正常）；远端阻塞夹具的 blocker 正常触发独立 b/incidental ONCE，原断言错误要求所有 completedOnce 为空。修正为已声明 incidental flag、分别断言 b/incidental 完成与 a/guarded 未完成；保留全部交易、持久化及重试断言，生产 Java 不改，待全套复验。
 
 第二轮 [CI #448](https://github.com/valuetodays/rpg-next/actions/runs/51512812449) core 235 项、1 failure：阻塞场景已通过，磁盘重试的 guard 已更为 incidental，但 retry 写入仍误用旧 ready（第 115 行 done 未完成）。将 retry 也同步改为已声明 incidental，并在执行前断言该标志；生产 Java、实际验证要求不改，重新 FULL 验证。
+
+
+## 最终验证
+
+F08.02A [PR #110](https://github.com/valuetodays/rpg-next/pull/110) 合并至 `56cf82a50e8097a5e7bfdb68f23e4c2df7e30a92`；[PR CI #449](https://github.com/valuetodays/rpg-next/actions/runs/51513218776) 与 [main CI #450](https://github.com/valuetodays/rpg-next/actions/runs/51514006535) FULL SUCCESS，各下载实际 JUnit XML：435/435（235 core、200 gdx），0 failure/error/skipped；五阶段 success、audit errors=[]、最终 build success，delivery 按策略 skipped，桌面 BLOCKED_ENVIRONMENT。精确 PR head d54b9a290b340e9f170f9d75875d301f6a2e56e8、base 587b0ca27ac95d8af501b661c2e80ec899966665、merge preview 6ce511e32ab945c5024dbdbb8740e55e4aa3ff26 均核验，Protect main active、无 bypass。
+
+A 工程完成；后续 [F08.02B1](f08-02b1-interaction-portal.md) 先补正式加载器的墙门缺口，再进行 B2 正式 NPC/剧情接入。
