@@ -2,7 +2,13 @@
 
 Updated: 2026-12-24
 
-## 最新交接 · F08.02A 通用 NPC 跨图事务能力
+## 最新交接 · F08.02B1 交互式墙门
+
+F08.02A [PR #110](https://github.com/valuetodays/rpg-next/pull/110) 合并至 `56cf82a50e8097a5e7bfdb68f23e4c2df7e30a92`；[PR CI #449](https://github.com/valuetodays/rpg-next/actions/runs/51513218776) 与 [main CI #450](https://github.com/valuetodays/rpg-next/actions/runs/51514006535) FULL SUCCESS，各下载实际 JUnit XML：435/435（235 core、200 gdx），0 failure/error/skipped；五阶段 success、audit errors=[]、最终 build success，delivery 按策略 skipped，桌面 BLOCKED_ENVIRONMENT。精确 PR head d54b9a290b340e9f170f9d75875d301f6a2e56e8、base 587b0ca27ac95d8af501b661c2e80ec899966665、merge preview 6ce511e32ab945c5024dbdbb8740e55e4aa3ff26 均核验，Protect main active、无 bypass。
+
+[F08.02B1](design/f08-02b1-interaction-portal.md)：解决真实 StoryContentBundle 拒绝墙门 REGION 转场，保留 ENTER 严格几何；临时外置包三项新增测试待 FULL CI。正式 v8 和原 Q03 未改，B2 待接入。
+
+## 历史交接 · F08.02A 通用 NPC 跨图事务能力
 
 F08.01 尺寸修订 PR #109 已合并至 `587b0ca27ac95d8af501b661c2e80ec899966665`，[#445](https://github.com/valuetodays/rpg-next/actions/runs/51511153549)/[main #446](https://github.com/valuetodays/rpg-next/actions/runs/51511544571) FULL SUCCESS，实际 XML 两次 429/429、零 failure/error/skipped，five stages success；desktop BLOCKED_ENVIRONMENT。启动 [F08.02A](design/f08-02a-guarded-npc-departure.md)：独立复现旧跨图+guard 失败风险，新增通用终结操作与测试，待 FULL CI；正式 v8 不变，F08.02B 尚未激活。
 

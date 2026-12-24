@@ -4,6 +4,7 @@ import com.valuetodays.rpgnext.core.MapSpatialCatalog;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
 import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
+import com.valuetodays.rpgnext.core.event.EventDefinition.RegionInteraction;
 import com.valuetodays.rpgnext.core.event.EventDefinition.SetFlag;
 import static com.valuetodays.rpgnext.core.event.EventDefinition.guardedTransition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.TransferMap;
@@ -41,19 +42,38 @@ final class ChapterPortals {
                 if (transfer == null && !ending) {
                     continue;
                 }
-                if (event.triggers().size() != 1
-                    || !(event.triggers().getFirst() instanceof PositionTrigger trigger)
-                    || trigger.transition() != Transition.ENTER) {
-                    throw new IllegalArgumentException("Portal must use ENTER: " + map.id() + "/" + event.id());
+                if (event.triggers().size() != 1) {
+                    throw new IllegalArgumentException("Portal requires exactly one trigger: " + map.id() + "/" + event.id());
                 }
-                var region = map.regions().get(trigger.regionId());
+                String regionId;
+                boolean interaction;
+                var trigger = event.triggers().getFirst();
+                if (trigger instanceof PositionTrigger position && position.transition() == Transition.ENTER) {
+                    regionId = position.regionId();
+                    interaction = false;
+                } else if (!ending && trigger instanceof RegionInteraction regionInteraction) {
+                    regionId = regionInteraction.regionId();
+                    interaction = true;
+                } else {
+                    throw new IllegalArgumentException("Portal must use ENTER or transfer REGION: "
+                        + map.id() + "/" + event.id());
+                }
+                var region = map.regions().get(regionId);
                 if (region.tiles().size() != 1) {
                     throw new IllegalArgumentException("Portal must occupy one tile: " + map.id() + "/" + region.id());
                 }
                 var tile = region.tiles().iterator().next();
-                if (!map.collision().isWalkable(tile) || map.npcSpawns().containsValue(tile)
+                if ((!interaction && !map.collision().isWalkable(tile)) || map.npcSpawns().containsValue(tile)
                     || spatial.map(map.id()).spawnPoints().containsValue(tile)) {
                     throw new IllegalArgumentException("Portal overlaps collision, actor or spawn: " + map.id() + "/" + region.id());
+                }
+                if (interaction && java.util.stream.Stream.of(
+                    new TilePosition(tile.x() - 1, tile.y()), new TilePosition(tile.x() + 1, tile.y()),
+                    new TilePosition(tile.x(), tile.y() - 1), new TilePosition(tile.x(), tile.y() + 1))
+                    .noneMatch(neighbour -> map.collision().isWalkable(neighbour)
+                        && !map.npcSpawns().containsValue(neighbour))) {
+                    throw new IllegalArgumentException("Interaction portal has no walkable neighbour: "
+                        + map.id() + "/" + region.id());
                 }
                 String label = ending ? ENDING_LABEL : chapter.views().get(transfer.mapId()).name();
                 var marker = new Marker(region.id(), tile, label, ending);
