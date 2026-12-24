@@ -72,7 +72,13 @@ try {
     }
     $env:GITHUB_SHA = $actual
     $env:GITHUB_STEP_SUMMARY = Join-Path $out 'desktop-step-summary.md'
-    $pwsh = (Get-Command pwsh -CommandType Application).Source
+    # Use this PowerShell installation. Get-Command may return multiple
+    # Windows Store execution aliases and expand Source to a path array.
+    $pwsh = Join-Path $PSHOME 'pwsh.exe'
+    if (!(Test-Path -LiteralPath $pwsh -PathType Leaf)) {
+        throw "Cannot locate pwsh.exe in the current PowerShell installation: $PSHOME"
+    }
+    Record "pwsh_executable=$pwsh"
     $buildStarted = $true
     Invoke-Step '01-build-test' (Join-Path $repo 'gradlew.bat') @('clean','test','build','--no-build-cache')
     Invoke-Step '02-install-dist' (Join-Path $repo 'gradlew.bat') @(':launcher-desktop:installDist')
