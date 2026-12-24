@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.10 requested battle participation restriction (documentation only)
+
+F10.04A2a [PR #151](https://github.com/valuetodays/rpg-next/pull/151) / [PR CI #506](https://github.com/valuetodays/rpg-next/actions/runs/51612883785) / [main CI #507](https://github.com/valuetodays/rpg-next/actions/runs/51613377602) FULL SUCCESS，main `911a22e95f62149210570a52f6cb84bae16dedca`，两次 XML 495/495（243 core、252 gdx），0 failure/error/skip、audit errors=[]、desktop BLOCKED_ENVIRONMENT；A2a 已验证 runtime M01(19,20)/M03(9,1) 独立 passage，正式 v11 未改。2026-12-24 用户追加 [#152](https://github.com/valuetodays/rpg-next/issues/152) · **F10.10 剧情临时限制参战资格**：队员仍在队伍中，但可因伤或其他剧情原因不参加某场战斗，战后可恢复资格。独立通用引擎待办，先记录、不实施；不改变当前 F10.04A2b→A2c、F10.04B/C 顺序，详细设计/实施时机另行确认。 [Design](docs/design/f10-10-story-battle-participation.md). No F10.10 implementation or issue closure; continue F10.04A2b after docs gate.
+
 ## Current handoff · F10.04A2a pharmacy customer candidate (2026-12-24)
 
 F10.04A1 PR #150 / [PR CI #503](https://github.com/valuetodays/rpg-next/actions/runs/51606552936) / [main CI #504](https://github.com/valuetodays/rpg-next/actions/runs/51607168702) FULL SUCCESS，main `3ea5cc5e55ce6b52c125f81f6ca9815ad7fea066`，两次 XML 492/492（243 core、249 gdx），0 failure/error/skip、audit errors=[]、desktop BLOCKED_ENVIRONMENT。A2a 先在真实外置包隔离候选绑定妇人 char_h，M01 HOME 22,20、M03 VISIT 10,7、双向独立 passage M01 19,20 / M03 9,1；保留原终结事务和对白次序，新增 3 项测试（预计 495）。不改正式 v11 或生产 Java。随后 A2b 完善离场后的朝向/伙伴清理/领队作用域，再迁移正式剧情。F10.09B、#122、正式美术、第二章、RC2 暂缓，不关闭反馈。 [Design](docs/design/f10-04a2a-pharmacy-customer-candidate.md).
