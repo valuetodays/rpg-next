@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.09A1 arrow and user acceptance (2026-12-24)
+
+F10.09A PR #145 / #490 / main #491 FULL SUCCESS, main `bbf0d41d6767135c6d61fb1fed7acff9c0395569`, actual XML 482/482 each, audit errors=[], hosted desktop BLOCKED_ENVIRONMENT. User provided real screenshot and explicitly accepted equipment delta colors, shop 持有, category colors and dialogue highlight; dialogue inline icons alone remain unaccepted/deferred. User authorized replacement of > with → in equipment preview; A1 candidate central format and required font glyph, one added regression (expected 483), existing delta/color tests retained. [Design](docs/design/f10-09a-ui-color-and-dialogue-highlight.md). Exact FULL gate; arrow actual desktop pending; resume F10.03A2b after gate. No art/Chapter 02/RC2/#122 or other issue closure.
+
 ## Current handoff · F10.09A UI readability (2026-12-24)
 
 F10.03A2a PR #144 / #488 / main #489 FULL SUCCESS, main `c3ff92cacb510951bafab93c704c5b1a78af8b30`, actual XML 476/476 each, audit errors=[], desktop BLOCKED_ENVIRONMENT. New user screenshots: equipment delta green/red, shop 持有, category accents, dialogue inline color (icons optional later); user authorizes independent implementation rather than copying old formatter. [F10.09A](docs/design/f10-09a-ui-color-and-dialogue-highlight.md) candidate, six added tests, actual debug dialogue fixture; production script/map/resources unchanged. Exact FULL gate then resume A2b. Inline icons, formal keyword selection and real desktop acceptance pending. #122/art/Chapter 02/RC2 deferred.

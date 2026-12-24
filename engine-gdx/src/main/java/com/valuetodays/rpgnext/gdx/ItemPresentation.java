@@ -148,7 +148,7 @@ final class ItemPresentation {
     }
 
     private static Span change(String label, int before, int after) {
-        return plain(label + " " + before + " > " + after + " ");
+        return plain(label + " " + before + " → " + after + " ");
     }
 
     private static Span delta(int before, int after) {
