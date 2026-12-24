@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F10.03A1: characterize the installed production pack before migrating any door. */
+/** F10.03B1: verify ten promoted directions while retaining the legacy M08 pair until B2. */
 class ChapterDoorAuditTest {
     @TempDir Path directory;
 
@@ -24,6 +24,12 @@ class ChapterDoorAuditTest {
                         TilePosition trigger, TilePosition arrival, boolean touch, Direction inward) {
         String key() {
             return source + "/" + region;
+        }
+        boolean migrated() {
+            return !source.equals("M08") && !target.equals("M08");
+        }
+        Direction expectedFacing() {
+            return migrated() ? inward : Direction.DOWN;
         }
     }
 
@@ -38,8 +44,8 @@ class ChapterDoorAuditTest {
         door("M02", "exit_to_m01", "M01", "from_inn", 10, 1, 33, 19, true, Direction.DOWN),
         door("M01", "pharmacy_door", "M03", "player", 18, 20, 8, 2, true, Direction.UP),
         door("M03", "exit_to_m01", "M01", "from_pharmacy", 8, 1, 18, 19, true, Direction.DOWN),
-        door("M01", "east_exit", "M04", "player", 44, 17, 4, 14, true, Direction.RIGHT),
-        door("M04", "west_exit", "M01", "from_m04", 2, 14, 42, 17, true, Direction.LEFT),
+        door("M01", "east_exit", "M04", "player", 44, 17, 3, 14, true, Direction.RIGHT),
+        door("M04", "west_exit", "M01", "from_m04", 2, 14, 43, 17, true, Direction.LEFT),
         door("M04", "warehouse_door", "M05", "player", 26, 16, 10, 2, true, Direction.UP),
         door("M05", "exit_to_m04", "M04", "from_warehouse", 10, 1, 26, 15, true, Direction.DOWN),
         door("M02", "exit_to_kitchen", "M07", "player", 19, 14, 9, 2, true, Direction.UP),
@@ -79,6 +85,7 @@ class ChapterDoorAuditTest {
                         assertTrue(actual.add(d.key()), d.key());
                         assertEquals(d.target(), transfer.mapId(), d.key());
                         assertEquals(d.arrival(), transfer.spawn(), d.key());
+                        assertEquals(d.migrated() ? d.inward() : null, transfer.arrivalFacing(), d.key());
                         var source = spatial.map(d.source());
                         var target = spatial.map(d.target());
                         assertEquals(d.arrival(), target.spawnPoint(d.spawn()), d.key());
@@ -101,12 +108,13 @@ class ChapterDoorAuditTest {
             }
         }
         assertEquals(12, actual.size());
+        assertEquals(10, DOORS.stream().filter(Door::migrated).count());
         assertEquals(3, scripted);
         assertEquals(13, bundle.portals().values().stream().mapToInt(List::size).sum());
         assertEquals(1, bundle.portals().values().stream().flatMap(List::stream)
             .filter(ChapterPortals.Marker::ending).count());
 
-        // Baseline gaps, deliberately not an assertion that the NEW contract has been satisfied.
+        // Only the M08 wall-door pair remains unpromoted in this step.
         var nonAdjacent = new HashSet<String>();
         for (var d : DOORS) {
             var reverse = DOORS.stream().filter(other -> other.source().equals(d.target())
@@ -125,7 +133,7 @@ class ChapterDoorAuditTest {
                 nonAdjacent.add(d.key());
             }
         }
-        assertEquals(Set.of("M01/east_exit", "M04/west_exit", "M01/elder_home_door"), nonAdjacent);
+        assertEquals(Set.of("M01/elder_home_door"), nonAdjacent);
     }
 
     @Test void sixNpcCrossingsAreSeparateFromPlayerMarkersAndArrivalTiles() throws Exception {
@@ -195,7 +203,13 @@ class ChapterDoorAuditTest {
             p.door(region, d.target(), d.spawn());
             assertTrue(p.game.runtime().suppressingArrows(), d.key());
             var loadId = p.game.runtime().mapLoadId();
-            p.game.update(0, new RuntimeCoordinator.Input(null, Direction.UP, false, false, List.of()));
+            var reverse = switch (d.inward()) {
+                case UP -> Direction.DOWN;
+                case DOWN -> Direction.UP;
+                case LEFT -> Direction.RIGHT;
+                case RIGHT -> Direction.LEFT;
+            };
+            p.game.update(0, new RuntimeCoordinator.Input(null, reverse, false, false, List.of()));
             assertEquals(loadId, p.game.runtime().mapLoadId(), d.key());
             assertTrue(p.game.runtime().suppressingArrows(), d.key());
             assertNull(p.game.runtime().movement().process("player"), d.key());
@@ -206,13 +220,13 @@ class ChapterDoorAuditTest {
             p.drain();
         }
         p.assertSpawn(d.target(), d.spawn());
-        // Current engine defaults to DOWN; this characterization must be replaced by inward-facing checks in F10.03B.
-        assertEquals(Direction.DOWN, p.game.runtime().facing("player"), d.key());
+        // Migrated directions must preserve explicit facing; only the M08 pair still uses the legacy default.
+        assertEquals(d.expectedFacing(), p.game.runtime().facing("player"), d.key());
         p.game.update(0, RuntimeCoordinator.Input.NONE);
         p.assertSpawn(d.target(), d.spawn());
         p.roundTrip(directory.resolve(d.source() + "-" + d.region() + ".sav"));
         p.assertSpawn(d.target(), d.spawn());
-        assertEquals(Direction.DOWN, p.game.runtime().facing("player"), d.key());
+        assertEquals(d.expectedFacing(), p.game.runtime().facing("player"), d.key());
         p.game.update(.01, RuntimeCoordinator.Input.NONE);
         p.assertSpawn(d.target(), d.spawn());
         for (int i = 0; i < 1500 && !p.game.canSave(); i++) {

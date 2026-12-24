@@ -1541,7 +1541,7 @@ class ChapterOnePlaythroughTest {
     @Test void installedV9CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
         Path home = directory.resolve("F09 安装内容");
         String revision = ContentInstallation.initialize(home);
-        assertEquals("chapter-01-classified-v9", revision);
+        assertEquals("chapter-01-classified-v10", revision);
         var p = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
         playToExit(p, true, true, true, false, trial -> {
             assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));

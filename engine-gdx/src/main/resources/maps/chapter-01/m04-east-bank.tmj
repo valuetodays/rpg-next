@@ -5293,7 +5293,7 @@
           "id": 14,
           "name": "player",
           "type": "point",
-          "x": 144,
+          "x": 112,
           "y": 432,
           "point": true,
           "rotation": 0,

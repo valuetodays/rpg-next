@@ -91,7 +91,12 @@ class ElderHomePrototypeTest {
         assertEquals(7, catalog.maps().size());
         var formalVillage = bundle.maps().map("M01");
         var formalHome = bundle.maps().map("M08");
-        assertEquals(village.spatialData(), formalVillage.spatialData());
+        // Preserve the immutable F08 layout; F10.03B1 changes only the unrelated east-bank return spawn.
+        var priorVillage = village.spatialData();
+        var updatedSpawns = new HashMap<>(priorVillage.spawnPoints());
+        assertEquals(tile(42, 17), updatedSpawns.put("from_m04", tile(43, 17)));
+        assertEquals(new MapSpatialData(priorVillage.id(), priorVillage.collision(), updatedSpawns,
+            priorVillage.actorAnchors(), priorVillage.regions(), priorVillage.triggers()), formalVillage.spatialData());
         assertEquals(home.collision(), formalHome.collision());
         assertEquals(home.spawns(), formalHome.spawns());
         assertEquals(home.triggers(), formalHome.triggers());
