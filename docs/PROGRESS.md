@@ -2,7 +2,11 @@
 
 Updated: 2026-12-24
 
-## 最新交接 · F10 规划（暂停研发）
+## 最新交接 · F10.01A 基础设施（待 FULL CI）
+
+用户明确恢复研发。实际 main `950bc8589fbb9eace03895f6e9827f1f17433536` / PR #135 / main #469 DOCS SUCCESS；Protect main active。详见 [F10.01A 独立调试小屋基础设施](design/f10-01a-debug-room-infrastructure.md)。独立测试类路径、唯一 DEBUG_ROOM、一次真实对白、R 重置及临时存档隔离；正式地图/资源/入口不改。待 FULL PR/main CI 和证据，F10.01B 未开始；玩家验收待集中执行。
+
+## 历史交接 · F10 规划（已恢复 F10.01A）
 
 用户已汇总 F09.02 实机反馈并要求先规划：17 个开放 Issue #118–134，详见 [F10 第二轮实机反馈与实施计划](design/f10-playtest-feedback-and-implementation-plan.md)。工程 v9 基线与本地自动化证据维持原记录；人工体验已发现问题，不宣称玩家通过。优先 F10.01 独立调试小屋（#132），沈柳入队（#122）暂缓。当前仅文档，等待明确启动 F10.01A；不改代码、地图、测试、正式美术或音效，不开始第二章、不发布 RC2、不冻结或关闭反馈。
 

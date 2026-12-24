@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F10 planning ONLY (2026-12-24)
+## Current handoff · F10.01A explicitly resumed (2026-12-24)
+
+User authorized F10.01A. Actual main `950bc8589fbb9eace03895f6e9827f1f17433536`, PR #135 merged, main #469 DOCS SUCCESS; Protect main active, no bypass. Read [F10.01A infrastructure](docs/design/f10-01a-debug-room-infrastructure.md) and formal F10 plan. Candidate implementation awaits exact FULL PR/main CI; debug room exists only in test scope, production content unchanged. F10.01B waits for FULL gate. Do not close #132 or other feedback before consolidated player acceptance. #122, official art/audio, Chapter 02 and RC2 remain paused.
+
+## Historical handoff · F10 planning ONLY (2026-12-24)
 
 Read [F10 second playtest feedback and staged plan](docs/design/f10-playtest-feedback-and-implementation-plan.md) first. F09.02 user playtest feedback #118–134 collected (17 open); engineering baseline v9 `2d7c150d8883debad8601bacc99e91c08ccdb174` 443 JUnit + 35 policy, exact local desktop PASS. Prior evidence doc main `e21253e12d4df8ffbc88fce8d33cf7980fa61307` / main #467 DOCS SUCCESS. User explicitly requests formal plan ONLY, debug room #132 first when authorized, #122 Shen/Liu party-joining narrative deferred; do not start F10.01 or change code/content/tests/assets until explicitly resumed. F09 human acceptance not passed; unverified observations remain pending. No official art/audio, Chapter 02, RC2, final freeze, or issue closure. Follow F10 plan and existing exact CI/ruleset gate; preserve all historical evidence below, latest stop overrides old next-step notes.
 

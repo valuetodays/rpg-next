@@ -80,6 +80,7 @@ public final class StoryGame extends ApplicationAdapter {
     private final Color screenOverlay = new Color();
     private final boolean desktopSmoke;
     private final Path contentDirectory;
+    private final IsolatedStoryRun isolatedRun;
     private int smokeFrames;
     private boolean smokePassed;
     private boolean smokeDisposed;
@@ -118,10 +119,23 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     public StoryGame(DoubleSupplier dpiScale, boolean desktopSmoke, Path contentDirectory) {
+        this(dpiScale, desktopSmoke, contentDirectory, null);
+    }
+
+    /** Package-private development presentation seam; no production launcher option. */
+    StoryGame(DoubleSupplier dpiScale, IsolatedStoryRun isolatedRun) {
+        this(dpiScale, false, null, java.util.Objects.requireNonNull(isolatedRun));
+    }
+
+    private StoryGame(DoubleSupplier dpiScale, boolean desktopSmoke, Path contentDirectory,
+                      IsolatedStoryRun isolatedRun) {
         this.dpiScale = java.util.Objects.requireNonNull(dpiScale);
         this.desktopSmoke = desktopSmoke;
         this.contentDirectory = contentDirectory;
-        if (!desktopSmoke) {
+        this.isolatedRun = isolatedRun;
+        if (isolatedRun != null) {
+            saveDirectory = isolatedRun.saveDirectory();
+        } else if (!desktopSmoke) {
             saveDirectory = Path.of(System.getProperty("user.home"), ".rpg-next", "saves");
         }
     }
@@ -172,11 +186,11 @@ public final class StoryGame extends ApplicationAdapter {
                     Files.createDirectories(smokeEvidenceDirectory);
                 }
             }
-            var content = StoryContentBundle.load(contentDirectory);
+            var content = isolatedRun == null ? StoryContentBundle.load(contentDirectory) : isolatedRun.content();
             smokeRevision = content.manifest().revision();
             chapterMaps = content.maps();
             openingPlan = content.opening();
-            session = GameSession.forChapter(content.base(), content.chapter());
+            session = isolatedRun == null ? GameSession.forChapter(content.base(), content.chapter()) : isolatedRun.session();
             portals = content.portals();
             artPlan = content.art();
             art = new StoryArt();
@@ -253,6 +267,21 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void update() {
+        if (isolatedRun != null && edge(Keys.R) && session.mode() == GameSession.Mode.EXPLORING
+            && session.canSave()) {
+            try {
+                session = isolatedRun.reset();
+                autoPending = false;
+                resourceFeedback.clear();
+                saveMessage = "";
+                tradeMessage = "";
+                playback = null;
+                sceneFade = 0;
+            } catch (IOException failure) {
+                throw new java.io.UncheckedIOException("Unable to reset isolated session", failure);
+            }
+            return;
+        }
         if (edge(Keys.M) && audio != null) {
             audio.toggleMute();
         }
@@ -1335,7 +1364,8 @@ public final class StoryGame extends ApplicationAdapter {
         var view = session.mapView();
         text(view.name() + "  Lv." + session.heroState().level() + "  HP " + session.hero().hp() + "  MP " + session.hero().mp(),
             28, 517, 420, Align.left, Color.valueOf("eacb92"));
-        text("方向键 移动  E 交互  Esc 菜单", 415, 517, 515, Align.right, Color.LIGHT_GRAY);
+        text(isolatedRun == null ? "方向键 移动  E 交互  Esc 菜单" : "方向键 移动  E 交互  Esc 菜单  R RESET",
+            415, 517, 515, Align.right, Color.LIGHT_GRAY);
 
         batch.end();
         applyExplorationViewport();
