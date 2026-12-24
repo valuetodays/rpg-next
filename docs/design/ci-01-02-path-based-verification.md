@@ -181,3 +181,7 @@ PR #95 已合并，main `fecfa4c8279e3e8c6dde9a23438f86fb6582c32b`。此前 #419
 ### CI-04A 首轮托管执行结果与 DOCS 观察样例
 
 PR #98 已合并到 main `daa74ceaaea7f0439acc423c4e40ce3ce189ed1f`，托管 [CI #423](https://github.com/valuetodays/rpg-next/actions/runs/51481398173) 三个 job SUCCESS。26 项策略测试实际执行通过；mode=FULL、execution_mode=FULL、head d633c992，merge preview e1a7b810，与 build checkout 完全相符，全部五阶段 outcome=success，scope audit errors=[]。文档两个树差异无新增断链，历史 docs/design/README.md 中 research/README.md 相对链接错误在本次纯文档 PR 修复。托管图形受限 (BLOCKED_ENVIRONMENT)，不视为真实桌面通过。main CI 仍需复核。CI-04A 继续全套验证；以本 PR 测试 DOCS 建议但 FULL 执行；可选 Windows 本地 ScopeBase 仍未实测，CI-04B 未启用。F08 暂停。
+
+### CI-04A 本地观察入口解析缺陷（2026-12-24）
+
+PR #99 精确 HEAD a5fe3411 的本地运行在 PowerShell 参数表第 6 行报 ParserError，未开始测试或生成报告。根因是生成变更时 JavaScript 字符串替换的 `$'` 特殊序列展开了原脚本后缀，造成脚本重复。以已通过 Windows 完整验证的 49c04fd1 版本为基础重新构造参数及 ScopeBase 观察段，仅保留一次原五阶段脚本；结果需重新验证。托管 #423、#424、#425、#426 SUCCESS，但当时托管工作流未解析本地入口，不能作为故障版本的本地验证证据。新增 PowerShell AST 解析检查，覆盖 tools 下所有 PowerShell 脚本、自测 malformed input、核对本地入口参数及唯一 Invoke-Step 函数；在 plan-shadow 实际运行，无需执行 Windows 专用命令。保持 FULL 和现有合并门禁，CI-04B 未启用。本地可使用后续 DOCS 观察样例新 HEAD 验证，不修改旧 worktree 内容冒充已验证 SHA。
