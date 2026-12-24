@@ -145,7 +145,7 @@ class ElderHomeIntegratedRegressionTest {
         assertEquals(beforeLetter, itemIds(p));
         scopes(p, List.of(GUIDE), "char_b");
         resources(before, p);
-        elder(p, "M08", new TilePosition(1, 2));
+        elder(p, "M08", new TilePosition(1, 3));
         p.roundTrip(directory.resolve("delivered-outside.sav"));
 
         p.enterElderHome();

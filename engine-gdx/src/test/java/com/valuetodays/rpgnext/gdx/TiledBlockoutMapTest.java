@@ -177,7 +177,7 @@ class TiledBlockoutMapTest {
         assertTrigger(catalog.map("M04"), "warehouse-door", MapSpatialData.TriggerMode.POSITION, "M05");
         assertTrigger(catalog.map("M05"), "warehouse-exit", MapSpatialData.TriggerMode.POSITION, "M04");
         assertTrigger(catalog.map("M01"), "elder-home-door", MapSpatialData.TriggerMode.POSITION, "M08");
-        assertTrigger(catalog.map("M08"), "elder-home-exit", MapSpatialData.TriggerMode.INTERACT, "M01");
+        assertTrigger(catalog.map("M08"), "elder-home-exit", MapSpatialData.TriggerMode.POSITION, "M01");
         assertTrigger(catalog.map("M01"), "chapter-exit", MapSpatialData.TriggerMode.POSITION, null);
         for (var map : catalog.maps().values()) {
             var marked = new HashSet<TilePosition>();
@@ -188,12 +188,11 @@ class TiledBlockoutMapTest {
                 var tiles = map.regions().get(trigger.regionId()).tiles();
                 assertEquals(1, tiles.size());
                 var tile = tiles.iterator().next();
+                assertEquals(MapSpatialData.TriggerMode.POSITION, trigger.mode());
+                assertTrue(map.collision().isWalkable(tile));
                 if (map.id().equals("M08") && trigger.regionId().equals("exit_elder_home")) {
-                    assertEquals(MapSpatialData.TriggerMode.INTERACT, trigger.mode());
-                    assertFalse(map.collision().isWalkable(tile));
-                    assertTrue(map.collision().isWalkable(new TilePosition(1, 2)));
-                } else {
-                    assertTrue(map.collision().isWalkable(tile));
+                    assertEquals(new TilePosition(1, 2), tile);
+                    assertFalse(map.collision().isWalkable(new TilePosition(0, 2)));
                 }
                 assertFalse(map.spawnPoints().containsValue(tile));
                 assertFalse(map.actorAnchors().containsValue(tile));

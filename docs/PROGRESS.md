@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.03B2 老人小屋正式迁移（候选）
+
+F10.03B1 PR #148 / [PR CI #499](https://github.com/valuetodays/rpg-next/actions/runs/51601500911) / [main CI #500](https://github.com/valuetodays/rpg-next/actions/runs/51602047445) FULL SUCCESS，main `a0997ee0d830bf3328820a6c66570e5130f96e25`，实际 XML 两次 487/487（238 core、249 gdx），零 failure/error/skip，audit errors=[]，桌面 BLOCKED_ENVIRONMENT。 B2 正式迁移 M08：触碰标记 (1,2)、玩家落点 (2,2) RIGHT、村庄落点 (9,9) LEFT、老人 passage (1,3)，正式 revision v11。保持墙体/家具/锚点/剧本/旗标/守卫，旧 487 项测试全部保留，迁移 A2b 正式包验收并保留旧墙门负面测试。待 FULL PR/main gate，最终 12 方向统一；F10.09B、#122、美术、Chapter 02、RC2 继续暂缓。 [B2](design/f10-03b2-production-elder-home-door.md)。
+
 ## 最新交接 · F10.03B1 十个正式触碰门（候选）
 
 F10.03A2b PR #147 / [PR CI #496](https://github.com/valuetodays/rpg-next/actions/runs/51594955237) / [main CI #497](https://github.com/valuetodays/rpg-next/actions/runs/51597593274) FULL SUCCESS，main `81337bdd3d22eae86c600a6668d331b413425718`，实际 XML 两次 487/487（238 core、249 gdx；4 个新场景均通过），零 failure/error/skip，audit errors=[]，桌面 BLOCKED_ENVIRONMENT，未宣称视觉验收。 B1 先正式迁移已有十个触碰方向（客栈、药铺、河道、仓房、厨房五对），显式朝向，河道落点 (3,14) 与村庄返回落点 (43,17)，保持触发格、守卫、NPC passage 与剧情转场；正式内容 revision v10，原 487 用例均保留，更新实际契约相关断言。B2 再正式迁移 M08 两方向；F10.09B、#122、正式美术、第二章、RC2 暂缓。 [B1](design/f10-03b1-production-touch-doors.md) 待 FULL PR/main gate；不关闭反馈。

@@ -197,7 +197,7 @@ class FamilyLetterQuestContentTest {
         var earlier = p.game.snapshot().leaderScopes();
         p.enterElderHome();
         p.talkActor("elder", "q03_start");
-        assertEquals(new TilePosition(1, 2), p.game.runtime().movement().position("elder"));
+        assertEquals(new TilePosition(1, 3), p.game.runtime().movement().position("elder"));
         assertNotDone(p, "M08", "q03_start", "q03_started");
         assertEquals(TaskState.NOT_STARTED, task(p).state());
         assertTrue(p.game.runtime().history().stream().anyMatch(t -> "NPC_CROSS_COMMIT".equals(t.actionType())

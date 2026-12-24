@@ -1541,7 +1541,7 @@ class ChapterOnePlaythroughTest {
     @Test void installedV9CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
         Path home = directory.resolve("F09 安装内容");
         String revision = ContentInstallation.initialize(home);
-        assertEquals("chapter-01-classified-v10", revision);
+        assertEquals("chapter-01-classified-v11", revision);
         var p = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
         playToExit(p, true, true, true, false, trial -> {
             assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));
@@ -2854,9 +2854,7 @@ class ChapterOnePlaythroughTest {
         }
 
         void leaveElderHome() {
-            interactRegion("exit_elder_home");
-            drain();
-            assertSpawn("M01", "from_elder_home");
+            door("exit_elder_home", "M01", "from_elder_home");
             if (game.runtime().movement().positions().containsKey("elder")) {
                 settleElder(new TilePosition(10, 7));
             }
