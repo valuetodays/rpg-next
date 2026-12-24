@@ -365,10 +365,13 @@ class MedicineQuestContentTest {
         p.expectEvent("q02_deliver");
         var lines = new ArrayList<String>();
         p.drain(runtime -> {
-            assertFalse(runtime.progress().flag("q02_delivered"));
-            assertTrue(runtime.progress().flag("q02_customer_waiting_inside"));
-            assertEquals(held, p.game.storyItems());
-            assertTrue(runtime.movement().positions().containsKey("q02_customer_inside"));
+            boolean departed = runtime.progress().flag("q02_delivered");
+            assertEquals(!departed, runtime.progress().flag("q02_customer_waiting_inside"));
+            assertEquals(departed ? held.stream().filter(item -> !item.id().equals("q02_herb")).toList() : held,
+                p.game.storyItems());
+            assertEquals(!departed, runtime.movement().positions().containsKey("q02_customer_inside"));
+            assertFalse(runtime.progress().completedOnce().contains(DELIVER));
+            assertFalse(p.game.canSave());
             if (runtime.dialogue() != null) {
                 String line = runtime.dialogue().text();
                 if (!lines.contains(line)) {
@@ -377,6 +380,8 @@ class MedicineQuestContentTest {
                 assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
                 assertEquals(new TilePosition(11, 8), runtime.movement().position("player"));
                 assertEquals(new TilePosition(10, 8), runtime.movement().position("liuqinghe"));
+                boolean privateLine = line.contains("银子倒未必") || line.equals("那也得看是什么事情。走吧。");
+                assertEquals(privateLine, departed, line);
                 if (line.contains("银子倒未必")) {
                     assertEquals(Direction.LEFT, runtime.facing("player"));
                     assertEquals(Direction.UP, runtime.facing("liuqinghe"));
@@ -453,17 +458,32 @@ class MedicineQuestContentTest {
             String data = Files.readString(chapter);
             String prefix = "map.M03.event.q02_deliver.";
             if (cancel) {
-                // Test-only interruption after both scope releases, before any story facts commit.
-                data = data.replace(prefix + "actions=23", prefix + "actions=24")
-                    .replace(prefix + "action.23.", prefix + "action.24.")
-                    .replace(prefix + "action.24.type=COMMIT_FLAGS",
-                        prefix + "action.23.type=CONFIRM\n" + prefix + "action.23.prompt=测试取消？\n"
-                            + prefix + "action.24.type=COMMIT_FLAGS");
+                // Test-only interruption immediately before the guarded departure: no cancel is
+                // permitted after commit. Preserve the cancellation and guide rollback assertions.
+                var original = data.lines().toList();
+                var shifted = new ArrayList<String>();
+                for (String line : original) {
+                    boolean moved = false;
+                    for (int index = 15; index <= 24; index++) {
+                        String oldPrefix = prefix + "action." + index + ".";
+                        if (line.startsWith(oldPrefix)) {
+                            shifted.add(prefix + "action." + (index + 1) + "." + line.substring(oldPrefix.length()));
+                            moved = true;
+                            break;
+                        }
+                    }
+                    if (!moved) {
+                        shifted.add(line.equals(prefix + "actions=24") ? prefix + "actions=25" : line);
+                    }
+                }
+                shifted.add(prefix + "action.15.type=CONFIRM");
+                shifted.add(prefix + "action.15.prompt=测试取消？");
+                data = String.join("\n", shifted) + "\n";
             } else {
                 // A known read-only guard is intentionally wrong, leaving the actual updates valid.
-                String guard = prefix + "action.23.expected=investigation_open:true";
+                String guard = prefix + "action.16.expected=investigation_open:true";
                 assertTrue(data.contains(guard));
-                data = data.replace(guard, prefix + "action.23.expected=investigation_open:false");
+                data = data.replace(guard, prefix + "action.16.expected=investigation_open:false");
             }
             Files.writeString(chapter, data);
             var p = collected(source, true);
@@ -488,7 +508,7 @@ class MedicineQuestContentTest {
                     null, null, false, false, List.of(), true));
             } else {
                 p.drain();
-                assertTrue(p.game.runtime().history().stream().anyMatch(t -> "COMMIT_FLAGS".equals(t.actionType())
+                assertTrue(p.game.runtime().history().stream().anyMatch(t -> "NPC_CROSS_COMMIT".equals(t.actionType())
                     && t.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.FAILED));
             }
             assertNull(p.game.runtime().activeEvent());
