@@ -2,11 +2,17 @@
 
 Updated: 2026-12-24
 
-## 最新交接 · F08.02B2B 正式接入
+## 最新交接 · F08.03 小屋空间综合回归
+
+F08.02B2B [PR #113](https://github.com/valuetodays/rpg-next/pull/113) merged at `4421afd12b53051f462ce847cd92199c45e5d9d5`. [PR CI #458](https://github.com/valuetodays/rpg-next/actions/runs/51519716850) and [main CI #459](https://github.com/valuetodays/rpg-next/actions/runs/51522370926) FULL SUCCESS; actual XML archives each 440/440 (235 core, 205 gdx), 0 failures/errors/skips; five stages success, audit errors=[], plan/audit/build success. Exact PR head `c2a6100faebd0a95c13d2fb928ded5f7bc0b3971`, base `5e6f3af5bb5055c3b5ab912e2f16e51647f982c9`, preview `db56fe20130e828a249e2434ce61f832b3583b95` checked immediately before merge. Delivery skipped by policy; actual desktop BLOCKED_ENVIRONMENT. Native E05 repair verified. [PR XML](https://github.com/valuetodays/rpg-next/actions/runs/51519716850/artifacts/17740064573), [main XML](https://github.com/valuetodays/rpg-next/actions/runs/51522370926/artifacts/17742631768).
+
+[F08.03](design/f08-03-elder-home-integrated-regression.md)：正式 v9 不变，新增室内四方向真实接取与两套真实作用域下持信跨图/磁盘保存恢复回访验证；待 FULL CI，F09 尚未启动。
+
+## 历史交接 · F08.02B2B 正式接入
 
 F08.02B2A [PR #112](https://github.com/valuetodays/rpg-next/pull/112) merged at `5e6f3af5bb5055c3b5ab912e2f16e51647f982c9`. [PR #455](https://github.com/valuetodays/rpg-next/actions/runs/51516512380) and [main #456](https://github.com/valuetodays/rpg-next/actions/runs/51518154679) FULL SUCCESS; actual JUnit XML archives each 440/440 (235 core, 205 gdx), 0 failure/error/skipped; five stages success, audit errors=[], final build success. Exact PR head `99d265dfb6f90d3648d296c5b3df4a00d5721d87`, base `721e9b97605ca1a5e800dc56161e1286ef0ce86e`, merge preview `97ca871466db9134a9256c76e6e81696e7f648a9` checked; Protect main active, no bypass. Delivery skipped by policy; desktop BLOCKED_ENVIRONMENT.
 
-[F08.02B2B](design/f08-02b2b-elder-home-production.md)：正式 v9、M01 小屋外景及 M08、唯一老人 char_g、原家书支线场景与全部原回归迁移，生产 Java 不变；待 FULL CI。F08.03 后续独立实施，未开始正式美术、第二章、RC2。
+[F08.02B2B](design/f08-02b2b-elder-home-production.md)：正式 v9、M01 小屋外景及 M08、唯一老人 char_g、原家书支线场景与全部原回归迁移，生产 Java 不变；PR/main FULL SUCCESS（见上）。F08.03 后续独立实施，未开始正式美术、第二章、RC2。
 
 ## 历史交接 · F08.02B2A 生命周期候选
 
