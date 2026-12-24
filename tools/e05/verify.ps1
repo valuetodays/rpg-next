@@ -69,7 +69,7 @@ function New-Trial {
     $art = Join-Path $pack 'content/chapter-01-story-art.properties'
     Replace-Value $manifest "revision=$Original" "revision=$trial"
     foreach ($file in @($manifest,$chapter)) {
-        Replace-Value $file 'maps=M01,M02,M03,M04,M05,M07' 'maps=M01,M02,M03,M04,M05,M07,M90,M91,M92'
+        Replace-Value $file 'maps=M01,M02,M03,M04,M05,M07,M08' 'maps=M01,M02,M03,M04,M05,M07,M08,M90,M91,M92'
     }
     $room = [IO.File]::ReadAllText((Join-Path $repo 'engine-gdx/src/test/resources/fixtures/e05/inn-template.tmj'))
     foreach ($row in @('M90,M91,tutor,clerk','M91,M92,scout,judge','M92,M01,master,xuyan')) {
@@ -82,7 +82,7 @@ function New-Trial {
         Add-Lines $manifest "map.$id=$relative"
     }
     Replace-Value $chapter 'story.tasks=main,kite,kite_repair' 'story.tasks=main,kite,kite_repair,trial,parcel'
-    Replace-Value $chapter 'map.M01.events=enter_inn,' 'map.M01.events=trial_finish,enter_inn,'
+    Replace-Value $chapter 'map.M01.events=enter_home,enter_inn,' 'map.M01.events=trial_finish,enter_home,enter_inn,'
     Add-Lines $chapter ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'story.properties')))
     Add-Lines $art ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'art.properties')))
     $baseFile = Join-Path $pack 'content/chapter-01-base.properties'

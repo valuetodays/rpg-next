@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Isolated F08.02B1 external pack: the wall door is an interaction, not a walkable floor tile. */
+/** F08.02B1 regression of the formal external pack: the wall door is an interaction, not a walkable floor tile. */
 class ElderHomePortalContentTest {
     @TempDir Path directory;
     private static final TilePosition WALL_DOOR = new TilePosition(0, 2);
@@ -79,59 +79,5 @@ class ElderHomePortalContentTest {
 
     static void fixture(Path root) throws Exception {
         StoryContentBundle.exportBundled(root);
-        copy("/fixtures/f08-01/village.tmj", root.resolve("maps/chapter-01/m01-qingxi-village.tmj"));
-        copy("/fixtures/f08-01/elder-home.tmj", root.resolve(HOME));
-        Path manifest = root.resolve("content-pack.properties");
-        Files.writeString(manifest, Files.readString(manifest)
-            .replace("maps=M01,M02,M03,M04,M05,M07", "maps=M01,M02,M03,M04,M05,M07,M08")
-            .stripTrailing() + "\nmap.M08=" + HOME + "\n");
-        Path art = root.resolve("content/chapter-01-story-art.properties");
-        Files.writeString(art, Files.readString(art).stripTrailing() + "\nmap.M08=COURTYARD\n");
-        Path chapter = root.resolve("content/chapter-01-map-content.properties");
-        String data = Files.readString(chapter)
-            .replace("maps=M01,M02,M03,M04,M05,M07", "maps=M01,M02,M03,M04,M05,M07,M08")
-            .replace("map.M01.events=", "map.M01.events=enter_home,");
-        Files.writeString(chapter, data.stripTrailing() + "\n" + """
-            map.M01.event.enter_home.triggers=ENTER:elder_home_door
-            map.M01.event.enter_home.conditions=REGION:elder_home_door
-            map.M01.event.enter_home.actions=1
-            map.M01.event.enter_home.action.1.type=TRANSFER
-            map.M01.event.enter_home.action.1.map=M08
-            map.M01.event.enter_home.action.1.spawn=player
-            map.M01.event.enter_home.repeat=REPEATABLE
-            map.M01.event.enter_home.priority=100
-            map.M01.event.enter_home.lock=PARTICIPANTS
-
-            map.M08.name=青溪村·老人小屋
-            map.M08.actors=elder
-            map.M08.actor.elder.name=修理旧物的老人
-            map.M08.actor.elder.presence=SCENE_ONLY
-            map.M08.events=exit_home,npc_elder_default
-            map.M08.event.exit_home.triggers=REGION:exit_elder_home
-            map.M08.event.exit_home.conditions=
-            map.M08.event.exit_home.actions=1
-            map.M08.event.exit_home.action.1.type=TRANSFER
-            map.M08.event.exit_home.action.1.map=M01
-            map.M08.event.exit_home.action.1.spawn=from_elder_home
-            map.M08.event.exit_home.repeat=REPEATABLE
-            map.M08.event.exit_home.priority=100
-            map.M08.event.exit_home.lock=PARTICIPANTS
-            map.M08.event.npc_elder_default.triggers=ACTOR:elder
-            map.M08.event.npc_elder_default.conditions=
-            map.M08.event.npc_elder_default.actions=1
-            map.M08.event.npc_elder_default.action.1.type=SAY
-            map.M08.event.npc_elder_default.action.1.speaker=修理旧物的老人
-            map.M08.event.npc_elder_default.action.1.text=道理不值钱，针线才值钱。
-            map.M08.event.npc_elder_default.repeat=REPEATABLE
-            map.M08.event.npc_elder_default.priority=0
-            map.M08.event.npc_elder_default.lock=PARTICIPANTS
-            """);
-    }
-
-    private static void copy(String resource, Path destination) throws Exception {
-        try (var input = ElderHomePortalContentTest.class.getResourceAsStream(resource)) {
-            assertNotNull(input, resource);
-            Files.copy(input, destination, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        }
     }
 }

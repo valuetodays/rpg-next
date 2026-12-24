@@ -43,15 +43,15 @@ class ElderHomePrototypeTest {
     }
 
     private static TiledBlockoutMap original() throws Exception {
-        return load("/maps/chapter-01/m01-qingxi-village.tmj");
+        return load("/fixtures/f08-01/village-original-v8.tmj");
     }
 
     @Test
-    void fixtureMapsUseValidSpatialCatalogButNeverEnterProductionManifest() throws Exception {
+    void fixtureMapsMatchProductionSpatialCatalogWithDeclaredCompanionAnchor() throws Exception {
         var bundle = StoryContentBundle.load((Path) null);
-        assertFalse(bundle.manifest().maps().containsKey("M08"));
-        assertEquals(tile(11, 12), bundle.maps().map("M01").actors().get("elder"));
-        assertFalse(bundle.maps().map("M01").regions().containsKey("elder_home_door"));
+        assertTrue(bundle.manifest().maps().containsKey("M08"));
+        assertEquals(WAITING, bundle.maps().map("M01").actors().get("elder"));
+        assertTrue(bundle.maps().map("M01").regions().containsKey("elder_home_door"));
         var village = village();
         var home = home();
         assertEquals("M01", village.id());
@@ -89,6 +89,19 @@ class ElderHomePrototypeTest {
         allMaps.put(home.id(), home.spatialData());
         var catalog = new MapSpatialCatalog(allMaps);
         assertEquals(7, catalog.maps().size());
+        var formalVillage = bundle.maps().map("M01");
+        var formalHome = bundle.maps().map("M08");
+        assertEquals(village.spatialData(), formalVillage.spatialData());
+        assertEquals(home.collision(), formalHome.collision());
+        assertEquals(home.spawns(), formalHome.spawns());
+        assertEquals(home.triggers(), formalHome.triggers());
+        assertEquals(home.regions(), formalHome.regions());
+        var formalActors = new HashMap<>(formalHome.actors());
+        assertEquals(tile(3, 4), formalActors.remove("liuqinghe"));
+        assertEquals(home.actors(), formalActors);
+        for (int i = 0; i < home.tileLayers().size(); i++) {
+            assertArrayEquals(home.tileLayers().get(i).data(), formalHome.tileLayers().get(i).data());
+        }
         assertEquals(Set.of(OUTDOOR_DOOR), catalog.map("M01").regions().get("elder_home_door").tiles());
         assertEquals(Set.of(INDOOR_DOOR), catalog.map("M08").regions().get("exit_elder_home").tiles());
         assertTrue(village.triggers().contains(new MapSpatialData.TriggerRegion("elder-home-door",

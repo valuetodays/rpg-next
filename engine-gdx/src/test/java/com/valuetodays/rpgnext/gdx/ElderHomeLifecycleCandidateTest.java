@@ -3,21 +3,19 @@ package com.valuetodays.rpgnext.gdx;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.StoryJournal.TaskState;
-import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F08.02B2 candidate: actual v8 narrative with external data and unique world NPC, not production activation. */
+/** F08.02B2 regression: formal external data matches independently verified candidate and unique world NPC. */
 class ElderHomeLifecycleCandidateTest {
     @TempDir Path directory;
     private static final String ID = "char_g";
@@ -29,12 +27,7 @@ class ElderHomeLifecycleCandidateTest {
 
     @Test void actualStoryRoundTripAndDeliveryFromAllFourDirections() throws Exception {
         var bundle = fixture(directory.resolve("success"), "");
-        var baseline = StoryContentBundle.load((Path) null);
-        assertEquals(speech(baseline, "M01", "q03_start"), speech(bundle, "M08", "q03_start"));
-        assertEquals(speech(baseline, "M01", "q03_deliver"), speech(bundle, "M01", "q03_deliver"));
-        assertEquals(speech(baseline, "M01", "elder_chat"), speech(bundle, "M08", "elder_chat"));
-        assertEquals(speech(baseline, "M01", "npc_q03_elder_delivered"),
-            speech(bundle, "M08", "npc_q03_elder_delivered"));
+        // fixture() compares every authored migrated key to the independently verified B2A overlay.
 
         var p = new ChapterOnePlaythroughTest.Playthrough(bundle);
         remote(p, "M08", HOME);
@@ -152,12 +145,6 @@ class ElderHomeLifecycleCandidateTest {
         }
     }
 
-    private static List<EventDefinition.Say> speech(StoryContentBundle bundle, String map, String event) {
-        return bundle.chapter().catalog().map(map).events().stream()
-            .filter(e -> e.id().equals(event)).findFirst().orElseThrow().actions().stream()
-            .filter(EventDefinition.Say.class::isInstance).map(EventDefinition.Say.class::cast).toList();
-    }
-
     private static void openInvestigation(ChapterOnePlaythroughTest.Playthrough p) {
         p.openInvestigation();
         p.door("exit_to_m01", "M01", "from_pharmacy");
@@ -247,47 +234,28 @@ class ElderHomeLifecycleCandidateTest {
     }
 
     private static StoryContentBundle fixture(Path root, String reject) throws Exception {
-        ElderHomePortalContentTest.fixture(root);
-        try (var input = ElderHomeLifecycleCandidateTest.class.getResourceAsStream("/fixtures/f08-02b2/elder-home.tmj")) {
-            assertNotNull(input);
-            Files.copy(input, root.resolve("maps/chapter-01/m08-elder-home.tmj"),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        }
+        StoryContentBundle.exportBundled(root);
         Path chapter = root.resolve("content/chapter-01-map-content.properties");
-        Set<String> moved = Set.of("elder_chat", "q03_start", "npc_q03_elder_delivered");
-        var lines = new ArrayList<String>();
-        for (String original : Files.readAllLines(chapter)) {
-            String line = original;
-            if (moved.stream().anyMatch(id -> original.startsWith("map.M01.event." + id + "."))
-                || line.startsWith("map.M01.event.q03_deliver.")
-                || line.startsWith("map.M08.actor.elder.presence=")) {
-                continue;
-            }
-            if (line.startsWith("map.M01.events=")) {
-                line = "map.M01.events=" + String.join(",", Arrays.stream(line.substring("map.M01.events=".length())
-                    .split(",")).filter(id -> !moved.contains(id)).toList());
-            } else if (line.startsWith("map.M08.events=")) {
-                line += ",elder_chat,q03_start,npc_q03_elder_delivered,npc_liuqinghe_default";
-            } else if (line.equals("map.M08.actors=elder")) {
-                line += ",liuqinghe";
-            }
-            lines.add(line);
-        }
+        String data = Files.readString(chapter);
         String overlay;
         try (var input = ElderHomeLifecycleCandidateTest.class.getResourceAsStream("/fixtures/f08-02b2/lifecycle.properties")) {
             assertNotNull(input);
             overlay = new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
+        var actual = Set.copyOf(data.lines().toList());
+        for (String line : overlay.lines().filter(value -> !value.isBlank() && !value.startsWith("#")).toList()) {
+            assertTrue(actual.contains(line), "Production must preserve verified candidate key: " + line);
+        }
         if (reject.equals("start")) {
             String guard = "map.M08.event.q03_start.action.24.expected=investigation_open:true";
-            assertTrue(overlay.contains(guard));
-            overlay = overlay.replace(guard, guard.replace(":true", ":false"));
+            assertTrue(data.contains(guard));
+            data = data.replace(guard, guard.replace(":true", ":false"));
         } else if (reject.equals("deliver")) {
             String guard = "map.M01.event.q03_deliver.action.35.expected=investigation_open:true";
-            assertTrue(overlay.contains(guard));
-            overlay = overlay.replace(guard, guard.replace(":true", ":false"));
+            assertTrue(data.contains(guard));
+            data = data.replace(guard, guard.replace(":true", ":false"));
         }
-        Files.writeString(chapter, String.join("\n", lines) + "\n" + overlay);
+        Files.writeString(chapter, data);
         return StoryContentBundle.load(root);
     }
 }

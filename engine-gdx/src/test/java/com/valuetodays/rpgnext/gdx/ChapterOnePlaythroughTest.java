@@ -570,14 +570,14 @@ class ChapterOnePlaythroughTest {
             "SET_FLAG", "flag=fixture_char_zb", "value=true"));
         events.put("fixture_overflow", rosterEvent("porter", "FLAG_TRUE:fixture_char_zb;FLAG_FALSE:fixture_char_zc", 90,
             "SET_FLAG", "flag=fixture_char_zc", "value=true"));
-        events.put("fixture_paid_overflow", rosterEvent("elder", "FLAG_TRUE:fixture_char_zb;FLAG_FALSE:fixture_char_zc;FLAG_FALSE:fixture_left", 90,
+        events.put("fixture_paid_overflow", rosterEvent("equipment_vendor", "FLAG_TRUE:fixture_char_zb;FLAG_FALSE:fixture_char_zc;FLAG_FALSE:fixture_left", 90,
             "GAIN_MONEY", "amount=9", "expected=fixture_char_zc:false;fixture_paid:false", "updates=fixture_char_zc:true;fixture_paid:true"));
         events.put("fixture_swap", rosterEvent("net_mender", "FLAG_TRUE:fixture_coat;FLAG_TRUE:fixture_char_zb;FLAG_FALSE:fixture_left", 110,
             "COMMIT_FLAGS", "expected=fixture_char_za:true;fixture_char_zc:false;fixture_left:false",
             "updates=fixture_char_za:false;fixture_char_zc:true;fixture_left:true"));
         events.put("fixture_train_party", rosterEvent("merchant", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_zc;FLAG_FALSE:fixture_party_xp", 110,
             "GAIN_EXP", "target=PARTY", "amount=5", "expected=fixture_party_xp:false", "updates=fixture_party_xp:true"));
-        events.put("fixture_rejoin", rosterEvent("elder", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_zc;FLAG_TRUE:fixture_party_xp", 120,
+        events.put("fixture_rejoin", rosterEvent("equipment_vendor", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_zc;FLAG_TRUE:fixture_party_xp", 120,
             "COMMIT_FLAGS", "expected=fixture_char_za:false;fixture_char_zc:true",
             "updates=fixture_char_za:true;fixture_char_zc:false"));
         events.put("fixture_last_living", rosterEvent("porter", "FLAG_TRUE:fixture_left;FLAG_TRUE:fixture_char_za;FLAG_FALSE:fixture_char_zc", 100,
@@ -621,7 +621,7 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_overflow")));
         long silver = p.game.silver();
         p.game.drainResourceFeedback();
-        p.talkActor("elder", "fixture_paid_overflow");
+        p.talkActor("equipment_vendor", "fixture_paid_overflow");
         assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertEquals(silver, p.game.silver());
         assertFalse(p.game.runtime().progress().flag("fixture_paid"));
@@ -652,7 +652,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(injured, p.game.snapshot().characters().get("char_za"));
         p.talkActor("merchant", "fixture_train_party");
         assertEquals(injured, p.game.snapshot().characters().get("char_za"));
-        p.talkActor("elder", "fixture_rejoin");
+        p.talkActor("equipment_vendor", "fixture_rejoin");
         assertEquals(List.of("char_a", "char_za", "char_zb"), partyIds(p));
         assertEquals(injured, p.game.snapshot().characters().get("char_za"));
         assertEquals(2, p.game.characters().get("char_zc").level());
@@ -711,7 +711,7 @@ class ChapterOnePlaythroughTest {
         Path manifestFile = source.resolve(StoryContentBundle.MANIFEST);
         String fixtureMapPath = "maps/chapter-01/m06-test-fixture.tmj";
         editFixture(manifestFile, "revision=" + first, "revision=engine-readiness-fixture");
-        editFixture(manifestFile, "maps=M01,M02,M03,M04,M05,M07", "maps=M01,M02,M03,M04,M05,M07,M06");
+        editFixture(manifestFile, "maps=M01,M02,M03,M04,M05,M07,M08", "maps=M01,M02,M03,M04,M05,M07,M08,M06");
         Files.writeString(manifestFile, Files.readString(manifestFile) + "\nmap.M06=" + fixtureMapPath + "\n");
 
         // Test-only extra map. Retarget the existing inn door only in this isolated fixture.
@@ -729,7 +729,7 @@ class ChapterOnePlaythroughTest {
         Files.writeString(source.resolve(fixtureMapPath), room);
 
         Path chapter = source.resolve(manifest.chapter());
-        editFixture(chapter, "maps=M01,M02,M03,M04,M05,M07", "maps=M01,M02,M03,M04,M05,M07,M06");
+        editFixture(chapter, "maps=M01,M02,M03,M04,M05,M07,M08", "maps=M01,M02,M03,M04,M05,M07,M08,M06");
         editFixture(chapter, "map.M01.event.enter_inn.action.1.map=M02",
             "map.M01.event.enter_inn.action.1.map=M06");
         editFixture(chapter, "animations=collapse,medical_care,offer", "animations=collapse,medical_care,offer,fixture_offer");
@@ -968,7 +968,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(first, ContentInstallation.resolve(home).getFileName().toString());
         ContentInstallation.activate(home, "engine-readiness-fixture");
         var bundle = StoryContentBundle.load(ContentInstallation.resolve(home));
-        assertEquals(7, bundle.maps().maps().size());
+        assertEquals(8, bundle.maps().maps().size());
         assertEquals(StoryArtPlan.Role.MERCHANT, bundle.art().role("fixture_keeper"));
         assertTrue(bundle.base().battle().heroGrowth().skills(0).stream()
             .anyMatch(skill -> skill.id().equals("fixture_skill")));
@@ -1180,7 +1180,7 @@ class ChapterOnePlaythroughTest {
         var old = new Playthrough(oldBundle);
         old.game.restore(SaveFile.read(baselineSave));
         assertEquals(initial, old.game.snapshot());
-        assertEquals(6, oldBundle.maps().maps().size());
+        assertEquals(7, oldBundle.maps().maps().size());
         assertFalse(oldBundle.base().inventory().items().containsKey("fixture_herb"));
         assertFalse(oldBundle.base().battle().heroGrowth().skills(0).stream()
             .anyMatch(skill -> skill.id().equals("fixture_skill")));
@@ -1850,7 +1850,7 @@ class ChapterOnePlaythroughTest {
             assertEquals(xp, p.game.experience());
             assertEquals(mainGoal, p.game.objective());
             p.roundTrip(directory.resolve("three-delivered-" + familyFirst + ".sav"));
-            finishChapter(p, true, Set.of("M01", "M02", "M03", "M04", "M05", "M07"));
+            finishChapter(p, true, Set.of("M01", "M02", "M03", "M04", "M05", "M07", "M08"));
             p.roundTrip(directory.resolve("three-ending-" + familyFirst + ".sav"));
             assertEquals(GameSession.Mode.ENDING, p.game.mode());
             assertFamilyStage(p, FamilyStage.REPORTED);
@@ -1888,7 +1888,7 @@ class ChapterOnePlaythroughTest {
         assertEquals("M03", p.map());
         assertNotEquals(FamilyStage.NONE, stop);
         p.door("exit_to_m01", "M01", "from_pharmacy");
-        p.talkActor("elder", "q03_start");
+        p.startFamily();
         if (stop == FamilyStage.STARTED) {
             // Consume the two optional clues before the main driver's normal innkeeper reminders.
             p.talkActor("porter", "q03_porter_clue");
@@ -1914,8 +1914,10 @@ class ChapterOnePlaythroughTest {
 
     private static void deliverAndReportFamily(Playthrough p, boolean report) {
         p.talkActor("elder", "q03_deliver");
+        p.enterElderHome();
         p.talkActor("elder", "elder_chat");
         p.repeatDialogue("elder", "npc_q03_elder_delivered", "信我收着呢");
+        p.leaveElderHome();
         assertFamilyStage(p, FamilyStage.DELIVERED);
         if (report) {
             p.talkActor("merchant", "q03_merchant_report");
@@ -1956,7 +1958,7 @@ class ChapterOnePlaythroughTest {
         for (int i = 0; i < flags.length; i++) {
             assertEquals(stage.ordinal() > i, p.game.runtime().progress().flag(flags[i]), flags[i]);
             assertEquals(stage.ordinal() > i, p.game.runtime().progress().completedOnce()
-                .contains(new EventKey("M01", events[i])), events[i]);
+                .contains(new EventKey(i == 0 ? "M08" : "M01", events[i])), events[i]);
         }
         assertEquals(stage.ordinal() >= FamilyStage.DELIVERED.ordinal(), p.game.runtime().progress().flag("q03_completed"));
         var task = p.game.storyTasks().stream().filter(t -> t.id().equals("q03")).findFirst().orElseThrow();
@@ -2165,7 +2167,11 @@ class ChapterOnePlaythroughTest {
     }
 
     private void finishChapter(Playthrough p, boolean lateSideQuest) {
-        finishChapter(p, lateSideQuest, Set.of("M01", "M02", "M03", "M04", "M05"));
+        var expected = new HashSet<>(Set.of("M01", "M02", "M03", "M04", "M05"));
+        if (p.game.runtime().progress().flag("q03_started")) {
+            expected.add("M08");
+        }
+        finishChapter(p, lateSideQuest, expected);
     }
 
     private void finishChapter(Playthrough p, boolean lateSideQuest, Set<String> expectedMaps) {
@@ -2588,6 +2594,39 @@ class ChapterOnePlaythroughTest {
                 assertEquals(flags, game.runtime().progress().flags());
                 assertEquals(completed, game.runtime().progress().completedOnce());
             }
+        }
+
+        void enterElderHome() {
+            door("elder_home_door", "M08", "player");
+            if (game.runtime().movement().positions().containsKey("elder")) {
+                settleElder(new TilePosition(4, 3));
+            }
+        }
+
+        void leaveElderHome() {
+            interactRegion("exit_elder_home");
+            drain();
+            assertSpawn("M01", "from_elder_home");
+            if (game.runtime().movement().positions().containsKey("elder")) {
+                settleElder(new TilePosition(10, 7));
+            }
+        }
+
+        void startFamily() {
+            enterElderHome();
+            talkActor("elder", "q03_start");
+            assertFalse(game.runtime().movement().positions().containsKey("elder"));
+            leaveElderHome();
+        }
+
+        void settleElder(TilePosition at) {
+            for (int i = 0; i < 1500; i++) {
+                if (game.canSave() && at.equals(game.runtime().movement().positions().get("elder"))) {
+                    return;
+                }
+                game.update(.01, RuntimeCoordinator.Input.NONE);
+            }
+            fail("Elder did not settle on " + map() + "/" + at);
         }
 
         void talkActor(String actor, String event) {

@@ -2,11 +2,17 @@
 
 Updated: 2026-12-24
 
-## 最新交接 · F08.02B2A 生命周期候选
+## 最新交接 · F08.02B2B 正式接入
+
+F08.02B2A [PR #112](https://github.com/valuetodays/rpg-next/pull/112) merged at `5e6f3af5bb5055c3b5ab912e2f16e51647f982c9`. [PR #455](https://github.com/valuetodays/rpg-next/actions/runs/51516512380) and [main #456](https://github.com/valuetodays/rpg-next/actions/runs/51518154679) FULL SUCCESS; actual JUnit XML archives each 440/440 (235 core, 205 gdx), 0 failure/error/skipped; five stages success, audit errors=[], final build success. Exact PR head `99d265dfb6f90d3648d296c5b3df4a00d5721d87`, base `721e9b97605ca1a5e800dc56161e1286ef0ce86e`, merge preview `97ca871466db9134a9256c76e6e81696e7f648a9` checked; Protect main active, no bypass. Delivery skipped by policy; desktop BLOCKED_ENVIRONMENT.
+
+[F08.02B2B](design/f08-02b2b-elder-home-production.md)：正式 v9、M01 小屋外景及 M08、唯一老人 char_g、原家书支线场景与全部原回归迁移，生产 Java 不变；待 FULL CI。F08.03 后续独立实施，未开始正式美术、第二章、RC2。
+
+## 历史交接 · F08.02B2A 生命周期候选
 
 F08.02B1 [PR #111](https://github.com/valuetodays/rpg-next/pull/111) 合并至 `721e9b97605ca1a5e800dc56161e1286ef0ce86e`，[PR CI #452](https://github.com/valuetodays/rpg-next/actions/runs/51515031696) 与 [main CI #453](https://github.com/valuetodays/rpg-next/actions/runs/51515593006) FULL SUCCESS；两份实际 XML 各 438/438（235 core、203 gdx），0 failure/error/skipped，新增三项全部通过，五阶段 success、audit errors=[]、最终 build success。PR head 90864f314d4fc9c3d23403e55987a2889ed469ce，base 56cf82a50e8097a5e7bfdb68f23e4c2df7e30a92，merge preview fbf6c90ce19f882afc210223e1fb819ddb3f0c80 均核验；Protect main active、无 bypass。delivery 按策略 skipped，实际桌面 BLOCKED_ENVIRONMENT。
 
-[F08.02B2A](design/f08-02b2a-elder-lifecycle-candidate.md)：真实外置包候选接取→等待→交信→回家，新增两项完整用例（四方向交付、两个守卫失败重试），待 FULL CI；原正式 v8 不变，B2B 正式内容迁移待后续。
+[F08.02B2A](design/f08-02b2a-elder-lifecycle-candidate.md)：真实外置包候选接取→等待→交信→回家，新增两项完整用例（四方向交付、两个守卫失败重试），FULL SUCCESS（见上）；该阶段正式 v8 不变，B2B 单独迁移。
 
 ## 历史交接 · F08.02B1 交互式墙门
 

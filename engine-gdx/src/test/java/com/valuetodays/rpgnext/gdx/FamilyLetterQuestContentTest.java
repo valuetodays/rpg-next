@@ -65,10 +65,12 @@ class FamilyLetterQuestContentTest {
             Path source = directory.resolve("clues-" + innFirst);
             fixture(source, true);
             var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
+            p.enterElderHome();
             p.talkActor("elder", "elder_chat");
             p.repeatDialogue("elder", "npc_elder_default", "针线");
+            p.leaveElderHome();
             assertEquals(TaskState.NOT_STARTED, task(p).state());
-            assertNotDone(p, "M01", "q03_start", "q03_started");
+            assertNotDone(p, "M08", "q03_start", "q03_started");
             p.openInvestigation();
             p.door("exit_to_m01", "M01", "from_pharmacy");
             // Prior to the inquiry, the merchant has only normal dialogue.
@@ -81,12 +83,16 @@ class FamilyLetterQuestContentTest {
             var bag = p.game.bag();
             var held = List.copyOf(p.game.storyItems());
 
+            p.enterElderHome();
             var start = scene(p, "elder", "q03_start", "q03_started",
-                new TilePosition(10, 12), new TilePosition(10, 13));
+                new TilePosition(4, 4), new TilePosition(3, 4));
             assertTrue(start.stream().anyMatch(line -> line.contains("左边眉毛上有道疤")));
             assertTrue(start.stream().anyMatch(line -> line.contains("三年前出门谋生")));
             assertTrue(start.stream().noneMatch(line -> line.contains("欠") || line.contains("封信")));
-            assertEquals(Direction.UP, p.game.runtime().facing("elder"));
+            assertFalse(p.game.runtime().movement().positions().containsKey("elder"));
+            assertEquals(Direction.DOWN, p.game.snapshot().world().worldNpcs().get("char_g").facing());
+            p.leaveElderHome();
+            assertEquals(new TilePosition(10, 7), p.game.runtime().movement().position("elder"));
             assertEquals(TaskState.ACTIVE, task(p).state());
             assertEquals("向村内来往商旅打听老人的儿子。", task(p).objective());
             assertEquals(earlier, p.game.snapshot().leaderScopes());
@@ -124,7 +130,7 @@ class FamilyLetterQuestContentTest {
             fixture(source, false);
             var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
             open(p);
-            p.talkActor("elder", "q03_start");
+            p.startFamily();
             if (clue.equals("porter")) {
                 porterClue(p);
             } else if (clue.equals("innkeeper")) {
@@ -150,10 +156,12 @@ class FamilyLetterQuestContentTest {
         open(p);
         p.talkActor("aunt", "q03_test_leave");
         assertFalse(p.game.isActiveIdentity("char_b"));
+        p.enterElderHome();
         p.talkActor("elder", "elder_chat");
-        assertNotDone(p, "M01", "q03_start", "q03_started");
+        assertNotDone(p, "M08", "q03_start", "q03_started");
+        p.leaveElderHome();
         p.talkActor("zhou", "q03_test_rejoin");
-        p.talkActor("elder", "q03_start");
+        p.startFamily();
         p.talkActor("aunt", "q03_test_leave");
         p.talkActor("porter", "porter_chat");
         p.talkActor("merchant", "merchant_chat");
@@ -180,17 +188,19 @@ class FamilyLetterQuestContentTest {
         var manifest = StoryContentBundle.load(source).manifest();
         Path chapter = source.resolve(manifest.chapter());
         String data = Files.readString(chapter);
-        String guard = "map.M01.event.q03_start.action.22.expected=investigation_open:true";
+        String guard = "map.M08.event.q03_start.action.24.expected=investigation_open:true";
         assertTrue(data.contains(guard));
         Files.writeString(chapter, data.replace(guard, guard.replace(":true", ":false")));
         var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
         open(p);
         p.talkActor("net_mender", "q03_test_leader");
         var earlier = p.game.snapshot().leaderScopes();
+        p.enterElderHome();
         p.talkActor("elder", "q03_start");
-        assertNotDone(p, "M01", "q03_start", "q03_started");
+        assertEquals(new TilePosition(1, 2), p.game.runtime().movement().position("elder"));
+        assertNotDone(p, "M08", "q03_start", "q03_started");
         assertEquals(TaskState.NOT_STARTED, task(p).state());
-        assertTrue(p.game.runtime().history().stream().anyMatch(t -> "COMMIT_FLAGS".equals(t.actionType())
+        assertTrue(p.game.runtime().history().stream().anyMatch(t -> "NPC_CROSS_COMMIT".equals(t.actionType())
             && t.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.FAILED));
         assertEquals(earlier, p.game.snapshot().leaderScopes());
         assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
@@ -202,11 +212,13 @@ class FamilyLetterQuestContentTest {
         var p = new ChapterOnePlaythroughTest.Playthrough();
         assertEquals(TaskState.NOT_STARTED, task(p).state());
         assertFalse(hasLetter(p));
+        p.enterElderHome();
         p.talkActor("elder", "elder_chat");
         p.repeatDialogue("elder", "npc_elder_default", "针线");
-        assertNotDone(p, "M01", "q03_start", "q03_started");
+        assertNotDone(p, "M08", "q03_start", "q03_started");
+        p.leaveElderHome();
         open(p);
-        p.talkActor("elder", "q03_start");
+        p.startFamily();
         p.flag("q03_started");
         assertEquals(TaskState.ACTIVE, task(p).state());
     }
@@ -219,7 +231,7 @@ class FamilyLetterQuestContentTest {
             open(p);
             p.talkActor("net_mender", "q03_test_leader");
             var previous = p.game.snapshot().leaderScopes();
-            p.talkActor("elder", "q03_start");
+            p.startFamily();
             inquire(p);
             p.roundTrip(directory.resolve("before-accept-" + facing + ".sav"));
             var held = List.copyOf(p.game.storyItems());
@@ -297,7 +309,7 @@ class FamilyLetterQuestContentTest {
         fixture(source, true);
         var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
         open(p);
-        p.talkActor("elder", "q03_start");
+        p.startFamily();
         inquire(p);
         p.talkActor("aunt", "q03_test_leave");
         assertFalse(p.game.isActiveIdentity("char_b"));
@@ -341,7 +353,7 @@ class FamilyLetterQuestContentTest {
             var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
             open(p);
             p.talkActor("net_mender", "q03_test_leader");
-            p.talkActor("elder", "q03_start");
+            p.startFamily();
             inquire(p);
             var previous = p.game.snapshot().leaderScopes();
             var held = List.copyOf(p.game.storyItems());
@@ -392,10 +404,10 @@ class FamilyLetterQuestContentTest {
             open(p);
             p.talkActor("net_mender", "q03_test_leader");
             var previous = p.game.snapshot().leaderScopes();
-            p.talkActor("elder", "q03_start");
+            p.startFamily();
             inquire(p);
             // Knowing about the letter is insufficient to deliver it.
-            p.talkActor("elder", "elder_chat");
+            p.repeatDialogue("elder", "npc_elder_default", "针线");
             assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
             p.talkActor("merchant", "q03_accept");
             assertTrue(hasLetter(p));
@@ -433,18 +445,18 @@ class FamilyLetterQuestContentTest {
                         lines.add(line);
                     }
                     assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
-                    assertEquals(new TilePosition(11, 13), p.player());
-                    assertEquals(new TilePosition(12, 13), runtime.movement().position("liuqinghe"));
+                    assertEquals(new TilePosition(10, 6), p.player());
+                    assertEquals(new TilePosition(11, 6), runtime.movement().position("liuqinghe"));
                     if (lines.size() <= 5) {
-                        assertEquals(new TilePosition(11, 12), elder);
-                        assertEquals(Direction.DOWN, runtime.facing("player"));
-                        assertEquals(Direction.DOWN, runtime.facing("liuqinghe"));
-                        assertEquals(Direction.UP, runtime.facing("elder"));
+                        assertEquals(new TilePosition(10, 7), elder);
+                        assertEquals(Direction.UP, runtime.facing("player"));
+                        assertEquals(Direction.LEFT, runtime.facing("liuqinghe"));
+                        assertEquals(Direction.DOWN, runtime.facing("elder"));
                     } else {
                         assertEquals(new TilePosition(10, 10), elder);
-                        assertEquals(Direction.DOWN, runtime.facing("elder"));
-                        assertEquals(lines.size() >= 10 ? Direction.RIGHT : Direction.DOWN, runtime.facing("player"));
-                        assertEquals(lines.size() <= 7 || lines.size() == 11 ? Direction.LEFT : Direction.DOWN,
+                        assertEquals(Direction.UP, runtime.facing("elder"));
+                        assertEquals(lines.size() >= 10 ? Direction.RIGHT : Direction.UP, runtime.facing("player"));
+                        assertEquals(lines.size() <= 7 || lines.size() == 11 ? Direction.LEFT : Direction.UP,
                             runtime.facing("liuqinghe"));
                     }
                 }
@@ -455,8 +467,8 @@ class FamilyLetterQuestContentTest {
                 "若是他日后知道了，怪你多事呢？", "那便让他怪吧。",
                 "他大概是想等攒够了银子，再风风光光地回来吧。", "还债是得攒够银子。",
                 "可回家，哪用得着那么多银子？", "也是。"), lines);
-            assertEquals(List.of(new TilePosition(11, 12), new TilePosition(11, 11),
-                new TilePosition(10, 11), new TilePosition(10, 10)), route);
+            assertEquals(List.of(new TilePosition(10, 7), new TilePosition(10, 8),
+                new TilePosition(10, 9), new TilePosition(10, 10)), route);
             // Playthrough updates in 0.01-second logical frames; allow a few boundary frames.
             assertTrue(pauseFrames[19] >= 45 && pauseFrames[19] <= 52);
             assertTrue(pauseFrames[22] >= 25 && pauseFrames[22] <= 32);
@@ -468,19 +480,25 @@ class FamilyLetterQuestContentTest {
             assertEquals(held.stream().filter(item -> !item.id().equals("q03_letter")).toList(), p.game.storyItems());
             assertEquals(silver, p.game.silver());
             assertEquals(bag, p.game.bag());
+            p.enterElderHome();
+            p.talkActor("elder", "elder_chat");
             p.repeatDialogue("elder", "npc_q03_elder_delivered", "信我收着呢");
+            p.leaveElderHome();
             p.talkActor("merchant", "q03_merchant_report");
             p.flag("q03_merchant_informed");
             p.talkActor("merchant", "merchant_chat");
             p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
             p.roundTrip(directory.resolve("delivered-" + facing + ".sav"));
             assertDelivered(p);
-            assertEquals(new TilePosition(10, 10), p.game.runtime().movement().position("elder"));
+            assertFalse(p.game.runtime().movement().positions().containsKey("elder"));
             assertEquals(previous, p.game.snapshot().leaderScopes());
             p.door("inn_door", "M02", "player");
             p.door("exit_to_m01", "M01", "from_inn");
-            assertEquals(new TilePosition(11, 12), p.game.runtime().movement().position("elder"));
+            assertFalse(p.game.runtime().movement().positions().containsKey("elder"));
+            p.enterElderHome();
+            assertEquals(new TilePosition(4, 3), p.game.runtime().movement().position("elder"));
             assertDelivered(p);
+            p.leaveElderHome();
         }
     }
 
@@ -500,12 +518,12 @@ class FamilyLetterQuestContentTest {
         Files.writeString(chapter, data);
         var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
         open(p);
-        p.talkActor("elder", "q03_start");
+        p.startFamily();
         inquire(p);
         p.talkActor("merchant", "q03_accept");
         p.talkActor("aunt", "q03_test_leave");
         assertFalse(p.game.isActiveIdentity("char_b"));
-        p.talkActor("elder", "elder_chat");
+        p.repeatDialogue("elder", "npc_elder_default", "针线");
         assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
         assertFalse(p.game.runtime().progress().flag("q03_completed"));
         assertTrue(hasLetter(p));
@@ -531,9 +549,9 @@ class FamilyLetterQuestContentTest {
                 // Only in this test copy: cancel after scope cleanup, before atomic commit.
                 data = data.replace(prefix + "actions=35", prefix + "actions=36")
                     .replace(prefix + "action.35.", prefix + "action.36.")
-                    .replace(prefix + "action.36.type=COMMIT_FLAGS",
+                    .replace(prefix + "action.36.type=NPC_CROSS_COMMIT",
                         prefix + "action.35.type=CONFIRM\n" + prefix + "action.35.prompt=测试取消？\n"
-                            + prefix + "action.36.type=COMMIT_FLAGS");
+                            + prefix + "action.36.type=NPC_CROSS_COMMIT");
             } else {
                 String guard = prefix + "action.35.expected=investigation_open:true";
                 assertTrue(data.contains(guard));
@@ -543,7 +561,7 @@ class FamilyLetterQuestContentTest {
             var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
             open(p);
             p.talkActor("net_mender", "q03_test_leader");
-            p.talkActor("elder", "q03_start");
+            p.startFamily();
             inquire(p);
             p.talkActor("merchant", "q03_accept");
             var previous = p.game.snapshot().leaderScopes();
@@ -567,7 +585,7 @@ class FamilyLetterQuestContentTest {
                     null, null, false, false, List.of(), true));
             } else {
                 p.drain();
-                assertTrue(p.game.runtime().history().stream().anyMatch(t -> "COMMIT_FLAGS".equals(t.actionType())
+                assertTrue(p.game.runtime().history().stream().anyMatch(t -> "NPC_CROSS_COMMIT".equals(t.actionType())
                     && t.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.FAILED));
             }
             assertNull(p.game.runtime().activeEvent());
@@ -593,7 +611,7 @@ class FamilyLetterQuestContentTest {
             var sawReadAtAnchor = new boolean[1];
             p.drain(runtime -> {
                 if (runtime.dialogue() != null && runtime.dialogue().text().startsWith("老人家，我们遇见了")) {
-                    assertEquals(new TilePosition(11, 12), runtime.movement().position("elder"));
+                    assertEquals(new TilePosition(10, 7), runtime.movement().position("elder"));
                     sawReadAtAnchor[0] = true;
                 }
             });
@@ -610,20 +628,20 @@ class FamilyLetterQuestContentTest {
     }
 
 
-    @Test void blockedDeparturePreservesLetterAndCommittedOrdinaryNpcPosition() throws Exception {
+    @Test void blockedDeparturePreservesLetterAndCommittedWorldNpcPosition() throws Exception {
         Path source = directory.resolve("deliver-blocked-departure");
         fixture(source, true);
         var manifest = StoryContentBundle.load(source).manifest();
         Path chapter = source.resolve(manifest.chapter());
         String data = Files.readString(chapter);
         // Test-only blocking actor: keep the actual departure route and obstruct its second step.
-        String anchor = "map.M01.event.q03_deliver.action.4.targets=12,13";
+        String anchor = "map.M01.event.q03_deliver.action.4.targets=11,6";
         assertTrue(data.contains(anchor));
-        Files.writeString(chapter, data.replace(anchor, "map.M01.event.q03_deliver.action.4.targets=10,11"));
+        Files.writeString(chapter, data.replace(anchor, "map.M01.event.q03_deliver.action.4.targets=10,9"));
         var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
         open(p);
         p.talkActor("net_mender", "q03_test_leader");
-        p.talkActor("elder", "q03_start");
+        p.startFamily();
         inquire(p);
         p.talkActor("merchant", "q03_accept");
         var previous = p.game.snapshot().leaderScopes();
@@ -633,7 +651,7 @@ class FamilyLetterQuestContentTest {
         p.talkActor("elder", "q03_deliver");
         assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
         assertFalse(p.game.runtime().progress().flag("q03_completed"));
-        assertEquals(new TilePosition(11, 11), p.game.runtime().movement().position("elder"));
+        assertEquals(new TilePosition(10, 8), p.game.runtime().movement().position("elder"));
         assertTrue(p.game.runtime().history().stream().anyMatch(t -> "MOVE".equals(t.actionType())
             && t.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.FAILED));
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
@@ -642,7 +660,7 @@ class FamilyLetterQuestContentTest {
         assertEquals(silver, p.game.silver());
         assertEquals(bag, p.game.bag());
         p.roundTrip(directory.resolve("blocked-departure.sav"));
-        assertEquals(new TilePosition(11, 11), p.game.runtime().movement().position("elder"));
+        assertEquals(new TilePosition(10, 8), p.game.runtime().movement().position("elder"));
         assertTrue(hasLetter(p));
     }
 
@@ -652,7 +670,7 @@ class FamilyLetterQuestContentTest {
         var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
         open(p);
         p.talkActor("net_mender", "q03_test_leader");
-        p.talkActor("elder", "q03_start");
+        p.startFamily();
         inquire(p);
         p.talkActor("merchant", "q03_accept");
         p.talkActor("elder", "q03_deliver");
@@ -661,8 +679,10 @@ class FamilyLetterQuestContentTest {
         p.talkActor("aunt", "q03_test_leave");
         assertFalse(p.game.isActiveIdentity("char_b"));
         // Preserve the original priority-50 daily conversation before the repeatable stage hint.
+        p.enterElderHome();
         p.talkActor("elder", "elder_chat");
         p.repeatDialogue("elder", "npc_q03_elder_delivered", "信我收着呢");
+        p.leaveElderHome();
         p.talkActor("merchant", "merchant_chat");
         p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
         assertNotDone(p, "M01", "q03_merchant_report", "q03_merchant_informed");
@@ -696,7 +716,9 @@ class FamilyLetterQuestContentTest {
         assertDelivered(p);
         p.flag("q03_merchant_informed");
         p.repeatDialogue("merchant", "npc_merchant_default", "受潮");
+        p.enterElderHome();
         p.repeatDialogue("elder", "npc_q03_elder_delivered", "信我收着呢");
+        p.leaveElderHome();
     }
 
     private static void assertDelivered(ChapterOnePlaythroughTest.Playthrough p) {
@@ -707,6 +729,10 @@ class FamilyLetterQuestContentTest {
         assertFalse(hasLetter(p));
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         assertEquals(TaskState.COMPLETE, task(p).state());
+        assertEquals("M08", p.game.snapshot().world().worldNpcs().get("char_g").mapId());
+        if (p.map().equals("M01")) {
+            assertFalse(p.game.runtime().movement().positions().containsKey("elder"));
+        }
     }
 
     private static boolean hasLetter(ChapterOnePlaythroughTest.Playthrough p) {
@@ -767,14 +793,14 @@ class FamilyLetterQuestContentTest {
                 assertEquals(player, runtime.movement().position("player"));
                 assertEquals(companion, runtime.movement().position("liuqinghe"));
                 if (line.equals("小兄弟，你是从外头来的吧？")) {
-                    assertEquals(Direction.LEFT, runtime.facing("elder"));
+                    assertEquals(Direction.UP, runtime.facing("elder"));
                 }
                 if (line.startsWith("听他说是从外头来的")) {
                     assertEquals(Direction.DOWN, runtime.facing("player"));
                     assertEquals(Direction.DOWN, runtime.facing("porter"));
                 }
                 if (line.equals("您在等他？")) {
-                    assertEquals(Direction.UP, runtime.facing("elder"));
+                    assertEquals(Direction.RIGHT, runtime.facing("elder"));
                 }
             }
         });

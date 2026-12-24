@@ -20,3 +20,7 @@ B2B 将使用经验证的 overlay 迁移正式 manifest、地图、剧情与身�
 
 
 首次 [CI #454](https://github.com/valuetodays/rpg-next/actions/runs/51516255742) 在 engine-gdx:compileTestJava 失败：候选 overlay 行遍历的 lambda 引用之后重新赋值的局部变量 line（第 260 行），不满足 Java effectively-final。改为独立 original 捕获与 line 变换变量；未运行新场景测试，不降低断言、不改候选剧情或生产内容。重新 FULL 验证。
+
+## 门禁结果
+
+F08.02B2A [PR #112](https://github.com/valuetodays/rpg-next/pull/112) merged at `5e6f3af5bb5055c3b5ab912e2f16e51647f982c9`. [PR #455](https://github.com/valuetodays/rpg-next/actions/runs/51516512380) and [main #456](https://github.com/valuetodays/rpg-next/actions/runs/51518154679) FULL SUCCESS; actual JUnit XML archives each 440/440 (235 core, 205 gdx), 0 failure/error/skipped; five stages success, audit errors=[], final build success. Exact PR head `99d265dfb6f90d3648d296c5b3df4a00d5721d87`, base `721e9b97605ca1a5e800dc56161e1286ef0ce86e`, merge preview `97ca871466db9134a9256c76e6e81696e7f648a9` checked; Protect main active, no bypass. Delivery skipped by policy; desktop BLOCKED_ENVIRONMENT.
