@@ -42,6 +42,9 @@ final class StoryFont {
         add(chars, FreeTypeFontGenerator.DEFAULT_CHARS);
         add(chars, UI_TEXT);
         isolatedLabels.forEach(label -> add(chars, label));
+        if (!isolatedLabels.isEmpty()) {
+            add(chars, IsolatedStoryRun.GUIDE);
+        }
         add(chars, pack.title());
         add(chars, pack.ending().title());
         add(chars, pack.ending().text());

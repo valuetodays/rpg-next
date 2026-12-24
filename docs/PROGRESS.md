@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.01B1 调试台实机交互修复（候选）
+
+F10.01B PR #137 / PR #472 / main #473 FULL SUCCESS；main `79da79650ab9eb22afe3789206a23a886dc66f07`，实际 XML 两次454/454，audit errors=[]，真实桌面 BLOCKED_ENVIRONMENT。用户反馈下排台站无法触发，截图与可走 trigger 格过冲相符。B1 九台实体碰撞及实际计数 HUD、方向键长按回归，详见 [正式设计及验收证据](design/f10-01b-debug-room-stations.md#f1001b1--实机反馈站点无法触发2026-12-24)。保留真实 E 指令和资源规则，正式内容/CI 不改；F10.02A 暂停于分析未提交，F10.02B 未开始；等准确 FULL PR/main 及用户复测。#132 开放。
+
 ## 最新交接 · F10.01B 真实功能点（待 FULL CI）
 
 用户明确继续。F10.01A [PR #136](https://github.com/valuetodays/rpg-next/pull/136) / [PR #470](https://github.com/valuetodays/rpg-next/actions/runs/51551971724) / [main #471](https://github.com/valuetodays/rpg-next/actions/runs/51552625189) FULL SUCCESS，main `38bf2ed6146ef7252d16127d2018e2316139e1e8`；实际 XML 各447/447（235 core、212 gdx）0 failure/error/skipped，audit errors=[]，五工程阶段及 plan/audit/build success；真实桌面 BLOCKED_ENVIRONMENT。详见 [A 证据](design/f10-01a-debug-room-infrastructure.md)、[B 功能点设计](design/f10-01b-debug-room-stations.md)。9 个隔离真实功能点，DPI 与正式对齐，正式内容不变。七项新增回归候选，待 FULL PR/main CI；F10.02 未开始，不提前修改反馈时间、位置或正式内容；集中实机待验收。

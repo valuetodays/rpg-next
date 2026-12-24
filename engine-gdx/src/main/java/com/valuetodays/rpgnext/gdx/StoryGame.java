@@ -1015,6 +1015,17 @@ public final class StoryGame extends ApplicationAdapter {
         batch.setColor(Color.WHITE);
     }
 
+    /** Solid debug-only counters, below actual production interaction icons. */
+    private void drawIsolatedStationBases(float size) {
+        for (var station : isolatedRun.stations().values()) {
+            float x = station.tile().x() * size;
+            float y = station.tile().y() * size;
+            rect(x, y, size, size, Color.valueOf("4a615d"));
+            rect(x + 3, y + 3, size - 6, size - 6, Color.valueOf("637971"));
+            rect(x + 3, y + 3, size - 6, 4, Color.valueOf("324945"));
+        }
+    }
+
     /** Authoring labels only; real icons, conditions, transactions and receipts remain production paths. */
     private void drawIsolatedStations(float size) {
         for (var station : isolatedRun.stations().values()) {
@@ -1399,6 +1410,9 @@ public final class StoryGame extends ApplicationAdapter {
         float size = grid.tileSize();
         drawTiledLayers(tiledMap, grid, Set.of("Ground", "Ground Decoration", "Entities"));
         drawSceneArt(r, grid, SceneArtPlan.Layer.BELOW_ACTORS);
+        if (isolatedRun != null) {
+            drawIsolatedStationBases(size);
+        }
 
         for (var marker : session.investigationMarkers()) {
             for (var pos : marker.tiles()) {
@@ -1514,6 +1528,12 @@ public final class StoryGame extends ApplicationAdapter {
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
         } else if (r.canSkipParallel()) {
             text("Space / Enter  跳过演出", 44, 60, 872, Align.center, Color.LIGHT_GRAY);
+        } else if (isolatedRun != null) {
+            text("银两 " + session.silver() + "  /  金疮药 " + session.bag().count("herb")
+                + "  /  回气丹 " + session.bag().count("tonic"),
+                44, 101, 872, Align.left, Color.valueOf("eacb92"));
+            text(session.notice().isEmpty() ? IsolatedStoryRun.GUIDE : session.notice(),
+                44, 60, 872, Align.left, Color.LIGHT_GRAY);
         } else {
             text(session.objective(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
             var side = session.storyTasks().stream().filter(task -> !task.main()

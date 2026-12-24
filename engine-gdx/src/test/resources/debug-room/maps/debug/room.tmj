@@ -931,6 +931,168 @@
               "value": "true"
             }
           ]
+        },
+        {
+          "id": 30,
+          "name": "debug-probe-counter",
+          "type": "collision",
+          "x": 64,
+          "y": 256,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 31,
+          "name": "debug-gain_money-counter",
+          "type": "collision",
+          "x": 192,
+          "y": 256,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 32,
+          "name": "debug-spend_money-counter",
+          "type": "collision",
+          "x": 320,
+          "y": 256,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 33,
+          "name": "debug-gain_item-counter",
+          "type": "collision",
+          "x": 448,
+          "y": 256,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 34,
+          "name": "debug-take_item-counter",
+          "type": "collision",
+          "x": 576,
+          "y": 256,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 35,
+          "name": "debug-chest-counter",
+          "type": "collision",
+          "x": 64,
+          "y": 64,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 36,
+          "name": "debug-batch_receipts-counter",
+          "type": "collision",
+          "x": 192,
+          "y": 64,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 37,
+          "name": "debug-shop-counter",
+          "type": "collision",
+          "x": 320,
+          "y": 64,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 38,
+          "name": "debug-battle-counter",
+          "type": "collision",
+          "x": 448,
+          "y": 64,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -1245,7 +1407,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 30,
+  "nextobjectid": 39,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",
@@ -1274,7 +1436,7 @@
     {
       "name": "blockoutVersion",
       "type": "string",
-      "value": "F10.01B"
+      "value": "F10.01B1"
     }
   ]
 }

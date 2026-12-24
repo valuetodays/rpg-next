@@ -12,6 +12,7 @@ import com.valuetodays.rpgnext.core.TilePosition;
 
 /** A disposable presentation session. Never resolves user.home, installed content or existing saves. */
 final class IsolatedStoryRun implements AutoCloseable {
+    static final String GUIDE = "靠近测试台，面向后按 E 交互    R 重置";
     private final StoryContentBundle content;
     private final Path saveDirectory;
     private final Map<String, Station> stations;
@@ -51,6 +52,16 @@ final class IsolatedStoryRun implements AutoCloseable {
         if (!result.keySet().equals(map.regions().keySet())
             || result.values().stream().map(Station::tile).distinct().count() != result.size()) {
             throw new IllegalArgumentException("Isolated stations must label distinct single-tile regions");
+        }
+        for (var station : result.values()) {
+            var tile = station.tile();
+            if (map.collision().isWalkable(tile)) {
+                throw new IllegalArgumentException("Isolated station must be a solid interaction target: " + tile);
+            }
+            var approach = new TilePosition(tile.x(), tile.y() + (tile.y() < map.collision().grid().rows() / 2 ? 1 : -1));
+            if (!map.collision().isWalkable(approach)) {
+                throw new IllegalArgumentException("Isolated station requires a walkable aisle approach: " + tile);
+            }
         }
         return Map.copyOf(result);
     }
