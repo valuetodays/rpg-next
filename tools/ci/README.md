@@ -29,3 +29,8 @@ pwsh -NoProfile -File ./tools/verify-local-ci.ps1 -ExpectedCommit HEAD_SHA -Scop
 ```
 
 第二条仅在 Windows 执行，替换为实际 SHA。所有五阶段保持开启，额外策略测试和观察计划写进同一证据 ZIP。未传 ScopeBase 时旧入口不变。GitHub 的 plan-shadow 和 scope-audit-shadow 只记录并核对实际完整执行结果，不能决定跳过 Windows。
+
+
+## CI-04B 托管正式门禁
+
+`active.py plan` 从实际 base 的 Git 对象提取分类和文档检查程序，验证 head、checkout、合并预览及干净工作区。候选策略仍由 unittest 自测。只有有效 DOCS 选择可跳过 Windows，`active.py audit` 审查实际 job outcome、阶段回执和交付要求。原 shadow.py 命令仍是 FULL 观察模式；本地 Windows 命令暂时不变。托管结果与本地实际桌面证据分开记录。

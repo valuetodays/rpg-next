@@ -189,3 +189,14 @@ PR #99 精确 HEAD a5fe3411 的本地运行在 PowerShell 参数表第 6 行报 
 ### 修复后的 DOCS 观察复验
 
 PR #100 已合并至 `26a185ae19b937827ed74dd77450e998225b98df`，托管 [CI #427](https://github.com/valuetodays/rpg-next/actions/runs/51483973109) 三个 job SUCCESS；PowerShell AST 检查实测解析 8 个脚本，26 项 Python 策略自测实测 0.852s。修复后的本地入口仍需运行。本提交仅更新设计文档，以新精确 HEAD 与当前 main base 重新核对 DOCS 建议、FULL 实际执行及同一 ZIP 的策略证据。main 合并后 CI 也需复查。CI-04B 未启用。
+
+
+## 8. CI-04B · 正式范围门禁实施（2026-12-24）
+
+用户批准在 main #430 SUCCESS 后继续。#430（main b07f62276bd12300ec4e2125d1c93b714b677c3e）已确认 SUCCESS。CI-04A 的 DOCS 观察样例 PR #101 精确 head a4472a22a46634187a450a584a67ee2906f05ce8、base 26a185ae19b937827ed74dd77450e998225b98df；托管 #429 与 Windows 本地计划均 DOCS/FULL，文档成功。Windows ZIP SHA256 97f4f2e3cf031ad5579309f19008395a3c18b7137d509ebaae84e555be9918b4，424 JUnit、26 策略测试及五阶段全部 PASS，实际桌面 8 张 PNG，总耗时 73.686 秒。
+
+- 实际仓库 Settings / Branches 未列出 classic protection，Settings / Rulesets 无 ruleset。当前合并纪律由研发流程执行，不声称 GitHub 强制拦截；本 PR 不修改仓库设置。保留原三项检查名 `plan-shadow`、`scope-audit-shadow`、`build`，新增 Windows job `windows-full`。后续可以由仓库所有者另行配置必需检查。
+- [active.py](../../tools/ci/active.py) 从冻结 base 的 Git blob 提取 scope、check_docs 与 shadow，临时目录独立执行受信版本；候选策略另行自测，PR 合并预览也按 base 到实际 checkout 分类。缺失比较回退 FULL + delivery；受信策略执行异常、身份错误、文档错误及汇总不一致阻断。纯文档允许 Windows job skipped；FULL 必须五阶段成功及实际桌面回执，托管图形受限仍单列。
+- 保留 workflow_dispatch 完整验证与独立允许失败的桌面冒烟。交付文档、打包脚本或未知范围触发工程候选包验证；两个归档内说明文件与源文件 SHA256 比对。不创建 release/tag，不发布 RC2。原 build 检查成为始终汇总的 Ubuntu job，依赖实际审计结果；未修改 workflow triggers。
+- 本地入口暂保留原完整五阶段及可选观察模式，不开放轻量本地合并凭证；正式轻量执行先通过托管实际验证。缺少可用 runner 时仍使用既有精确 HEAD 的完整本地证据。用户无需为本轮重复本地验证，除非托管失败或实际桌面覆盖出现缺口。
+- 实施前 Linux 临时 Git 仓库策略测试 35 项 PASS，YAML 解析通过。尚未观察本 PR 的实际 hosted FULL、工程包校验、main 与独立纯文档 PR 的 DOCS skipped 路径，因此 CI-04B 尚未验收完成。后续应记录实测，并继续暂停 F08、正式美术、第二章及 RC2。
