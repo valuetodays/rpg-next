@@ -114,3 +114,8 @@ F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，ma
 2026-12-24，[PR #94](https://github.com/valuetodays/rpg-next/pull/94) 按临时门禁合并至 main `bd223951a6fcc4d6bbc774e6230c6504663009fb`。Windows 本地验证 PR HEAD `b16f71c4e6e9fdc8fa51050fd237e707cfa32fd3`，424/424 JUnit 通过，五阶段全部通过。GitHub Actions [PR #413](https://github.com/valuetodays/rpg-next/actions/runs/51464123146) 和 [main #414](https://github.com/valuetodays/rpg-next/actions/runs/51465339361) 均为 failure，build 未返回执行步骤，无法据此确定失败原因。正式内容保持 v8，生产 Java 未改。F06.06 工程回归完成，集中试玩待验收。按用户要求停在此处，F08 未启动，不制作正式美术、不开发第二章、不发布 RC2。
 
 [完整验证记录](f06-06-kitchen-integrated-regression.md)
+
+
+## F08.01 恢复（2026-12-24）
+
+用户明确恢复 F08.01；基线 main `56af78406f60fb67c63eb817a868f49b838e49e6` / CI #438 SUCCESS。先提交 [F08.01 详细设计](f08-01-elder-home-layout.md)，隔离样板另以 FULL CI 验收。上述历史暂停记录保留，不再阻止 F08.01 本阶段；正式美术、第二章、RC2 仍暂停。

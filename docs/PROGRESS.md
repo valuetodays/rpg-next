@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F08.01 正式恢复
+
+用户明确恢复 F08.01。基线 main `56af78406f60fb67c63eb817a868f49b838e49e6`、[CI #438](https://github.com/valuetodays/rpg-next/actions/runs/51501139578) SUCCESS。先提交[老人小屋空间与家书分镜详细设计](design/f08-01-elder-home-layout.md)，再做隔离地图样板和自动化测试。M08 候选，不注册正式包，不改正式 v8/生产 Java，F08.02/03 单独实施。正式美术、第二章、RC2 不启动。设计 CI 待验证。
+
 ## 最新交接 · CI-03 已合并
 
 PR #97 已合并至 `9b226f7d9d26308181bf1b988708d24d3481687e`。精确 PR HEAD `49c04fd1b7fabac387cd5013320bd0213e46054c` 的 hosted [CI #419](https://github.com/valuetodays/rpg-next/actions/runs/51478891364) SUCCESS（实际 job steps 完成），Windows 本地完整五阶段 PASS。本地 424/424 JUnit、0 failure/error/skipped。22 项 Python 策略测试在 Linux 通过；独立 Windows 策略日志未上传，不单独宣称其已验证。托管 CI 恢复迹象已确认，main [#420](https://github.com/valuetodays/rpg-next/actions/runs/51480003401) 在本次记录时仍运行中，持续复核。CI-03 仍只提供建议分类，CI-04 尚未接入，F08 暂停。PR #96 的设计已随 #97 落地，原草案已关闭。
