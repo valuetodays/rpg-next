@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.04A1 guarded departure dialogue tail (2026-12-24)
+
+F10.03B2 PR #149 / [PR CI #501](https://github.com/valuetodays/rpg-next/actions/runs/51603217306) / [main CI #502](https://github.com/valuetodays/rpg-next/actions/runs/51604061478) FULL SUCCESS，main `2bbc457a459c4c67911a6b680c84269ce4d5e723`，XML 两次 487/487（238 core、249 gdx），零 failure/error/skip，audit errors=[]，桌面 BLOCKED_ENVIRONMENT。F10.04A1 候选仅增加 opt-in NPC_CROSS_COMMIT dialogueTail=true，同一事件内原子离场后仅允许普通 SAY/WAIT，ONCE、PLAYER、ALL；保留原末尾守卫约束及 487 旧测试，新增 5 项。正式 v11 内容不变。待 FULL PR/main；A2 再解决妇人真实路线、临时领队/伙伴清理与原对白朝向后迁移。F10.09B、#122、正式美术、Chapter 02、RC2 暂缓，不关闭反馈。 [Design](docs/design/f10-04a1-guarded-departure-dialogue.md).
+
 ## Current handoff · F10.03B2 formal elder home door (2026-12-24)
 
 F10.03B1 PR #148 / [PR CI #499](https://github.com/valuetodays/rpg-next/actions/runs/51601500911) / [main CI #500](https://github.com/valuetodays/rpg-next/actions/runs/51602047445) FULL SUCCESS，main `a0997ee0d830bf3328820a6c66570e5130f96e25`，实际 XML 两次 487/487（238 core、249 gdx），零 failure/error/skip，audit errors=[]，桌面 BLOCKED_ENVIRONMENT。 B2 正式迁移 M08：触碰标记 (1,2)、玩家落点 (2,2) RIGHT、村庄落点 (9,9) LEFT、老人 passage (1,3)，正式 revision v11。保持墙体/家具/锚点/剧本/旗标/守卫，旧 487 项测试全部保留，迁移 A2b 正式包验收并保留旧墙门负面测试。待 FULL PR/main gate，最终 12 方向统一；F10.09B、#122、美术、Chapter 02、RC2 继续暂缓。 [B2 design](docs/design/f10-03b2-production-elder-home-door.md). No visual PASS or issue closure.

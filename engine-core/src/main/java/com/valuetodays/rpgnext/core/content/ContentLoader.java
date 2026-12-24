@@ -641,8 +641,12 @@ public final class ContentLoader {
                 case "MOVE_TO" -> new WalkTo(take(key + "actor"),
                     list(take(key + "targets"), ";").stream().map(ContentLoader::tile).toList(), sceneSpeed(key));
                 case "NPC_CROSS" -> new CrossNpc(take(key + "identity"), npcCrossing(take(key + "route")));
-                case "NPC_CROSS_COMMIT" -> new CrossNpc(take(key + "identity"), npcCrossing(take(key + "route")),
-                    new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates"))));
+                case "NPC_CROSS_COMMIT" -> {
+                    String dialogueTail = data.remove(key + "dialogueTail");
+                    yield new CrossNpc(take(key + "identity"), npcCrossing(take(key + "route")),
+                        new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates"))),
+                        dialogueTail != null && bool(dialogueTail));
+                }
                 case "CONFIRM" -> new ConfirmChoice(take(key + "prompt"));
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));
                 case "SHOP" -> new OpenShop(take(key + "shop"));

@@ -539,14 +539,22 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     /** Cross a permanent NPC at an exact authored exit; never changes the player's map. */
-    public record CrossNpc(String identity, WorldNpc.Crossing passage, CommitFlags transition) implements Action {
+    public record CrossNpc(String identity, WorldNpc.Crossing passage, CommitFlags transition,
+                           boolean dialogueTail) implements Action {
         public CrossNpc(String identity, WorldNpc.Crossing passage) {
             this(identity, passage, null);
+        }
+
+        public CrossNpc(String identity, WorldNpc.Crossing passage, CommitFlags transition) {
+            this(identity, passage, transition, false);
         }
 
         public CrossNpc {
             WorldNpc.requireIdentity(identity);
             Objects.requireNonNull(passage);
+            if (dialogueTail && transition == null) {
+                throw new IllegalArgumentException("Dialogue tail requires guarded NPC departure");
+            }
         }
     }
 
@@ -635,9 +643,21 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 && (eligibility != Eligibility.PLAYER || lockScope == LockScope.NONE)) {
                 throw new IllegalArgumentException("Dialogue must be player-only and locking: " + id);
             }
+            if (actions.get(i) instanceof CrossNpc cross && cross.dialogueTail()) {
+                // Once the guarded crossing publishes, the remainder must be presentation-only.
+                // No subsequent action may fail a guard, open a choice or mutate the world.
+                var tail = actions.subList(i + 1, actions.size());
+                if (repeat != Repeat.ONCE || tail.stream().noneMatch(Say.class::isInstance)
+                    || tail.stream().anyMatch(action ->
+                        !(action instanceof Wait || action instanceof Say line && line.gaze().isEmpty()))) {
+                    throw new IllegalArgumentException("Guarded NPC dialogue tail requires ONCE and only plain SAY/WAIT: " + id);
+                }
+            }
             if ((actions.get(i) instanceof CommitFlags
                 || actions.get(i) instanceof CrossNpc cross && cross.transition() != null)
-                && (i != actions.size() - 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
+                && ((i != actions.size() - 1
+                    && !(actions.get(i) instanceof CrossNpc dialogueCross && dialogueCross.dialogueTail()))
+                    || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
                     || actions.stream().anyMatch(SetFlag.class::isInstance))) {
                 throw new IllegalArgumentException("Commit flags must be final, player-only, ALL locked and exclusive: " + id);
             }
