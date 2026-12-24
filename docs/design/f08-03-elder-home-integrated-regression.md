@@ -21,3 +21,7 @@ F08.02B2B [PR #113](https://github.com/valuetodays/rpg-next/pull/113) merged at 
 ## 验收
 
 PR 必须 FULL，精确 base/head/merge preview、实际 JUnit XML、五阶段、scope audit errors=[]、最终 build success；合并后再验证 main FULL。当前待 CI，不能宣称通过。F09 再统一实际 Windows 玩家图形、入口可发现性、剧情观感与集中回归；issue #78 保持开放。无正式美术、第二章或 RC2。
+
+## 工程门禁结果
+
+F08.03 [PR #114](https://github.com/valuetodays/rpg-next/pull/114) squash merged at `ffc78330777f5c4994dcc1c3748cc24c8d6d8f70`. [PR CI #460](https://github.com/valuetodays/rpg-next/actions/runs/51523122557) / [main CI #461](https://github.com/valuetodays/rpg-next/actions/runs/51525014481) FULL SUCCESS; downloaded actual JUnit XML each 442/442 (235 core, 207 gdx), 0 failures/errors/skips, ElderHomeIntegratedRegressionTest 2/2 each. Five stages success, audit errors=[], plan/audit/build success; exact head `181d53de445652ae774ee7fccee4e5714e94d744`, base `4421afd12b53051f462ce847cd92199c45e5d9d5`, merge preview `e492e15a7ad39a4174a010e13b4cd5f53520d4ef` rechecked before merge. [PR XML](https://github.com/valuetodays/rpg-next/actions/runs/51523122557/artifacts/17742541429), [main XML](https://github.com/valuetodays/rpg-next/actions/runs/51525014481/artifacts/17742149088). Delivery skipped by policy; actual desktop BLOCKED_ENVIRONMENT.
