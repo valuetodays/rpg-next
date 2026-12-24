@@ -14,12 +14,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ElderHomePrototypeTest {
     private static final TilePosition WAITING = tile(10, 7);
-    private static final TilePosition OUTDOOR_DOOR = tile(8, 8);
-    private static final TilePosition OUTDOOR_SPAWN = tile(9, 8);
-    private static final TilePosition INDOOR_DOOR = tile(11, 2);
-    private static final TilePosition INDOOR_CROSS = tile(10, 2);
-    private static final TilePosition INDOOR_ELDER = tile(5, 5);
-    private static final TilePosition INDOOR_SPAWN = tile(10, 3);
+    private static final TilePosition OUTDOOR_DOOR = tile(10, 9);
+    private static final TilePosition OUTDOOR_SPAWN = tile(9, 9);
+    private static final TilePosition INDOOR_DOOR = tile(0, 2);
+    private static final TilePosition INDOOR_CROSS = tile(1, 2);
+    private static final TilePosition INDOOR_ELDER = tile(4, 3);
+    private static final TilePosition INDOOR_SPAWN = tile(1, 3);
     private static final List<TilePosition> OFFSETS =
         List.of(tile(1, 0), tile(-1, 0), tile(0, 1), tile(0, -1));
 
@@ -58,8 +58,8 @@ class ElderHomePrototypeTest {
         assertEquals("M08", home.id());
         assertEquals(48, village.width());
         assertEquals(36, village.height());
-        assertEquals(12, home.width());
-        assertEquals(10, home.height());
+        assertEquals(8, home.width());
+        assertEquals(7, home.height());
         for (var map : List.of(village, home)) {
             assertEquals(32, map.tileWidth());
             assertEquals(1, map.firstGid());
@@ -98,7 +98,7 @@ class ElderHomePrototypeTest {
     }
 
     @Test
-    void villageCandidateChangesOnlyDeclaredElderDoorAndReturnSpawn() throws Exception {
+    void villageCandidateAddsOnlyStandaloneThreeByThreeHouseAndRelatedAnchors() throws Exception {
         var original = original();
         var candidate = village();
         var actors = new HashMap<>(candidate.actors());
@@ -117,17 +117,34 @@ class ElderHomePrototypeTest {
         var triggers = candidate.triggers().stream()
             .filter(trigger -> !trigger.regionId().equals("elder_home_door")).toList();
         assertEquals(original.triggers(), triggers);
-        assertEquals(original.objectLayers().get("Collision"), candidate.objectLayers().get("Collision"));
+        var collisions = candidate.objectLayers().get("Collision");
+        var house = collisions.stream().filter(object -> object.name().equals("elder-home-building")).toList();
+        assertEquals(1, house.size());
+        assertEquals(96f, house.getFirst().width());
+        assertEquals(96f, house.getFirst().height());
+        assertEquals(original.objectLayers().get("Collision"),
+            collisions.stream().filter(object -> !object.name().equals("elder-home-building")).toList());
         for (int y = 0; y < original.height(); y++) {
             for (int x = 0; x < original.width(); x++) {
-                assertEquals(original.collision().isWalkable(tile(x, y)), candidate.collision().isWalkable(tile(x, y)));
+                boolean footprint = x >= 11 && x <= 13 && y >= 8 && y <= 10;
+                if (footprint) {
+                    assertTrue(original.collision().isWalkable(tile(x, y)), "new house must occupy previously empty ground");
+                }
+                assertEquals(original.collision().isWalkable(tile(x, y)) && !footprint,
+                    candidate.collision().isWalkable(tile(x, y)));
             }
         }
         for (int i = 0; i < original.tileLayers().size(); i++) {
             var layer = original.tileLayers().get(i);
             var expected = layer.data();
             if (layer.name().equals("Entities")) {
-                expected[(original.height() - 1 - 8) * original.width() + 7] = 16;
+                for (int y = 8; y <= 10; y++) {
+                    for (int x = 11; x <= 13; x++) {
+                        int index = (original.height() - 1 - y) * original.width() + x;
+                        assertEquals(0, expected[index], "standalone house cannot replace another building");
+                        expected[index] = x == 11 && y == 9 ? 16 : 8;
+                    }
+                }
             }
             assertArrayEquals(expected, candidate.tileLayers().get(i).data(), layer.name());
         }
@@ -173,9 +190,8 @@ class ElderHomePrototypeTest {
         assertEquals(java.util.Map.of("player", INDOOR_SPAWN), home.spawns());
         for (int y = 0; y < home.height(); y++) {
             for (int x = 0; x < home.width(); x++) {
-                boolean wall = x == 0 || x == 11 || y == 0 || y == 9;
-                boolean furniture = y >= 7 && y <= 8
-                    && ((x >= 2 && x <= 3) || (x >= 5 && x <= 6) || (x >= 8 && x <= 9));
+                boolean wall = x == 0 || x == 7 || y == 0 || y == 6;
+                boolean furniture = (y >= 4 && y <= 5 && (x == 2 || x == 5)) || (x == 6 && y == 5);
                 assertEquals(!wall && !furniture, home.collision().isWalkable(tile(x, y)),
                     "M08 " + tile(x, y));
             }
@@ -184,7 +200,7 @@ class ElderHomePrototypeTest {
         for (var target : neighbours(INDOOR_ELDER)) {
             assertReachable(home, INDOOR_SPAWN, target, occupied);
         }
-        for (var target : List.of(INDOOR_CROSS, tile(4, 7), tile(7, 7), tile(9, 6), tile(6, 4))) {
+        for (var target : List.of(INDOOR_CROSS, tile(2, 3), tile(5, 3), tile(6, 4), tile(3, 4))) {
             assertReachable(home, INDOOR_SPAWN, target, occupied);
         }
         assertNotEquals(INDOOR_CROSS, INDOOR_SPAWN);
@@ -207,12 +223,15 @@ class ElderHomePrototypeTest {
         occupied.remove(WAITING);
         occupied.add(player);
         occupied.add(companion);
-        assertRoute(village, List.of(WAITING, tile(10, 8), OUTDOOR_SPAWN, OUTDOOR_DOOR), occupied);
+        assertRoute(village, List.of(WAITING, tile(10, 8), OUTDOOR_DOOR), occupied);
         assertNotEquals(OUTDOOR_DOOR, OUTDOOR_SPAWN);
         assertFalse(village.regions().get("elder_home_door").contains(OUTDOOR_SPAWN));
-        // The return spawn lies on the route: transient player occupancy will need runtime retry in F08.02.
-        assertRoute(home, List.of(INDOOR_CROSS, tile(9, 2), tile(8, 2), tile(7, 2),
-            tile(6, 2), tile(5, 2), tile(5, 3), tile(5, 4), INDOOR_ELDER), Set.of(INDOOR_SPAWN));
+        // Separate arrival and route cells; transient occupancy still needs runtime retry in F08.02.
+        var indoorRoute = List.of(INDOOR_CROSS, tile(2, 2), tile(3, 2), tile(4, 2), INDOOR_ELDER);
+        assertRoute(home, indoorRoute, Set.of(INDOOR_SPAWN, tile(4, 4), tile(3, 4)));
+        assertReachable(home, INDOOR_SPAWN, tile(4, 4), Set.of(INDOOR_ELDER));
+        assertReachable(home, INDOOR_SPAWN, tile(3, 4), Set.of(INDOOR_ELDER));
+        assertFalse(List.of(WAITING, tile(10, 8), OUTDOOR_DOOR).contains(OUTDOOR_SPAWN));
         assertEquals(2, manhattan(INDOOR_SPAWN, INDOOR_DOOR));
     }
 
