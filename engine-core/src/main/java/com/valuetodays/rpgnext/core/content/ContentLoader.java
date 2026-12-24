@@ -675,7 +675,10 @@ public final class ContentLoader {
                         && bool(take(key + "carryBlackout"));
                     boolean carryEnvironment = nextEvent != null && data.containsKey(key + "carryEnvironment")
                         && bool(take(key + "carryEnvironment"));
-                    yield new TransferMap(mapId, spawn, nextEvent, carryBlackout, carryEnvironment);
+                    var arrivalFacing = data.containsKey(key + "arrivalFacing")
+                        ? com.valuetodays.rpgnext.core.GridMovement.Direction.valueOf(take(key + "arrivalFacing"))
+                        : null;
+                    yield new TransferMap(mapId, spawn, nextEvent, carryBlackout, carryEnvironment, arrivalFacing);
                 }
                 default -> throw new IllegalArgumentException("Unknown action type: " + type);
         };

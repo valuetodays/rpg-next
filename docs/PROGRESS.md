@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.03A2a 普通门朝向与占用保护（候选）
+
+F10.03A1 PR #143 / [PR #486](https://github.com/valuetodays/rpg-next/actions/runs/51582951688) / [main #487](https://github.com/valuetodays/rpg-next/actions/runs/51583608654) FULL SUCCESS，main `f54cd36d192b492e8927a40ebfe4a735d728a0e9`，实际 XML 两次 471/471，audit errors=[]，桌面 BLOCKED_ENVIRONMENT。A2a 显式 arrivalFacing 的普通门，目标占用安全拒绝，旧剧情不变；五项新增回归候选，真实外置客栈路径，正式内容不迁移。详见 [A2a](design/f10-03a2a-directed-door-transfer.md)。待 FULL PR/main，然后 A2b 小屋隔离布局，不关闭反馈。
+
 ## 最新交接 · F10.03A1 门与传送全图盘点（候选）
 
 F10.02A PR #142 / [PR #484](https://github.com/valuetodays/rpg-next/actions/runs/51580246106) / [main #485](https://github.com/valuetodays/rpg-next/actions/runs/51580970744) FULL SUCCESS，main `bb9bf3e7ee2e685dc9d2448425d46073b33954ce`，实际 XML 两次 468/468（235 core、233 gdx），audit errors=[]，desktop BLOCKED_ENVIRONMENT。F10.03A1 盘点 12 方向/6 对、3 剧情转场及章节出口，当前 11 ENTER/1 REGION，3/12 默认朝向合规，M08 候选格与 char_g passage 冲突；新增三项实际外置基线回归，生产不改。详见 [审计](design/f10-03a1-door-transfer-audit.md)。待 FULL PR/main 验证；F10.03A2 隔离候选后再迁移，集中实机待验收，不关闭反馈。

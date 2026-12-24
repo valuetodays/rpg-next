@@ -463,7 +463,7 @@ public final class RuntimeCoordinator {
 
         @Override
         public PreparedTransfer prepareTransfer(EventDefinition.TransferMap action) {
-            var next = prepare(action.mapId(), action.spawn());
+            var next = prepare(action.mapId(), action.spawn(), action.arrivalFacing());
             if (action.nextEvent() != null) {
                 next.scheduler.prepareContinuation(action.nextEvent(), action.carryBlackout() || action.carryEnvironment(),
                     action.carryBlackout() ? scheduler.screenView().blackout() : 0,
@@ -755,12 +755,25 @@ public final class RuntimeCoordinator {
     }
 
     private MapRuntime prepare(String mapId, TilePosition spawn) {
+        return prepare(mapId, spawn, null);
+    }
+
+    private MapRuntime prepare(String mapId, TilePosition spawn, Direction arrivalFacing) {
         var destination = catalog.map(mapId);
         preparationCheck.check(destination, spawn);
         if (current != null) {
             captureWorldNpcs(current);
         }
-        return new MapRuntime(destination, spawn, nextLoadId++);
+        // A directed ordinary door must not hide or relocate a committed NPC at its landing tile.
+        // Legacy transfers and scripted continuations retain their existing off-grid semantics.
+        if (arrivalFacing != null && desiredNpcPositions(destination, progress.flags()).containsValue(spawn)) {
+            throw new IllegalStateException("Door arrival occupied: " + mapId + "/" + spawn);
+        }
+        var next = new MapRuntime(destination, spawn, nextLoadId++);
+        if (arrivalFacing != null) {
+            next.facing.put(PLAYER_ID, arrivalFacing);
+        }
+        return next;
     }
 
     private void publish(MapRuntime old, MapRuntime next) {

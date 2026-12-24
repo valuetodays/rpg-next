@@ -551,7 +551,12 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public record TransferMap(String mapId, TilePosition spawn, String nextEvent,
-                              boolean carryBlackout, boolean carryEnvironment) implements Action {
+                              boolean carryBlackout, boolean carryEnvironment, Direction arrivalFacing) implements Action {
+        public TransferMap(String mapId, TilePosition spawn, String nextEvent,
+                           boolean carryBlackout, boolean carryEnvironment) {
+            this(mapId, spawn, nextEvent, carryBlackout, carryEnvironment, null);
+        }
+
         public TransferMap(String mapId, TilePosition spawn, String nextEvent) {
             this(mapId, spawn, nextEvent, false, false);
         }
@@ -565,6 +570,9 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             Objects.requireNonNull(spawn);
             if (nextEvent != null) {
                 requireId(nextEvent);
+                if (arrivalFacing != null) {
+                    throw new IllegalArgumentException("Arrival facing is only for ordinary TRANSFER");
+                }
             } else if (carryBlackout || carryEnvironment) {
                 throw new IllegalArgumentException("Presentation carry requires SCENE_TRANSFER");
             }
@@ -634,6 +642,12 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 throw new IllegalArgumentException("Commit flags must be final, player-only, ALL locked and exclusive: " + id);
             }
             if (actions.get(i) instanceof TransferMap transfer) {
+                // Directed ordinary doors have no earlier side effects to roll back on blocked arrival.
+                if (transfer.arrivalFacing() != null && (actions.size() != 1 || triggers.size() != 1
+                    || !(triggers.getFirst() instanceof PositionTrigger position)
+                    || position.transition() != Transition.ENTER)) {
+                    throw new IllegalArgumentException("Directed door requires one ENTER trigger and one transfer: " + id);
+                }
                 if (i != actions.size() - 1 || eligibility != Eligibility.PLAYER
                     || lockScope == LockScope.NONE || (transfer.nextEvent() != null && lockScope != LockScope.ALL)) {
                     throw new IllegalArgumentException("Transfer must be final, player-only and locking: " + id);
