@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.03A2b 老人小屋触碰门候选
+
+F10.09A1 PR #146 / PR CI #492 / [main CI #493](https://github.com/valuetodays/rpg-next/actions/runs/51592172382) FULL SUCCESS，main `67522b6219f2bd337f84009c5223451f1020e20c`，实际 XML 各 483/483（238 core、245 gdx），零 failure/error/skip，audit errors=[]，桌面 BLOCKED_ENVIRONMENT。箭头实机仍待集中验证。用户明确暂缓 F10.09B 对白行内图标，保留独立后续待办，不实施；恢复 F10.03A2b。 M08 隔离候选：玩家触碰 (1,2)、落点 (2,2) 朝 RIGHT；老人独立 passage (1,3)，保留 8×7 室内、3×3 外观、原对白、守卫及存档。新增四项实际外置包回归，待 FULL PR/main；正式内容不迁移。见 [A2b](design/f10-03a2b-elder-home-directed-door.md)。#122、正式美术、第二章、RC2 暂缓，不关闭反馈。
+
 ## 最新交接 · F10.09A1 箭头与用户验收（候选）
 
 F10.09A PR #145 / [PR #490](https://github.com/valuetodays/rpg-next/actions/runs/51588279167) / [main #491](https://github.com/valuetodays/rpg-next/actions/runs/51588886212) FULL SUCCESS，main `bbf0d41d6767135c6d61fb1fed7acff9c0395569`，实际 XML 各 482/482，audit errors=[]。用户实机明确除对白行内 icon 外，属性差值颜色、商店持有、分类颜色、对白高亮均验收。新增箭头候选，统一五属性变化格式，U+2192 必需字体覆盖，新增一项回归；待 FULL PR/main 与后续实机确认。见 [A/A1](design/f10-09a-ui-color-and-dialogue-highlight.md)。F10.09B 行内图标仍待办，其余反馈不关闭；A1 后恢复 F10.03A2b。
