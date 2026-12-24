@@ -909,3 +909,6 @@ PR #98 已合并到 main `daa74ceaaea7f0439acc423c4e40ce3ce189ed1f`，托管 [CI
 ### 2026-12-24 · CI-04B implementation
 
 Main #430 SUCCESS verified; user approved activation. Implement trusted baseline scope selection, independent Windows-full job, preserved build/audit check names, delivery package verification and outcome audit. Local Linux policy 35 PASS; hosted FULL and independent DOCS execution pending. Local Windows full procedure remains unchanged. No gameplay change, formal art, Chapter 02 or RC2. See [CI design](design/ci-01-02-path-based-verification.md) §8.
+
+
+CI-04B PR #102 merged at `5446bc612f689b54b08b36aecfa6349c522cbc93`; hosted [#431](https://github.com/valuetodays/rpg-next/actions/runs/51486479079) FULL SUCCESS, 35 policy tests, 8 PowerShell AST checks, five Windows outcomes and engineering archive checks for ASCII/spaces/Unicode all success, audit errors=[]; desktop BLOCKED_ENVIRONMENT. Main #432 and independent DOCS-only hosted execution pending. See [CI scope design](design/ci-01-02-path-based-verification.md).

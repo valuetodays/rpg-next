@@ -200,3 +200,17 @@ PR #100 已合并至 `26a185ae19b937827ed74dd77450e998225b98df`，托管 [CI #42
 - 保留 workflow_dispatch 完整验证与独立允许失败的桌面冒烟。交付文档、打包脚本或未知范围触发工程候选包验证；两个归档内说明文件与源文件 SHA256 比对。不创建 release/tag，不发布 RC2。原 build 检查成为始终汇总的 Ubuntu job，依赖实际审计结果；未修改 workflow triggers。
 - 本地入口暂保留原完整五阶段及可选观察模式，不开放轻量本地合并凭证；正式轻量执行先通过托管实际验证。缺少可用 runner 时仍使用既有精确 HEAD 的完整本地证据。用户无需为本轮重复本地验证，除非托管失败或实际桌面覆盖出现缺口。
 - 实施前 Linux 临时 Git 仓库策略测试 35 项 PASS，YAML 解析通过。尚未观察本 PR 的实际 hosted FULL、工程包校验、main 与独立纯文档 PR 的 DOCS skipped 路径，因此 CI-04B 尚未验收完成。后续应记录实测，并继续暂停 F08、正式美术、第二章及 RC2。
+
+
+### CI-04B 首轮 FULL 托管结果（2026-12-24）
+
+[PR #102](https://github.com/valuetodays/rpg-next/pull/102) 合并至 main `5446bc612f689b54b08b36aecfa6349c522cbc93`。精确 head `4b986c2764c7f5081f4c7b99d353ebae2a38ecdd`，base `b07f62276bd12300ec4e2125d1c93b714b677c3e`，合并预览 `63fbb6648f01bf4359f5fa675286c27f796014f8`。实际 [CI #431](https://github.com/valuetodays/rpg-next/actions/runs/51486479079) 四个 job SUCCESS：
+
+- plan-shadow：35 个策略测试通过（2.249 秒），8 个 PowerShell 脚本 AST 解析通过，受信 base 选择 FULL，docs_status=success，delivery_required=true。
+- windows-full：五阶段 outcome 均 success，E05_FROZEN_ENGINE_PASS，Unicode self-check 成功；托管图形状态 BLOCKED_ENVIRONMENT，不声称真实桌面 PASS。JUnit 报告已上传，未在本条重新统计 XML 测试数量。
+- 工程候选包步骤 success，ASCII、空格及 Unicode 三种解包路径均输出 DELIVERY_DOCUMENTS_MATCH 和 SELF_CHECK_PASS。两个说明文件的 SHA256 一致，无 release/tag。
+- scope-audit-shadow：精确身份相符，errors=[]、success=true；build：success。合并后 main CI #432 启动，状态待后续实核。
+
+### 独立 DOCS 验证
+
+本次后续 PR 只维护设计及进度 Markdown，不修改策略、工作流、运行时、资源或发布交付文档。预期受信 base 与 PR 合并预览均判定 DOCS，文档检查成功、windows-full job skipped 且无 Windows 步骤或产物，scope-audit-shadow 与最终 build 均 success。核对实际运行才认可轻量路径，不把预期写为已验证。若结果不符，保持 PR 未合并，诊断并修复。待 main #432 FULL 和独立 DOCS PR 成功后记录最终证据，再讨论 Ruleset。仍不开发 F08、正式美术、第二章，不发布 RC2。
