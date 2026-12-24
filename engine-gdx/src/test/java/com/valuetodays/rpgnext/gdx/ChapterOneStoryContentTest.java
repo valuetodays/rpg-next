@@ -28,6 +28,11 @@ class ChapterOneStoryContentTest {
             var expected = switch (location.id()) {
                 case "M01" -> java.util.Map.of("elder", new NpcRoutine(List.of(
                     new NpcRoutine.Move(new TilePosition(10, 7)), new NpcRoutine.Face(Direction.DOWN),
+                    new NpcRoutine.Wait(4))), "q02_customer", new NpcRoutine(List.of(
+                    new NpcRoutine.Move(new TilePosition(22, 20)), new NpcRoutine.Face(Direction.RIGHT),
+                    new NpcRoutine.Wait(4))));
+                case "M03" -> java.util.Map.of("q02_customer_inside", new NpcRoutine(List.of(
+                    new NpcRoutine.Move(new TilePosition(10, 7)), new NpcRoutine.Face(Direction.UP),
                     new NpcRoutine.Wait(4))));
                 case "M08" -> java.util.Map.of("elder", new NpcRoutine(List.of(
                     new NpcRoutine.Move(new TilePosition(4, 3)), new NpcRoutine.Face(Direction.UP),
