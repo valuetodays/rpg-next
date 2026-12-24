@@ -320,6 +320,45 @@ class DebugRoomStationsTest {
         }
     }
 
+    @Test void battleReturnGateDoesNotAffectOrdinaryDialogueAndRequiresClearReleasedFrame() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content(), bound -> 0)) {
+            var game = run.session();
+            var input = new BattleReturnInput();
+            interact(run, "probe");
+            assertNotNull(game.runtime().dialogue());
+            assertTrue(input.filterConfirm(game, true));
+            run.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+            assertTrue(game.canSave());
+            interact(run, "battle");
+            for (int i = 0; i < 20 && game.battle().result() == BattleEngine.Result.ONGOING; i++) {
+                var battle = game.battle();
+                game.resolveRound(List.of(battle.combatant("char_a").mp() >= 3
+                    ? BattleEngine.Command.skill("char_a", "bandit", "slash")
+                    : BattleEngine.Command.attack("char_a", "bandit")));
+            }
+            input.acknowledge(game);
+            var line = game.runtime().dialogue();
+            assertNotNull(line);
+            assertFalse(input.filterConfirm(game, true));
+            input.rendered(game, false, false);
+            assertFalse(input.filterConfirm(game, true));
+            input.rendered(game, true, true);
+            assertFalse(input.filterConfirm(game, true));
+            assertSame(line, game.runtime().dialogue());
+            input.rendered(game, true, false);
+            // A new obscuring transition must not consume a previously armed confirmation.
+            input.rendered(game, false, false);
+            assertFalse(input.filterConfirm(game, true));
+            input.rendered(game, true, false);
+            assertTrue(input.filterConfirm(game, true));
+            run.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+            assertTrue(game.canSave());
+            assertEquals(12, game.silver());
+            interact(run, "probe");
+            assertTrue(input.filterConfirm(game, true));
+        }
+    }
+
     @Test void repeatedBattleStationUsesRealBattleAfterFormerOnceCompletion() throws Exception {
         try (var run = new IsolatedStoryRun(DebugRoomLauncher.content(), bound -> 0)) {
             var game = run.session();

@@ -176,11 +176,86 @@ class ChapterOnePlaythroughTest {
         p.drain();
         assertEquals(GameSession.Mode.BATTLE, p.game.mode());
         var runtime = p.game.runtime();
-        p.fight(false);
+        p.resolveFight(false);
+        var input = new BattleReturnInput();
+        input.acknowledge(p.game);
+        assertTrue(input.filterConfirm(p.game, true));
         assertEquals(GameSession.Mode.TITLE, p.game.mode());
         assertFalse(runtime.progress().flag("warehouse_resolved"));
         assertFalse(runtime.progress().flag("story_finished"));
         assertFalse(runtime.progress().completedOnce().contains(new EventKey("M05", "warehouse_battle_none")));
+    }
+
+    @Test void kiteVictoryRequiresClearRenderedDialogueAndFreshConfirmationBeforeSprint() throws Exception {
+        var p = new Playthrough();
+        p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("kite_child", "kite_child_request");
+        p.enter("east_exit");
+        p.interactRegion("kite_tree");
+        p.expectEvent("kite_tree");
+        p.drain();
+        assertEquals(GameSession.Mode.BATTLE, p.game.mode());
+        assertEquals("kite_robbery", p.game.runtime().battleRequest().encounterId());
+        long silver = p.game.silver();
+        var bag = p.game.bag();
+        p.resolveFight(true);
+
+        var input = new BattleReturnInput();
+        input.acknowledge(p.game);
+        assertEquals(GameSession.Mode.EXPLORING, p.game.mode());
+        var runtime = p.game.runtime();
+        assertEquals("算你们厉害！", runtime.dialogue().text());
+        var tile = runtime.movement().position("kite_thug");
+        int action = runtime.activeEvent().actionIndex();
+        // An edge during the fade, release during the fade, or another held key on
+        // the first clear frame cannot count as a fresh confirmation.
+        for (int frame = 0; frame < 4; frame++) {
+            boolean confirm = input.filterConfirm(p.game, true);
+            assertFalse(confirm);
+            p.game.update(.1, new RuntimeCoordinator.Input(null, null, false, confirm, List.of()));
+            input.rendered(p.game, frame == 3, frame != 1);
+            assertEquals(action, runtime.activeEvent().actionIndex());
+            assertEquals("算你们厉害！", runtime.dialogue().text());
+            assertEquals(tile, runtime.movement().position("kite_thug"));
+            assertNull(runtime.movement().process("kite_thug"));
+            assertFalse(runtime.progress().flag("paper_kite_taken"));
+            assertFalse(p.game.canSave());
+        }
+        assertFalse(input.filterConfirm(p.game, true));
+        input.rendered(p.game, true, false);
+        assertFalse(input.filterConfirm(p.game, false));
+        assertTrue(input.filterConfirm(p.game, true));
+        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertNull(runtime.dialogue());
+
+        var evidence = new HashSet<String>();
+        p.drain(scene -> {
+            assertFalse(scene.progress().flag("paper_kite_taken"));
+            if (scene.movement().positions().containsKey("kite_thug")) {
+                var move = scene.movement().process("kite_thug");
+                if (move != null) {
+                    assertEquals(Playthrough.STEP / 3, move.durationSeconds(), 1e-9);
+                    assertEquals(Direction.RIGHT, move.direction());
+                    evidence.add("sprint");
+                }
+            } else {
+                evidence.add("gone");
+                if (scene.dialogue() != null && scene.dialogue().text().equals("跑得倒快。")) {
+                    evidence.add("reply");
+                }
+            }
+        });
+        assertEquals(Set.of("sprint", "gone", "reply"), evidence);
+        p.flag("paper_kite_taken");
+        assertEquals(Set.of("paper_kite"), storyItemIds(p));
+        assertEquals(silver, p.game.silver());
+        assertEquals(bag, p.game.bag());
+        assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M04", "kite_tree")));
+        p.roundTrip(directory.resolve("battle-return-kite.sav"));
+        p.interactRegion("kite_tree");
+        assertNull(p.game.runtime().activeEvent());
+        assertEquals(Set.of("paper_kite"), storyItemIds(p));
     }
 
     @Test void paperKiteAndAccessibleShopAndEquipment() throws Exception {
@@ -3037,6 +3112,11 @@ class ChapterOnePlaythroughTest {
         }
 
         void fight(boolean win) {
+            resolveFight(win);
+            game.acknowledgeBattle();
+        }
+
+        void resolveFight(boolean win) {
             for (int i = 0; i < 128 && game.battle().result() == BattleEngine.Result.ONGOING; i++) {
                 var battle = game.battle();
                 var enemy = battle.combatants().stream()
@@ -3055,7 +3135,6 @@ class ChapterOnePlaythroughTest {
                 game.resolveRound(commands);
             }
             assertEquals(win ? BattleEngine.Result.VICTORY : BattleEngine.Result.DEFEAT, game.battle().result());
-            game.acknowledgeBattle();
         }
 
         void roundTrip(Path path) throws Exception {

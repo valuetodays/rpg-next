@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.02A 战后对白输入回归（候选）
+
+F10.02B1 PR #141 合并 main `f79010828db9ee921d5c014bc5946d5a202e63a5`；[PR #482](https://github.com/valuetodays/rpg-next/actions/runs/51570288572) / [main #483](https://github.com/valuetodays/rpg-next/actions/runs/51570881104) FULL SUCCESS，两次实际 XML 466/466（235 core、231 gdx），零 failures/errors/skips，audit errors=[]，五阶段及 final build success；桌面 BLOCKED_ENVIRONMENT、真实叠加效果待集中试玩。首次 #481 有一项旧松键约束回归失败，已保留真实松键并重测通过，见 PR 证据。 用户授权继续测试。真实纸鸢和调试台，胜利原执行首句须清晰渲染及 E/Enter/Space 真实松开后新确认，保持原快跑/一次性/存档/败战语义。新增2项回归，见 [F10.02A](design/f10-02a-battle-return-input.md)。待 FULL PR/main；真实画面未验收，#129/#130/#132 开放。
+
 ## 最新交接 · F10.02B1 叠加反馈与短暂停顿（候选）
 
 B3 PR #140 合并 main `6d61d70c43b4a93cd00a80c066b790c3cf0e4053`；[PR #479](https://github.com/valuetodays/rpg-next/actions/runs/51566818030) / [main #480](https://github.com/valuetodays/rpg-next/actions/runs/51567484816) FULL SUCCESS，实际 XML 各461/461（235 core、226 gdx），零 failures/errors/skips，audit errors=[]，五阶段及 final build success，桌面 BLOCKED_ENVIRONMENT。用户截图仍为此前带等级文字构建，反馈余额已41而旧消息仍称重置为1；证实串行等待是实际代码风险，未断言精确截图构建或全部原因。 3普通+1紧急同时展示，满位同项计数，不同溢出FIFO，独立2秒；地图正常回馈0.5秒输入门禁，已承诺一格完成、清缓冲、NPC/对白/商店不阻塞。5新增回归，商店预留底栏，参见 [F10.02B1](design/f10-01b-debug-room-stations.md)。FULL PR/main待核验，实际视觉未验收。F10.02A未提交，禁扩大范围。

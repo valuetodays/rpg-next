@@ -48,6 +48,7 @@ public final class StoryGame extends ApplicationAdapter {
     private static final Color SHOP_LABEL = Color.valueOf("302744");
     private static final Color RESOURCE_PANEL = Color.valueOf("172c30");
     private final ResourceFeedbackPlayback resourceFeedback = new ResourceFeedbackPlayback();
+    private final BattleReturnInput battleReturn = new BattleReturnInput();
     private final List<GameMessage> frameMessages = new ArrayList<>();
     private boolean isolatedRewrite;
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
@@ -328,6 +329,7 @@ public final class StoryGame extends ApplicationAdapter {
                 boolean skipping = session.runtime().canSkipParallel();
                 boolean confirm = (inDialogue || choosing) && (edge(Keys.SPACE) || edge(Keys.ENTER) || edge(Keys.E))
                     || skipping && (edge(Keys.SPACE) || edge(Keys.ENTER));
+                confirm = battleReturn.filterConfirm(session, confirm);
                 boolean cancel = choosing && edge(Keys.ESCAPE);
                 boolean interact = !inDialogue && !choosing && !skipping && edge(Keys.E);
                 long beforeLoad = session.runtime().mapLoadId();
@@ -778,7 +780,7 @@ public final class StoryGame extends ApplicationAdapter {
         if (b.result() != BattleEngine.Result.ONGOING) {
             if (edge(Keys.ENTER) || edge(Keys.SPACE)) {
                 boolean victory = b.result() == BattleEngine.Result.VICTORY;
-                session.acknowledgeBattle();
+                battleReturn.acknowledge(session);
                 playback = null;
                 autoPending = victory;
                 if (autoPending && session.canSave()) {
@@ -938,6 +940,9 @@ public final class StoryGame extends ApplicationAdapter {
             rect(0, 0, WIDTH, HEIGHT, new Color(.025f, .04f, .045f, .75f * sceneFade / .24f));
         }
         batch.end();
+        if (startupError == null && openingCinematic == null) {
+            battleReturn.rendered(session, clearDialogueFrame(), confirmKeyActive());
+        }
         if (desktopSmoke) {
             if (startupError != null) {
                 Gdx.app.exit();
@@ -951,6 +956,22 @@ public final class StoryGame extends ApplicationAdapter {
                 smokeFrames++;
             }
         }
+    }
+
+    private boolean clearDialogueFrame() {
+        if (session.mode() != GameSession.Mode.EXPLORING || sceneFade != 0 || session.runtime() == null) {
+            return false;
+        }
+        var cue = session.runtime().screenView();
+        return cue.blackout() == 0 && cue.flash() == 0;
+    }
+
+    private boolean confirmKeyActive() {
+        return confirmKeyActive(Keys.E) || confirmKeyActive(Keys.ENTER) || confirmKeyActive(Keys.SPACE);
+    }
+
+    private boolean confirmKeyActive(int key) {
+        return edge(key) || (!desktopSmoke && Gdx.input.isKeyPressed(key));
     }
 
     /** Real GL frame checks; keyboard actions go through the normal update path, not OS input. */
