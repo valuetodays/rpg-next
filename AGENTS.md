@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.02A battle-return regression (2026-12-24)
+
+F10.02B1 PR #141 / PR #482 / main #483 FULL SUCCESS, main `f79010828db9ee921d5c014bc5946d5a202e63a5`, actual XML 466/466 each (235 core, 231 gdx), audit errors=[], desktop BLOCKED_ENVIRONMENT. User authorizes continued testing other items. F10.02A candidate protects the returning victory event's first SAY until a clear rendered frame with real released confirmation keys and next fresh edge; no official script changes. Two new real route/debug tests plus existing defeat checks, see [F10.02A](docs/design/f10-02a-battle-return-input.md). Exact FULL PR/main gate; real pixels/player acceptance pending, #129/#130/#132 stay open; #122/art/Chapter 02/RC2 deferred.
+
 ## Current handoff · F10.02B1 stacked messages and brief input hold (2026-12-24)
 
 B3 PR #140 / PR #479 / main #480 FULL SUCCESS, main `6d61d70c43b4a93cd00a80c066b790c3cf0e4053`, actual XML 461/461 each, audit errors=[], desktop BLOCKED_ENVIRONMENT. User reported delayed receipts while moving, approved short hold and stacking. Candidate: 3 normal + 1 urgent visible, each at least 2s; full identical feedback counted, distinct overflow FIFO; exploration normal message .5s player input gate, committed tile finishes, buffered command discarded, NPC/script/shop unaffected, no severity text. Shop footer reserved, actual pixels unverified. Five added regression tests; see [B1](docs/design/f10-01b-debug-room-stations.md). Exact FULL PR/main gate; #130/#132 remain open, F10.02A uncommitted, F10.02B not fully accepted; #122/art/Chapter 02/RC2 deferred.
