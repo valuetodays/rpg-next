@@ -84,6 +84,127 @@ class WorldNpcCrossingTest {
             Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL);
     }
 
+    private static EventDefinition guardedDialogueScene(CommitFlags transition) {
+        return new EventDefinition("guarded", List.of(new RegionInteraction("talk")), List.of(),
+            List.of(new WalkTo("worker", List.of(OUT.exit()), 1), new CrossNpc(ID, OUT, transition, true),
+                new Say("A", "First private line"), new Wait(.25), new Say("B", "Second private line")),
+            Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL);
+    }
+
+    @Test void guardedDeparturePrecedesPrivateDialogueAndLocksUntilFreshConfirmations() throws Exception {
+        var transition = new CommitFlags(Map.of("done", false), Map.of("done", true));
+        var catalog = catalog(null, null, List.of(guardedDialogueScene(transition)));
+        var r = runtime(catalog);
+        var key = new GameProgress.EventKey("a", "guarded");
+        r.advanceFrame(.375, INTERACT);
+        assertEquals("First private line", r.dialogue().text());
+        assertTrue(r.progress().flag("done"));
+        assertFalse(r.movement().positions().containsKey("worker"));
+        assertEquals("a", r.map().id());
+        assertEquals(t(1, 1), r.movement().position("player"));
+        assertTrue(r.locked("player"));
+        assertFalse(r.canSnapshot());
+        assertFalse(r.progress().completedOnce().contains(key));
+        var trace = r.history();
+        int crossed = -1;
+        int firstLine = -1;
+        for (int i = 0; i < trace.size(); i++) {
+            if ("NPC_CROSS_COMMIT".equals(trace.get(i).actionType())
+                && trace.get(i).outcome() == EventScheduler.Outcome.SUCCESS) {
+                crossed = i;
+            }
+            if ("SAY".equals(trace.get(i).actionType()) && firstLine == -1) {
+                firstLine = i;
+            }
+        }
+        assertTrue(crossed >= 0 && firstLine > crossed);
+        r.advanceFrame(.5, new RuntimeCoordinator.Input(RIGHT, RIGHT, false, false, List.of(), true));
+        assertEquals("First private line", r.dialogue().text());
+        assertEquals(t(1, 1), r.movement().position("player"));
+        var confirm = new RuntimeCoordinator.Input(null, null, false, true, List.of());
+        r.advanceFrame(.25, confirm);
+        assertEquals("Second private line", r.dialogue().text());
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(0, NONE);
+        assertEquals("Second private line", r.dialogue().text());
+        r.advanceFrame(0, confirm);
+        assertNull(r.dialogue());
+        assertTrue(r.progress().completedOnce().contains(key));
+        assertTrue(r.canSnapshot());
+        r = restore(catalog, r);
+        assertEquals(new WorldNpc.State("b", OUT.arrival(), UP, NpcRoutine.CursorState.START),
+            r.snapshot().worldNpcs().get(ID));
+        assertTrue(r.progress().flag("done"));
+        assertTrue(r.progress().completedOnce().contains(key));
+        r.advanceFrame(0, INTERACT);
+        assertNull(r.dialogue());
+    }
+
+    @Test void guardedDialogueNeverStartsOnRejectedDepartureAndRetriesAfterRestore() throws Exception {
+        var transition = new CommitFlags(Map.of("incidental", true, "done", false), Map.of("done", true));
+        var catalog = catalog(null, null, List.of(guardedDialogueScene(transition)));
+        var r = runtime(catalog);
+        r.advanceFrame(.375, INTERACT);
+        assertNull(r.dialogue());
+        assertFalse(r.progress().flag("done"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertEquals(OUT.exit(), r.movement().position("worker"));
+        assertTrue(r.history().stream().noneMatch(trace -> "SAY".equals(trace.actionType())));
+        r = restore(catalog, r);
+        r.progress().setFlag("incidental", true);
+        r.advanceFrame(.375, INTERACT);
+        assertEquals("First private line", r.dialogue().text());
+        assertFalse(r.movement().positions().containsKey("worker"));
+        assertTrue(r.progress().flag("done"));
+    }
+
+    @Test void guardedDialogueDoesNotStartWhileRemoteArrivalIsOccupied() {
+        var transition = new CommitFlags(Map.of("done", false), Map.of("done", true));
+        var a = map("a", "worker", true, null, List.of(guardedDialogueScene(transition)));
+        var original = map("b", "visitor", false, null, List.of());
+        var b = new EventMap("b", original.collision(), original.defaultSpawn(),
+            Map.of("visitor", t(2, 2), "blocker", t(5, 2)), original.regions(), original.events(),
+            Map.of(), Set.of(), Map.of(), Set.of(), Map.of("visitor", new WorldNpc.Slot(ID, false),
+                "blocker", new WorldNpc.Slot("char_zy", true)));
+        var r = runtime(new EventCatalog(Map.of("a", a, "b", b)));
+        r.resetMap("b", t(1, 1));
+        r.advanceFrame(.25, new RuntimeCoordinator.Input(null, null, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("blocker", LEFT))));
+        r.resetMap("a", t(1, 1));
+        r.advanceFrame(.375, INTERACT);
+        assertNull(r.dialogue());
+        assertFalse(r.progress().flag("done"));
+        assertFalse(r.progress().completedOnce().contains(new GameProgress.EventKey("a", "guarded")));
+        assertEquals("a", r.snapshot().worldNpcs().get(ID).mapId());
+        assertEquals(OUT.arrival(), r.snapshot().worldNpcs().get("char_zy").tile());
+        r.resetMap("b", t(1, 1));
+        r.advanceFrame(.25, new RuntimeCoordinator.Input(null, null, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("blocker", RIGHT))));
+        r.resetMap("a", t(1, 1));
+        r.advanceFrame(.375, INTERACT);
+        assertEquals("First private line", r.dialogue().text());
+        assertTrue(r.progress().flag("done"));
+        assertFalse(r.movement().positions().containsKey("worker"));
+    }
+
+    @Test void guardedDialogueTailRejectsUnsafeOrImplicitContinuation() {
+        var transition = new CommitFlags(Map.of("done", false), Map.of("done", true));
+        var cross = new CrossNpc(ID, OUT, transition, true);
+        var line = new Say("A", "Private line");
+        assertThrows(IllegalArgumentException.class, () -> new CrossNpc(ID, OUT, null, true));
+        assertThrows(IllegalArgumentException.class, () -> scene("repeat", "talk", List.of(cross, line)));
+        for (Action unsafe : List.of(new ConfirmChoice("Continue?"), new SetFlag("other", true),
+            new FaceActor("player", LEFT), new Say("A", "Gaze", null, null, List.of("player", "worker")),
+            new CrossNpc(ID, BACK), new TransferMap("b", t(1, 1)))) {
+            assertThrows(IllegalArgumentException.class, () -> new EventDefinition("unsafe",
+                List.of(new RegionInteraction("talk")), List.of(), List.of(cross, line, unsafe),
+                Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL));
+        }
+        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("empty",
+            List.of(new RegionInteraction("talk")), List.of(), List.of(cross, new Wait(.25)),
+            Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL));
+    }
+
     @Test void separateLegacyCrossThenCommitDemonstratesWhyGuardedDepartureIsNeeded() {
         var transition = new CommitFlags(Map.of("ready", true, "done", false), Map.of("done", true));
         var separate = scene("legacy", "talk", List.of(new WalkTo("worker", List.of(OUT.exit()), 1),
