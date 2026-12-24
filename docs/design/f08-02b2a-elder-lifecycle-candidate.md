@@ -17,3 +17,6 @@
 两项新增 JUnit 端到端候选用例，使用 StoryContentBundle 实际导出及加载、GameSession 玩家输入、真实剧情开调查、任务日志、磁盘存读档；不直接 seed 剧情标志。覆盖原台词等价、未接/接取/等待时的唯一 NPC、空屋往返、四方向交信、三个真实行走格及玩家不转场、家书/旗标/资源/作用域、返回小屋日常对话、报告商人，以及两个终结 guard 分别拒绝、存档、修正外置包并重试。保留全部 438 既有用例；不将候选 CI 结果宣称正式内容 QA。等待 FULL PR/main CI，实机图形仍待 F09。
 
 B2B 将使用经验证的 overlay 迁移正式 manifest、地图、剧情与身份标准，重新适配 FamilyLetterQuestContentTest 的接取/交付取消、守卫拒绝、阻塞、队伍条件、四方向、作用域等全部测试，更新 ChapterOnePlaythroughTest 主线与 E05 集成、地图/安装/门户/故事测试；保留 F08.01 几何回归（用明确冻结基线而非删断言）。同时核对 F08.03 范围。无新故事、正式美术、第二章或 RC2。
+
+
+首次 [CI #454](https://github.com/valuetodays/rpg-next/actions/runs/51516255742) 在 engine-gdx:compileTestJava 失败：候选 overlay 行遍历的 lambda 引用之后重新赋值的局部变量 line（第 260 行），不满足 Java effectively-final。改为独立 original 捕获与 line 变换变量；未运行新场景测试，不降低断言、不改候选剧情或生产内容。重新 FULL 验证。

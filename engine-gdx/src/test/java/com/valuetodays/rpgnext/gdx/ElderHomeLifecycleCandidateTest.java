@@ -256,8 +256,9 @@ class ElderHomeLifecycleCandidateTest {
         Path chapter = root.resolve("content/chapter-01-map-content.properties");
         Set<String> moved = Set.of("elder_chat", "q03_start", "npc_q03_elder_delivered");
         var lines = new ArrayList<String>();
-        for (String line : Files.readAllLines(chapter)) {
-            if (moved.stream().anyMatch(id -> line.startsWith("map.M01.event." + id + "."))
+        for (String original : Files.readAllLines(chapter)) {
+            String line = original;
+            if (moved.stream().anyMatch(id -> original.startsWith("map.M01.event." + id + "."))
                 || line.startsWith("map.M01.event.q03_deliver.")
                 || line.startsWith("map.M08.actor.elder.presence=")) {
                 continue;
