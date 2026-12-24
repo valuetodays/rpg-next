@@ -146,6 +146,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         return switch (action) {
             case SetFlag flag -> java.util.Set.of(flag.flagId());
             case CommitFlags commit -> commit.updates().keySet();
+            case CrossNpc cross -> cross.transition() == null ? java.util.Set.of() : cross.transition().updates().keySet();
             case ResourceChange resource -> resource.transition() == null ? java.util.Set.of() : resource.transition().updates().keySet();
             default -> java.util.Set.of();
         };
@@ -520,6 +521,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     public static CommitFlags guardedTransition(Action action) {
         return switch (action) {
             case CommitFlags commit -> commit;
+            case CrossNpc cross -> cross.transition();
             case ResourceChange resource -> resource.transition();
             default -> null;
         };
@@ -537,7 +539,11 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     /** Cross a permanent NPC at an exact authored exit; never changes the player's map. */
-    public record CrossNpc(String identity, WorldNpc.Crossing passage) implements Action {
+    public record CrossNpc(String identity, WorldNpc.Crossing passage, CommitFlags transition) implements Action {
+        public CrossNpc(String identity, WorldNpc.Crossing passage) {
+            this(identity, passage, null);
+        }
+
         public CrossNpc {
             WorldNpc.requireIdentity(identity);
             Objects.requireNonNull(passage);
@@ -621,7 +627,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 && (eligibility != Eligibility.PLAYER || lockScope == LockScope.NONE)) {
                 throw new IllegalArgumentException("Dialogue must be player-only and locking: " + id);
             }
-            if (actions.get(i) instanceof CommitFlags
+            if ((actions.get(i) instanceof CommitFlags
+                || actions.get(i) instanceof CrossNpc cross && cross.transition() != null)
                 && (i != actions.size() - 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
                     || actions.stream().anyMatch(SetFlag.class::isInstance))) {
                 throw new IllegalArgumentException("Commit flags must be final, player-only, ALL locked and exclusive: " + id);

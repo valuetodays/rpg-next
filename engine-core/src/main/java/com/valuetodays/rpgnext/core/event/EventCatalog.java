@@ -24,6 +24,9 @@ public record EventCatalog(Map<String, EventMap> maps) {
                 for (var action : event.actions()) {
                     if (action instanceof CrossNpc cross) {
                         var passage = cross.passage();
+                        if (cross.transition() != null && !entry.getKey().equals(passage.fromMap())) {
+                            throw new IllegalArgumentException("Guarded NPC crossing must depart from the active scene map");
+                        }
                         if (!entry.getKey().equals(passage.fromMap()) && !entry.getKey().equals(passage.toMap())) {
                             throw new IllegalArgumentException("NPC crossing scene must involve current map");
                         }

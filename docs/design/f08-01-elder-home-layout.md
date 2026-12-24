@@ -1,6 +1,6 @@
 # F08.01 老人小屋空间与家书分镜详细设计
 
-日期：2026-12-24。状态：原方案工程验收已完成；用户确认缩小的小屋修订已提交，FULL CI 待验证；实际玩家验收待 F09。
+日期：2026-12-24。状态：原方案工程验收已完成；用户确认缩小的小屋修订已合并，PR/main FULL CI 均通过；实际玩家验收待 F09。
 基线：main `56af78406f60fb67c63eb817a868f49b838e49e6`，[CI #438](https://github.com/valuetodays/rpg-next/actions/runs/51501139578) SUCCESS。用户明确恢复 F08.01；F08.02/03 仍按单独增量推进。
 
 ## 1. 依据与边界
@@ -100,6 +100,8 @@ F08.01 设计及样板均须合并、main CI 成功才进入 F08.02；F08.03 执
 
 报告 artifact [PR XML ZIP](https://github.com/valuetodays/rpg-next/actions/runs/51507082968/artifacts/17736031369)、[main XML ZIP](https://github.com/valuetodays/rpg-next/actions/runs/51507516733/artifacts/17735712300)。A01–A05 实际 JUnit 通过，A06 工程门禁满足。原生 E05 与正式 v8 内容回退成功、Unicode 自检通过；真实图形未被验证。F08.01 完成；F08.02 尚未启动，下一步按第 4 节正式迁入同一永久 NPC、门与生命周期，单独 PR 和 FULL CI，不改原剧情语义；#78 保持开放，正式美术、第二章、RC2 暂停。
 
-## 9. 用户确认尺寸修订（待 CI）
+## 9. 用户确认尺寸修订（已验收）
 
-保留历史第 7–8 节原尺寸验证证据，不将其当作本轮结果。独立小屋 3×3 Tile，室内 8×7 Tile；场景坐标与隔离 TMJ 同步更新，生产 v8 不变。原五项 JUnit 继续全量执行，增加严格 9 格新增碰撞、原视觉逐格保留、两个出生点与 NPC 返程分离、屋内接取座位可达断言。独立生成预检：两图全部出生点、演员至少一个邻格和计划目标可达（非 CI 证据）。待 FULL PR/main CI 后再开始 F08.02。
+保留历史第 7–8 节原尺寸验证证据，不将其当作本轮结果。独立小屋 3×3 Tile，室内 8×7 Tile；场景坐标与隔离 TMJ 同步更新，生产 v8 不变。原五项 JUnit 继续全量执行，增加严格 9 格新增碰撞、原视觉逐格保留、两个出生点与 NPC 返程分离、屋内接取座位可达断言。独立生成预检：两图全部出生点、演员至少一个邻格和计划目标可达（非 CI 证据）。[PR #109](https://github.com/valuetodays/rpg-next/pull/109) 已合并至 main `587b0ca27ac95d8af501b661c2e80ec899966665`，精确 HEAD `6b56fb94ec5db2981c1108f486bceb3ab14af07f` / merge preview `002e2585e9d7742bc73d5a35753a4f1051965a8d`，base `8881983bc99a8a361d28a84380adc04d8c435f36`。[PR #445](https://github.com/valuetodays/rpg-next/actions/runs/51511153549) / [main #446](https://github.com/valuetodays/rpg-next/actions/runs/51511544571) FULL SUCCESS，五阶段、plan/audit/build 成功、errors=[]，实际两份 XML 各 429（229 core +200 gdx），0 failure/error/skipped，5/5 小屋测试通过。实际 desktop BLOCKED_ENVIRONMENT。生产 v8 不变。F08.01 尺寸修订验收完成。
+
+F08.02A 实际引擎校核补充：EventCatalog 将玩家转场触发格及出生格列为 NPC passage 禁用格，故第 2 节的 NPC 跨图锚点为静态样板候选，正式接入必须改为相邻独立格，门面、房屋尺寸、玩家出生/等待位不改变。详见 [F08.02A 通用受保护跨图](f08-02a-guarded-npc-departure.md)。

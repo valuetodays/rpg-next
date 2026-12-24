@@ -123,3 +123,5 @@ F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，ma
 设计 PR #106 / #439 / main #440 DOCS SUCCESS；M01/M08 隔离样板 PR #107 合并至 `3a207833ab44763e2043009b88fa2bc9710b2bbc`，PR #441 / main #442 FULL SUCCESS，实际 XML 均 429/429 全通过、新增 5/5、0 failure/error/skipped；五阶段成功、audit errors=[]，桌面 BLOCKED_ENVIRONMENT。F08.01 工程完成，F08.02 正式激活后续单独实现，#78 仍待集中验收。
 
 用户确认 F08.01 小屋外观独立 3×3 Tile、室内 8×7 Tile；隔离样板、详细设计及自动化更新，待 FULL PR/main CI 后再进行 F08.02；保留原尺寸历史验收证据。
+
+尺寸修订 PR #109 / #445 / main #446 FULL SUCCESS，429/429。F08.02 拆分 A [通用受保护 NPC 跨图事务](f08-02a-guarded-npc-departure.md)（隔离实现及验证），B 正式接入，修正 NPC passage 不得占玩家转场触发格的实际引擎约束。F08.02A 不改变正式剧情。
