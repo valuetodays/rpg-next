@@ -21,7 +21,7 @@ class ElderHomeLifecycleCandidateTest {
     private static final String ID = "char_g";
     private static final TilePosition HOME = new TilePosition(4, 3);
     private static final TilePosition WAITING = new TilePosition(10, 7);
-    private static final TilePosition HOME_DOOR = new TilePosition(1, 2);
+    private static final TilePosition HOME_DOOR = new TilePosition(1, 3);
     private static final TilePosition VILLAGE_ARRIVAL = new TilePosition(10, 8);
     private static final TilePosition VILLAGE_DEPARTURE = new TilePosition(10, 10);
 
@@ -156,9 +156,7 @@ class ElderHomeLifecycleCandidateTest {
     }
 
     private static void leaveHome(ChapterOnePlaythroughTest.Playthrough p) {
-        p.interactRegion("exit_elder_home");
-        p.drain();
-        p.assertSpawn("M01", "from_elder_home");
+        p.door("exit_elder_home", "M01", "from_elder_home");
     }
 
     private static void start(ChapterOnePlaythroughTest.Playthrough p) {
@@ -244,7 +242,17 @@ class ElderHomeLifecycleCandidateTest {
         }
         var actual = Set.copyOf(data.lines().toList());
         for (String line : overlay.lines().filter(value -> !value.isBlank() && !value.startsWith("#")).toList()) {
-            assertTrue(actual.contains(line), "Production must preserve verified candidate key: " + line);
+            // Only these three exact F08 passage values are superseded by the verified A2b geometry.
+            String expected = switch (line) {
+                case "map.M08.event.q03_start.action.22.targets=1,2" ->
+                    "map.M08.event.q03_start.action.22.targets=1,3";
+                case "map.M08.event.q03_start.action.24.route=M08/1,2/M01/10,8/DOWN" ->
+                    "map.M08.event.q03_start.action.24.route=M08/1,3/M01/10,8/DOWN";
+                case "map.M01.event.q03_deliver.action.35.route=M01/10,10/M08/1,2/RIGHT" ->
+                    "map.M01.event.q03_deliver.action.35.route=M01/10,10/M08/1,3/RIGHT";
+                default -> line;
+            };
+            assertTrue(actual.contains(expected), "Production must preserve verified candidate key: " + expected);
         }
         if (reject.equals("start")) {
             String guard = "map.M08.event.q03_start.action.24.expected=investigation_open:true";

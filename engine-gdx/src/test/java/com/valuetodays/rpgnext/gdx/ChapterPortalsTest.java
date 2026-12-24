@@ -39,7 +39,7 @@ class ChapterPortalsTest {
             assertTrue(village.contains(new ChapterPortals.Marker("elder_home_door",
                 new TilePosition(10, 9), "青溪村·老人小屋", false)));
             assertTrue(markers.get("M08").contains(new ChapterPortals.Marker("exit_elder_home",
-                new TilePosition(0, 2), "青溪村", false)));
+                new TilePosition(1, 2), "青溪村", false)));
             assertEquals(1, markers.values().stream().flatMap(java.util.List::stream)
                 .filter(ChapterPortals.Marker::ending).count());
         }

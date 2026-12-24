@@ -28,3 +28,8 @@ F10.09B 对白行内图标、#122、正式美术、第二章、RC2 继续暂缓�
 ## 首轮 CI #498
 
 [PR CI #498](https://github.com/valuetodays/rpg-next/actions/runs/51598763798) FULL FAILED，实际 XML artifact 17772743717：487 项，486 通过、1 失败，0 error/skip；audit 17773266779 Windows 链未完成，不能合并。唯一失败 PresentationFileTest.independentPresentationMatchesLegacyAndValidatesSceneReferences：旧隔离样板向 enter_inn 添加 PLAY_SOUND，使正式定向门变成两动作，违反 A2a 单动作契约。保留正式配置及引擎门禁不变；测试临时包显式移除该定向属性，再构造旧多动作样板；强化缺失音效断言要求 Unknown scene sound: door，并保留 legacy/JSON 等价、资源安装、所有非法输入断言。重新 FULL，未降低标准。
+
+
+## 最终门禁结论
+
+F10.03B1 PR #148 / [PR CI #499](https://github.com/valuetodays/rpg-next/actions/runs/51601500911) / [main CI #500](https://github.com/valuetodays/rpg-next/actions/runs/51602047445) FULL SUCCESS，main `a0997ee0d830bf3328820a6c66570e5130f96e25`，实际 XML 两次 487/487（238 core、249 gdx），零 failure/error/skip，audit errors=[]，桌面 BLOCKED_ENVIRONMENT。 PR XML 17775365695 / audit 17774397663；main XML 17775510030 / audit 17773899337。准确 PR head、base、preview 和合并树已复核，Ruleset active 无 bypass。首次 CI #498 失败与修复记录保留。下一步 B2，真实桌面仍待集中验收。

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F10.03A2b: isolated installed-pack geometry, not a production migration. */
+/** F10.03B2: promoted external pack, with immutable A2b pre-migration geometry. */
 class ElderHomeDirectedDoorCandidateTest {
     @TempDir Path directory;
     private static final TilePosition MARKER = new TilePosition(1, 2);
@@ -24,11 +24,12 @@ class ElderHomeDirectedDoorCandidateTest {
     private static final TilePosition WAITING = new TilePosition(10, 7);
 
     @Test void candidateGeometryKeepsWallsFurnitureAndSeparatePassage() throws Exception {
-        var originalPath = directory.resolve("original");
-        StoryContentBundle.exportBundled(originalPath);
-        var original = StoryContentBundle.load(originalPath);
         var bundle = fixture("geometry", "");
-        var previous = original.maps().spatialCatalog().map("M08");
+        com.valuetodays.rpgnext.core.MapSpatialData previous;
+        try (var input = getClass().getResourceAsStream("/fixtures/f10-03a2b/m08-v10.tmj")) {
+            assertNotNull(input);
+            previous = TiledBlockoutMap.load(input).spatialData();
+        }
         var home = bundle.maps().spatialCatalog().map("M08");
         assertEquals(previous.collision(), home.collision());
         assertEquals(previous.actorAnchors(), home.actorAnchors());
@@ -195,30 +196,9 @@ class ElderHomeDirectedDoorCandidateTest {
     private StoryContentBundle fixture(String name, String reject) throws Exception {
         Path root = directory.resolve(name);
         StoryContentBundle.exportBundled(root);
-        Path map = root.resolve("maps/chapter-01/m08-elder-home.tmj");
-        // The Windows checkout may export CRLF; match the same authored content on either platform.
-        var tmj = Files.readString(map).replace("\r\n", "\n");
-        tmj = replace(tmj, "\"name\": \"elder-home-exit\",\n          \"type\": \"trigger\",\n          \"x\": 0",
-            "\"name\": \"elder-home-exit\",\n          \"type\": \"trigger\",\n          \"x\": 32");
-        tmj = replace(tmj, ",\n            {\n              \"name\": \"interaction\",\n"
-            + "              \"type\": \"string\",\n              \"value\": \"INTERACT\"\n            }", "");
-        tmj = replace(tmj, "\"name\": \"player\",\n          \"type\": \"point\",\n          \"x\": 48,\n          \"y\": 112",
-            "\"name\": \"player\",\n          \"type\": \"point\",\n          \"x\": 80,\n          \"y\": 144");
-        Files.writeString(map, tmj);
+        // The normal case now loads the exported production map as-is; reject cases vary only a guard.
         Path chapter = root.resolve("content/chapter-01-map-content.properties");
         var data = Files.readString(chapter).replace("\r\n", "\n");
-        data = replace(data, "map.M08.event.exit_home.triggers=REGION:exit_elder_home",
-            "map.M08.event.exit_home.triggers=ENTER:exit_elder_home");
-        data = replace(data, "map.M08.event.exit_home.conditions=\n",
-            "map.M08.event.exit_home.conditions=REGION:exit_elder_home\n");
-        data = replace(data, "map.M08.event.exit_home.action.1.spawn=from_elder_home",
-            "map.M08.event.exit_home.action.1.spawn=from_elder_home\nmap.M08.event.exit_home.action.1.arrivalFacing=LEFT");
-        data = replace(data, "map.M01.event.enter_home.action.1.spawn=player",
-            "map.M01.event.enter_home.action.1.spawn=player\nmap.M01.event.enter_home.action.1.arrivalFacing=RIGHT");
-        data = replace(data, "map.M08.event.q03_start.action.22.targets=1,2",
-            "map.M08.event.q03_start.action.22.targets=1,3");
-        data = replace(data, "M08/1,2/M01/10,8/DOWN", "M08/1,3/M01/10,8/DOWN");
-        data = replace(data, "M01/10,10/M08/1,2/RIGHT", "M01/10,10/M08/1,3/RIGHT");
         if (reject.equals("start")) {
             data = replace(data, "map.M08.event.q03_start.action.24.expected=investigation_open:true",
                 "map.M08.event.q03_start.action.24.expected=investigation_open:false");
@@ -226,7 +206,9 @@ class ElderHomeDirectedDoorCandidateTest {
             data = replace(data, "map.M01.event.q03_deliver.action.35.expected=investigation_open:true",
                 "map.M01.event.q03_deliver.action.35.expected=investigation_open:false");
         }
-        Files.writeString(chapter, data);
+        if (!reject.isEmpty()) {
+            Files.writeString(chapter, data);
+        }
         return StoryContentBundle.load(root);
     }
 

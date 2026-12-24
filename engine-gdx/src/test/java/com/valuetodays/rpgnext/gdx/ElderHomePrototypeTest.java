@@ -98,9 +98,15 @@ class ElderHomePrototypeTest {
         assertEquals(new MapSpatialData(priorVillage.id(), priorVillage.collision(), updatedSpawns,
             priorVillage.actorAnchors(), priorVillage.regions(), priorVillage.triggers()), formalVillage.spatialData());
         assertEquals(home.collision(), formalHome.collision());
-        assertEquals(home.spawns(), formalHome.spawns());
-        assertEquals(home.triggers(), formalHome.triggers());
-        assertEquals(home.regions(), formalHome.regions());
+        var updatedHomeSpawns = new HashMap<>(home.spawns());
+        assertEquals(INDOOR_SPAWN, updatedHomeSpawns.put("player", tile(2, 2)));
+        assertEquals(updatedHomeSpawns, formalHome.spawns());
+        assertEquals(List.of(new MapSpatialData.TriggerRegion("elder-home-exit",
+            "exit_elder_home", MapSpatialData.TriggerMode.POSITION, "M01")), formalHome.triggers());
+        var updatedHomeRegions = new HashMap<>(home.regions());
+        assertEquals(Set.of(INDOOR_DOOR), updatedHomeRegions.put("exit_elder_home",
+            com.valuetodays.rpgnext.core.event.GridRegion.tile("exit_elder_home", INDOOR_CROSS)).tiles());
+        assertEquals(updatedHomeRegions, formalHome.regions());
         var formalActors = new HashMap<>(formalHome.actors());
         assertEquals(tile(3, 4), formalActors.remove("liuqinghe"));
         assertEquals(home.actors(), formalActors);
