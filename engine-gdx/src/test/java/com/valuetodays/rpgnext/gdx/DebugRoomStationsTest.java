@@ -27,10 +27,47 @@ class DebugRoomStationsTest {
             for (var entry : run.stations().entrySet()) {
                 TilePosition tile = entry.getValue().tile();
                 assertEquals(Set.of(tile), map.regions().get(entry.getKey()).tiles());
-                assertTrue(map.collision().isWalkable(tile));
+                assertFalse(map.collision().isWalkable(tile), "A counter cannot be stood on");
                 approach(run.session(), entry.getKey());
                 assertTrue(run.session().canSave());
             }
+        }
+    }
+
+    @Test void sustainedMovementFromAisleStopsAtBothRowsAndRealEStillTriggers() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+            var game = run.session();
+            var normalSpeed = game.runtime().movement().config();
+            game.runtime().setConfig(new MovementConfig(.01));
+            step(game, Direction.UP); // (2,3), lower aisle
+            for (int x = 2; x < 6; x++) {
+                step(game, Direction.RIGHT);
+            }
+            game.runtime().setConfig(normalSpeed);
+            // Hold the direction as a real player would; cannot step on the gain-money target.
+            holdToward(game, Direction.DOWN);
+            assertEquals(new TilePosition(6, 2), player(game));
+            assertEquals(Direction.DOWN, game.runtime().facing("player"));
+            assertTrue(game.canSave());
+            game.update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
+            assertEquals(5, game.silver());
+            receipts(game, ResourceFeedback.money(5));
+            // Upper aisle: hold into the multi-loot counter, then release and press E.
+            game.runtime().setConfig(new MovementConfig(.01));
+            for (int y = 2; y < 5; y++) {
+                step(game, Direction.UP);
+            }
+            game.runtime().setConfig(normalSpeed);
+            holdToward(game, Direction.UP);
+            assertEquals(new TilePosition(6, 6), player(game));
+            assertEquals(Direction.UP, game.runtime().facing("player"));
+            assertTrue(game.canSave());
+            game.update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
+            assertEquals(10, game.silver());
+            assertEquals(3, game.bag().count("herb"));
+            assertEquals(2, game.bag().count("tonic"));
+            receipts(game, ResourceFeedback.item("金疮药", 1),
+                ResourceFeedback.item("回气丹", 1), ResourceFeedback.money(5));
         }
     }
 
@@ -224,7 +261,22 @@ class DebugRoomStationsTest {
         while (player(game).x() != tile.x()) {
             step(game, player(game).x() < tile.x() ? Direction.RIGHT : Direction.LEFT);
         }
-        step(game, tile.y() == 1 ? Direction.DOWN : Direction.UP);
+        Direction toward = tile.y() == 1 ? Direction.DOWN : Direction.UP;
+        step(game, toward);
+        var expected = player(game);
+        holdToward(game, toward);
+        assertEquals(expected, player(game), "Held input must stop at the solid test counter");
+        assertEquals(toward, game.runtime().facing("player"));
+        assertNull(game.runtime().movement().process("player"));
+        assertTrue(game.canSave());
+    }
+
+    private static void holdToward(GameSession game, Direction direction) {
+        game.update(.016, new RuntimeCoordinator.Input(direction, direction, false, false, List.of()));
+        for (int i = 0; i < 120; i++) {
+            game.update(.016, new RuntimeCoordinator.Input(null, direction, false, false, List.of()));
+        }
+        game.update(.016, RuntimeCoordinator.Input.NONE);
     }
 
     private static TilePosition player(GameSession game) {

@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.01B1 debug station usability repair (2026-12-24)
+
+F10.01B PR #137 merged at `79da79650ab9eb22afe3789206a23a886dc66f07`, PR #472/main #473 FULL SUCCESS, both actual XML 454/454 (235 core/219 gdx), audit errors=[], desktop BLOCKED_ENVIRONMENT; exact evidence in [B document](docs/design/f10-01b-debug-room-stations.md). User real screenshot reports five bottom stations inaccessible. Debug-region interaction checks faced tile not standing tile; B allowed stepping onto targets. B1 candidate makes all nine region targets solid counters, keeps production interaction unchanged, clarifies debug display and tests sustained direction input. F10.02A analysis paused, not committed; wait for FULL PR/main and user debug-room retest. #122, formal art/audio, Chapter 02, RC2 deferred. No issue closure or real desktop PASS claim.
+
 ## Current handoff · F10.01B explicitly resumed (2026-12-24)
 
 User authorized continuation. F10.01A PR #136 merged at `38bf2ed6146ef7252d16127d2018e2316139e1e8`, PR #470/main #471 FULL SUCCESS; downloaded actual XML both 447/447 (235 core, 212 gdx), zero failures/errors/skips, exact audit errors=[], five stages plus plan/audit/build success, desktop BLOCKED_ENVIRONMENT. See [A evidence](docs/design/f10-01a-debug-room-infrastructure.md) and [B stations](docs/design/f10-01b-debug-room-stations.md). F10.01B candidate adds nine real isolated stations and seven regressions, GLFW DPI parity; official content unchanged; next exact FULL PR/main gate then F10.02A. No issue closures or player acceptance claim. #122, official art/audio, Chapter 02 and RC2 remain paused.

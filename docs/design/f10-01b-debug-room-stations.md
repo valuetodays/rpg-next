@@ -32,3 +32,16 @@ Windows Git Bash 在源码根目录执行：
 ```
 
 预计缓存后 10–30 秒，首次 1–3 分钟（不含窗口停留时间）。终端显示隔离存档目录。方向键移动，面向站点按 E；普通对白按 E/Enter/Space 继续，商店方向键与 Enter/ESC 按真实 UI 使用；R 在稳定探索时清除本次测试状态与存档。先验证每个功能点真实状态和截图，不需要重走第一章。FULL PR/main CI、实际 XML 和 audit 待核验，真实桌面及玩家验收 pending。下一步须先确认 F10.01B gate，再开始 F10.02A；不改变 #122，不制作正式美术、不开发第二章、不发布 RC2。
+
+## 正式工程验收记录（F10.01B）
+
+PR #137 已 squash merge 至 main `79da79650ab9eb22afe3789206a23a886dc66f07`；[PR CI #472](https://github.com/valuetodays/rpg-next/actions/runs/51555182945) / [main CI #473](https://github.com/valuetodays/rpg-next/actions/runs/51555844277) FULL SUCCESS。两次实际 XML 各454/454（235 core、219 gdx），0 failures/errors/skips，新增七项 7/7；[PR XML](https://github.com/valuetodays/rpg-next/actions/runs/51555182945/artifacts/17754024246) / [main XML](https://github.com/valuetodays/rpg-next/actions/runs/51555844277/artifacts/17755396737)，[PR audit](https://github.com/valuetodays/rpg-next/actions/runs/51555182945/artifacts/17753769595) / [main audit](https://github.com/valuetodays/rpg-next/actions/runs/51555844277/artifacts/17755232187)。Audit errors=[]、精确 base/head/checkout、五工程阶段及 plan/audit/build success；桌面 BLOCKED_ENVIRONMENT。工程门禁通过不代表玩家体验通过。
+
+## F10.01B1 · 实机反馈：站点无法触发（2026-12-24）
+
+用户截图标注下排五站无法交互，角色脚部看起来进入了“花费2两”单格。实际 REGION 匹配的是角色面向的**前方一格**，不是脚下；原九个目标均为地板可走格，长按方向键会穿入目标，使 E 面向南墙/其他格。此前路径测试仅精确停在相邻格，没有覆盖过冲。本轮修复此已由代码确认的交互风险，尚未在用户实机确认究竟每站是否同一原因。
+
+- 九站单格 trigger 与标签坐标不变，Tiled Collision 增加同位置实体台；玩家长按朝台移动，停在邻格并正确朝向，松开方向键按 E。复用正式 REGION、碰撞、真实事务、一次性规则、失败 notice。正式地图和事件/资源逻辑不改。
+- 仅隔离渲染在真实 marker 下显示实体底座；稳定探索底部显示当前实际银两/金疮药/回气丹数量，提示靠近台、面向按 E、R 重置，失败仍显示原 notice。独立 revision `debug-room-f10-01b1`，无正式资源变更。
+- 原七测试全部保留功能断言；原目标可走断言改为更严格的实体目标及相邻通路契约；所有站点的往返真实方向/长按碰撞/E 业务回归均覆盖；新增上下排默认移速持续输入真实收支/多项奖励回归。实际桌面仍待用户复测，不宣称已实机通过。
+- F10.02A 仅分析/未提交，独立修复台站后再推进；F10.02B 反馈时间与位置不变。Issue #132 未关闭。
