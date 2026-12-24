@@ -10,11 +10,60 @@ on:
 permissions:
   contents: read
 
+# Cancel only superseded runs of the same PR. Main/manual runs stay independent.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  build:
-    runs-on: windows-latest
+  plan-shadow:
+    runs-on: ubuntu-24.04
+    outputs:
+      selection: ${{ steps.scope.outputs.selection }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test advisory CI policy
+        run: python3 -B -m unittest discover -s tools/ci -v
+      - name: Record advisory scope (full chain remains mandatory)
+        id: scope
+        env:
+          SCOPE_EVENT: ${{ github.event_name }}
+          SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SCOPE_CHECKOUT: ${{ github.sha }}
+        run: |
+          python3 -B tools/ci/shadow.py plan --event "$SCOPE_EVENT" --head "$SCOPE_HEAD" --base "$SCOPE_BASE" --checkout "$SCOPE_CHECKOUT" --out "$RUNNER_TEMP/rpg-next-scope-plan.json" --github-output "$GITHUB_OUTPUT"
+      - name: Upload advisory plan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-scope-plan
+          path: ${{ runner.temp }}/rpg-next-scope-plan.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  build:
+    runs-on: windows-latest
+    outputs:
+      checkout: ${{ steps.identity.outputs.checkout }}
+      stage01: ${{ steps.stage01.outcome }}
+      stage02: ${{ steps.stage02.outcome }}
+      stage03: ${{ steps.stage03.outcome }}
+      stage04: ${{ steps.stage04.outcome }}
+      stage05: ${{ steps.stage05.outcome }}
+      desktop: ${{ steps.desktop_receipt.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record verified checkout
+        id: identity
+        shell: pwsh
+        run: |
+          $actual = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:GITHUB_SHA) { throw 'Unexpected checkout' }
+          "checkout=$actual" >> $env:GITHUB_OUTPUT
       - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
@@ -23,13 +72,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build and test
+        id: stage01
         run: .\gradlew.bat clean test build --no-build-cache
+      - name: Install desktop distribution
+        id: stage02
+        run: .\gradlew.bat :launcher-desktop:installDist
       - name: Verify content update and rollback with unchanged engine JARs
+        id: stage03
         shell: pwsh
-        run: |
-          .\gradlew.bat :launcher-desktop:installDist
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ./tools/verify-content-update.ps1
+        run: ./tools/verify-content-update.ps1
       - name: Upload content update evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -39,6 +90,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Verify native launcher content update and rollback (engineering only)
+        id: stage04
         shell: pwsh
         run: ./tools/verify-native-content.ps1 -KeepImage
       - name: Upload native content evidence
@@ -52,8 +104,24 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: D24 actual desktop and Unicode path (graphics may be blocked by hosted runner)
+        id: stage05
         shell: pwsh
         run: ./tools/verify-desktop.ps1
+      - name: Record desktop verification receipt
+        id: desktop_receipt
+        shell: pwsh
+        run: |
+          $values = ConvertFrom-StringData -StringData (Get-Content -Raw launcher-desktop/build/desktop-evidence/results.txt)
+          if ($values['unicode-self-check'] -ne 'PASS') { throw 'Unicode self-check did not pass' }
+          $blocked = $false
+          foreach ($name in @('desktop-spaces','desktop-unicode')) {
+              $value = $values[$name]
+              if ($value -eq 'PASS') { continue }
+              if ($value -like 'BLOCKED_ENVIRONMENT:*') { $blocked = $true; continue }
+              throw "Unexpected desktop receipt: $name"
+          }
+          $result = if ($blocked) { 'BLOCKED_ENVIRONMENT' } else { 'PASS' }
+          "result=$result" >> $env:GITHUB_OUTPUT
       - name: Upload D24 desktop evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -105,4 +173,38 @@ jobs:
           name: test-reports
           path: '**/build/test-results/test/*.xml'
           if-no-files-found: warn
+          retention-days: 14
+
+  scope-audit-shadow:
+    runs-on: ubuntu-24.04
+    if: ${{ always() && !cancelled() }}
+    needs: [plan-shadow, build]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare advisory plan and actual full chain
+        env:
+          SCOPE_SELECTION: ${{ needs.plan-shadow.outputs.selection }}
+          EXPECTED_EVENT: ${{ github.event_name }}
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_CHECKOUT: ${{ github.sha }}
+          BUILD_CHECKOUT: ${{ needs.build.outputs.checkout }}
+          PLAN_RESULT: ${{ needs.plan-shadow.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          STAGE_01: ${{ needs.build.outputs.stage01 }}
+          STAGE_02: ${{ needs.build.outputs.stage02 }}
+          STAGE_03: ${{ needs.build.outputs.stage03 }}
+          STAGE_04: ${{ needs.build.outputs.stage04 }}
+          STAGE_05: ${{ needs.build.outputs.stage05 }}
+          DESKTOP_RESULT: ${{ needs.build.outputs.desktop }}
+        run: python3 -B tools/ci/shadow.py hosted-audit --out "$RUNNER_TEMP/rpg-next-scope-audit.json"
+      - name: Upload advisory audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-scope-audit
+          path: ${{ runner.temp }}/rpg-next-scope-audit.json
+          if-no-files-found: error
           retention-days: 14
