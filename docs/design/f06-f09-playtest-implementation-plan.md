@@ -140,3 +140,8 @@ F09.01 [PR #115](https://github.com/valuetodays/rpg-next/pull/115) squash merged
 
 
 F09.02 Windows local automated evidence PASS on exact engineering SHA `2d7c150d8883debad8601bacc99e91c08ccdb174`; user ZIP `rpg-next-2d7c150d8883-20261224T071225016Z.zip`, SHA-256 `ffa2ad5aa3ae14d35e2c161fcf5d34e2b25b1a836cf39e01d0bcc39749214409`, 2026-12-24 15:12:25–15:15:24 +08:00 (179.883 s). Actual XML 443/443 (235 core, 208 gdx), zero failures/errors/skips; new consolidated test 1/1 (0.918s); five engineering stages and two supplementary scope stages exit 0, 35 policy tests PASS; FULL scope, docs errors=[]. Actual desktop PASS (spaces and Unicode paths; 8 valid PNGs, 1280×720, RTX 3070, OpenAL ASSETS_READY, synthetic input and isolated save roundtrip). Native/E05 and content rollback PASS; unchanged engine/JAR/Java hashes. LWJGL unsupported JNI and Unsafe deprecation warnings observed, not failures. Human playthrough/audio perception remains pending; no issue closure, formal art, Chapter 02, RC2 or freeze.
+
+
+## 第二轮玩家反馈与后续 F10（2026-12-24）
+
+F09 本地工程 PASS，用户集中试玩已收集 #118–134 共17项，真实体验未通过/未验证项不关闭。统一见 [F10 正式实施计划](f10-playtest-feedback-and-implementation-plan.md)；调试小屋优先，沈柳入队剧情暂缓。当前只做规划，等待用户明确启动；不擅自实施。

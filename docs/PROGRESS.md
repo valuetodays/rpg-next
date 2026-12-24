@@ -2,7 +2,11 @@
 
 Updated: 2026-12-24
 
-## 最新交接 · F09 第一章集中综合回归
+## 最新交接 · F10 规划（暂停研发）
+
+用户已汇总 F09.02 实机反馈并要求先规划：17 个开放 Issue #118–134，详见 [F10 第二轮实机反馈与实施计划](design/f10-playtest-feedback-and-implementation-plan.md)。工程 v9 基线与本地自动化证据维持原记录；人工体验已发现问题，不宣称玩家通过。优先 F10.01 独立调试小屋（#132），沈柳入队（#122）暂缓。当前仅文档，等待明确启动 F10.01A；不改代码、地图、测试、正式美术或音效，不开始第二章、不发布 RC2、不冻结或关闭反馈。
+
+## 历史交接 · F09 第一章集中综合回归
 
 F08.03 [PR #114](https://github.com/valuetodays/rpg-next/pull/114) squash merged at `ffc78330777f5c4994dcc1c3748cc24c8d6d8f70`. [PR CI #460](https://github.com/valuetodays/rpg-next/actions/runs/51523122557) / [main CI #461](https://github.com/valuetodays/rpg-next/actions/runs/51525014481) FULL SUCCESS; downloaded actual JUnit XML each 442/442 (235 core, 207 gdx), 0 failures/errors/skips, ElderHomeIntegratedRegressionTest 2/2 each. Five stages success, audit errors=[], plan/audit/build success; exact head `181d53de445652ae774ee7fccee4e5714e94d744`, base `4421afd12b53051f462ce847cd92199c45e5d9d5`, merge preview `e492e15a7ad39a4174a010e13b4cd5f53520d4ef` rechecked before merge. [PR XML](https://github.com/valuetodays/rpg-next/actions/runs/51523122557/artifacts/17742541429), [main XML](https://github.com/valuetodays/rpg-next/actions/runs/51525014481/artifacts/17742149088). Delivery skipped by policy; actual desktop BLOCKED_ENVIRONMENT.
 
