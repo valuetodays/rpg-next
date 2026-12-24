@@ -362,8 +362,14 @@ class DebugRoomStationsTest {
             assertEquals(origin, player(game));
             assertEquals(5, game.silver());
             assertNotNull(playback.message());
+            // The existing event lock requires a real all-up sample before admitting movement.
+            // Do not turn the notification's masked input into a fabricated arrow release.
+            assertTrue(game.runtime().suppressingArrows());
+            run.update(0, playback.explorationInput(RuntimeCoordinator.Input.NONE, false));
+            assertFalse(game.runtime().suppressingArrows());
             run.update(.01, playback.explorationInput(
                 new RuntimeCoordinator.Input(Direction.RIGHT, null, false, false, List.of()), false));
+            run.update(.01, RuntimeCoordinator.Input.NONE);
             assertEquals(new TilePosition(origin.x() + 1, origin.y()), player(game));
         }
     }
