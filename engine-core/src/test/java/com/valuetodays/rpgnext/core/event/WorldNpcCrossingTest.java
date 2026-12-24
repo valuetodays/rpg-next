@@ -110,7 +110,8 @@ class WorldNpcCrossingTest {
         assertTrue(r.history().stream().anyMatch(trace -> "NPC_CROSS_COMMIT".equals(trace.actionType())
             && trace.outcome() == EventScheduler.Outcome.FAILED));
         r = restore(catalog, r);
-        r.progress().setFlag("ready", true);
+        r.progress().setFlag("incidental", true);
+        assertTrue(r.progress().flag("incidental"));
         r.advanceFrame(.375, INTERACT);
         assertTrue(r.progress().flag("done"));
         assertTrue(r.progress().completedOnce().contains(key));

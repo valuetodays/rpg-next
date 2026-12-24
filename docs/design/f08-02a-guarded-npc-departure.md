@@ -29,3 +29,5 @@ NPC_CROSS_COMMIT = NPC_CROSS + COMMIT_FLAGS 的单一终结操作，字段 ident
 状态：通用实现与隔离验证提交，FULL CI 待验证。正式剧情 F08.02B 尚未激活。
 
 首次 [CI #447](https://github.com/valuetodays/rpg-next/actions/runs/51512403644) core 235 项、2 failure，gdx 未运行。解析真实 XML：磁盘重试夹具临时写入未声明 ready flag 导致保存恢复拒绝（引擎严格校验正常）；远端阻塞夹具的 blocker 正常触发独立 b/incidental ONCE，原断言错误要求所有 completedOnce 为空。修正为已声明 incidental flag、分别断言 b/incidental 完成与 a/guarded 未完成；保留全部交易、持久化及重试断言，生产 Java 不改，待全套复验。
+
+第二轮 [CI #448](https://github.com/valuetodays/rpg-next/actions/runs/51512812449) core 235 项、1 failure：阻塞场景已通过，磁盘重试的 guard 已更为 incidental，但 retry 写入仍误用旧 ready（第 115 行 done 未完成）。将 retry 也同步改为已声明 incidental，并在执行前断言该标志；生产 Java、实际验证要求不改，重新 FULL 验证。
