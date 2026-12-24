@@ -68,3 +68,8 @@ F09.02 Windows local automated evidence PASS on exact engineering SHA `2d7c150d8
 | 07-scope-plan | 0 | 3.870s |
 
 ZIP CRC、JUnit XML、8 张 PNG 解码、各阶段 receipt、更新前后哈希对比及 scope-plan 均已实查。仅记录证据元数据，不上传包含本地路径的原始报告到公开仓库。请在同一已验证工作树备份现有存档后正常启动 `./gradlew :launcher-desktop:run`，新游戏集中试玩；按上方矩阵反馈 PASS / FAIL / NOT_TESTED。未主张人工试玩通过或完成第一章产品验收。
+
+
+## F09.02 本轮玩家反馈收集及下一阶段（2026-12-24）
+
+用户已完成本轮问题收集，17 项开放 Issue #118–134。详见 [F10 正式计划](f10-playtest-feedback-and-implementation-plan.md) 的追踪矩阵、设计契约与阶段门禁。现有工程 PASS 证据保留；人工试玩发现不合格项，未明确确认的项目不计 PASS，旧 #75–79 与新问题不关闭。用户要求先规划，调试小屋优先，沈柳正式入队 #122 暂缓；不开始研发直至明确授权 F10.01A。无正式美术/音效、第二章、RC2 或第一章冻结。
