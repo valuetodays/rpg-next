@@ -1,6 +1,6 @@
 # F08.01 老人小屋空间与家书分镜详细设计
 
-日期：2026-12-24。状态：设计提交，隔离样板及验证尚待实施。
+日期：2026-12-24。状态：设计已合并，隔离样板提交，FULL CI 待验证。
 基线：main `56af78406f60fb67c63eb817a868f49b838e49e6`，[CI #438](https://github.com/valuetodays/rpg-next/actions/runs/51501139578) SUCCESS。用户明确恢复 F08.01；F08.02/03 仍按单独增量推进。
 
 ## 1. 依据与边界
@@ -73,3 +73,9 @@ F08.01 不宣称真实 GameSession 跨图、剧情取消、持信存读档通过
 ## 6. 退出条件
 
 F08.01 设计及样板均须合并、main CI 成功才进入 F08.02；F08.03 执行四来向、两领队、可选旁证、持信切图/保存/恢复、交付及回访的完整综合回归，F09 再集中实机验收。不关闭 #78 直到正式行为与集中验收完成；不提前发布 RC2。
+
+## 7. 实施记录
+
+设计 [PR #106](https://github.com/valuetodays/rpg-next/pull/106) 已合并至 `f41cba57b902a5157e5a19e92960a7649c35c4e9`，精确 [PR CI #439](https://github.com/valuetodays/rpg-next/actions/runs/51506564306) 与 [main CI #440](https://github.com/valuetodays/rpg-next/actions/runs/51506687050) DOCS SUCCESS，plan/audit/build 成功、Windows 按策略 skipped；PR audit errors=[]，合并前确认 base/head/merge preview 与当前 main 一致。
+
+样板增加两份测试专用 TMJ 与五项 JUnit 测试，真实 Tiled reader 与完整空间目录验证、走格 BFS 避开 actors、M01 全格碰撞与视觉层对照、家具及动线、双向门元数据；独立生成前置检查 58 条可达路线均可达（不是 JUnit 或 CI 证据）。室外门面与室内出口使用既有 GID 16 色块提示，非正式美术。屋外返回出生点位于 NPC 回家路上，F08.02 须明确瞬时占用的等待/让路与续跑，不能把静态路径 PASS 认作运行时无阻塞。正式 v8 / 正式地图 / Java production 保持不变，待 FULL CI 验证。

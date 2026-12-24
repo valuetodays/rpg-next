@@ -119,3 +119,5 @@ F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，ma
 ## F08.01 恢复（2026-12-24）
 
 用户明确恢复 F08.01；基线 main `56af78406f60fb67c63eb817a868f49b838e49e6` / CI #438 SUCCESS。先提交 [F08.01 详细设计](f08-01-elder-home-layout.md)，隔离样板另以 FULL CI 验收。上述历史暂停记录保留，不再阻止 F08.01 本阶段；正式美术、第二章、RC2 仍暂停。
+
+设计 PR #106 / #439 / main #440 DOCS SUCCESS；M01/M08 隔离样板及五项测试提交，FULL CI 待核验；不提前进入正式激活。

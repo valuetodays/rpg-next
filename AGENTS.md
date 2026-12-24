@@ -2,7 +2,7 @@
 
 ## Current handoff · F08.01 resumed (2026-12-24)
 
-User explicitly resumed F08.01 after main CI #438 SUCCESS at `56af78406f60fb67c63eb817a868f49b838e49e6`. Read [F08.01 detailed design](docs/design/f08-01-elder-home-layout.md) and issue #78 first. Design-only PR precedes isolated test fixture implementation; no production manifest/map/content/Java changes in F08.01. Follow active Ruleset and exact hosted gate below. F08.02/03 follow only after F08.01 sample and main CI success. Historical F08 pause below is superseded for this scope; no formal art, Chapter 02 or RC2.
+User explicitly resumed F08.01 after main CI #438 SUCCESS at `56af78406f60fb67c63eb817a868f49b838e49e6`. Read [F08.01 detailed design](docs/design/f08-01-elder-home-layout.md) and issue #78 first. Design PR #106 merged at f41cba57b902a5157e5a19e92960a7649c35c4e9; PR #439 and main #440 DOCS SUCCESS. Isolated fixture and five JUnit tests submitted; FULL CI pending; no production manifest/map/content/Java changes in F08.01. Follow active Ruleset and exact hosted gate below. F08.02/03 follow only after F08.01 sample and main CI success. Historical F08 pause below is superseded for this scope; no formal art, Chapter 02 or RC2.
 
 ## Temporary verification policy · 2026-12-23
 
