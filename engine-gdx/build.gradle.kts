@@ -4,6 +4,10 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    // Debug Room launcher exists only on the development/test classpath.
+    testImplementation("com.badlogicgames.gdx:gdx-backend-lwjgl3:${property("gdxVersion")}")
+    testRuntimeOnly("com.badlogicgames.gdx:gdx-platform:${property("gdxVersion")}:natives-desktop")
+    testRuntimeOnly("com.badlogicgames.gdx:gdx-freetype-platform:${property("gdxVersion")}:natives-desktop")
     api(project(":engine-core"))
     api("com.badlogicgames.gdx:gdx:${property("gdxVersion")}")
     implementation("com.badlogicgames.gdx:gdx-freetype:${property("gdxVersion")}")
@@ -33,4 +37,15 @@ tasks.processTestResources {
         include("rules.json", "art.properties")
         into("e05")
     }
+}
+
+tasks.register<JavaExec>("debugRoom") {
+    group = "development"
+    description = "Launch the isolated Debug Room with the real StoryGame presentation."
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.valuetodays.rpgnext.gdx.DebugRoomLauncher")
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(25))
+    })
 }
