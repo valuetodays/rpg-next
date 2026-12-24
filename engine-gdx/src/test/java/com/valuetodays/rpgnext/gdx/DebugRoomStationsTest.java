@@ -164,10 +164,10 @@ class DebugRoomStationsTest {
             assertEquals(expected, committed);
             var playback = new ResourceFeedbackPlayback();
             playback.advance(0, committed);
-            for (var receipt : expected) {
-                assertEquals(receipt, playback.current());
-                playback.advance(ResourceFeedbackPlayback.DURATION_SECONDS, List.of());
-            }
+            assertEquals(expected, playback.visibleRows().stream().map(ResourceFeedbackPlayback.Row::receipt).toList());
+            playback.advance(1.9, List.of());
+            assertEquals(expected, playback.visibleRows().stream().map(ResourceFeedbackPlayback.Row::receipt).toList());
+            playback.advance(.1, List.of());
             assertNull(playback.current());
             trigger(game, "batch_receipts");
             receipts(game);
@@ -341,6 +341,53 @@ class DebugRoomStationsTest {
             interact(run, "battle");
             assertEquals(GameSession.Mode.BATTLE, game.mode());
             assertFalse(game.runtime().progress().completedOnce().contains(key));
+        }
+    }
+
+    @Test void realGainStationHoldsMovementAndEForHalfSecondButNotForTheFullReceiptLifetime() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+            var game = run.session();
+            interact(run, "gain_money");
+            var playback = new ResourceFeedbackPlayback();
+            playback.advance(0, game.drainResourceFeedback(), List.of(), true);
+            assertEquals(5, game.silver());
+            var origin = player(game);
+            var input = new RuntimeCoordinator.Input(Direction.RIGHT, Direction.RIGHT, true, false, List.of());
+            run.update(.25, playback.explorationInput(input, false));
+            playback.advance(.25, game.drainResourceFeedback(), List.of(), true);
+            assertEquals(origin, player(game));
+            assertEquals(5, game.silver());
+            run.update(.25, playback.explorationInput(input, false));
+            playback.advance(.25, game.drainResourceFeedback(), List.of(), true);
+            assertEquals(origin, player(game));
+            assertEquals(5, game.silver());
+            assertNotNull(playback.message());
+            // The existing event lock requires a real all-up sample before admitting movement.
+            // Do not turn the notification's masked input into a fabricated arrow release.
+            assertTrue(game.runtime().suppressingArrows());
+            run.update(0, playback.explorationInput(RuntimeCoordinator.Input.NONE, false));
+            assertFalse(game.runtime().suppressingArrows());
+            run.update(.01, playback.explorationInput(
+                new RuntimeCoordinator.Input(Direction.RIGHT, null, false, false, List.of()), false));
+            run.update(.01, RuntimeCoordinator.Input.NONE);
+            assertEquals(new TilePosition(origin.x() + 1, origin.y()), player(game));
+        }
+    }
+
+    @Test void blockedInputFinishesCommittedTileButDiscardsPreviouslyBufferedMovement() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+            var game = run.session();
+            var origin = player(game);
+            game.runtime().setConfig(new MovementConfig(.2));
+            game.update(0, RuntimeCoordinator.Input.NONE);
+            game.update(.01, new RuntimeCoordinator.Input(Direction.RIGHT, null, false, false, List.of()));
+            game.update(.01, new RuntimeCoordinator.Input(Direction.UP, null, false, false, List.of()));
+            var playback = new ResourceFeedbackPlayback();
+            playback.advance(0, List.of(ResourceFeedback.money(5)), List.of(), true);
+            game.update(.4, playback.explorationInput(
+                new RuntimeCoordinator.Input(Direction.UP, Direction.UP, false, false, List.of()), false));
+            assertEquals(new TilePosition(origin.x() + 1, origin.y()), player(game));
+            assertNull(game.runtime().movement().process("player"));
         }
     }
 

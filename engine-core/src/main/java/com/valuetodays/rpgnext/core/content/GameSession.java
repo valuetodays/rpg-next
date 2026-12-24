@@ -940,7 +940,7 @@ public final class GameSession {
 
     public void update(double elapsed, RuntimeCoordinator.Input input) {
         if (mode == Mode.EXPLORING) {
-            if (input.pressed() != null || input.interact()) {
+            if (!input.blockPlayerControl() && (input.pressed() != null || input.interact())) {
                 notice = "";
             }
             runtime.advanceFrame(elapsed, input);
