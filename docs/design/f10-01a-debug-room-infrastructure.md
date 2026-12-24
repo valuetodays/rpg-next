@@ -27,3 +27,7 @@
 方向键移动，E 交互，Esc 普通菜单，Enter/Space/E 继续对白。出生时面向调试探针，直接 E。R 仅稳定探索时重置，终端显示独立临时存档路径。已使用现有占位资源，未制作美术。
 
 新增自动化覆盖：真实 content load、正式导出不含调试资源、E 输入反复对白、真实存档往返、R 所用的 session reset、两个同时存在的独立 run、双向存档身份不兼容、对白中拒绝 reset、正常退出清理。不修改原有测试。完整 FULL PR/main CI 待实际核查；真实桌面与玩家验收不能由自动化代替。F10.01B 必须等待准确 FULL gate 通过。
+
+## 正式工程验收记录
+
+[PR #136](https://github.com/valuetodays/rpg-next/pull/136) squash merged at `38bf2ed6146ef7252d16127d2018e2316139e1e8`；[PR CI #470](https://github.com/valuetodays/rpg-next/actions/runs/51551971724) 与 [main CI #471](https://github.com/valuetodays/rpg-next/actions/runs/51552625189) FULL SUCCESS。两次实际 XML 各 447/447（235 core、212 gdx），0 failure/error/skipped，DebugRoomIsolationTest 4/4（PR 0.349s / main 0.288s）。实际 audit errors=[]，五工程阶段、plan/audit/build 均 success；delivery skipped，真实桌面 BLOCKED_ENVIRONMENT。PR head `f053ace6d2210ee5747797644c9cc63dcd110f01`、base `950bc8589fbb9eace03895f6e9827f1f17433536`、merge preview `0a4607e328ad7765d4b4b353e068c8526298e171` 合并前复查、Ruleset active/no bypass。[PR XML](https://github.com/valuetodays/rpg-next/actions/runs/51551971724/artifacts/17754686284)、[main XML](https://github.com/valuetodays/rpg-next/actions/runs/51552625189/artifacts/17753483709)、[PR audit](https://github.com/valuetodays/rpg-next/actions/runs/51551971724/artifacts/17752669226)、[main audit](https://github.com/valuetodays/rpg-next/actions/runs/51552625189/artifacts/17754627563)。F10.01A 工程验收通过，集中实机/玩家验收仍待执行。F10.01B 已授权，详见 [F10.01B](f10-01b-debug-room-stations.md)。

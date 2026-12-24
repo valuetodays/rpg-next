@@ -33,9 +33,15 @@ final class StoryFont {
     }
 
     static BitmapFont create(ContentPack pack, ChapterOneMapContent chapter, float scale) {
+        return create(pack, chapter, scale, java.util.List.of());
+    }
+
+    static BitmapFont create(ContentPack pack, ChapterOneMapContent chapter, float scale,
+                             java.util.List<String> isolatedLabels) {
         var chars = new LinkedHashSet<Character>();
         add(chars, FreeTypeFontGenerator.DEFAULT_CHARS);
         add(chars, UI_TEXT);
+        isolatedLabels.forEach(label -> add(chars, label));
         add(chars, pack.title());
         add(chars, pack.ending().title());
         add(chars, pack.ending().text());
