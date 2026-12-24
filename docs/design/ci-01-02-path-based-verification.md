@@ -177,3 +177,7 @@ PR #95 已合并，main `fecfa4c8279e3e8c6dde9a23438f86fb6582c32b`。此前 #419
 - 本地 `verify-local-ci.ps1` 增加可选 `-ScopeBase <实际 PR base SHA>`。现有五阶段先完整运行；再执行 06-policy-tests、07-scope-plan，将策略日志和 scope-plan.json 同一 ZIP 保存。旧命令保持原行为，不依赖额外 Python。选用 Python 3.10+，要求完整 Git 对象。若比较不可用则报告 FULL。范围观察失败不表示可以免除完整验证。
 - 此阶段执行的候选策略是观察性数据，尚未实现 CI-04B 所需的受信基线分类器加载、正式 gate 证据采集与授权、交付归档比对等。文档诊断的失败单列，不覆盖 build 状态。普通工作流上传报告的历史策略保持原状。观察执行结果仅核对阶段 outcome、身份和桌面回执，不冒充 ZIP/实际归档内容验证。
 - Linux Python 3.12 环境 26 项策略测试通过（3.027s，零失败、零跳过），包含 DOCS 仍 FULL、不可用比较、断链诊断、缺失计划/阶段/身份、环境阻塞与错误结果。工作流 YAML 已解析，确认 build 无 needs/if、五个阶段 ID 完整。本轮未执行 Windows PowerShell，待 hosted PR/main 及可选 Windows 本地观察证据。CI-04B 仍需独立启用决定。
+
+### CI-04A 首轮托管执行结果与 DOCS 观察样例
+
+PR #98 已合并到 main `daa74ceaaea7f0439acc423c4e40ce3ce189ed1f`，托管 [CI #423](https://github.com/valuetodays/rpg-next/actions/runs/51481398173) 三个 job SUCCESS。26 项策略测试实际执行通过；mode=FULL、execution_mode=FULL、head d633c992，merge preview e1a7b810，与 build checkout 完全相符，全部五阶段 outcome=success，scope audit errors=[]。文档两个树差异无新增断链，历史 docs/design/README.md 中 research/README.md 相对链接错误在本次纯文档 PR 修复。托管图形受限 (BLOCKED_ENVIRONMENT)，不视为真实桌面通过。main CI 仍需复核。CI-04A 继续全套验证；以本 PR 测试 DOCS 建议但 FULL 执行；可选 Windows 本地 ScopeBase 仍未实测，CI-04B 未启用。F08 暂停。

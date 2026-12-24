@@ -900,3 +900,7 @@ F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，ma
 2026-12-24：PR #94 第二轮 3bbc9bf9 仍为 423/424，去程已通过，右移长按导致玩家误入厨房。已拆分厅内单击和跨图长按，保留原断言并检查地图不变。[第二轮证据和修复](design/f06-06-kitchen-integrated-regression.md)。待新 HEAD 全套本地验证，未合并，F08 暂停。
 
 2026-12-24 第三轮通过并合并，详见文首及 [F06.06 最终验证记录](design/f06-06-kitchen-integrated-regression.md)。
+
+## CI-04A 托管观察接入（2026-12-24）
+
+PR #98 已合并到 main `daa74ceaaea7f0439acc423c4e40ce3ce189ed1f`，托管 [CI #423](https://github.com/valuetodays/rpg-next/actions/runs/51481398173) 三个 job SUCCESS。26 项策略测试实际执行通过；mode=FULL、execution_mode=FULL、head d633c992，merge preview e1a7b810，与 build checkout 完全相符，全部五阶段 outcome=success，scope audit errors=[]。文档两个树差异无新增断链，历史 docs/design/README.md 中 research/README.md 相对链接错误在本次纯文档 PR 修复。托管图形受限 (BLOCKED_ENVIRONMENT)，不视为真实桌面通过。main CI 仍需复核。CI-04A 继续全套验证；以本 PR 测试 DOCS 建议但 FULL 执行；可选 Windows 本地 ScopeBase 仍未实测，CI-04B 未启用。F08 暂停。
