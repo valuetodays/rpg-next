@@ -2,9 +2,9 @@
 
 Updated: 2026-12-24
 
-## 最新交接 · F08.01 正式恢复
+## 最新交接 · F08.01 工程样板完成
 
-用户明确恢复 F08.01。基线 main `56af78406f60fb67c63eb817a868f49b838e49e6`、[CI #438](https://github.com/valuetodays/rpg-next/actions/runs/51501139578) SUCCESS。先提交[老人小屋空间与家书分镜详细设计](design/f08-01-elder-home-layout.md)，再做隔离地图样板和自动化测试。M08 候选，不注册正式包，不改正式 v8/生产 Java，F08.02/03 单独实施。正式美术、第二章、RC2 不启动。设计 PR #106 已合并至 `f41cba57b902a5157e5a19e92960a7649c35c4e9`，CI #439/main #440 DOCS SUCCESS。隔离样板 M01/M08 与五项 JUnit 测试提交，独立几何预检 58 条路径可达（非 CI）；FULL CI 待验证。
+用户明确恢复 F08.01。基线 main `56af78406f60fb67c63eb817a868f49b838e49e6`、[CI #438](https://github.com/valuetodays/rpg-next/actions/runs/51501139578) SUCCESS。先提交[老人小屋空间与家书分镜详细设计](design/f08-01-elder-home-layout.md)，再做隔离地图样板和自动化测试。M08 候选，不注册正式包，不改正式 v8/生产 Java，F08.02/03 单独实施。正式美术、第二章、RC2 不启动。设计 PR #106 已合并至 `f41cba57b902a5157e5a19e92960a7649c35c4e9`，CI #439/main #440 DOCS SUCCESS。隔离样板 [PR #107](https://github.com/valuetodays/rpg-next/pull/107) 合并至 main `3a207833ab44763e2043009b88fa2bc9710b2bbc`；[PR #441](https://github.com/valuetodays/rpg-next/actions/runs/51507082968) 与 [main #442](https://github.com/valuetodays/rpg-next/actions/runs/51507516733) FULL SUCCESS。下载两份 JUnit XML ZIP 核验各 429（229 core+200 gdx）、0 failure/error/skipped，新增五项全过，五阶段 success，audit errors=[]；delivery 按策略 skipped，实际桌面 BLOCKED_ENVIRONMENT。独立几何预检 58 条路径可达（非 CI）。正式 v8 不变，F08.01 工程完成，F08.02 正式接入尚未启动。
 
 ## 最新交接 · CI-03 已合并
 

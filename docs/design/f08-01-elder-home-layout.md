@@ -1,6 +1,6 @@
 # F08.01 老人小屋空间与家书分镜详细设计
 
-日期：2026-12-24。状态：设计已合并，隔离样板提交，FULL CI 待验证。
+日期：2026-12-24。状态：F08.01 工程样板已合并，PR 与 main FULL CI 均通过；实际玩家验收待 F09。
 基线：main `56af78406f60fb67c63eb817a868f49b838e49e6`，[CI #438](https://github.com/valuetodays/rpg-next/actions/runs/51501139578) SUCCESS。用户明确恢复 F08.01；F08.02/03 仍按单独增量推进。
 
 ## 1. 依据与边界
@@ -78,4 +78,20 @@ F08.01 设计及样板均须合并、main CI 成功才进入 F08.02；F08.03 执
 
 设计 [PR #106](https://github.com/valuetodays/rpg-next/pull/106) 已合并至 `f41cba57b902a5157e5a19e92960a7649c35c4e9`，精确 [PR CI #439](https://github.com/valuetodays/rpg-next/actions/runs/51506564306) 与 [main CI #440](https://github.com/valuetodays/rpg-next/actions/runs/51506687050) DOCS SUCCESS，plan/audit/build 成功、Windows 按策略 skipped；PR audit errors=[]，合并前确认 base/head/merge preview 与当前 main 一致。
 
-样板增加两份测试专用 TMJ 与五项 JUnit 测试，真实 Tiled reader 与完整空间目录验证、走格 BFS 避开 actors、M01 全格碰撞与视觉层对照、家具及动线、双向门元数据；独立生成前置检查 58 条可达路线均可达（不是 JUnit 或 CI 证据）。室外门面与室内出口使用既有 GID 16 色块提示，非正式美术。屋外返回出生点位于 NPC 回家路上，F08.02 须明确瞬时占用的等待/让路与续跑，不能把静态路径 PASS 认作运行时无阻塞。正式 v8 / 正式地图 / Java production 保持不变，待 FULL CI 验证。
+样板增加两份测试专用 TMJ 与五项 JUnit 测试，真实 Tiled reader 与完整空间目录验证、走格 BFS 避开 actors、M01 全格碰撞与视觉层对照、家具及动线、双向门元数据；独立生成前置检查 58 条可达路线均可达（不是 JUnit 或 CI 证据）。室外门面与室内出口使用既有 GID 16 色块提示，非正式美术。屋外返回出生点位于 NPC 回家路上，F08.02 须明确瞬时占用的等待/让路与续跑，不能把静态路径 PASS 认作运行时无阻塞。正式 v8 / 正式地图 / Java production 保持不变。
+
+## 8. F08.01 工程验收（2026-12-24）
+
+样板 [PR #107](https://github.com/valuetodays/rpg-next/pull/107) 精确 HEAD `a5cbcf35891352a6fe1895b6c2d81760aa42e35e`，base `f41cba57b902a5157e5a19e92960a7649c35c4e9`，merge preview `9f7dc3ef2c845178b1d586101262d4dd01c1b949`。合并前复查 protected main、PR clean 与审计精确 SHA，required build success；squash 至 main `3a207833ab44763e2043009b88fa2bc9710b2bbc`。
+
+| 验证 | PR [#441](https://github.com/valuetodays/rpg-next/actions/runs/51507082968) | main [#442](https://github.com/valuetodays/rpg-next/actions/runs/51507516733) |
+| --- | --- | --- |
+| scope / execution | FULL / FULL | FULL / FULL |
+| JUnit（实际下载 ZIP、解析 XML） | 429（229 core + 200 gdx），0 failure/error/skipped | 429（229 core + 200 gdx），0 failure/error/skipped |
+| ElderHomePrototypeTest | 5/5 PASS | 5/5 PASS |
+| build-test、install-dist、content-update、native-e05、desktop 五阶段 | success | success |
+| plan / audit / required build | success，errors=[] | success，errors=[] |
+| 真实桌面 | BLOCKED_ENVIRONMENT（WGL） | BLOCKED_ENVIRONMENT |
+| 额外发行包工程验证 | delivery_required=false，按策略 skipped | delivery_required=false，按策略 skipped |
+
+报告 artifact [PR XML ZIP](https://github.com/valuetodays/rpg-next/actions/runs/51507082968/artifacts/17736031369)、[main XML ZIP](https://github.com/valuetodays/rpg-next/actions/runs/51507516733/artifacts/17735712300)。A01–A05 实际 JUnit 通过，A06 工程门禁满足。原生 E05 与正式 v8 内容回退成功、Unicode 自检通过；真实图形未被验证。F08.01 完成；F08.02 尚未启动，下一步按第 4 节正式迁入同一永久 NPC、门与生命周期，单独 PR 和 FULL CI，不改原剧情语义；#78 保持开放，正式美术、第二章、RC2 暂停。
