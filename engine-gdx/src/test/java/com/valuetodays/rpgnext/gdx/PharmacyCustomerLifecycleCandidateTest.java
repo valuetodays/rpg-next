@@ -20,10 +20,10 @@ class PharmacyCustomerLifecycleCandidateTest {
     private static final String ID = "char_h";
     private static final String OUTSIDE = "q02_customer";
     private static final String INSIDE = "q02_customer_inside";
-    private static final TilePosition VILLAGE_ANCHOR = new TilePosition(22, 15);
-    private static final TilePosition SHOP_ANCHOR = new TilePosition(10, 6);
-    private static final TilePosition VILLAGE_PASSAGE = new TilePosition(19, 15);
-    private static final TilePosition SHOP_PASSAGE = new TilePosition(9, 12);
+    private static final TilePosition VILLAGE_ANCHOR = new TilePosition(22, 20);
+    private static final TilePosition SHOP_ANCHOR = new TilePosition(10, 7);
+    private static final TilePosition VILLAGE_PASSAGE = new TilePosition(19, 20);
+    private static final TilePosition SHOP_PASSAGE = new TilePosition(9, 1);
 
     @Test void bothPassagesAreValidatedByActualCatalogAndPlayerDoorsStaySeparate() throws Exception {
         var bundle = fixture(directory.resolve("geometry"), "");
@@ -44,8 +44,8 @@ class PharmacyCustomerLifecycleCandidateTest {
         assertEquals(VILLAGE_PASSAGE, exit.passage().arrival());
         assertFalse(entry.dialogueTail());
         assertFalse(exit.dialogueTail());
-        assertEquals(Set.of(new TilePosition(18, 15)), village.regions().get("pharmacy_door").tiles());
-        assertEquals(Set.of(new TilePosition(8, 12)), shop.regions().get("exit_to_m01").tiles());
+        assertEquals(Set.of(new TilePosition(18, 20)), village.regions().get("pharmacy_door").tiles());
+        assertEquals(Set.of(new TilePosition(8, 1)), shop.regions().get("exit_to_m01").tiles());
         assertThrows(IOException.class, () -> fixture(directory.resolve("bad-village"), "village-door"));
         assertThrows(IOException.class, () -> fixture(directory.resolve("bad-shop"), "shop-door"));
     }
@@ -249,19 +249,19 @@ class PharmacyCustomerLifecycleCandidateTest {
         Path chapter = root.resolve("content/chapter-01-map-content.properties");
         String data = Files.readString(chapter);
         data = replace(data, "map.M01.actor.q02_customer.presence=FLAG_FALSE:q02_customer_waiting_inside",
-            "map.M01.actor.q02_customer.worldNpc=" + ID + ":HOME\nmap.M01.actor.q02_customer.routine=MOVE:22,15;FACE:RIGHT;WAIT:4");
+            "map.M01.actor.q02_customer.worldNpc=" + ID + ":HOME\nmap.M01.actor.q02_customer.routine=MOVE:22,20;FACE:RIGHT;WAIT:4");
         data = replace(data, "map.M03.actor.q02_customer_inside.presence=FLAG_TRUE:q02_customer_waiting_inside",
-            "map.M03.actor.q02_customer_inside.worldNpc=" + ID + ":VISIT\nmap.M03.actor.q02_customer_inside.routine=MOVE:10,6;FACE:UP;WAIT:4");
+            "map.M03.actor.q02_customer_inside.worldNpc=" + ID + ":VISIT\nmap.M03.actor.q02_customer_inside.routine=MOVE:10,7;FACE:UP;WAIT:4");
         data = departure(data, "map.M01.event.q02_start.", 25, OUTSIDE,
-            "M01/19,15/M03/9,12/UP", VILLAGE_PASSAGE);
+            "M01/19,20/M03/9,1/UP", VILLAGE_PASSAGE);
         data = departure(data, "map.M03.event.q02_deliver.", 23, INSIDE,
-            "M03/9,12/M01/19,15/RIGHT", SHOP_PASSAGE);
+            "M03/9,1/M01/19,20/RIGHT", SHOP_PASSAGE);
         if (reject.equals("village-door")) {
-            data = replace(data, "map.M01.event.q02_start.action.26.route=M01/19,15/M03/9,12/UP",
-                "map.M01.event.q02_start.action.26.route=M01/18,15/M03/9,12/UP");
+            data = replace(data, "map.M01.event.q02_start.action.26.route=M01/19,20/M03/9,1/UP",
+                "map.M01.event.q02_start.action.26.route=M01/18,20/M03/9,1/UP");
         } else if (reject.equals("shop-door")) {
-            data = replace(data, "map.M03.event.q02_deliver.action.24.route=M03/9,12/M01/19,15/RIGHT",
-                "map.M03.event.q02_deliver.action.24.route=M03/8,12/M01/19,15/RIGHT");
+            data = replace(data, "map.M03.event.q02_deliver.action.24.route=M03/9,1/M01/19,20/RIGHT",
+                "map.M03.event.q02_deliver.action.24.route=M03/8,1/M01/19,20/RIGHT");
         } else if (reject.equals("start") || reject.equals("deliver")) {
             String prefix = reject.equals("start") ? "map.M01.event.q02_start.action.26.expected="
                 : "map.M03.event.q02_deliver.action.24.expected=";
