@@ -156,3 +156,9 @@ CI-03 至少要将以下情形固化为可重复测试，断言分类、原因�
 - Python 3.12.16、Git 2.56.1 Linux 临时环境执行 `python3 -B -m unittest discover -s tools/ci -v`，22 个 unittest 通过，0 失败、0 跳过，2.778s。真实 Git 临时仓库包含 306 文件差异、移动、删除、模式、路径、浅历史、PR 预览及前进/非快进 push。Windows 兼容及现行完整五阶段验证待执行。本轮没有运行任何游戏 JUnit，不继承旧报告作为新 HEAD 通过。
 
 CI-04 接入前继续保持原策略。待 Windows 全套通过后按现行门禁处理 PR，先后存在 #95 文档收尾与 #96 设计草案；本实施分支包含 #96 的设计内容，避免重复合并设计草案。
+
+### 2026-12-24 · CI-03 Windows 首轮证据及启动器修正
+
+- PR #97 HEAD `85cabcea10066955cb2f06ce4557a0d83e718b29`，ZIP `rpg-next-85cabcea1006-20261224T010031292Z(1).zip`，SHA256 `317b15b9f9be3a4b01a10f9b12799c63719e9c6db6f4be3b7eff119a570f7e0e`。Windows NT 10.0.22621.0 x64，PowerShell 7.7.0，Temurin 25.0.5.1，09:00:31–09:01:01 +08:00，总耗时 30.372 秒。精确 SHA 一致，归档完整。
+- 01-build-test exit 0（29.165s），424/424 JUnit PASS（core 229、gdx 195），失败、错误、跳过均 0。02-install-dist exit 0（0.744s）；03-content-update 启动子进程前报错，04、05 未执行。报告整体 FAIL，未合并。原独立 Python 策略日志未随 ZIP 提供，无法单独核验 Windows 策略测试结果。
+- 原脚本 `(Get-Command pwsh -CommandType Application).Source` 返回两个 Microsoft Store / WindowsApps 应用执行别名，在字符串参数绑定时展开为一个含两个路径的无效命令。改为从当前 PowerShell 7 的 `$PSHOME` 定位单一 pwsh.exe，检查实体文件并记录真实路径。仅修正子进程启动，不改变五阶段、验证标准或正式工作流。此环境未安装 pwsh，无法直接执行 PowerShell 或验证 Windows Store 安装路径；需用新 HEAD Windows 完整复验。
