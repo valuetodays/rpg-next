@@ -38,6 +38,16 @@ public record EventCatalog(Map<String, EventMap> maps) {
                             throw new IllegalArgumentException("Unknown destination: " + transfer.mapId());
                         }
                         destination.initialPositions(transfer.spawn());
+                        if (transfer.arrivalFacing() != null) {
+                            var position = (PositionTrigger) event.triggers().getFirst();
+                            var source = entry.getValue();
+                            var tiles = source.regions().get(position.regionId()).tiles();
+                            if (source.id().equals(destination.id()) || tiles.size() != 1
+                                || tiles.stream().anyMatch(tile -> !source.collision().isWalkable(tile))) {
+                                throw new IllegalArgumentException("Directed door requires a walkable single-tile cross-map entry: "
+                                    + source.id() + "/" + event.id());
+                            }
+                        }
                         if (transfer.nextEvent() != null) {
                             var next = destination.events().stream()
                                 .filter(candidate -> candidate.id().equals(transfer.nextEvent()))

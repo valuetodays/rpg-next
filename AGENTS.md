@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.03A2a directed door candidate (2026-12-24)
+
+F10.03A1 PR #143 / #486 / main #487 FULL SUCCESS, main `f54cd36d192b492e8927a40ebfe4a735d728a0e9`, actual XML 471/471 each, audit errors=[], desktop BLOCKED_ENVIRONMENT; evidence [PR comment](https://github.com/valuetodays/rpg-next/pull/143#issuecomment-8032784721). User authorized continued testing. [A2a](docs/design/f10-03a2a-directed-door-transfer.md) opt-in ordinary TRANSFER arrivalFacing, fail occupied arrival before publish, no legacy/script changes; five new tests, actual external inn pair isolated. No formal resource migration. Exact FULL gate, then A2b M08 candidate before B; no real desktop acceptance, #122/art/Chapter 02/RC2 deferred.
+
 ## Current handoff · F10.03A1 door audit (2026-12-24)
 
 F10.02A PR #142 / PR #484 / main #485 FULL SUCCESS, main `bb9bf3e7ee2e685dc9d2448425d46073b33954ce`, actual XML 468/468 each, audit errors=[], desktop BLOCKED_ENVIRONMENT. User authorized further testing. F10.03A1 [door audit](docs/design/f10-03a1-door-transfer-audit.md) characterizes all 12 physical transfers and 6 NPC routes using the installed pack; three new regression cases, no production changes. Current facing and nonadjacent spawns are known gaps, not new contract acceptance. Exact FULL gate, then isolated F10.03A2 before production migration B; preserve prior tests, do not close feedback, #122/art/Chapter 02/RC2 deferred.
