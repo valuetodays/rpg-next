@@ -912,3 +912,6 @@ Main #430 SUCCESS verified; user approved activation. Implement trusted baseline
 
 
 CI-04B PR #102 merged at `5446bc612f689b54b08b36aecfa6349c522cbc93`; hosted [#431](https://github.com/valuetodays/rpg-next/actions/runs/51486479079) FULL SUCCESS, 35 policy tests, 8 PowerShell AST checks, five Windows outcomes and engineering archive checks for ASCII/spaces/Unicode all success, audit errors=[]; desktop BLOCKED_ENVIRONMENT. Main #432 and independent DOCS-only hosted execution pending. See [CI scope design](design/ci-01-02-path-based-verification.md).
+
+
+CI-04B hosted acceptance complete: PR #102 / #431 and main #432 FULL both SUCCESS incl. candidate package verification; PR #103 / #433 and main #434 DOCS both SUCCESS, Windows job skipped with no steps or artifacts, audit errors=[] and build success. Main `6f6e3dce658f51ca4676bee065bbcc42756e3096`. Local full Windows entry unchanged, hosted actual desktop remains BLOCKED_ENVIRONMENT. See [CI scope design](design/ci-01-02-path-based-verification.md) §8. Ruleset configuration is a separate user decision, not changed by this milestone. F08/art/Chapter 02/RC2 paused.
