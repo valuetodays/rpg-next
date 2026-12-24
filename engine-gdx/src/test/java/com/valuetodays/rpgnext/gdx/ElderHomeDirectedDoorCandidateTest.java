@@ -82,6 +82,11 @@ class ElderHomeDirectedDoorCandidateTest {
 
     @Test void actualQ03LifecycleAndCurrentSaveSurviveNewPassage() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough(fixture("lifecycle", ""));
+        // Preserve the original one-time introductory dialogue before checking the post-delivery repeatable line.
+        enter(p);
+        p.talkActor("elder", "elder_chat");
+        p.repeatDialogue("elder", "npc_elder_default", "针线");
+        leave(p);
         open(p);
         enter(p);
         p.talkActor("elder", "q03_start");

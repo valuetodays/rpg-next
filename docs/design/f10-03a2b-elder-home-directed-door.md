@@ -20,3 +20,8 @@ F10.09B 对白行内图标用户明确暂缓，独立保留，不影响 F10.03 �
 ## 首轮 CI #494
 
 [PR CI #494](https://github.com/valuetodays/rpg-next/actions/runs/51593338360) FULL FAILED，实际 XML artifact 17770128534：487 项，483 通过、4 失败（全部新用例在导出 TMJ 的精确多行文本定位处失败），0 error/skip；旧 483 项均通过。仓库 LF 内容与定位片段吻合，Windows 导出文件 CRLF 为直接原因候选。修复仅在临时 fixture 读取时统一 CRLF→LF，保留唯一匹配、几何、事件、守卫、存档等所有断言；未修改正式内容、门禁或跳过测试。重新走 FULL；以新 CI 判定修复结果。
+
+
+## 第二轮 CI #495
+
+[PR CI #495](https://github.com/valuetodays/rpg-next/actions/runs/51594575124) FULL FAILED，实际 XML artifact 17771866559：487 项，486 通过、1 失败（0 error/skip）。换行修复确认有效；几何、双向输入与磁盘恢复、两端守卫拒绝与重试均通过。完整 Q03 已完成送信与老人返家，但返家对白断言命中尚未执行的高优先级 ONCE `elder_chat`（原剧情优先级）。候选测试补入原 F08 生命周期也执行的初访 `elder_chat` 及默认对白两次、正常离屋，再完成调查和 Q03；保留返家后 `npc_q03_elder_delivered` 的原断言，不改正式优先级或事件规则。重新 FULL。
