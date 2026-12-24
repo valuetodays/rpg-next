@@ -915,3 +915,8 @@ CI-04B PR #102 merged at `5446bc612f689b54b08b36aecfa6349c522cbc93`; hosted [#43
 
 
 CI-04B hosted acceptance complete: PR #102 / #431 and main #432 FULL both SUCCESS incl. candidate package verification; PR #103 / #433 and main #434 DOCS both SUCCESS, Windows job skipped with no steps or artifacts, audit errors=[] and build success. Main `6f6e3dce658f51ca4676bee065bbcc42756e3096`. Local full Windows entry unchanged, hosted actual desktop remains BLOCKED_ENVIRONMENT. See [CI scope design](design/ci-01-02-path-based-verification.md) §8. Ruleset configuration is a separate user decision, not changed by this milestone. F08/art/Chapter 02/RC2 paused.
+
+
+## CI governance · main Ruleset activation (2026-12-24)
+
+User imported [Protect main #30390551](https://github.com/valuetodays/rpg-next/rules/30390551) at 11:25:28 +08:00. GitHub API confirmed active, exact main target, deletion/force-push denied, PR-only, required status check build from GitHub Actions (app 15368), zero approvals, no bypass; main protected=true. [Latest baseline #436](https://github.com/valuetodays/rpg-next/actions/runs/51488017514) actual build success, windows-full skipped, plan/audit success; the check app matches Ruleset. This is a read-only configuration and check identity verification, not a negative push/delete test. Strict up-to-date checks remain disabled as imported; verify exact current base/head/preview before every merge. Local-only temporary merge policy is superseded while this Ruleset is active; hosted build is required. See [CI design](design/ci-01-02-path-based-verification.md) §9. This documentation-only PR will itself use the new gate; no gameplay/further feature work, formal art, Chapter 02 or RC2.
