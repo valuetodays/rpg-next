@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.03A1 door audit (2026-12-24)
+
+F10.02A PR #142 / PR #484 / main #485 FULL SUCCESS, main `bb9bf3e7ee2e685dc9d2448425d46073b33954ce`, actual XML 468/468 each, audit errors=[], desktop BLOCKED_ENVIRONMENT. User authorized further testing. F10.03A1 [door audit](docs/design/f10-03a1-door-transfer-audit.md) characterizes all 12 physical transfers and 6 NPC routes using the installed pack; three new regression cases, no production changes. Current facing and nonadjacent spawns are known gaps, not new contract acceptance. Exact FULL gate, then isolated F10.03A2 before production migration B; preserve prior tests, do not close feedback, #122/art/Chapter 02/RC2 deferred.
+
 ## Current handoff · F10.02A battle-return regression (2026-12-24)
 
 F10.02B1 PR #141 / PR #482 / main #483 FULL SUCCESS, main `f79010828db9ee921d5c014bc5946d5a202e63a5`, actual XML 466/466 each (235 core, 231 gdx), audit errors=[], desktop BLOCKED_ENVIRONMENT. User authorizes continued testing other items. F10.02A candidate protects the returning victory event's first SAY until a clear rendered frame with real released confirmation keys and next fresh edge; no official script changes. Two new real route/debug tests plus existing defeat checks, see [F10.02A](docs/design/f10-02a-battle-return-input.md). Exact FULL PR/main gate; real pixels/player acceptance pending, #129/#130/#132 stay open; #122/art/Chapter 02/RC2 deferred.

@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.03A1 门与传送全图盘点（候选）
+
+F10.02A PR #142 / [PR #484](https://github.com/valuetodays/rpg-next/actions/runs/51580246106) / [main #485](https://github.com/valuetodays/rpg-next/actions/runs/51580970744) FULL SUCCESS，main `bb9bf3e7ee2e685dc9d2448425d46073b33954ce`，实际 XML 两次 468/468（235 core、233 gdx），audit errors=[]，desktop BLOCKED_ENVIRONMENT。F10.03A1 盘点 12 方向/6 对、3 剧情转场及章节出口，当前 11 ENTER/1 REGION，3/12 默认朝向合规，M08 候选格与 char_g passage 冲突；新增三项实际外置基线回归，生产不改。详见 [审计](design/f10-03a1-door-transfer-audit.md)。待 FULL PR/main 验证；F10.03A2 隔离候选后再迁移，集中实机待验收，不关闭反馈。
+
 ## 最新交接 · F10.02A 战后对白输入回归（候选）
 
 F10.02B1 PR #141 合并 main `f79010828db9ee921d5c014bc5946d5a202e63a5`；[PR #482](https://github.com/valuetodays/rpg-next/actions/runs/51570288572) / [main #483](https://github.com/valuetodays/rpg-next/actions/runs/51570881104) FULL SUCCESS，两次实际 XML 466/466（235 core、231 gdx），零 failures/errors/skips，audit errors=[]，五阶段及 final build success；桌面 BLOCKED_ENVIRONMENT、真实叠加效果待集中试玩。首次 #481 有一项旧松键约束回归失败，已保留真实松键并重测通过，见 PR 证据。 用户授权继续测试。真实纸鸢和调试台，胜利原执行首句须清晰渲染及 E/Enter/Space 真实松开后新确认，保持原快跑/一次性/存档/败战语义。新增2项回归，见 [F10.02A](design/f10-02a-battle-return-input.md)。待 FULL PR/main；真实画面未验收，#129/#130/#132 开放。
