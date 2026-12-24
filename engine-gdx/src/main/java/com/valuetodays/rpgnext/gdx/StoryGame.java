@@ -212,7 +212,9 @@ public final class StoryGame extends ApplicationAdapter {
     private void refreshFont() {
         float scale = HudLayout.normalizeScale(dpiScale.getAsDouble());
         if (font == null || fontScale != scale) {
-            var next = StoryFont.create(session.content(), session.chapterMapContent(), scale);
+            var next = StoryFont.create(session.content(), session.chapterMapContent(), scale,
+                isolatedRun == null ? List.of() : isolatedRun.stations().values().stream()
+                    .map(IsolatedStoryRun.Station::label).toList());
             if (font != null) {
                 font.dispose();
             }
@@ -1013,6 +1015,22 @@ public final class StoryGame extends ApplicationAdapter {
         batch.setColor(Color.WHITE);
     }
 
+    /** Authoring labels only; real icons, conditions, transactions and receipts remain production paths. */
+    private void drawIsolatedStations(float size) {
+        for (var station : isolatedRun.stations().values()) {
+            float x = station.tile().x() * size;
+            float y = station.tile().y() * size;
+            Color edge = Color.valueOf("b0aa7c");
+            rect(x, y, size, 2, edge);
+            rect(x, y + size - 2, size, 2, edge);
+            rect(x, y, 2, size, edge);
+            rect(x + size - 2, y, 2, size, edge);
+            float center = x + size / 2;
+            rect(center - 59, y - 26, 118, 25, Color.valueOf("172c30"));
+            text(station.label(), center - 59, y - 1, 118, Align.center, Color.WHITE);
+        }
+    }
+
     private void drawShopMarkers(float size) {
         var markers = session.shopMarkers();
         if (markers.isEmpty()) {
@@ -1441,6 +1459,9 @@ public final class StoryGame extends ApplicationAdapter {
 
         // A shop outline is drawn above counter/foreground art, just like actual portal activation tiles.
         drawShopMarkers(size);
+        if (isolatedRun != null) {
+            drawIsolatedStations(size);
+        }
 
         // Draw the actual activation tile above the environment so door art cannot obscure it.
         portalAngle = ChapterPortals.advanceAngle(portalAngle, Gdx.graphics.getDeltaTime());

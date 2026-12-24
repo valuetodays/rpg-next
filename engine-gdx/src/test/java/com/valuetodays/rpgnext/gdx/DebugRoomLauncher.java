@@ -4,6 +4,8 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import java.io.IOException;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.system.MemoryStack;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -23,7 +25,7 @@ public final class DebugRoomLauncher {
         Set<String> sharedFiles = Set.copyOf(shared);
         var debug = StoryContentBundle.load(path -> sharedFiles.contains(path)
             ? bundled.open(path) : bundled.open("debug-room/" + path));
-        if (!debug.manifest().revision().equals("debug-room-f10-01a")
+        if (!debug.manifest().revision().equals("debug-room-f10-01b")
             || !debug.chapter().catalog().maps().keySet().equals(Set.of("DEBUG_ROOM"))) {
             throw new IOException("Unexpected Debug Room identity");
         }
@@ -43,7 +45,20 @@ public final class DebugRoomLauncher {
             config.useVsync(false);
             config.setForegroundFPS(60);
             config.setHdpiMode(HdpiMode.Pixels);
-            new Lwjgl3Application(new StoryGame(() -> 1.0, run), config);
+            new Lwjgl3Application(new StoryGame(DebugRoomLauncher::contentScale, run), config);
+        }
+    }
+    /** Same GLFW logical content scale as the normal desktop launcher. */
+    private static double contentScale() {
+        long handle = GLFW.glfwGetCurrentContext();
+        if (handle == 0L) {
+            return 1;
+        }
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            var x = stack.mallocFloat(1);
+            var y = stack.mallocFloat(1);
+            GLFW.glfwGetWindowContentScale(handle, x, y);
+            return Math.max(x.get(0), y.get(0));
         }
     }
 }

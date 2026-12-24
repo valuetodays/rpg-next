@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F10.01A explicitly resumed (2026-12-24)
+## Current handoff · F10.01B explicitly resumed (2026-12-24)
+
+User authorized continuation. F10.01A PR #136 merged at `38bf2ed6146ef7252d16127d2018e2316139e1e8`, PR #470/main #471 FULL SUCCESS; downloaded actual XML both 447/447 (235 core, 212 gdx), zero failures/errors/skips, exact audit errors=[], five stages plus plan/audit/build success, desktop BLOCKED_ENVIRONMENT. See [A evidence](docs/design/f10-01a-debug-room-infrastructure.md) and [B stations](docs/design/f10-01b-debug-room-stations.md). F10.01B candidate adds nine real isolated stations and seven regressions, GLFW DPI parity; official content unchanged; next exact FULL PR/main gate then F10.02A. No issue closures or player acceptance claim. #122, official art/audio, Chapter 02 and RC2 remain paused.
+
+## Historical handoff · F10.01A explicitly resumed (2026-12-24)
 
 User authorized F10.01A. Actual main `950bc8589fbb9eace03895f6e9827f1f17433536`, PR #135 merged, main #469 DOCS SUCCESS; Protect main active, no bypass. Read [F10.01A infrastructure](docs/design/f10-01a-debug-room-infrastructure.md) and formal F10 plan. Candidate implementation awaits exact FULL PR/main CI; debug room exists only in test scope, production content unchanged. F10.01B waits for FULL gate. Do not close #132 or other feedback before consolidated player acceptance. #122, official art/audio, Chapter 02 and RC2 remain paused.
 

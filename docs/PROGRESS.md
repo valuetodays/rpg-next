@@ -2,7 +2,11 @@
 
 Updated: 2026-12-24
 
-## 最新交接 · F10.01A 基础设施（待 FULL CI）
+## 最新交接 · F10.01B 真实功能点（待 FULL CI）
+
+用户明确继续。F10.01A [PR #136](https://github.com/valuetodays/rpg-next/pull/136) / [PR #470](https://github.com/valuetodays/rpg-next/actions/runs/51551971724) / [main #471](https://github.com/valuetodays/rpg-next/actions/runs/51552625189) FULL SUCCESS，main `38bf2ed6146ef7252d16127d2018e2316139e1e8`；实际 XML 各447/447（235 core、212 gdx）0 failure/error/skipped，audit errors=[]，五工程阶段及 plan/audit/build success；真实桌面 BLOCKED_ENVIRONMENT。详见 [A 证据](design/f10-01a-debug-room-infrastructure.md)、[B 功能点设计](design/f10-01b-debug-room-stations.md)。9 个隔离真实功能点，DPI 与正式对齐，正式内容不变。七项新增回归候选，待 FULL PR/main CI；F10.02 未开始，不提前修改反馈时间、位置或正式内容；集中实机待验收。
+
+## 历史交接 · F10.01A 基础设施（已通过）
 
 用户明确恢复研发。实际 main `950bc8589fbb9eace03895f6e9827f1f17433536` / PR #135 / main #469 DOCS SUCCESS；Protect main active。详见 [F10.01A 独立调试小屋基础设施](design/f10-01a-debug-room-infrastructure.md)。独立测试类路径、唯一 DEBUG_ROOM、一次真实对白、R 重置及临时存档隔离；正式地图/资源/入口不改。待 FULL PR/main CI 和证据，F10.01B 未开始；玩家验收待集中执行。
 

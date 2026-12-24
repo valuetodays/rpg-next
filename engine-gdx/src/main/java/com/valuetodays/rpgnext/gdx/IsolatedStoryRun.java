@@ -5,16 +5,23 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import com.valuetodays.rpgnext.core.TilePosition;
 
 /** A disposable presentation session. Never resolves user.home, installed content or existing saves. */
 final class IsolatedStoryRun implements AutoCloseable {
     private final StoryContentBundle content;
     private final Path saveDirectory;
+    private final Map<String, Station> stations;
+    record Station(TilePosition tile, String label) {}
     private GameSession session;
     private boolean closed;
 
     IsolatedStoryRun(StoryContentBundle content) throws IOException {
         this.content = Objects.requireNonNull(content);
+        stations = readStations(content);
         session = freshSession();
         saveDirectory = Files.createTempDirectory("rpg-next-debug-room-");
     }
@@ -22,6 +29,32 @@ final class IsolatedStoryRun implements AutoCloseable {
     StoryContentBundle content() { return content; }
     Path saveDirectory() { return saveDirectory; }
     GameSession session() { return session; }
+    Map<String, Station> stations() { return stations; }
+
+    /** Dedicated authoring labels are read from the actual Tiled trigger regions. */
+    private static Map<String, Station> readStations(StoryContentBundle content) {
+        String mapId = content.chapter().initialMap();
+        var map = content.chapter().catalog().map(mapId);
+        var result = new LinkedHashMap<String, Station>();
+        for (var object : content.maps().map(mapId).objectLayers().get("Triggers")) {
+            String label = object.properties().get("debugLabel");
+            if (label == null) {
+                continue;
+            }
+            String region = object.properties().get("regionId");
+            var tiles = map.regions().get(region).tiles();
+            if (label.isBlank() || tiles.size() != 1
+                || result.putIfAbsent(region, new Station(tiles.iterator().next(), label)) != null) {
+                throw new IllegalArgumentException("Invalid isolated station: " + region);
+            }
+        }
+        if (!result.keySet().equals(map.regions().keySet())
+            || result.values().stream().map(Station::tile).distinct().count() != result.size()) {
+            throw new IllegalArgumentException("Isolated stations must label distinct single-tile regions");
+        }
+        return Map.copyOf(result);
+    }
+
 
     private GameSession freshSession() {
         var fresh = GameSession.forChapter(content.base(), content.chapter());
