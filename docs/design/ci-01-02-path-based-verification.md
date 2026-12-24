@@ -168,3 +168,12 @@ CI-04 接入前继续保持原策略。待 Windows 全套通过后按现行门�
 PR #97 已合并至 `9b226f7d9d26308181bf1b988708d24d3481687e`。精确 PR HEAD `49c04fd1b7fabac387cd5013320bd0213e46054c` 的 hosted [CI #419](https://github.com/valuetodays/rpg-next/actions/runs/51478891364) SUCCESS（实际 job steps 完成），Windows 本地完整五阶段 PASS。本地 424/424 JUnit、0 failure/error/skipped。22 项 Python 策略测试在 Linux 通过；独立 Windows 策略日志未上传，不单独宣称其已验证。托管 CI 恢复迹象已确认，main [#420](https://github.com/valuetodays/rpg-next/actions/runs/51480003401) 在本次记录时仍运行中，持续复核。CI-03 仍只提供建议分类，CI-04 尚未接入，F08 暂停。PR #96 的设计已随 #97 落地，原草案已关闭。
 
 - ZIP `rpg-next-49c04fd1b7fa-20261224T010807319Z.zip`，SHA256 `35b29d6fd9d9fc4b8e61bd37a05537972fb65e68fc362938581510f859b818c4`。Windows 11 x64、PowerShell 7.7.0、Temurin 25.0.5.1，09:08:07–09:09:16 +08:00，总耗时 68.945 秒。精确 SHA 相符，归档完整；pwsh_executable 确认来自当前 PowerShell 安装目录。五阶段均 exit 0，分别为 37.379、0.938、5.498、18.012、6.553 秒。E05_FROZEN_ENGINE_PASS、非法内容拒绝、回退到 v8、空格及 Unicode 桌面验证均 PASS，8 张 PNG。仍有 LWJGL JNI 与 Unsafe 警告，未影响本轮运行。
+## 7. CI-04A · 双端观察试运行（2026-12-24）
+
+PR #95 已合并，main `fecfa4c8279e3e8c6dde9a23438f86fb6582c32b`。此前 #419、#420、#421 hosted SUCCESS，恢复常规托管验证；不解除分支保护、不提高预算。#422 合并后的 CI 仍需核查。F08 暂停。
+
+- GitHub 工作流增加 plan-shadow（Ubuntu、全历史、只读、候选策略自测、JSON 诊断）和 scope-audit-shadow（核对 plan 与五阶段实际 outcome、事件、base/head/checkout）。保留 build 的名称和独立执行关系，Windows 无条件执行，installDist 从原组合步骤分出独立 outcome，其余构建、原生、桌面、手动候选包及上传顺序保留。桌面 BLOCKED_ENVIRONMENT 只记为环境受限，不声称真实窗口通过。
+- PR 同编号的新运行取消过时运行。main push 和手动运行使用各自 run_id，不合并取消。未变更 workflow triggers、所需检查或发布机制。
+- 本地 `verify-local-ci.ps1` 增加可选 `-ScopeBase <实际 PR base SHA>`。现有五阶段先完整运行；再执行 06-policy-tests、07-scope-plan，将策略日志和 scope-plan.json 同一 ZIP 保存。旧命令保持原行为，不依赖额外 Python。选用 Python 3.10+，要求完整 Git 对象。若比较不可用则报告 FULL。范围观察失败不表示可以免除完整验证。
+- 此阶段执行的候选策略是观察性数据，尚未实现 CI-04B 所需的受信基线分类器加载、正式 gate 证据采集与授权、交付归档比对等。文档诊断的失败单列，不覆盖 build 状态。普通工作流上传报告的历史策略保持原状。观察执行结果仅核对阶段 outcome、身份和桌面回执，不冒充 ZIP/实际归档内容验证。
+- Linux Python 3.12 环境 26 项策略测试通过（3.027s，零失败、零跳过），包含 DOCS 仍 FULL、不可用比较、断链诊断、缺失计划/阶段/身份、环境阻塞与错误结果。工作流 YAML 已解析，确认 build 无 needs/if、五个阶段 ID 完整。本轮未执行 Windows PowerShell，待 hosted PR/main 及可选 Windows 本地观察证据。CI-04B 仍需独立启用决定。

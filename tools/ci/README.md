@@ -20,3 +20,12 @@ mode 为建议分类，execution_mode 当前始终 FULL。输出为 JSON。文�
 gate 只验证 JSON 结果契约，不执行命令、不校验 ZIP 哈希、不授予合并许可。result 必须复制 plan 的 version/event/base/head/checkout/merge_base/comparison_base，plan 和 policy_tests 为 success；docs、delivery、windows、stages 的结果由实际验证观察取得；checkout_clean、evidence_verified 必须由可信调用方根据证据给出。缺字段、未知状态、取消、漏跑或不符合计划均失败。CI-04 负责生成这些证据、验证 clean checkout、重新核查 PR base/head 并接入实际门禁。不能手工填 true 代替验证。
 
 详见 [设计文档](../../docs/design/ci-01-02-path-based-verification.md)。
+
+## CI-04A 观察模式
+
+```bash
+python -B tools/ci/shadow.py plan --event pull_request --head HEAD_SHA --base BASE_SHA --out /tmp/scope-plan.json
+pwsh -NoProfile -File ./tools/verify-local-ci.ps1 -ExpectedCommit HEAD_SHA -ScopeBase BASE_SHA
+```
+
+第二条仅在 Windows 执行，替换为实际 SHA。所有五阶段保持开启，额外策略测试和观察计划写进同一证据 ZIP。未传 ScopeBase 时旧入口不变。GitHub 的 plan-shadow 和 scope-audit-shadow 只记录并核对实际完整执行结果，不能决定跳过 Windows。
