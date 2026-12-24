@@ -51,7 +51,7 @@ class ElderHomePortalContentTest {
         Path root = directory.resolve("position-wall");
         fixture(root);
         Path map = root.resolve(HOME);
-        String data = Files.readString(map);
+        String data = String.join("\n", Files.readAllLines(map));
         // Tiled omits the interaction property for position triggers.
         String interaction = ",\n            {\n              \"name\": \"interaction\",\n"
             + "              \"type\": \"string\",\n              \"value\": \"INTERACT\"\n            }";
@@ -69,7 +69,7 @@ class ElderHomePortalContentTest {
         Path root = directory.resolve("unreachable-wall");
         fixture(root);
         Path map = root.resolve(HOME);
-        String data = Files.readString(map);
+        String data = String.join("\n", Files.readAllLines(map));
         String old = "\"name\": \"elder-home-exit\",\n          \"type\": \"trigger\",\n          \"x\": 0,\n          \"y\": 128";
         assertTrue(data.contains(old));
         Files.writeString(map, data.replace(old, old.replace("128", "192")));

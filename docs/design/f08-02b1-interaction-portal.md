@@ -18,3 +18,6 @@ F08.01 样板 M08 西门 (0,2) 是不可走的墙体区域、Tiled INTERACT；�
 B2 将在正式 manifest/map/content 注册 M08、分配 char_g（身份标准中 char_e/f 为客栈老板/伙计，最终分配前核查全仓），用 HOME/VISIT 和 NPC_CROSS_COMMIT 实现接任务后等待、交信后回家及回访。沿用 A 的室内外独立 passage，保留全部 Q03 原台词、资源、条件、守卫、非法/取消/阻塞路径、四方向和完整主支线测试。正式 v8 目前未改；无正式美术、第二章或 RC2。
 
 状态：B1 实现与三项自动化测试提交，待 FULL PR/main CI；未声称实际通过。
+
+
+首次 [CI #451](https://github.com/valuetodays/rpg-next/actions/runs/51514591589) core 235 项、gdx 203 项（2 failure）。下载真实 JUnit XML：真实外置包玩家进出门、存读档及资源状态测试 PASS；两个负例在构造变异样板前的字符串锚点断言失败（第 58、74 行），Windows 检出换行与 LF 锚点不一致，尚未执行拒绝校验。改用 Files.readAllLines 后统一为 LF；两个变异锚点与预期拒绝消息断言均保留，生产 Java 不改，FULL 复验待执行。
