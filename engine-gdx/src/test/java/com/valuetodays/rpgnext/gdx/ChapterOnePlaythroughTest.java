@@ -1462,6 +1462,181 @@ class ChapterOnePlaythroughTest {
         }
     }
 
+    /** F09: all six playtest fixes coexist in one installed v9 journey, with real input and disk saves. */
+    @Test void installedV9CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
+        Path home = directory.resolve("F09 安装内容");
+        String revision = ContentInstallation.initialize(home);
+        assertEquals("chapter-01-classified-v9", revision);
+        var p = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        playToExit(p, true, true, true, false, trial -> {
+            assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));
+            assertEquals(0, trial.game.silver());
+            trial.game.drainResourceFeedback();
+            trial.door("exit_to_m01", "M01", "from_pharmacy");
+            trial.interactActorFrom("q02_customer", Direction.UP);
+            trial.expectEvent("q02_start");
+            var walked = new ArrayList<TilePosition>();
+            var firstLine = new boolean[1];
+            var goal = new TilePosition(23, 20);
+            trial.drain(runtime -> {
+                var companion = runtime.movement().positions().get("liuqinghe");
+                if (companion != null && !firstLine[0]) {
+                    if (walked.isEmpty()) {
+                        var leader = trial.player();
+                        assertEquals(1, Math.abs(leader.x() - companion.x()) + Math.abs(leader.y() - companion.y()));
+                        assertNotEquals(goal, companion);
+                        assertNull(runtime.dialogue());
+                    } else {
+                        var previous = walked.getLast();
+                        assertTrue(Math.abs(previous.x() - companion.x()) + Math.abs(previous.y() - companion.y()) <= 1);
+                    }
+                    walked.add(companion);
+                }
+                if (runtime.dialogue() != null && !firstLine[0]) {
+                    assertEquals("前些日子还只要三十文，怎么今日就要五十文了？", runtime.dialogue().text());
+                    assertEquals(goal, companion);
+                    assertNull(runtime.movement().process("liuqinghe"));
+                    assertEquals(Direction.RIGHT, runtime.facing("liuqinghe"));
+                    firstLine[0] = true;
+                }
+            });
+            assertTrue(firstLine[0]);
+            assertTrue(walked.stream().distinct().count() >= 2);
+            assertMedicineStage(trial, MedicineStage.STARTED);
+            assertFalse(trial.game.runtime().movement().positions().containsKey("liuqinghe"));
+
+            // The pending left-hand dialogue must not steal the separate right-hand shop.
+            trial.door("pharmacy_door", "M03", "player");
+            assertEquals(List.of("herbalist_shop"), trial.game.shopMarkers().stream().map(m -> m.eventId()).toList());
+            trial.approachInteractionTiles(trial.game.shopMarkers().getFirst().tiles());
+            assertNotNull(trial.game.shopMarkers().getFirst().readyTile());
+            trial.interactRegion("pharmacy_shop");
+            assertEquals(GameSession.Mode.SHOP, trial.game.mode());
+            assertEquals("青溪药铺", trial.game.shop().name());
+            assertEquals(Set.of("herb", "tonic", "antidote"), trial.game.shop().prices().keySet());
+            assertTrue(trial.game.shopMarkers().isEmpty());
+            assertThrows(IllegalArgumentException.class, () -> trial.game.trade("sword", false, 1));
+            assertTrue(trial.game.drainResourceFeedback().isEmpty());
+            trial.game.trade("herb", false, 1);
+            assertEquals(List.of(ResourceFeedback.money(2)), trial.game.drainResourceFeedback());
+            trial.game.closeShop();
+            trial.door("exit_to_m01", "M01", "from_pharmacy");
+            assertEquals(List.of("equipment_shop"), trial.game.shopMarkers().stream().map(m -> m.eventId()).toList());
+            trial.interactRegion("equipment_shop");
+            assertEquals("青溪装备铺", trial.game.shop().name());
+            assertEquals(Set.of("sword", "coat", "shoes", "charm"), trial.game.shop().prices().keySet());
+            assertThrows(IllegalArgumentException.class, () -> trial.game.trade("herb", true, 1));
+            assertTrue(trial.game.drainResourceFeedback().isEmpty());
+            trial.game.trade("sword", false, 1);
+            assertEquals(List.of(ResourceFeedback.money(9)), trial.game.drainResourceFeedback());
+            trial.game.trade("shoes", true, 1);
+            assertEquals(List.of(ResourceFeedback.money(-10)), trial.game.drainResourceFeedback());
+            assertEquals(1, trial.game.silver());
+            trial.game.closeShop();
+
+            trial.door("pharmacy_door", "M03", "player");
+            assertDoesNotThrow(() -> f09LeftCounter(trial, false, "q02_confirm"));
+            assertTrue(trial.game.shopMarkers().isEmpty());
+            trial.drain();
+            assertMedicineStage(trial, MedicineStage.CONFIRMED);
+            assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));
+            trial.door("exit_to_m01", "M01", "from_pharmacy");
+            trial.talkActor("net_mender", "q02_clue");
+            trial.door("east_exit", "M04", "player");
+            trial.talkRegion("q02_herb", "q02_collect");
+            trial.door("west_exit", "M01", "from_m04");
+            trial.door("pharmacy_door", "M03", "player");
+            assertMedicineStage(trial, MedicineStage.COLLECTED);
+            assertRealGuide(trial);
+
+            advanceFamilyFromPharmacy(trial, FamilyStage.HELD);
+            assertEquals(List.of(MEDICINE_SCOPE, FAMILY_SCOPE), trial.game.snapshot().leaderScopes());
+            trial.door("exit_to_m01", "M01", "from_pharmacy");
+            trial.enterElderHome();
+            assertFalse(trial.game.runtime().movement().positions().containsKey("elder"));
+            assertEquals(Set.of("q02_herb", "q03_letter"), storyItemIds(trial));
+            assertDoesNotThrow(() -> trial.roundTrip(directory.resolve("f09-empty-home.sav")));
+            trial.leaveElderHome();
+            trial.talkActor("kite_child", "kite_child_request");
+            trial.door("east_exit", "M04", "player");
+            trial.retrieveKite();
+            trial.door("west_exit", "M01", "from_m04");
+            trial.door("inn_door", "M02", "player");
+            assertDoesNotThrow(() -> kitchenRoundTrip(trial, directory.resolve("f09-three-items-kitchen.sav")));
+            assertEquals(Set.of("q02_herb", "q03_letter", "paper_kite"), storyItemIds(trial));
+            trial.door("exit_to_m01", "M01", "from_inn");
+            trial.game.drainResourceFeedback();
+            trial.talkActor("aunt", "kite_child_return");
+            assertEquals(List.of(ResourceFeedback.money(5)), trial.game.drainResourceFeedback());
+            assertEquals(6, trial.game.silver());
+            trial.talkActor("aunt", "aunt_kite");
+            trial.door("pharmacy_door", "M03", "player");
+        });
+        assertMainAndSideItems(p, Set.of("q02_herb", "q03_letter", "medicine_package"), "copper_token", "letter");
+        assertEquals(List.of(MEDICINE_SCOPE, FAMILY_SCOPE), p.game.snapshot().leaderScopes());
+        p.roundTrip(directory.resolve("f09-post-main.sav"));
+        p.talkActor("zhou", "zhou_medicine");
+        p.talkActor("aunt", "aunt_medicine_report");
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+        p.game.drainResourceFeedback();
+        p.talkActor("zhou", "kite_repair_pay");
+        assertEquals(4, p.game.silver());
+        assertEquals(List.of(ResourceFeedback.money(-2)), p.game.drainResourceFeedback());
+        p.roundTrip(directory.resolve("f09-repair-paid.sav"));
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
+        p.talkActor("aunt", "kite_repair_tell");
+        assertEquals(TaskState.COMPLETE, repairTask(p).state());
+
+        p.door("pharmacy_door", "M03", "player");
+        f09LeftCounter(p, true, "q02_deliver");
+        p.drain();
+        assertMedicineStage(p, MedicineStage.DELIVERED);
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("q02_customer", "q02_thanks");
+        assertMedicineStage(p, MedicineStage.THANKED);
+        assertEquals(List.of(FAMILY_SCOPE), p.game.snapshot().leaderScopes());
+        deliverAndReportFamily(p, true);
+        assertTrue(p.game.snapshot().leaderScopes().isEmpty());
+        assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+        assertEquals(4, p.game.silver());
+        assertMainAndSideItems(p, Set.of(), "copper_token", "letter");
+        finishChapter(p, true, Set.of("M01", "M02", "M03", "M04", "M05", "M07", "M08"));
+        p.roundTrip(directory.resolve("f09-ending.sav"));
+        assertEquals(GameSession.Mode.ENDING, p.game.mode());
+        assertTrue(p.game.completed());
+        assertMedicineStage(p, MedicineStage.THANKED);
+        assertFamilyStage(p, FamilyStage.REPORTED);
+        assertSide(p, TaskState.COMPLETE, "", Set.of());
+        assertEquals(TaskState.COMPLETE, repairTask(p).state());
+        assertEquals(4, p.game.silver());
+        assertMainAndSideItems(p, Set.of(), "copper_token", "letter");
+        assertEquals(revision, Files.readString(home.resolve("active.txt")).strip());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
+    }
+
+    // Natural left-side floor and solid edge input, not invisible region-guided navigation.
+    private void f09LeftCounter(Playthrough p, boolean edge, String event) throws Exception {
+        assertEquals(new TilePosition(8, 2), p.player());
+        for (int i = 0; i < 3; i++) {
+            p.press(Direction.RIGHT);
+        }
+        for (int i = 0; i < (edge ? 6 : 5); i++) {
+            p.press(Direction.UP);
+        }
+        if (edge) {
+            p.press(Direction.RIGHT);
+        }
+        var origin = edge ? new TilePosition(11, 8) : new TilePosition(11, 7);
+        var facing = edge ? Direction.RIGHT : Direction.UP;
+        assertEquals(origin, p.player());
+        assertEquals(facing, p.game.runtime().facing("player"));
+        p.roundTrip(directory.resolve("f09-before-" + event + ".sav"));
+        assertEquals(origin, p.player());
+        assertEquals(facing, p.game.runtime().facing("player"));
+        p.interact();
+        p.expectEvent(event);
+    }
+
     private enum MedicineStage { NONE, STARTED, CONFIRMED, CLUE, COLLECTED, DELIVERED, THANKED }
 
     @Test void onlyKiteQuestThenMainChapterFinishes() throws Exception {

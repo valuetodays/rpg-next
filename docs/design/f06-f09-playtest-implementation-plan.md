@@ -125,3 +125,9 @@ F06.05B [PR #93](https://github.com/valuetodays/rpg-next/pull/93) 已合并，ma
 用户确认 F08.01 小屋外观独立 3×3 Tile、室内 8×7 Tile；隔离样板、详细设计及自动化更新，待 FULL PR/main CI 后再进行 F08.02；保留原尺寸历史验收证据。
 
 尺寸修订 PR #109 / #445 / main #446 FULL SUCCESS，429/429。F08.02 拆分 A [通用受保护 NPC 跨图事务](f08-02a-guarded-npc-departure.md)（隔离实现及验证），B 正式接入，修正 NPC passage 不得占玩家转场触发格的实际引擎约束。F08.02A 不改变正式剧情。
+
+## F08.03 工程完成与 F09 续接
+
+F08.03 [PR #114](https://github.com/valuetodays/rpg-next/pull/114) squash merged at `ffc78330777f5c4994dcc1c3748cc24c8d6d8f70`. [PR CI #460](https://github.com/valuetodays/rpg-next/actions/runs/51523122557) / [main CI #461](https://github.com/valuetodays/rpg-next/actions/runs/51525014481) FULL SUCCESS; downloaded actual JUnit XML each 442/442 (235 core, 207 gdx), 0 failures/errors/skips, ElderHomeIntegratedRegressionTest 2/2 each. Five stages success, audit errors=[], plan/audit/build success; exact head `181d53de445652ae774ee7fccee4e5714e94d744`, base `4421afd12b53051f462ce847cd92199c45e5d9d5`, merge preview `e492e15a7ad39a4174a010e13b4cd5f53520d4ef` rechecked before merge. [PR XML](https://github.com/valuetodays/rpg-next/actions/runs/51523122557/artifacts/17742541429), [main XML](https://github.com/valuetodays/rpg-next/actions/runs/51525014481/artifacts/17742149088). Delivery skipped by policy; actual desktop BLOCKED_ENVIRONMENT.
+
+[F09 集中综合回归与玩家验收准备](f09-consolidated-playtest-regression.md)，待新增路线 FULL CI；实机与产品接受仍待用户，不扩大美术、第二章、RC2。

@@ -2,11 +2,17 @@
 
 Updated: 2026-12-24
 
-## 最新交接 · F08.03 小屋空间综合回归
+## 最新交接 · F09 第一章集中综合回归
+
+F08.03 [PR #114](https://github.com/valuetodays/rpg-next/pull/114) squash merged at `ffc78330777f5c4994dcc1c3748cc24c8d6d8f70`. [PR CI #460](https://github.com/valuetodays/rpg-next/actions/runs/51523122557) / [main CI #461](https://github.com/valuetodays/rpg-next/actions/runs/51525014481) FULL SUCCESS; downloaded actual JUnit XML each 442/442 (235 core, 207 gdx), 0 failures/errors/skips, ElderHomeIntegratedRegressionTest 2/2 each. Five stages success, audit errors=[], plan/audit/build success; exact head `181d53de445652ae774ee7fccee4e5714e94d744`, base `4421afd12b53051f462ce847cd92199c45e5d9d5`, merge preview `e492e15a7ad39a4174a010e13b4cd5f53520d4ef` rechecked before merge. [PR XML](https://github.com/valuetodays/rpg-next/actions/runs/51523122557/artifacts/17742541429), [main XML](https://github.com/valuetodays/rpg-next/actions/runs/51525014481/artifacts/17742149088). Delivery skipped by policy; actual desktop BLOCKED_ENVIRONMENT.
+
+[F09](design/f09-consolidated-playtest-regression.md)：新增正式已安装 v9 单会话完整回归（六组反馈、七图、三支线及修补、真实存档及结章），保留生产 Java/资源和旧测试；FULL CI 待核实。F09.02 集中 Windows CI/玩家验收待工程门禁。
+
+## 历史交接 · F08.03 小屋空间综合回归
 
 F08.02B2B [PR #113](https://github.com/valuetodays/rpg-next/pull/113) merged at `4421afd12b53051f462ce847cd92199c45e5d9d5`. [PR CI #458](https://github.com/valuetodays/rpg-next/actions/runs/51519716850) and [main CI #459](https://github.com/valuetodays/rpg-next/actions/runs/51522370926) FULL SUCCESS; actual XML archives each 440/440 (235 core, 205 gdx), 0 failures/errors/skips; five stages success, audit errors=[], plan/audit/build success. Exact PR head `c2a6100faebd0a95c13d2fb928ded5f7bc0b3971`, base `5e6f3af5bb5055c3b5ab912e2f16e51647f982c9`, preview `db56fe20130e828a249e2434ce61f832b3583b95` checked immediately before merge. Delivery skipped by policy; actual desktop BLOCKED_ENVIRONMENT. Native E05 repair verified. [PR XML](https://github.com/valuetodays/rpg-next/actions/runs/51519716850/artifacts/17740064573), [main XML](https://github.com/valuetodays/rpg-next/actions/runs/51522370926/artifacts/17742631768).
 
-[F08.03](design/f08-03-elder-home-integrated-regression.md)：正式 v9 不变，新增室内四方向真实接取与两套真实作用域下持信跨图/磁盘保存恢复回访验证；待 FULL CI，F09 尚未启动。
+[F08.03](design/f08-03-elder-home-integrated-regression.md)：正式 v9 不变，新增室内四方向真实接取与两套真实作用域下持信跨图/磁盘保存恢复回访验证；PR/main FULL SUCCESS（见上），进入 F09。
 
 ## 历史交接 · F08.02B2B 正式接入
 
