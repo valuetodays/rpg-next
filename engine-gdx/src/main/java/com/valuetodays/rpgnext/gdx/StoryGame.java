@@ -47,10 +47,6 @@ public final class StoryGame extends ApplicationAdapter {
     private static final Color SHOP_READY = Color.valueOf("e5dcff");
     private static final Color SHOP_LABEL = Color.valueOf("302744");
     private static final Color RESOURCE_PANEL = Color.valueOf("172c30");
-    private static final Color MESSAGE_INFO = Color.valueOf("9ac9ee");
-    private static final Color MESSAGE_SUCCESS = Color.valueOf("a2d6a0");
-    private static final Color MESSAGE_WARN = Color.valueOf("ffd283");
-    private static final Color MESSAGE_ERROR = Color.valueOf("f0a4a4");
     private final ResourceFeedbackPlayback resourceFeedback = new ResourceFeedbackPlayback();
     private final List<GameMessage> frameMessages = new ArrayList<>();
     private boolean isolatedRewrite;
@@ -587,21 +583,10 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void drawMessage(GameMessage message, float y) {
-        var accent = switch (message.level()) {
-            case INFO -> MESSAGE_INFO;
-            case SUCCESS -> MESSAGE_SUCCESS;
-            case WARN -> MESSAGE_WARN;
-            case ERROR -> MESSAGE_ERROR;
-        };
-        String label = switch (message.level()) {
-            case INFO -> "信息";
-            case SUCCESS -> "成功";
-            case WARN -> "警告";
-            case ERROR -> "错误";
-        };
+        var accent = GameMessagePresentation.accent(message.level());
         rect(224, y, 512, 39, RESOURCE_PANEL);
         rect(224, y, 4, 39, accent);
-        text(label + "  " + message.text(), 236, y + 31, 488, Align.center, accent);
+        text(GameMessagePresentation.body(message), 236, y + 31, 488, Align.center, accent);
     }
 
     private void shopScreen() {

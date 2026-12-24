@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.01B3 message presentation (2026-12-24)
+
+B2 PR #139 / PR #477 / main #478 FULL SUCCESS, main `1b02cd2a853f19e2bcc5b09d5842a0c8b535c0d1`, actual XML 459/459 both, audit errors=[], desktop BLOCKED_ENVIRONMENT. User screenshot confirms shop WARN and requests no severity words. B3 candidate shows unmodified message body with existing distinct accent/color stripe, no extra icon, two new presentation tests, same queue, duration, position and transactions. See [B3](docs/design/f10-01b-debug-room-stations.md). Exact FULL PR/main gate, no real desktop PASS claim; #130/#132 open, F10.02A not committed, F10.02B not fully accepted; #122/art/Chapter 02/RC2 deferred.
+
 ## Current handoff · F10.01B2 repeatable debug and typed messages (2026-12-24)
 
 F10.01B1 PR #138 / PR #475 / main #476 FULL SUCCESS, main `cbd5fface5465b29bf6977dc1f049936c52d75f9`, actual XML both 455/455, audit errors=[], desktop BLOCKED_ENVIRONMENT; user screenshot shows actual spend and insufficient balance. User requests all debug stations repeat, +10000 / set1, future equipment testing, upper typed info/success/warn/error messages. B2 candidate uses isolated save re-arm only; no relaxation of normal ONCE, adds real equipment shop, exact debug-only balance and typed transient message lanes; 2s candidate, actual desktop not verified. See [B2](docs/design/f10-01b-debug-room-stations.md). F10.02A uncommitted; message foundation is explicit early F10.02B subtask only, not full player acceptance. Exact FULL PR/main gate, no issue closure, #122/art/Chapter 02/RC2 deferred.

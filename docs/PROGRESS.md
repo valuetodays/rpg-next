@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.01B3 消息视觉精简（候选）
+
+B2 PR #139 合并 main `1b02cd2a853f19e2bcc5b09d5842a0c8b535c0d1`；[PR #477](https://github.com/valuetodays/rpg-next/actions/runs/51563068789) / [main #478](https://github.com/valuetodays/rpg-next/actions/runs/51563657905) FULL SUCCESS，实际 XML 分别459/459（235 core、224 gdx），零 failures/errors/skips，audit errors=[]，五阶段及 plan/audit/build success；桌面 BLOCKED_ENVIRONMENT。用户实机截图确认装备铺 WARN 已显示，但要求取消“警告”这类等级文字。 全部分级消息去除自动等级文字，保留既有色条/文字颜色与原始正文，位置及队列不变，新增两项回归。见 [B3](design/f10-01b-debug-room-stations.md)。待 FULL PR/main gate；真实效果未核验。F10.02A 未提交，#122、正式美术、第二章、RC2 暂缓。
+
 ## 最新交接 · F10.01B2 可重复调试与通用消息基础（候选）
 
 B1 PR #138 / PR #475 / main #476 FULL SUCCESS，main `cbd5fface5465b29bf6977dc1f049936c52d75f9`，实际 XML 455/455 两次，audit errors=[]；用户实机验证真实消费和不足。用户要求所有测试站可重复、加万两/余额1两、装备后续测试、上方 INFO/SUCCESS/WARN/ERROR 消息。B2 隔离快照重开选中 ONCE，正式规则不变；12实体台、真实装备铺与分级消息双通道，2秒候选（F10.02B 提前子项）。详细见 [B2](design/f10-01b-debug-room-stations.md)。待 FULL PR/main CI 及用户验证，F10.02A 仍未提交；#132 开放。
