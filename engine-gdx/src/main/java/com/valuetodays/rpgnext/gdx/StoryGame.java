@@ -23,6 +23,8 @@ import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 import com.valuetodays.rpgnext.core.content.BattleCommandSelection;
 import com.valuetodays.rpgnext.core.content.GameSession;
+import com.valuetodays.rpgnext.core.content.GameMessage;
+import java.util.ArrayList;
 import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
@@ -45,9 +47,13 @@ public final class StoryGame extends ApplicationAdapter {
     private static final Color SHOP_READY = Color.valueOf("e5dcff");
     private static final Color SHOP_LABEL = Color.valueOf("302744");
     private static final Color RESOURCE_PANEL = Color.valueOf("172c30");
-    private static final Color RESOURCE_GAIN = Color.valueOf("eacb92");
-    private static final Color RESOURCE_SPEND = Color.valueOf("efb2a0");
+    private static final Color MESSAGE_INFO = Color.valueOf("9ac9ee");
+    private static final Color MESSAGE_SUCCESS = Color.valueOf("a2d6a0");
+    private static final Color MESSAGE_WARN = Color.valueOf("ffd283");
+    private static final Color MESSAGE_ERROR = Color.valueOf("f0a4a4");
     private final ResourceFeedbackPlayback resourceFeedback = new ResourceFeedbackPlayback();
+    private final List<GameMessage> frameMessages = new ArrayList<>();
+    private boolean isolatedRewrite;
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final ExplorationCamera explorationCamera = new ExplorationCamera();
     private ExplorationCamera openingCamera;
@@ -329,9 +335,17 @@ public final class StoryGame extends ApplicationAdapter {
                 boolean cancel = choosing && edge(Keys.ESCAPE);
                 boolean interact = !inDialogue && !choosing && !skipping && edge(Keys.E);
                 long beforeLoad = session.runtime().mapLoadId();
-                session.update(Gdx.graphics.getDeltaTime(), new RuntimeCoordinator.Input(
-                    arrow(true), arrow(false), interact, confirm, List.of(), cancel));
-                if (session.runtime().mapLoadId() != beforeLoad || session.mode() == GameSession.Mode.ENDING) {
+                var input = new RuntimeCoordinator.Input(arrow(true), arrow(false), interact, confirm, List.of(), cancel);
+                if (isolatedRun == null) {
+                    session.update(Gdx.graphics.getDeltaTime(), input);
+                } else {
+                    var result = isolatedRun.update(Gdx.graphics.getDeltaTime(), input);
+                    isolatedRewrite = result.rebuilt();
+                    if (result.message() != null) {
+                        frameMessages.add(result.message());
+                    }
+                }
+                if ((!isolatedRewrite && session.runtime().mapLoadId() != beforeLoad) || session.mode() == GameSession.Mode.ENDING) {
                     autoPending = true;
                 }
                 if (autoPending && session.canSave()) {
@@ -533,12 +547,10 @@ public final class StoryGame extends ApplicationAdapter {
                 var option = options.get(shopCursor);
                 try {
                     session.trade(option.itemId(), option.buy(), 1);
-                    // Each new transaction is immediately visible, never queued behind old trades.
-                    resourceFeedback.clear();
                     tradeMessage = "";
                 } catch (IllegalArgumentException | ArithmeticException rejected) {
-                    resourceFeedback.clear();
                     tradeMessage = "交易失败：银两或物品数量不足，或已达上限";
+                    frameMessages.add(GameMessage.warn("交易失败：银两、物品不足或超限"));
                 }
                 shopCursor = Math.min(shopCursor, session.tradeOptions().size() - 1);
             }
@@ -563,15 +575,33 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void drawResourceFeedback() {
-        var receipt = resourceFeedback.current();
-        if (receipt == null) {
-            return;
-        }
         float y = session.mode() == GameSession.Mode.SHOP ? 65 : 449;
+        var urgent = resourceFeedback.urgentMessage();
+        var normal = resourceFeedback.message();
+        if (urgent != null) {
+            drawMessage(urgent, y);
+        }
+        if (normal != null) {
+            drawMessage(normal, urgent == null ? y : y + (session.mode() == GameSession.Mode.SHOP ? 41 : -41));
+        }
+    }
+
+    private void drawMessage(GameMessage message, float y) {
+        var accent = switch (message.level()) {
+            case INFO -> MESSAGE_INFO;
+            case SUCCESS -> MESSAGE_SUCCESS;
+            case WARN -> MESSAGE_WARN;
+            case ERROR -> MESSAGE_ERROR;
+        };
+        String label = switch (message.level()) {
+            case INFO -> "信息";
+            case SUCCESS -> "成功";
+            case WARN -> "警告";
+            case ERROR -> "错误";
+        };
         rect(224, y, 512, 39, RESOURCE_PANEL);
-        Color accent = receipt.gain() ? RESOURCE_GAIN : RESOURCE_SPEND;
         rect(224, y, 4, 39, accent);
-        text(receipt.text(), 236, y + 31, 488, Align.center, accent);
+        text(label + "  " + message.text(), 236, y + 31, 488, Align.center, accent);
     }
 
     private void shopScreen() {
@@ -807,14 +837,21 @@ public final class StoryGame extends ApplicationAdapter {
                         default -> -1;
                     };
                 }
+                isolatedRewrite = false;
+                frameMessages.clear();
                 update();
                 long feedbackMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
-                if (previousMode != session.mode() || previousRuntime != session.runtime() || previousMap != feedbackMap) {
+                if ((!isolatedRewrite && previousRuntime != session.runtime()) || session.mode() == GameSession.Mode.TITLE) {
                     resourceFeedback.clear();
                 }
                 var receipts = session.drainResourceFeedback();
-                if (session.mode() == GameSession.Mode.EXPLORING || session.mode() == GameSession.Mode.SHOP) {
-                    resourceFeedback.advance(Gdx.graphics.getDeltaTime(), receipts);
+                frameMessages.addAll(session.drainMessages());
+                boolean visible = session.mode() == GameSession.Mode.EXPLORING || session.mode() == GameSession.Mode.SHOP;
+                // Paused, obscured or transitioned frames cannot spend a message's visible time.
+                double visibleSeconds = visible && previousMode == session.mode() && sceneFade == 0
+                    && (previousMap == feedbackMap || isolatedRewrite) ? Gdx.graphics.getDeltaTime() : 0;
+                if (session.mode() != GameSession.Mode.TITLE && session.mode() != GameSession.Mode.ENDING) {
+                    resourceFeedback.advance(visibleSeconds, receipts, frameMessages);
                 } else {
                     resourceFeedback.clear();
                 }
@@ -845,7 +882,10 @@ public final class StoryGame extends ApplicationAdapter {
                     audio.cue(StoryAudioPlan.Cue.CONFIRM);
                 }
                 long nextMap = session.runtime() == null ? -1 : session.runtime().mapLoadId();
-                if (previousMode == session.mode() && previousMap != nextMap
+                if (isolatedRewrite) {
+                    // Re-arming a test counter is not a map transfer or a visual fade.
+                    sceneFade = 0;
+                } else if (previousMode == session.mode() && previousMap != nextMap
                     && session.runtime() != null && session.runtime().scriptedArrival()) {
                     sceneFade = 0;
                 } else if (previousMode != session.mode() || previousMap != nextMap) {
@@ -1037,8 +1077,8 @@ public final class StoryGame extends ApplicationAdapter {
             rect(x, y, 2, size, edge);
             rect(x + size - 2, y, 2, size, edge);
             float center = x + size / 2;
-            rect(center - 59, y - 26, 118, 25, Color.valueOf("172c30"));
-            text(station.label(), center - 59, y - 1, 118, Align.center, Color.WHITE);
+            rect(center - 47, y - 26, 94, 25, Color.valueOf("172c30"));
+            text(station.label(), center - 47, y - 1, 94, Align.center, Color.WHITE);
         }
     }
 
@@ -1532,7 +1572,7 @@ public final class StoryGame extends ApplicationAdapter {
             text("银两 " + session.silver() + "  /  金疮药 " + session.bag().count("herb")
                 + "  /  回气丹 " + session.bag().count("tonic"),
                 44, 101, 872, Align.left, Color.valueOf("eacb92"));
-            text(session.notice().isEmpty() ? IsolatedStoryRun.GUIDE : session.notice(),
+            text(session.inlineNotice().isEmpty() ? IsolatedStoryRun.GUIDE : session.inlineNotice(),
                 44, 60, 872, Align.left, Color.LIGHT_GRAY);
         } else {
             text(session.objective(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
@@ -1541,7 +1581,7 @@ public final class StoryGame extends ApplicationAdapter {
             if (side.isPresent()) {
                 text("支线：" + side.get().objective(), 44, 73, 872, Align.left, Color.LIGHT_GRAY);
             }
-            text(session.notice().isEmpty() ? "触碰六芒星切换地图    E  交互    Esc  游戏菜单" : session.notice(),
+            text(session.inlineNotice().isEmpty() ? "触碰六芒星切换地图    E  交互    Esc  游戏菜单" : session.inlineNotice(),
                 44, side.isPresent() ? 45 : 60, 872, Align.left, Color.LIGHT_GRAY);
         }
     }

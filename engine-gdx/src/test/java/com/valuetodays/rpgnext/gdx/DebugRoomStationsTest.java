@@ -5,6 +5,7 @@ import com.valuetodays.rpgnext.core.MovementConfig;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.content.GameSession;
+import com.valuetodays.rpgnext.core.content.GameMessage;
 import com.valuetodays.rpgnext.core.content.ResourceFeedback;
 import com.valuetodays.rpgnext.core.content.SaveFile;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
@@ -16,14 +17,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DebugRoomStationsTest {
-    @Test void allNineAuthoredStationsHaveDistinctSingleTileLabelsAndReachableApproaches() throws Exception {
+    @Test void allTwelveAuthoredStationsHaveDistinctSingleTileLabelsAndReachableApproaches() throws Exception {
         try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
             assertEquals(Set.of("probe", "gain_money", "spend_money", "gain_item", "take_item",
-                "chest", "batch_receipts", "shop", "battle"), run.stations().keySet());
+                "chest", "batch_receipts", "shop", "battle", "gain_large", "balance_one", "equipment_shop"), run.stations().keySet());
             var map = run.session().runtime().map();
             assertEquals(20, map.collision().grid().columns());
             assertEquals(10, map.collision().grid().rows());
-            assertEquals(9, run.stations().values().stream().map(IsolatedStoryRun.Station::label).distinct().count());
+            assertEquals(12, run.stations().values().stream().map(IsolatedStoryRun.Station::label).distinct().count());
             for (var entry : run.stations().entrySet()) {
                 TilePosition tile = entry.getValue().tile();
                 assertEquals(Set.of(tile), map.regions().get(entry.getKey()).tiles());
@@ -40,13 +41,13 @@ class DebugRoomStationsTest {
             var normalSpeed = game.runtime().movement().config();
             game.runtime().setConfig(new MovementConfig(.01));
             step(game, Direction.UP); // (2,3), lower aisle
-            for (int x = 2; x < 6; x++) {
+            for (int x = 2; x < 5; x++) {
                 step(game, Direction.RIGHT);
             }
             game.runtime().setConfig(normalSpeed);
             // Hold the direction as a real player would; cannot step on the gain-money target.
             holdToward(game, Direction.DOWN);
-            assertEquals(new TilePosition(6, 2), player(game));
+            assertEquals(new TilePosition(5, 2), player(game));
             assertEquals(Direction.DOWN, game.runtime().facing("player"));
             assertTrue(game.canSave());
             game.update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
@@ -59,7 +60,7 @@ class DebugRoomStationsTest {
             }
             game.runtime().setConfig(normalSpeed);
             holdToward(game, Direction.UP);
-            assertEquals(new TilePosition(6, 6), player(game));
+            assertEquals(new TilePosition(5, 6), player(game));
             assertEquals(Direction.UP, game.runtime().facing("player"));
             assertTrue(game.canSave());
             game.update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
@@ -230,6 +231,131 @@ class DebugRoomStationsTest {
         assertTrue(game.canSave());
         assertEquals(12, game.silver());
         assertTrue(game.runtime().progress().completedOnce().contains(new EventKey("DEBUG_ROOM", "battle")));
+    }
+
+    @Test void isolatedRepeatRearmsOnlyTheSelectedStationAndKeepsRealMoneyItemAndChestReceipts() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+            var game = run.session();
+            for (int i = 1; i <= 3; i++) {
+                interact(run, "gain_money");
+                assertEquals(5L * i, game.silver());
+                receipts(game, ResourceFeedback.money(5));
+            }
+            var moneyKey = new EventKey("DEBUG_ROOM", "gain_money");
+            assertTrue(game.runtime().progress().completedOnce().contains(moneyKey));
+            for (int i = 1; i <= 2; i++) {
+                interact(run, "gain_item");
+                assertEquals(2 + i, game.bag().count("herb"));
+                receipts(game, ResourceFeedback.item("金疮药", 1));
+                interact(run, "take_item");
+                assertEquals(1 + i, game.bag().count("herb"));
+                receipts(game, ResourceFeedback.item("金疮药", -1));
+                interact(run, "chest");
+                assertEquals(2 + i, game.bag().count("herb"));
+                receipts(game, ResourceFeedback.item("金疮药", 1));
+            }
+            for (int i = 1; i <= 2; i++) {
+                interact(run, "batch_receipts");
+                assertEquals(15 + 5L * i, game.silver());
+                receipts(game, ResourceFeedback.item("金疮药", 1),
+                    ResourceFeedback.item("回气丹", 1), ResourceFeedback.money(5));
+            }
+            assertTrue(game.runtime().progress().completedOnce().contains(moneyKey));
+            assertTrue(game.runtime().progress().completedOnce().contains(new EventKey("DEBUG_ROOM", "chest")));
+            assertEquals(6, game.bag().count("herb"));
+            assertEquals(3, game.bag().count("tonic"));
+            var save = run.saveDirectory().resolve("manual.sav");
+            SaveFile.write(save, game.snapshot());
+            game.restore(SaveFile.read(save));
+            interact(run, "gain_money");
+            assertEquals(30, game.silver());
+            receipts(game, ResourceFeedback.money(5));
+        }
+    }
+
+    @Test void largeGainAndExactBalanceKeepEquipmentAndRealInsufficientFundsMessage() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+            var game = run.session();
+            for (int i = 1; i <= 2; i++) {
+                interact(run, "gain_large");
+                assertEquals(10000L * i, game.silver());
+                receipts(game, ResourceFeedback.money(10000));
+            }
+            interact(run, "equipment_shop");
+            assertEquals("青溪装备铺", game.shop().name());
+            assertTrue(game.tradeOptions().contains(new GameSession.TradeOption("coat", true, 12)));
+            game.trade("coat", true, 1);
+            receipts(game, ResourceFeedback.money(-12));
+            game.closeShop();
+            var bag = game.bag();
+            var chars = game.snapshot().characters();
+            var completed = game.runtime().progress().completedOnce();
+            var result = interact(run, "balance_one");
+            assertEquals(GameMessage.info("银两已重置为 1 两"), result.message());
+            assertEquals(1, game.silver());
+            assertEquals(bag, game.bag());
+            assertEquals(chars, game.snapshot().characters());
+            assertEquals(completed, game.runtime().progress().completedOnce());
+            receipts(game);
+            result = interact(run, "balance_one");
+            assertFalse(result.rebuilt());
+            assertEquals(1, game.silver());
+            for (int i = 0; i < 2; i++) {
+                interact(run, "spend_money");
+                assertEquals(1, game.silver());
+                receipts(game);
+                assertEquals("银两不足，无法支付", game.notice());
+                assertTrue(game.inlineNotice().isEmpty());
+                assertEquals(List.of(GameMessage.warn("银两不足，无法支付")), game.drainMessages());
+                assertTrue(game.drainMessages().isEmpty());
+            }
+            interact(run, "gain_money");
+            receipts(game, ResourceFeedback.money(5));
+            interact(run, "spend_money");
+            assertEquals(4, game.silver());
+            receipts(game, ResourceFeedback.money(-2));
+            assertTrue(game.drainMessages().isEmpty());
+            assertEquals(0, run.reset().silver());
+            assertTrue(run.session().drainMessages().isEmpty());
+        }
+    }
+
+    @Test void repeatedBattleStationUsesRealBattleAfterFormerOnceCompletion() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content(), bound -> 0)) {
+            var game = run.session();
+            interact(run, "battle");
+            for (int i = 0; i < 20 && game.battle().result() == BattleEngine.Result.ONGOING; i++) {
+                var battle = game.battle();
+                game.resolveRound(List.of(battle.combatant("char_a").mp() >= 3
+                    ? BattleEngine.Command.skill("char_a", "bandit", "slash")
+                    : BattleEngine.Command.attack("char_a", "bandit")));
+            }
+            assertEquals(BattleEngine.Result.VICTORY, game.battle().result());
+            game.acknowledgeBattle();
+            assertNotNull(game.runtime().dialogue());
+            run.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+            assertTrue(game.canSave());
+            assertEquals(12, game.silver());
+            var key = new EventKey("DEBUG_ROOM", "battle");
+            assertTrue(game.runtime().progress().completedOnce().contains(key));
+            interact(run, "battle");
+            assertEquals(GameSession.Mode.BATTLE, game.mode());
+            assertFalse(game.runtime().progress().completedOnce().contains(key));
+        }
+    }
+
+    private static IsolatedStoryRun.FrameResult interact(IsolatedStoryRun run, String station) {
+        var game = run.session();
+        approach(game, station);
+        run.update(0, RuntimeCoordinator.Input.NONE);
+        var result = run.update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
+        if (game.mode() == GameSession.Mode.EXPLORING && game.runtime().dialogue() == null) {
+            for (int i = 0; i < 10 && !game.canSave(); i++) {
+                run.update(.01, RuntimeCoordinator.Input.NONE);
+            }
+            assertTrue(game.canSave());
+        }
+        return result;
     }
 
     private static void receipts(GameSession game, ResourceFeedback... expected) {

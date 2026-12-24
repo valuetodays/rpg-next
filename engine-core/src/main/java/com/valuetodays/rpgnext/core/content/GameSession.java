@@ -112,7 +112,9 @@ public final class GameSession {
     private String encounterId;
     private InventoryContent.Shop shop;
     private String notice = "";
+    private String messageNotice = "";
     private final List<ResourceFeedback> resourceFeedback = new ArrayList<>();
+    private final List<GameMessage> messages = new ArrayList<>();
     public record TradeOption(String itemId, boolean buy, int price) {}
     public record ItemOption(String itemId, String actorId, boolean unequip) {}
 
@@ -248,6 +250,7 @@ public final class GameSession {
     public Inventory bag() { return bag; }
     public InventoryContent.Shop shop() { return shop; }
     public String notice() { return notice; }
+    public String inlineNotice() { return notice.equals(messageNotice) ? "" : notice; }
 
     /** Consume each committed receipt exactly once. Presentation state is never saved. */
     public List<ResourceFeedback> drainResourceFeedback() {
@@ -255,6 +258,19 @@ public final class GameSession {
         resourceFeedback.clear();
         return result;
     }
+    /** One transient notification per actual outcome, never saved or replayed from a notice string. */
+    public List<GameMessage> drainMessages() {
+        var result = List.copyOf(messages);
+        messages.clear();
+        return result;
+    }
+
+    private void warn(String text) {
+        notice = text;
+        messageNotice = text;
+        messages.add(GameMessage.warn(text));
+    }
+
     public int owned(String id) {
         return bag.count(id) + (int) roster.characters.values().stream().flatMap(a -> a.equipment().values().stream())
             .filter(gear -> gear.id().equals(id)).count();
@@ -436,6 +452,8 @@ public final class GameSession {
         shop = null;
         notice = "";
         resourceFeedback.clear();
+        messages.clear();
+        messageNotice = "";
         clearBattle();
         mode = completed() ? Mode.ENDING : Mode.EXPLORING;
     }
@@ -454,6 +472,8 @@ public final class GameSession {
         shop = null;
         notice = "";
         resourceFeedback.clear();
+        messages.clear();
+        messageNotice = "";
         clearBattle();
         mode = Mode.EXPLORING;
     }
@@ -671,7 +691,7 @@ public final class GameSession {
 
     private void rest(RestParty rest) {
         if (silver < rest.price()) {
-            notice = "银两不足，无法休整";
+            warn("银两不足，无法休整");
             runtime.completeSessionAction(false);
             return;
         }
@@ -724,7 +744,7 @@ public final class GameSession {
             return;
         }
         if (!money.gain() && silver < money.amount()) {
-            notice = "银两不足，无法支付";
+            warn("银两不足，无法支付");
             runtime.completeSessionAction(false);
             return;
         }
@@ -732,7 +752,7 @@ public final class GameSession {
         try {
             next = money.gain() ? Math.addExact(silver, money.amount()) : silver - money.amount();
         } catch (ArithmeticException rejected) {
-            notice = "银两超限，无法领取";
+            warn("银两超限，无法领取");
             runtime.completeSessionAction(false);
             return;
         }
@@ -760,7 +780,7 @@ public final class GameSession {
                 next = bag.remove(item.itemId(), item.quantity());
             }
         } catch (IllegalArgumentException rejected) {
-            notice = item.gain() ? "背包已满，无法领取" : "物品数量不足";
+            warn(item.gain() ? "背包已满，无法领取" : "物品数量不足");
             runtime.completeSessionAction(false);
             return;
         }
@@ -836,7 +856,7 @@ public final class GameSession {
             }
             nextSilver = Math.addExact(silver, loot.silver());
         } catch (IllegalArgumentException | ArithmeticException rejected) {
-            notice = "背包已满或银两超限，整理后再领取";
+            warn("背包已满或银两超限，整理后再领取");
             runtime.completeSessionAction(false);
             return;
         }
@@ -1056,6 +1076,8 @@ public final class GameSession {
             silver = 0;
             bag = Inventory.empty();
             resourceFeedback.clear();
+            messages.clear();
+            messageNotice = "";
             mode = Mode.TITLE;
         }
         clearBattle();

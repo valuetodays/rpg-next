@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.01B2 repeatable debug and typed messages (2026-12-24)
+
+F10.01B1 PR #138 / PR #475 / main #476 FULL SUCCESS, main `cbd5fface5465b29bf6977dc1f049936c52d75f9`, actual XML both 455/455, audit errors=[], desktop BLOCKED_ENVIRONMENT; user screenshot shows actual spend and insufficient balance. User requests all debug stations repeat, +10000 / set1, future equipment testing, upper typed info/success/warn/error messages. B2 candidate uses isolated save re-arm only; no relaxation of normal ONCE, adds real equipment shop, exact debug-only balance and typed transient message lanes; 2s candidate, actual desktop not verified. See [B2](docs/design/f10-01b-debug-room-stations.md). F10.02A uncommitted; message foundation is explicit early F10.02B subtask only, not full player acceptance. Exact FULL PR/main gate, no issue closure, #122/art/Chapter 02/RC2 deferred.
+
 ## Current handoff · F10.01B1 debug station usability repair (2026-12-24)
 
 F10.01B PR #137 merged at `79da79650ab9eb22afe3789206a23a886dc66f07`, PR #472/main #473 FULL SUCCESS, both actual XML 454/454 (235 core/219 gdx), audit errors=[], desktop BLOCKED_ENVIRONMENT; exact evidence in [B document](docs/design/f10-01b-debug-room-stations.md). User real screenshot reports five bottom stations inaccessible. Debug-region interaction checks faced tile not standing tile; B allowed stepping onto targets. B1 candidate makes all nine region targets solid counters, keeps production interaction unchanged, clarifies debug display and tests sustained direction input. F10.02A analysis paused, not committed; wait for FULL PR/main and user debug-room retest. #122, formal art/audio, Chapter 02, RC2 deferred. No issue closure or real desktop PASS claim.
