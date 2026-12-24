@@ -63,3 +63,9 @@ PR #138 合并 main `cbd5fface5465b29bf6977dc1f049936c52d75f9`；[PR #475](https
 用户要求银两不足在获取物品相同的上方区域显示，并支持 Vue 风格 info/success/warn/error。新增瞬时 GameMessage（INFO / SUCCESS / WARN / ERROR）；实际成功收据映射 SUCCESS/INFO，不改变其领域语义。真实收支/领取/休整失败生成 WARN，不产生 ResourceFeedback；商店异常经 UI 转 WARN。原 notice API 保留，已升级为消息的失败不再重复显示于底栏。正常消息与警告/错误双通道 FIFO，警告可与正在显示的收据同时呈现，非阻塞，带等级文字及不同颜色；单条显示逻辑 2.0 秒，移除交易替换，隐藏/淡入过程中暂停计时，真实换章/读档/重置清空，不存档。探索上方，商店沿用原下部区域（位置待集中实机核验）。明确非真实图形证据，尚不声称完整 F10.02B 实机可见性；F10.02A 战后对白逻辑未提交，待复测后按计划处理。
 
 验证：原455项基线；三项隔离回归与一项分级消息独立时长回归，原1.8秒测试提升到2秒。完整 PR/main FULL 待核验；不修改正式内容、CI/Ruleset，无正式美术/第二章/RC2/#122。用户运行命令保持 `git pull --ff-only && ./gradlew :engine-gdx:debugRoom`（已检出 main，缓存约10–30秒）。
+
+## F10.01B3 · 消息视觉精简（用户实机反馈）
+
+B2 PR #139 合并 main `1b02cd2a853f19e2bcc5b09d5842a0c8b535c0d1`；[PR #477](https://github.com/valuetodays/rpg-next/actions/runs/51563068789) / [main #478](https://github.com/valuetodays/rpg-next/actions/runs/51563657905) FULL SUCCESS，实际 XML 分别459/459（235 core、224 gdx），零 failures/errors/skips，audit errors=[]，五阶段及 plan/audit/build success；桌面 BLOCKED_ENVIRONMENT。用户实机截图确认装备铺 WARN 已显示，但要求取消“警告”这类等级文字。
+
+统一消息渲染只显示原始正文，INFO/SUCCESS/WARN/ERROR 保留为内部类型，不自动加“信息/成功/警告/错误”。复用既有蓝/绿/黄/红文字及左侧色条，不额外添加图标，不剥离正文原有词语。探索与商店共享样式；位置、双通道 FIFO、2秒逻辑、真实事务和正常/隔离范围不变。新增两项纯呈现回归，保留现有459项。待 FULL PR/main 实际证据，真实像素效果未核验。#130/#132 开放，F10.02A 未提交，完整 F10.02B 尚未验收。
