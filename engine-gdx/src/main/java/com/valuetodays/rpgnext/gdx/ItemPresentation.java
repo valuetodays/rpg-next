@@ -8,6 +8,7 @@ import com.valuetodays.rpgnext.core.item.ItemDefinition;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.*;
 import java.util.ArrayList;
 import java.util.List;
+import static com.valuetodays.rpgnext.gdx.UiRichText.*;
 
 /** Read-only item descriptions and previews, derived from the actual rules and data. */
 final class ItemPresentation {
@@ -90,19 +91,69 @@ final class ItemPresentation {
         return List.copyOf(lines);
     }
 
+    /** Shared category accent in shop, bag and character detail panels. */
+    static Tone categoryTone(ItemDefinition item) {
+        return switch (item) {
+            case Medicine ignored -> Tone.MEDICINE;
+            case Goods goods -> goods.quest() ? Tone.QUEST : Tone.GOODS;
+            case Equipment gear -> switch (gear.slot()) {
+                case WEAPON -> Tone.WEAPON;
+                case ARMOR -> Tone.ARMOR;
+                case SHOES -> Tone.SHOES;
+                case ACCESSORY -> Tone.ACCESSORY;
+            };
+        };
+    }
+
+    static List<UiRichText> styledDetails(ContentPack content, ItemDefinition item) {
+        var lines = details(content, item);
+        var result = new ArrayList<UiRichText>();
+        String label = switch (item) {
+            case Equipment gear -> slot(gear.slot());
+            case Medicine ignored -> "药品";
+            case Goods goods -> goods.quest() ? "任务物品" : "普通物品";
+        };
+        String prefix = switch (item) {
+            case Equipment ignored -> "装备部位：";
+            case Medicine ignored -> "类型：";
+            case Goods ignored -> "";
+        };
+        String suffix = item instanceof Goods goods && goods.quest() ? "，不可出售" : "";
+        result.add(line(plain(prefix), new Span(label, categoryTone(item)), plain(suffix)));
+        for (String other : lines.subList(1, lines.size())) {
+            result.add(line(plain(other)));
+        }
+        return List.copyOf(result);
+    }
+
+    static String shopQuantity(long price, int count) {
+        return "价格 " + price + " 银两  持有 " + count;
+    }
+
     static List<String> equipmentPreview(CharacterState member, Equipment gear, boolean unequip) {
+        return styledEquipmentPreview(member, gear, unequip).stream().map(UiRichText::plainText).toList();
+    }
+
+    static List<UiRichText> styledEquipmentPreview(CharacterState member, Equipment gear, boolean unequip) {
         var old = member.equipment().get(gear.slot());
         var next = unequip ? member.unequip(gear.slot()) : member.equip(gear);
         var before = member.battleEntry().definition();
         var after = next.battleEntry().definition();
-        return List.of("当前：" + (old == null ? "未装备" : old.name()) + "  更换：" + (unequip ? "未装备" : gear.name()),
-            "最大生命 " + change(before.maxHp(), after.maxHp()) + "  内力 " + change(before.maxMp(), after.maxMp()),
-            "攻击 " + change(before.attack(), after.attack()) + "  防御 " + change(before.defense(), after.defense()),
-            "速度 " + change(before.speed(), after.speed()));
+        return List.of(line(plain("当前：" + (old == null ? "未装备" : old.name()) + "  更换：" + (unequip ? "未装备" : gear.name()))),
+            line(change("最大生命", before.maxHp(), after.maxHp()), delta(before.maxHp(), after.maxHp()),
+                change("  内力", before.maxMp(), after.maxMp()), delta(before.maxMp(), after.maxMp())),
+            line(change("攻击", before.attack(), after.attack()), delta(before.attack(), after.attack()),
+                change("  防御", before.defense(), after.defense()), delta(before.defense(), after.defense())),
+            line(change("速度", before.speed(), after.speed()), delta(before.speed(), after.speed())));
     }
 
-    private static String change(int before, int after) {
+    private static Span change(String label, int before, int after) {
+        return plain(label + " " + before + " > " + after + " ");
+    }
+
+    private static Span delta(int before, int after) {
         int delta = after - before;
-        return before + " > " + after + " (" + (delta > 0 ? "+" : "") + delta + ")";
+        return new Span("(" + (delta > 0 ? "+" : "") + delta + ")",
+            delta > 0 ? Tone.POSITIVE : delta < 0 ? Tone.NEGATIVE : Tone.ZERO);
     }
 }

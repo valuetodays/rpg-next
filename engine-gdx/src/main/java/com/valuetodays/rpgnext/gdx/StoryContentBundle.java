@@ -232,6 +232,9 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             for (var map : catalog.maps().values()) {
                 for (var event : map.events()) {
                     for (var action : expandedActions(event.actions())) {
+                        if (action instanceof Say line) {
+                            UiRichText.dialogue(line.text());
+                        }
                         if (action instanceof Say line && line.portraitActor() != null
                             && !art.characterArt().knowsActor(line.portraitActor())) {
                             throw new IllegalArgumentException("Unknown dialogue portrait actor: " + line.portraitActor());

@@ -116,7 +116,10 @@ class DebugRoomIsolationTest {
     private static void probe(GameSession game) {
         interact(game);
         assertNotNull(game.runtime().dialogue());
-        assertTrue(game.runtime().dialogue().text().contains("重复测试真实引擎"));
+        var colored = UiRichText.dialogue(game.runtime().dialogue().text());
+        assertEquals("这里用于重复测试真实引擎。关闭对白后按 R 重置。", colored.plainText());
+        assertTrue(colored.spans().contains(new UiRichText.Span("重复测试真实引擎", UiRichText.Tone.YELLOW)));
+        assertTrue(colored.spans().contains(new UiRichText.Span("R", UiRichText.Tone.GREEN)));
         assertFalse(game.canSave());
         confirm(game);
         assertTrue(game.canSave());

@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.09A 追加 UI 可读性（候选）
+
+F10.03A2a PR #144 / [PR #488](https://github.com/valuetodays/rpg-next/actions/runs/51585090728) / [main #489](https://github.com/valuetodays/rpg-next/actions/runs/51585637289) FULL SUCCESS，main `c3ff92cacb510951bafab93c704c5b1a78af8b30`，实际 XML 各 476/476、audit errors=[]、desktop BLOCKED_ENVIRONMENT。用户截图反馈装备差值、商店持有、分类颜色、对白高亮，允许独立实现。详见 [F10.09A](design/f10-09a-ui-color-and-dialogue-highlight.md)。六项新测试候选，调试小屋普通对白高亮；正式内容不改、行内图标暂缓。FULL PR/main 后恢复 F10.03A2b，不关闭反馈。
+
 ## 最新交接 · F10.03A2a 普通门朝向与占用保护（候选）
 
 F10.03A1 PR #143 / [PR #486](https://github.com/valuetodays/rpg-next/actions/runs/51582951688) / [main #487](https://github.com/valuetodays/rpg-next/actions/runs/51583608654) FULL SUCCESS，main `f54cd36d192b492e8927a40ebfe4a735d728a0e9`，实际 XML 两次 471/471，audit errors=[]，桌面 BLOCKED_ENVIRONMENT。A2a 显式 arrivalFacing 的普通门，目标占用安全拒绝，旧剧情不变；五项新增回归候选，真实外置客栈路径，正式内容不迁移。详见 [A2a](design/f10-03a2a-directed-door-transfer.md)。待 FULL PR/main，然后 A2b 小屋隔离布局，不关闭反馈。

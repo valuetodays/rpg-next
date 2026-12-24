@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.09A UI readability (2026-12-24)
+
+F10.03A2a PR #144 / #488 / main #489 FULL SUCCESS, main `c3ff92cacb510951bafab93c704c5b1a78af8b30`, actual XML 476/476 each, audit errors=[], desktop BLOCKED_ENVIRONMENT. New user screenshots: equipment delta green/red, shop 持有, category accents, dialogue inline color (icons optional later); user authorizes independent implementation rather than copying old formatter. [F10.09A](docs/design/f10-09a-ui-color-and-dialogue-highlight.md) candidate, six added tests, actual debug dialogue fixture; production script/map/resources unchanged. Exact FULL gate then resume A2b. Inline icons, formal keyword selection and real desktop acceptance pending. #122/art/Chapter 02/RC2 deferred.
+
 ## Current handoff · F10.03A2a directed door candidate (2026-12-24)
 
 F10.03A1 PR #143 / #486 / main #487 FULL SUCCESS, main `f54cd36d192b492e8927a40ebfe4a735d728a0e9`, actual XML 471/471 each, audit errors=[], desktop BLOCKED_ENVIRONMENT; evidence [PR comment](https://github.com/valuetodays/rpg-next/pull/143#issuecomment-8032784721). User authorized continued testing. [A2a](docs/design/f10-03a2a-directed-door-transfer.md) opt-in ordinary TRANSFER arrivalFacing, fail occupied arrival before publish, no legacy/script changes; five new tests, actual external inn pair isolated. No formal resource migration. Exact FULL gate, then A2b M08 candidate before B; no real desktop acceptance, #122/art/Chapter 02/RC2 deferred.
