@@ -1,0 +1,22 @@
+# CI-03 · 独立验证策略工具
+
+Python 3.10+（标准库）和 Git。现行 Windows 五阶段仍由 ../verify-local-ci.ps1 执行，所有变更仍执行完整门禁。本目录没有接入任何工作流。
+
+## 运行
+
+在仓库根目录：
+
+```bash
+python -B -m unittest discover -s tools/ci -v
+python -B tools/ci/scope.py --event pull_request --base BASE_SHA --head HEAD_SHA
+python -B tools/ci/check_docs.py --base MERGE_BASE_SHA --head HEAD_SHA
+python -B tools/ci/gate.py PLAN_JSON RESULT_JSON
+```
+
+替换示例中的 SHA 为实际 40 位提交。scope 默认核对实际 HEAD；托管预览可显式传入 --checkout，必须是 head 或由 base/head 构成的预览合并。用可信完整 Git 历史运行。对于 push，base 是事件 before；手动使用 workflow_dispatch。若差异不可用或为空，建议 FULL；无法核对目标身份直接报错。
+
+mode 为建议分类，execution_mode 当前始终 FULL。输出为 JSON。文档检查比较两个树的 Markdown 文件目标，忽略外链、锚点和常见代码块，历史断链单列。不是通用 Markdown 解析器。比较不可用时，应完整验证并人工核实文档边界。
+
+gate 只验证 JSON 结果契约，不执行命令、不校验 ZIP 哈希、不授予合并许可。result 必须复制 plan 的 version/event/base/head/checkout/merge_base/comparison_base，plan 和 policy_tests 为 success；docs、delivery、windows、stages 的结果由实际验证观察取得；checkout_clean、evidence_verified 必须由可信调用方根据证据给出。缺字段、未知状态、取消、漏跑或不符合计划均失败。CI-04 负责生成这些证据、验证 clean checkout、重新核查 PR base/head 并接入实际门禁。不能手工填 true 代替验证。
+
+详见 [设计文档](../../docs/design/ci-01-02-path-based-verification.md)。

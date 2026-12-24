@@ -87,7 +87,7 @@
 
 **托管目标结构**
 
-1. **plan** 在轻量 Linux job 运行策略自测、差异判定与文档检查，输出模式、原因、受检提交、文档和交付检查要求。使用只读权限、固定版本依赖和完整历史，不保留 checkout 凭据。建议共享策略使用 PowerShell 7 与 Git，沿用本地已有依赖。受信策略决定范围，候选策略仅供自测。
+1. **plan** 在轻量 Linux job 运行策略自测、差异判定与文档检查，输出模式、原因、受检提交、文档和交付检查要求。使用只读权限、固定版本依赖和完整历史，不保留 checkout 凭据。共享策略采用 Python 3.10+ 标准库与 Git（CI-03 实施选择），与 EnvShelf 一致；Windows 现有五阶段入口仍使用 PowerShell 7。受信策略决定范围，候选策略仅供自测。
 2. **windows-full** 仅当 plan 成功并明确选中 FULL 时运行。保持原 Windows 环境与五阶段顺序。补充每阶段的实际 outcome 和证据清单，手动打包与独立冒烟保留原条件。DOCS 不触发 Windows job。
 3. **汇总检查** 直接依赖 plan 与 windows-full，使用 always() 核对结果，缺失输入不按 false 处理。沿用实际要求的 build 检查身份，先确认仓库的检查名称与来源。CI-04A 期间保留原 build，新增汇总只作比对。CI-04B 经批准才切换，避免两个同名检查并存。如无法保证兼容，维持原链。无需引入 CI Gate 这个新必需名称。
 
@@ -145,3 +145,14 @@ CI-03 至少要将以下情形固化为可重复测试，断言分类、原因�
 - [GitHub Actions 工作流语法与路径过滤](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) 说明工作流被过滤时必需检查可能持续 Pending。
 - [pull_request 事件与合并预览](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request) 说明区分 PR head 和默认合并提交的原因。
 - [Git diff](https://git-scm.com/docs/git-diff) 说明原始差异、路径分隔与重命名选项。
+
+## 6. CI-03 实施（2026-12-24）
+
+新增 [tools/ci](../../tools/ci/README.md) 内独立工具，不接入工作流或本地完整验证脚本。当前账户计费锁定提示导致托管 CI 仍需恢复；不提高预算、不提交 Support 工单。main 当前游戏代码基线 bd223951，PR #95 仍开放。F08 暂停。
+
+- scope.py 使用不可变 Git 提交、完整原始差异、唯一共同祖先与模式判断。输出 mode（建议）及 execution_mode（此阶段固定 FULL），包含事件、base/head/checkout/merge_base/comparison_base 和原因。真正的获取历史、重新确认 PR 及干净工作区、从受信版本执行由 CI-04 接入层负责。
+- check_docs.py 读取两个 Git 树中的 Markdown blob，核对文本、冲突标记和常见 Markdown 相对文件链接/图片/引用定义，包括删除目标后的旧入链。历史问题分开记录。当前仅覆盖常用 Markdown 语法，不验证 HTML href、复杂转义/任意嵌套语法或链接片段/外链可用性，全面解析留待评估；不得据此宣称所有 Markdown 链接均已验证。未知输入错误不返回成功。
+- gate.py 核对计划与结果的 JSON 合约，包括全部五阶段、文档/交付检查、提交身份、干净工作区及证据核对标志。它并不自行读取 ZIP、确认账单、确认真实 runner outcome 或授权合并；CI-04 实现可信调用与证据采集后才可成为正式门禁。DOCS 测试样本仅验证目标契约，不在此阶段启用。
+- Python 3.12.16、Git 2.56.1 Linux 临时环境执行 `python3 -B -m unittest discover -s tools/ci -v`，22 个 unittest 通过，0 失败、0 跳过，2.778s。真实 Git 临时仓库包含 306 文件差异、移动、删除、模式、路径、浅历史、PR 预览及前进/非快进 push。Windows 兼容及现行完整五阶段验证待执行。本轮没有运行任何游戏 JUnit，不继承旧报告作为新 HEAD 通过。
+
+CI-04 接入前继续保持原策略。待 Windows 全套通过后按现行门禁处理 PR，先后存在 #95 文档收尾与 #96 设计草案；本实施分支包含 #96 的设计内容，避免重复合并设计草案。
