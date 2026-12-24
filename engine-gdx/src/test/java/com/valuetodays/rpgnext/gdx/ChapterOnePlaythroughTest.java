@@ -1541,7 +1541,7 @@ class ChapterOnePlaythroughTest {
     @Test void installedV9CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
         Path home = directory.resolve("F09 安装内容");
         String revision = ContentInstallation.initialize(home);
-        assertEquals("chapter-01-classified-v11", revision);
+        assertEquals("chapter-01-classified-v12", revision);
         var p = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
         playToExit(p, true, true, true, false, trial -> {
             assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));
@@ -2813,6 +2813,25 @@ class ChapterOnePlaythroughTest {
             enter(region);
             assertSpawn(destination, spawn);
             assertTrue(game.canSave(), "Unstable door transfer " + region);
+            // Ordinary gameplay walks from the independent NPC door to the authored anchor.
+            if (destination.equals("M03")) {
+                settleMedicineCustomer("q02_customer_inside", new TilePosition(10, 7));
+            } else if (destination.equals("M01")) {
+                settleMedicineCustomer("q02_customer", new TilePosition(22, 20));
+            }
+        }
+
+        private void settleMedicineCustomer(String actor, TilePosition anchor) {
+            if (!game.runtime().movement().positions().containsKey(actor)) {
+                return;
+            }
+            for (int i = 0; i < 1500; i++) {
+                if (game.canSave() && anchor.equals(game.runtime().movement().positions().get(actor))) {
+                    return;
+                }
+                game.update(.01, RuntimeCoordinator.Input.NONE);
+            }
+            fail("Medicine customer did not settle on " + map() + "/" + anchor);
         }
 
         void touchEvent(String region, String event) {

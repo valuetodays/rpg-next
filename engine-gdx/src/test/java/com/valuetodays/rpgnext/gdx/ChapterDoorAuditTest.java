@@ -149,7 +149,7 @@ class ChapterDoorAuditTest {
                 }
             }
         }
-        assertEquals(6, passages.size());
+        assertEquals(8, passages.size());
         for (var passage : passages) {
             assertTrue(bundle.maps().spatialCatalog().map(passage.fromMap()).collision().isWalkable(passage.exit()));
             assertTrue(bundle.maps().spatialCatalog().map(passage.toMap()).collision().isWalkable(passage.arrival()));

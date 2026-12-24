@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F10.04A2a: verify both independent NPC passages in an isolated real external pack. */
+/** F10.04A2c: production scene-tail and explicitly isolated A2a terminal-crossing regressions. */
 class PharmacyCustomerLifecycleCandidateTest {
     @TempDir Path directory;
     private static final String ID = "char_h";
@@ -29,7 +29,7 @@ class PharmacyCustomerLifecycleCandidateTest {
     private static final TilePosition SHOP_PASSAGE = new TilePosition(9, 1);
 
     @Test void bothPassagesAreValidatedByActualCatalogAndPlayerDoorsStaySeparate() throws Exception {
-        var bundle = fixture(directory.resolve("geometry"), "");
+        var bundle = fixture(directory.resolve("geometry"), "", true);
         var catalog = bundle.chapter().catalog();
         assertEquals("M01", catalog.worldNpcHomes().get(ID).mapId());
         assertEquals(VILLAGE_ANCHOR, catalog.worldNpcHomes().get(ID).tile());
@@ -46,7 +46,8 @@ class PharmacyCustomerLifecycleCandidateTest {
         assertEquals(SHOP_PASSAGE, exit.passage().exit());
         assertEquals(VILLAGE_PASSAGE, exit.passage().arrival());
         assertFalse(entry.dialogueTail());
-        assertFalse(exit.dialogueTail());
+        assertTrue(exit.dialogueTail());
+        assertTrue(exit.sceneTail());
         assertEquals(Set.of(new TilePosition(18, 20)), village.regions().get("pharmacy_door").tiles());
         assertEquals(Set.of(new TilePosition(8, 1)), shop.regions().get("exit_to_m01").tiles());
         assertThrows(IOException.class, () -> fixture(directory.resolve("bad-village"), "village-door"));
@@ -337,26 +338,13 @@ class PharmacyCustomerLifecycleCandidateTest {
 
     private static EventDefinition.CrossNpc crossing(StoryContentBundle bundle, String map, String event) {
         return assertInstanceOf(EventDefinition.CrossNpc.class, bundle.chapter().catalog().map(map).events()
-            .stream().filter(e -> e.id().equals(event)).findFirst().orElseThrow().actions().getLast());
+            .stream().filter(e -> e.id().equals(event)).findFirst().orElseThrow().actions().stream()
+            .filter(EventDefinition.CrossNpc.class::isInstance).findFirst().orElseThrow());
     }
 
     private static String replace(String source, String from, String to) {
         assertEquals(1, source.lines().filter(line -> line.equals(from)).count(), from);
         return source.replace(from, to);
-    }
-
-    private static String departure(String source, String prefix, int previousLast, String slot, String route, TilePosition exit) {
-        String old = prefix + "action." + previousLast + ".";
-        String next = prefix + "action." + (previousLast + 1) + ".";
-        source = replace(source, prefix + "actions=" + previousLast, prefix + "actions=" + (previousLast + 1));
-        source = replace(source, old + "type=COMMIT_FLAGS", old + "type=MOVE_TO\n"
-            + old + "actor=" + slot + "\n" + old + "targets=" + exit.x() + "," + exit.y() + "\n"
-            + next + "type=NPC_CROSS_COMMIT\n" + next + "identity=" + ID + "\n" + next + "route=" + route);
-        for (String field : Set.of("expected", "updates")) {
-            String line = source.lines().filter(value -> value.startsWith(old + field + "=")).findFirst().orElseThrow();
-            source = replace(source, line, next + field + line.substring((old + field).length()));
-        }
-        return source;
     }
 
     private static StoryContentBundle fixture(Path root, String reject) throws Exception {
@@ -367,31 +355,10 @@ class PharmacyCustomerLifecycleCandidateTest {
         StoryContentBundle.exportBundled(root);
         Path chapter = root.resolve("content/chapter-01-map-content.properties");
         String data = Files.readString(chapter);
-        data = replace(data, "map.M01.actor.q02_customer.presence=FLAG_FALSE:q02_customer_waiting_inside",
-            "map.M01.actor.q02_customer.worldNpc=" + ID + ":HOME\nmap.M01.actor.q02_customer.routine=MOVE:22,20;FACE:RIGHT;WAIT:4");
-        data = replace(data, "map.M03.actor.q02_customer_inside.presence=FLAG_TRUE:q02_customer_waiting_inside",
-            "map.M03.actor.q02_customer_inside.worldNpc=" + ID + ":VISIT\nmap.M03.actor.q02_customer_inside.routine=MOVE:10,7;FACE:UP;WAIT:4");
-        data = departure(data, "map.M01.event.q02_start.", 25, OUTSIDE,
-            "M01/19,20/M03/9,1/UP", VILLAGE_PASSAGE);
-        data = departure(data, "map.M03.event.q02_deliver.", 23, INSIDE,
-            "M03/9,1/M01/19,20/RIGHT", SHOP_PASSAGE);
-        if (reject.equals("village-door")) {
-            data = replace(data, "map.M01.event.q02_start.action.26.route=M01/19,20/M03/9,1/UP",
-                "map.M01.event.q02_start.action.26.route=M01/18,20/M03/9,1/UP");
-        } else if (reject.equals("shop-door")) {
-            data = replace(data, "map.M03.event.q02_deliver.action.24.route=M03/9,1/M01/19,20/RIGHT",
-                "map.M03.event.q02_deliver.action.24.route=M03/8,1/M01/19,20/RIGHT");
-        } else if (reject.equals("start") || reject.equals("deliver")) {
-            String prefix = reject.equals("start") ? "map.M01.event.q02_start.action.26.expected="
-                : "map.M03.event.q02_deliver.action.24.expected=";
-            String line = data.lines().filter(value -> value.startsWith(prefix)).findFirst().orElseThrow();
-            data = replace(data, line, line.replace("investigation_open:true", "investigation_open:false"));
-        }
-        if (sceneTail) {
-            // Move only A2a's two terminal movement/crossing actions forward; keep every original
-            // authored FACE, SAY, WAIT, DESPAWN and RESTORE action and its original relative order.
-            String prefix = "map.M03.event.q02_deliver.action.";
-            List<Integer> order = List.of(23, 24, 15, 16, 17, 18, 19, 20, 21, 22);
+        String prefix = "map.M03.event.q02_deliver.action.";
+        if (!sceneTail) {
+            // Preserve the separately validated A2a terminal crossing variant, derived from v12.
+            List<Integer> order = List.of(17, 18, 19, 20, 21, 22, 23, 24, 15, 16);
             var original = data.lines().toList();
             var retained = new ArrayList<String>();
             for (String line : original) {
@@ -399,27 +366,35 @@ class PharmacyCustomerLifecycleCandidateTest {
                     retained.add(line);
                 }
             }
-            for (int i = 0; i < order.size(); i++) {
-                int index = order.get(i);
-                String oldPrefix = prefix + index + ".";
-                String newPrefix = prefix + (15 + i) + ".";
-                var lines = original.stream().filter(line -> line.startsWith(oldPrefix)).toList();
-                assertFalse(lines.isEmpty());
-                for (String line : lines) {
-                    retained.add(newPrefix + line.substring(oldPrefix.length()));
-                }
-                if (index == 24) {
-                    retained.add(newPrefix + "dialogueTail=true");
-                    retained.add(newPrefix + "sceneTail=true");
+            for (int index = 0; index < order.size(); index++) {
+                String oldPrefix = prefix + order.get(index) + ".";
+                String next = prefix + (15 + index) + ".";
+                var fields = original.stream().filter(line -> line.startsWith(oldPrefix)).toList();
+                assertFalse(fields.isEmpty());
+                for (String line : fields) {
+                    if (!line.equals(oldPrefix + "dialogueTail=true") && !line.equals(oldPrefix + "sceneTail=true")) {
+                        retained.add(next + line.substring(oldPrefix.length()));
+                    }
                 }
             }
             data = String.join("\n", retained) + "\n";
-            if (reject.equals("bad-face")) {
-                data = replace(data, prefix + "17.actor=player", prefix + "17.actor=" + INSIDE);
-            } else if (reject.equals("bad-cleanup")) {
-                data = replace(data, prefix + "22.type=DESPAWN_ACTOR", prefix + "22.type=WAIT");
-                data = replace(data, prefix + "22.actor=liuqinghe", prefix + "22.seconds=0");
-            }
+        }
+        String cross = prefix + (sceneTail ? 16 : 24) + ".";
+        if (reject.equals("village-door")) {
+            data = replace(data, "map.M01.event.q02_start.action.26.route=M01/19,20/M03/9,1/UP",
+                "map.M01.event.q02_start.action.26.route=M01/18,20/M03/9,1/UP");
+        } else if (reject.equals("shop-door")) {
+            data = replace(data, cross + "route=M03/9,1/M01/19,20/RIGHT",
+                cross + "route=M03/8,1/M01/19,20/RIGHT");
+        } else if (reject.equals("start") || reject.equals("deliver")) {
+            String guard = reject.equals("start") ? "map.M01.event.q02_start.action.26.expected=" : cross + "expected=";
+            String line = data.lines().filter(value -> value.startsWith(guard)).findFirst().orElseThrow();
+            data = replace(data, line, line.replace("investigation_open:true", "investigation_open:false"));
+        } else if (reject.equals("bad-face")) {
+            data = replace(data, prefix + "17.actor=player", prefix + "17.actor=" + INSIDE);
+        } else if (reject.equals("bad-cleanup")) {
+            data = replace(data, prefix + "22.type=DESPAWN_ACTOR", prefix + "22.type=WAIT");
+            data = replace(data, prefix + "22.actor=liuqinghe", prefix + "22.seconds=0");
         }
         Files.writeString(chapter, data);
         return StoryContentBundle.load(root);

@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.04A2c production pharmacy lifecycle (2026-12-25)
+
+F10.04A2b [PR #154](https://github.com/valuetodays/rpg-next/pull/154) / [PR CI #510](https://github.com/valuetodays/rpg-next/actions/runs/51618879479) / [main CI #511](https://github.com/valuetodays/rpg-next/actions/runs/51619600019) FULL SUCCESS，main `ae6ccafd3daa2453361b0eecb9be551a125e7ade`，实际 XML 各 500/500（246 core、254 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。A2c 正式内容 v12：妇人 char_h 绑定 M01 HOME/M03 VISIT、两端独立 passage，先实际离场再私下对白，领队作用域、既有任务守卫、原文及经济不变。保留 500 项测试（A2a 终末跨图变体单独测试，A2b 正式副本直接回归），更新原正式交付时点与门审计契约，待 FULL PR/main。F10.04B 再处理老人；F10.10、F10.09B、#122、正式美术、第二章、RC2 暂缓，不关闭反馈。 [Design](docs/design/f10-04a2c-production-pharmacy-lifecycle.md).
+
 ## Current handoff · F10.04A2b preflighted guarded scene tail (2026-12-24)
 
 F10.04A2a PR #151 / [PR CI #506](https://github.com/valuetodays/rpg-next/actions/runs/51612883785) / [main CI #507](https://github.com/valuetodays/rpg-next/actions/runs/51613377602) FULL SUCCESS，495/495（243 core、252 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。F10.10 仅文档 PR #153 / main #509 DOCS SUCCESS，基线 main `5b294b356930677ecd1ef92ee0c6614fb26676ee`。A2b 显式 sceneTail=true 候选：跨图前预检后续 FACE、普通 SAY/WAIT、末尾临时 DESPAWN 与 RESTORE scope，限制不变更队伍；隔离 Q02 实际离场后私下对白，保留原台词/朝向/剧情和外层领队。新增 5 项（预计 500），旧测试不变，待 FULL PR/main。A2c 才迁移正式 v11。F10.10、F10.09B、#122、正式美术、第二章、RC2 不实施；不关闭反馈。 [Design](docs/design/f10-04a2b-guarded-scene-tail.md).

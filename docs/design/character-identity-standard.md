@@ -56,3 +56,6 @@ char_e 保留给临溪客栈老板（F06.05B 绑定），char_f 为临溪客栈�
 ## F08.02B2B · 老人永久世界身份（2026-12-24）
 
 `char_g` 分配给修理旧物的老人（Q03 家书委托人），非成长/参战角色。M08 HOME、M01 VISIT 共用同一永久世界身份；姓名与身世不额外扩展，原儿子及后续章节计划不变。参见 [正式迁移](f08-02b2b-elder-home-production.md)。
+
+
+F10.04A2c：`char_h` 分配给 Q02 《一包药》买药妇人（非成长/参战角色），M01 `q02_customer` HOME、M03 `q02_customer_inside` VISIT，共用永久世界身份。仍为与主线病患家庭不同的无名妇人，不新增姓名或身世。见 [正式迁移](f10-04a2c-production-pharmacy-lifecycle.md)。
