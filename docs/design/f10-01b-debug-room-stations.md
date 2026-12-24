@@ -47,3 +47,19 @@ PR #137 已 squash merge 至 main `79da79650ab9eb22afe3789206a23a886dc66f07`；[
 - F10.02A 仅分析/未提交，独立修复台站后再推进；F10.02B 反馈时间与位置不变。Issue #132 未关闭。
 
 首次 PR CI #474 Build and test 失败：debug manifest revision 已更新而 DebugRoomLauncher 仍校验旧值，12 个调试测试均拒绝载入（真实报告 IOException: Unexpected Debug Room identity）。同步预期 revision，保留严格身份校验，再跑 FULL；不复用失败结果。
+
+## F10.01B1 正式工程验收及实机反馈
+
+PR #138 合并 main `cbd5fface5465b29bf6977dc1f049936c52d75f9`；[PR #475](https://github.com/valuetodays/rpg-next/actions/runs/51558718365) / [main #476](https://github.com/valuetodays/rpg-next/actions/runs/51559320860) FULL SUCCESS，实际 XML 两次455/455（235 core、220 gdx），零 failure/error/skipped，站点测试8/8，audit errors=[]，五阶段及 plan/audit/build success。桌面 BLOCKED_ENVIRONMENT。用户实机截图验证获得/花费及余额不足提示出现，但发现一次性领取不便反复试验；未要求关闭 #132。
+
+## F10.01B2 · 可重复调试、精准余额、分级消息（用户明确提出）
+
+保留原脚本 ONCE 约束和真实 E/事务：调试窗口专属 `IsolatedStoryRun.update` 仅在稳定探索且 E 指向已完成的单个 ONCE 测试站时，用现有验证过的 GameSave 快照去除该事件的完成键，保留角色属性、装备、背包、钱包、旗标、位置、其他完成键和移速，再让真实引擎执行。无通用生产后门，不将正式 LOOT/GAIN 改为 REPEATABLE。原一次性领域测试全部保留，另测真实隔离交互重复领取、箱子、批量收据、战斗和存读档。失败战斗仍按正常引擎规则回标题；R 仅恢复整个调试会话。重新打开测试箱时原 ONCE 仍真正完成，箱子标签持续可重复 E；正式宝箱状态不变。
+
+20×10 保留，两排每排六台，间距3格，标签94世界像素；临时素材，实际布局待用户验证。新增真实 `GAIN_MONEY 10000`、精准余额 1 两（只在调试窗口经现有 GameSave 验证重写钱包，不伪造收据）、已有正式装备铺；装备购买/更换可由现有菜单测试，后续专项属性测试另议。R 整体重置保持原语义。药铺与装备铺均使用真实商品价格。
+
+### 通用消息基础（F10.02B 的提前子项，不等于全部玩家验收）
+
+用户要求银两不足在获取物品相同的上方区域显示，并支持 Vue 风格 info/success/warn/error。新增瞬时 GameMessage（INFO / SUCCESS / WARN / ERROR）；实际成功收据映射 SUCCESS/INFO，不改变其领域语义。真实收支/领取/休整失败生成 WARN，不产生 ResourceFeedback；商店异常经 UI 转 WARN。原 notice API 保留，已升级为消息的失败不再重复显示于底栏。正常消息与警告/错误双通道 FIFO，警告可与正在显示的收据同时呈现，非阻塞，带等级文字及不同颜色；单条显示逻辑 2.0 秒，移除交易替换，隐藏/淡入过程中暂停计时，真实换章/读档/重置清空，不存档。探索上方，商店沿用原下部区域（位置待集中实机核验）。明确非真实图形证据，尚不声称完整 F10.02B 实机可见性；F10.02A 战后对白逻辑未提交，待复测后按计划处理。
+
+验证：原455项基线；三项隔离回归与一项分级消息独立时长回归，原1.8秒测试提升到2秒。完整 PR/main FULL 待核验；不修改正式内容、CI/Ruleset，无正式美术/第二章/RC2/#122。用户运行命令保持 `git pull --ff-only && ./gradlew :engine-gdx:debugRoom`（已检出 main，缓存约10–30秒）。

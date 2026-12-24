@@ -25,7 +25,7 @@ public final class DebugRoomLauncher {
         Set<String> sharedFiles = Set.copyOf(shared);
         var debug = StoryContentBundle.load(path -> sharedFiles.contains(path)
             ? bundled.open(path) : bundled.open("debug-room/" + path));
-        if (!debug.manifest().revision().equals("debug-room-f10-01b1")
+        if (!debug.manifest().revision().equals("debug-room-f10-01b2")
             || !debug.chapter().catalog().maps().keySet().equals(Set.of("DEBUG_ROOM"))) {
             throw new IOException("Unexpected Debug Room identity");
         }

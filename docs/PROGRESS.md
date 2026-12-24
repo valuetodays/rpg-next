@@ -2,6 +2,10 @@
 
 Updated: 2026-12-24
 
+## 最新交接 · F10.01B2 可重复调试与通用消息基础（候选）
+
+B1 PR #138 / PR #475 / main #476 FULL SUCCESS，main `cbd5fface5465b29bf6977dc1f049936c52d75f9`，实际 XML 455/455 两次，audit errors=[]；用户实机验证真实消费和不足。用户要求所有测试站可重复、加万两/余额1两、装备后续测试、上方 INFO/SUCCESS/WARN/ERROR 消息。B2 隔离快照重开选中 ONCE，正式规则不变；12实体台、真实装备铺与分级消息双通道，2秒候选（F10.02B 提前子项）。详细见 [B2](design/f10-01b-debug-room-stations.md)。待 FULL PR/main CI 及用户验证，F10.02A 仍未提交；#132 开放。
+
 ## 最新交接 · F10.01B1 调试台实机交互修复（候选）
 
 F10.01B PR #137 / PR #472 / main #473 FULL SUCCESS；main `79da79650ab9eb22afe3789206a23a886dc66f07`，实际 XML 两次454/454，audit errors=[]，真实桌面 BLOCKED_ENVIRONMENT。用户反馈下排台站无法触发，截图与可走 trigger 格过冲相符。B1 九台实体碰撞及实际计数 HUD、方向键长按回归，详见 [正式设计及验收证据](design/f10-01b-debug-room-stations.md#f1001b1--实机反馈站点无法触发2026-12-24)。保留真实 E 指令和资源规则，正式内容/CI 不改；F10.02A 暂停于分析未提交，F10.02B 未开始；等准确 FULL PR/main 及用户复测。#132 开放。
