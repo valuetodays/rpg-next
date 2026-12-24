@@ -45,3 +45,5 @@ PR #137 已 squash merge 至 main `79da79650ab9eb22afe3789206a23a886dc66f07`；[
 - 仅隔离渲染在真实 marker 下显示实体底座；稳定探索底部显示当前实际银两/金疮药/回气丹数量，提示靠近台、面向按 E、R 重置，失败仍显示原 notice。独立 revision `debug-room-f10-01b1`，无正式资源变更。
 - 原七测试全部保留功能断言；原目标可走断言改为更严格的实体目标及相邻通路契约；所有站点的往返真实方向/长按碰撞/E 业务回归均覆盖；新增上下排默认移速持续输入真实收支/多项奖励回归。实际桌面仍待用户复测，不宣称已实机通过。
 - F10.02A 仅分析/未提交，独立修复台站后再推进；F10.02B 反馈时间与位置不变。Issue #132 未关闭。
+
+首次 PR CI #474 Build and test 失败：debug manifest revision 已更新而 DebugRoomLauncher 仍校验旧值，12 个调试测试均拒绝载入（真实报告 IOException: Unexpected Debug Room identity）。同步预期 revision，保留严格身份校验，再跑 FULL；不复用失败结果。
