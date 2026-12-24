@@ -205,6 +205,66 @@ class WorldNpcCrossingTest {
             Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL));
     }
 
+    @Test void guardedSceneTailFacesRemainingActorOnlyAfterDeparture() {
+        var transition = new CommitFlags(Map.of("done", false), Map.of("done", true));
+        var event = new EventDefinition("guarded", List.of(new RegionInteraction("talk")), List.of(),
+            List.of(new WalkTo("worker", List.of(OUT.exit()), 1), new CrossNpc(ID, OUT, transition, true, true),
+                new FaceActor("player", LEFT), new Say("A", "Private")),
+            Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL);
+        var r = runtime(catalog(null, null, List.of(event)));
+        r.advanceFrame(.375, INTERACT);
+        assertEquals("Private", r.dialogue().text());
+        assertEquals(LEFT, r.facing("player"));
+        assertFalse(r.movement().positions().containsKey("worker"));
+        assertTrue(r.progress().flag("done"));
+        assertFalse(r.canSnapshot());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertTrue(r.canSnapshot());
+        assertEquals("b", r.snapshot().worldNpcs().get(ID).mapId());
+        assertTrue(r.progress().completedOnce().contains(new GameProgress.EventKey("a", "guarded")));
+    }
+
+    @Test void guardedSceneTailRejectsDepartureActorOrUnpreparedScopeBeforePublishing() {
+        var transition = new CommitFlags(Map.of("done", false), Map.of("done", true));
+        for (var tail : List.<List<Action>>of(
+            List.of(new FaceActor("worker", LEFT), new Say("A", "Private")),
+            List.of(new Say("A", "Private"), new RestoreMapLeader("scope")))) {
+            var actions = new java.util.ArrayList<Action>();
+            actions.add(new WalkTo("worker", List.of(OUT.exit()), 1));
+            actions.add(new CrossNpc(ID, OUT, transition, true, true));
+            actions.addAll(tail);
+            var event = new EventDefinition("guarded", List.of(new RegionInteraction("talk")), List.of(), actions,
+                Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL);
+            var r = runtime(catalog(null, null, List.of(event)));
+            r.advanceFrame(.375, INTERACT);
+            assertNull(r.dialogue());
+            assertFalse(r.progress().flag("done"));
+            assertTrue(r.progress().completedOnce().isEmpty());
+            assertEquals(OUT.exit(), r.movement().position("worker"));
+            assertEquals("a", r.snapshot().worldNpcs().get(ID).mapId());
+            assertTrue(r.history().stream().noneMatch(trace -> "SAY".equals(trace.actionType())));
+        }
+    }
+
+    @Test void guardedSceneTailRejectsActionsAfterCleanupAndRequiresExplicitOptIn() {
+        var transition = new CommitFlags(Map.of("done", false), Map.of("done", true));
+        var cross = new CrossNpc(ID, OUT, transition, true, true);
+        assertThrows(IllegalArgumentException.class, () -> new CrossNpc(ID, OUT, transition, false, true));
+        for (var tail : List.<List<Action>>of(
+            List.of(new Say("A", "Private"), new RestoreMapLeader("scope"), new DespawnActor("worker")),
+            List.of(new Say("A", "Private"), new DespawnActor("worker"), new FaceActor("player", LEFT)),
+            List.of(new Say("A", "Private"), new ConfirmChoice("Continue?")),
+            List.of(new Say("A", "Gaze", null, null, List.of("player", "worker"))),
+            List.of(new Say("A", "Private"), new SetMapLeader("scope", "char_a")))) {
+            var actions = new java.util.ArrayList<Action>();
+            actions.add(cross);
+            actions.addAll(tail);
+            assertThrows(IllegalArgumentException.class, () -> new EventDefinition("invalid",
+                List.of(new RegionInteraction("talk")), List.of(), actions,
+                Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL));
+        }
+    }
+
     @Test void separateLegacyCrossThenCommitDemonstratesWhyGuardedDepartureIsNeeded() {
         var transition = new CommitFlags(Map.of("ready", true, "done", false), Map.of("done", true));
         var separate = scene("legacy", "talk", List.of(new WalkTo("worker", List.of(OUT.exit()), 1),

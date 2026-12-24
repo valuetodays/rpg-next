@@ -53,6 +53,18 @@ public final class RuntimeCoordinator {
         void check(EventMap destination, TilePosition spawn);
     }
 
+    /** Read-only session preflight for an already projected guarded scene tail. */
+    @FunctionalInterface
+    public interface SceneTailCheck {
+        void validate(Map<String, Boolean> projectedFlags, Set<String> remainingActors, List<String> restoreScopes);
+    }
+
+    private static void standaloneSceneTailCheck(Map<String, Boolean> flags, Set<String> actors, List<String> scopes) {
+        if (!scopes.isEmpty()) {
+            throw new IllegalStateException("Scene tail leader restoration requires a game session");
+        }
+    }
+
     private final EventCatalog catalog;
     private final Map<String, WorldNpc.State> worldNpcs = new HashMap<>();
     private final GameProgress progress;
@@ -61,6 +73,7 @@ public final class RuntimeCoordinator {
     private final SceneActorIdentities actorIdentities;
     private final java.util.function.Supplier<String> mapLeader;
     private final java.util.function.Consumer<Boolean> eventFinished;
+    private final SceneTailCheck sceneTailCheck;
     private long nextLoadId = 1;
     private MapRuntime current;
     private MovementConfig config = MovementConfig.NORMAL;
@@ -344,6 +357,45 @@ public final class RuntimeCoordinator {
             return catalog.worldNpcSlot(map.id(), action.identity());
         }
 
+        @Override
+        public String crossNpc(EventDefinition.CrossNpc action, List<EventDefinition.Action> tail) {
+            if (action.sceneTail()) {
+                preflightSceneTail(action, tail);
+            }
+            return crossNpc(action);
+        }
+
+        private void preflightSceneTail(EventDefinition.CrossNpc action, List<EventDefinition.Action> tail) {
+            if (!map.id().equals(action.passage().fromMap())) {
+                throw new IllegalStateException("Guarded scene tail requires an active departure");
+            }
+            String source = catalog.worldNpcSlot(map.id(), action.identity());
+            var projected = new HashMap<>(progress.flags());
+            projected.putAll(action.transition().updates());
+            var remaining = new HashSet<>(positions().keySet());
+            remaining.remove(source);
+            var desired = desiredNpcPositions(map, projected);
+            var scopes = new java.util.ArrayList<String>();
+            for (var step : tail) {
+                if (step instanceof EventDefinition.FaceActor face) {
+                    requireSceneActor(face.actorId());
+                    if (!remaining.contains(face.actorId())) {
+                        throw new IllegalStateException("Tail facing actor will not remain: " + face.actorId());
+                    }
+                } else if (step instanceof EventDefinition.DespawnActor despawn) {
+                    String actor = despawn.actorId();
+                    requireSceneActor(actor);
+                    if (!remaining.remove(actor) || !sceneSpawned.contains(actor) || desired.containsKey(actor)) {
+                        throw new IllegalStateException("Tail despawn requires a remaining temporary actor: " + actor);
+                    }
+                } else if (step instanceof EventDefinition.RestoreMapLeader restore) {
+                    scopes.add(restore.scope());
+                }
+            }
+            // No writes here. The ordinary guarded crossing still validates occupancy and flag guards.
+            sceneTailCheck.validate(Map.copyOf(projected), Set.copyOf(remaining), List.copyOf(scopes));
+        }
+
         /** A configured remote return is eligible only from its committed exact door-side tile. */
         private WorldNpc.State remoteState(RemoteReturn route) {
             var state = worldNpcs.get(route.identity());
@@ -527,7 +579,17 @@ public final class RuntimeCoordinator {
                               java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit,
                               SceneActorIdentities actorIdentities, java.util.function.Supplier<String> mapLeader,
                               java.util.function.Consumer<Boolean> eventFinished) {
+        this(catalog, initialMapId, preparationCheck, resources, beforeFlagCommit, actorIdentities,
+            mapLeader, eventFinished, RuntimeCoordinator::standaloneSceneTailCheck);
+    }
+
+    public RuntimeCoordinator(EventCatalog catalog, String initialMapId, PreparationCheck preparationCheck,
+                              java.util.function.Supplier<EventMatcher.Resources> resources,
+                              java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit,
+                              SceneActorIdentities actorIdentities, java.util.function.Supplier<String> mapLeader,
+                              java.util.function.Consumer<Boolean> eventFinished, SceneTailCheck sceneTailCheck) {
         this.eventFinished = Objects.requireNonNull(eventFinished);
+        this.sceneTailCheck = Objects.requireNonNull(sceneTailCheck);
         this.actorIdentities = Objects.requireNonNull(actorIdentities);
         this.mapLeader = Objects.requireNonNull(mapLeader);
         actorIdentities.validateCatalog(catalog);
@@ -672,6 +734,17 @@ public final class RuntimeCoordinator {
                                              SceneActorIdentities actorIdentities,
                                              java.util.function.Supplier<String> mapLeader,
                                              java.util.function.Consumer<Boolean> eventFinished) {
+        return restore(catalog, saved, resources, beforeFlagCommit, actorIdentities, mapLeader, eventFinished,
+            RuntimeCoordinator::standaloneSceneTailCheck);
+    }
+
+    public static RuntimeCoordinator restore(EventCatalog catalog, Snapshot saved,
+                                             java.util.function.Supplier<EventMatcher.Resources> resources,
+                                             java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit,
+                                             SceneActorIdentities actorIdentities,
+                                             java.util.function.Supplier<String> mapLeader,
+                                             java.util.function.Consumer<Boolean> eventFinished,
+                                             SceneTailCheck sceneTailCheck) {
         var map = catalog.map(saved.mapId());
         catalog.validateWorldNpcs(saved.worldNpcs());
         var actors = new HashSet<>(actorIdentities.activeNpcSpawns(map, saved.flags(), mapLeader.get()).keySet());
@@ -733,7 +806,8 @@ public final class RuntimeCoordinator {
             || !perLoad.containsAll(saved.completedPerLoad())) {
             throw new IllegalArgumentException("Unknown saved flag or event");
         }
-        var result = new RuntimeCoordinator(catalog, saved.mapId(), (destination, spawn) -> {}, resources, beforeFlagCommit, actorIdentities, mapLeader, eventFinished);
+        var result = new RuntimeCoordinator(catalog, saved.mapId(), (destination, spawn) -> {}, resources,
+            beforeFlagCommit, actorIdentities, mapLeader, eventFinished, sceneTailCheck);
         result.progress.restore(saved.flags(), saved.completedOnce());
         result.worldNpcs.clear();
         result.worldNpcs.putAll(saved.worldNpcs());

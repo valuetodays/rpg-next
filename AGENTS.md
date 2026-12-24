@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.04A2b preflighted guarded scene tail (2026-12-24)
+
+F10.04A2a PR #151 / [PR CI #506](https://github.com/valuetodays/rpg-next/actions/runs/51612883785) / [main CI #507](https://github.com/valuetodays/rpg-next/actions/runs/51613377602) FULL SUCCESS，495/495（243 core、252 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。F10.10 仅文档 PR #153 / main #509 DOCS SUCCESS，基线 main `5b294b356930677ecd1ef92ee0c6614fb26676ee`。A2b 显式 sceneTail=true 候选：跨图前预检后续 FACE、普通 SAY/WAIT、末尾临时 DESPAWN 与 RESTORE scope，限制不变更队伍；隔离 Q02 实际离场后私下对白，保留原台词/朝向/剧情和外层领队。新增 5 项（预计 500），旧测试不变，待 FULL PR/main。A2c 才迁移正式 v11。F10.10、F10.09B、#122、正式美术、第二章、RC2 不实施；不关闭反馈。 [Design](docs/design/f10-04a2b-guarded-scene-tail.md).
+
 ## Current handoff · F10.10 requested battle participation restriction (documentation only)
 
 F10.04A2a [PR #151](https://github.com/valuetodays/rpg-next/pull/151) / [PR CI #506](https://github.com/valuetodays/rpg-next/actions/runs/51612883785) / [main CI #507](https://github.com/valuetodays/rpg-next/actions/runs/51613377602) FULL SUCCESS，main `911a22e95f62149210570a52f6cb84bae16dedca`，两次 XML 495/495（243 core、252 gdx），0 failure/error/skip、audit errors=[]、desktop BLOCKED_ENVIRONMENT；A2a 已验证 runtime M01(19,20)/M03(9,1) 独立 passage，正式 v11 未改。2026-12-24 用户追加 [#152](https://github.com/valuetodays/rpg-next/issues/152) · **F10.10 剧情临时限制参战资格**：队员仍在队伍中，但可因伤或其他剧情原因不参加某场战斗，战后可恢复资格。独立通用引擎待办，先记录、不实施；不改变当前 F10.04A2b→A2c、F10.04B/C 顺序，详细设计/实施时机另行确认。 [Design](docs/design/f10-10-story-battle-participation.md). No F10.10 implementation or issue closure; continue F10.04A2b after docs gate.
