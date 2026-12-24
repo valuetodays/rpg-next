@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.03A2b isolated elder door (2026-12-24)
+
+F10.09A1 PR #146 / PR CI #492 / [main CI #493](https://github.com/valuetodays/rpg-next/actions/runs/51592172382) FULL SUCCESS，main `67522b6219f2bd337f84009c5223451f1020e20c`，实际 XML 各 483/483（238 core、245 gdx），零 failure/error/skip，audit errors=[]，桌面 BLOCKED_ENVIRONMENT。箭头实机仍待集中验证。用户明确暂缓 F10.09B 对白行内图标，保留独立后续待办，不实施；恢复 F10.03A2b。 M08 隔离候选：玩家触碰 (1,2)、落点 (2,2) 朝 RIGHT；老人独立 passage (1,3)，保留 8×7 室内、3×3 外观、原对白、守卫及存档。新增四项实际外置包回归，待 FULL PR/main；正式内容不迁移。见 [A2b](docs/design/f10-03a2b-elder-home-directed-door.md)。#122、正式美术、第二章、RC2 暂缓，不关闭反馈。
+
 ## Current handoff · F10.09A1 arrow and user acceptance (2026-12-24)
 
 F10.09A PR #145 / #490 / main #491 FULL SUCCESS, main `bbf0d41d6767135c6d61fb1fed7acff9c0395569`, actual XML 482/482 each, audit errors=[], hosted desktop BLOCKED_ENVIRONMENT. User provided real screenshot and explicitly accepted equipment delta colors, shop 持有, category colors and dialogue highlight; dialogue inline icons alone remain unaccepted/deferred. User authorized replacement of > with → in equipment preview; A1 candidate central format and required font glyph, one added regression (expected 483), existing delta/color tests retained. [Design](docs/design/f10-09a-ui-color-and-dialogue-highlight.md). Exact FULL gate; arrow actual desktop pending; resume F10.03A2b after gate. No art/Chapter 02/RC2/#122 or other issue closure.
