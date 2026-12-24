@@ -228,3 +228,33 @@ PR #100 已合并至 `26a185ae19b937827ed74dd77450e998225b98df`，托管 [CI #42
 实测样本按第一 job 日志开始至最终 build 日志结束：#431 FULL 约 214 秒（含实际工程候选包校验），#433 DOCS 约 33 秒，约少 181 秒。这里只比较这两次端到端观测，不是账单节省、日后稳定耗时或等工作量基准。DOCS 授权确实避免 Windows runner 的整条验证链。CI-04B 托管激活与验收达成；本地完整五阶段保持原样，近期真实 Windows 桌面 PASS 是 CI-04A 的既有报告，不把托管图形限制视为通过。本条关闭文档本身仍须按 DOCS 门禁通过方可合并。
 
 仓库尚无强制 Ruleset，保留流程要求全部适用检查通过才能合并；若后续用户导入 EnvShelf 的 Protect main，建议 Required status check 选 GitHub Actions 的 `build` 最终汇总，勿将 windows-full 当作唯一/必需门禁。配置待用户决定，本阶段未修改仓库设置。F08、正式美术、第二章、RC2 均保持暂停。
+
+
+## 9. main Ruleset 正式生效及核查（2026-12-24）
+
+用户在 CI-04B 验收后手动导入基于 EnvShelf 的 Ruleset，GitHub 返回 [Protect main #30390551](https://github.com/valuetodays/rpg-next/rules/30390551)，创建时间 2026-12-24 11:25:28 +08:00。下述状态以 GitHub API 实际回读为准，取代 §8 的历史“尚无 Ruleset”状态，不改变 CI 分类、工作流、游戏代码或发布范围。
+
+| 设置 | 实际回读 |
+|---|---|
+| 目标 / enforcement | branch / active |
+| 目标引用 | refs/heads/main；exclude 为空 |
+| 删除 / 非快进更新 | 禁止删除、禁止强制推送 |
+| 合并要求 | 必须经 PR；审批数 0；允许 merge/squash/rebase |
+| 其他 PR 规则 | 不强制 code owner、最后一次推送审批、解决全部 review thread；require_extra_approval_for_unattributed_changes=true |
+| 必需状态检查 | 唯一 context: build，integration_id: 15368（GitHub Actions） |
+| 严格要求分支更新 | false（保留导入原值） |
+| 新建分支免验证 | do_not_enforce_on_create=false |
+| 绕过 | bypass_actors=[]；current_user_can_bypass=never |
+
+### 验证证据与边界
+
+- [Ruleset API](https://api.github.com/repos/valuetodays/rpg-next/rulesets/30390551) 回读上述完整规则。 [main 分支 API](https://api.github.com/repos/valuetodays/rpg-next/branches/main) 返回 protected=true，HEAD `de573c99bba230a3e0eccf17ad5f5236e06bf023`。传统 branch-protection 字段与 Ruleset 是独立机制，不能将传统保护 enabled=false 解读为 Ruleset 未生效。
+- [main #436](https://github.com/valuetodays/rpg-next/actions/runs/51488017514) 的 [check-runs API](https://api.github.com/repos/valuetodays/rpg-next/commits/de573c99bba230a3e0eccf17ad5f5236e06bf023/check-runs) 回读 build=success、plan-shadow=success、scope-audit-shadow=success、windows-full=skipped；四者均来自 GitHub Actions app id 15368。Required check 名称与来源完全一致，不把 windows-full 设为 required。
+- 本次只读核查证明配置 active、目标 main 已受保护、必需检查身份匹配。未尝试违规直推、强制推送或删除分支，不声称已实测这些负向操作。由于 #436 早于 Ruleset 创建，不能单凭 #436 主张新规则下实际 PR 合并成功；当前纯文档记录 PR 通过正常门禁后再核查其合并及 main CI，以实证兼容性。
+
+### 后续研发纪律
+
+1. 所有变更经 PR；仅在实际当前 base、精确 PR head、merge preview 与 hosted plan/audit/build 证据一致且必需 build 成功后合并。即使 GitHub 未强制 strict up-to-date，也不能用已过时的通过结果替代当前验证；若 base 前移，重新核验并取得当前预览的 CI。
+2. 受信 DOCS 允许 Windows job skipped，FULL 仍须完整五阶段及实际选中交付验证；托管图形 BLOCKED_ENVIRONMENT 不等于真实桌面 PASS。
+3. 本地完整验证和证据 ZIP 可补充真实桌面覆盖，不能代替 GitHub 要求的 build。旧的临时本地证据合并政策在本 Ruleset active 时不再授权合并；如 Actions 不可用，保留 PR 待验证，不绕过、不关闭 Ruleset，不调整预算或仓库设置，除非用户另行明确决定。
+4. CI-04B 与保护配置已完成。用户要求暂不开始新功能：可先整理既有实机问题、集成试玩验收清单与待决策事项；F08、正式美术、第二章、RC2 暂停。此条为后续建议，不表示已执行新功能或新试玩。
