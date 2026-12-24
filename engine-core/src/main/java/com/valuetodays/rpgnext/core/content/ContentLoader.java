@@ -643,9 +643,10 @@ public final class ContentLoader {
                 case "NPC_CROSS" -> new CrossNpc(take(key + "identity"), npcCrossing(take(key + "route")));
                 case "NPC_CROSS_COMMIT" -> {
                     String dialogueTail = data.remove(key + "dialogueTail");
+                    String sceneTail = data.remove(key + "sceneTail");
                     yield new CrossNpc(take(key + "identity"), npcCrossing(take(key + "route")),
                         new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates"))),
-                        dialogueTail != null && bool(dialogueTail));
+                        dialogueTail != null && bool(dialogueTail), sceneTail != null && bool(sceneTail));
                 }
                 case "CONFIRM" -> new ConfirmChoice(take(key + "prompt"));
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));

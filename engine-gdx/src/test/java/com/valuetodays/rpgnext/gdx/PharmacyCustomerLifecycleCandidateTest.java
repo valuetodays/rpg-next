@@ -1,6 +1,9 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.content.GameSave;
+import java.util.ArrayList;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
@@ -129,6 +132,118 @@ class PharmacyCustomerLifecycleCandidateTest {
         }
     }
 
+    @Test void customerActuallyLeavesBeforePrivateLinesAndOriginalCleanupRestoresExternalLeader() throws Exception {
+        var bundle = fixture(directory.resolve("scene-tail"), "", true);
+        var p = preparedDelivery(bundle);
+        var before = p.game.snapshot();
+        p.roundTrip(directory.resolve("scene-tail-before.sav"));
+        deliverSceneTail(p);
+        assertEquals(List.of(new GameSave.LeaderScope("fixture.chapter", "char_b")), p.game.snapshot().leaderScopes());
+        assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
+        assertEquals(before.silver(), p.game.silver());
+        assertEquals(before.bag(), p.game.bag());
+        p.roundTrip(directory.resolve("scene-tail-after.sav"));
+        leaveShop(p);
+        settle(p, OUTSIDE, VILLAGE_ANCHOR);
+        p.talkActor(OUTSIDE, "q02_thanks");
+        p.flag("q02_thanked");
+    }
+
+    @Test void invalidSceneTailOrGuardCannotDeliverAndCanRetryAfterDisk() throws Exception {
+        var valid = fixture(directory.resolve("scene-tail-valid"), "", true);
+        for (String reject : List.of("deliver", "bad-face", "bad-cleanup")) {
+            var p = preparedDelivery(fixture(directory.resolve("scene-tail-" + reject), reject, true));
+            var before = p.game.snapshot();
+            p.interactRegion("q02_counter");
+            p.expectEvent("q02_deliver");
+            p.drain(runtime -> {
+                assertFalse(runtime.progress().flag("q02_delivered"));
+                assertTrue(herb(p));
+                assertFalse(isPrivateLine(runtime));
+            });
+            assertFalse(p.game.runtime().progress().flag("q02_delivered"));
+            assertTrue(herb(p));
+            assertTrue(p.game.runtime().progress().flag("q02_customer_waiting_inside"));
+            assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M03", "q02_deliver")));
+            assertEquals("M03", p.game.snapshot().world().worldNpcs().get(ID).mapId());
+            assertEquals(before.leaderScopes(), p.game.snapshot().leaderScopes());
+            assertEquals(before.silver(), p.game.silver());
+            assertEquals(before.bag(), p.game.bag());
+            assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+            p.roundTrip(directory.resolve("scene-tail-rejected-" + reject + ".sav"));
+            var retry = new ChapterOnePlaythroughTest.Playthrough(valid);
+            retry.game.restore(p.game.snapshot());
+            retry.speed();
+            settle(retry, INSIDE, SHOP_ANCHOR);
+            deliverSceneTail(retry);
+            assertEquals(List.of(new GameSave.LeaderScope("fixture.chapter", "char_b")),
+                retry.game.snapshot().leaderScopes());
+        }
+    }
+
+    private static ChapterOnePlaythroughTest.Playthrough preparedDelivery(StoryContentBundle bundle) {
+        var p = new ChapterOnePlaythroughTest.Playthrough(bundle);
+        open(p);
+        start(p, OUTSIDE);
+        enterShop(p);
+        collect(p);
+        var saved = p.game.snapshot();
+        var scopes = new ArrayList<GameSave.LeaderScope>();
+        scopes.add(new GameSave.LeaderScope("fixture.chapter", "char_b"));
+        scopes.addAll(saved.leaderScopes());
+        // Existing Q02 guide already selects char_b; retain an unrelated outer scope across cleanup.
+        assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
+        p.game.restore(new GameSave(saved.world(), saved.characters(), saved.bag(), saved.silver(), scopes));
+        p.speed();
+        return p;
+    }
+
+    private static boolean isPrivateLine(RuntimeCoordinator runtime) {
+        return runtime.dialogue() != null && (runtime.dialogue().text().equals("看来有些事情，银子倒未必比医术管用。")
+            || runtime.dialogue().text().equals("那也得看是什么事情。走吧。"));
+    }
+
+    private static void deliverSceneTail(ChapterOnePlaythroughTest.Playthrough p) {
+        p.interactRegion("q02_counter");
+        p.expectEvent("q02_deliver");
+        var evidence = new ArrayList<String>();
+        var route = new HashSet<TilePosition>();
+        p.drain(runtime -> {
+            assertEquals("M03", runtime.map().id());
+            if (!runtime.progress().flag("q02_delivered")) {
+                assertTrue(herb(p));
+                assertFalse(isPrivateLine(runtime));
+                var at = runtime.movement().positions().get(INSIDE);
+                if (at != null) {
+                    route.add(at);
+                }
+            }
+            if (isPrivateLine(runtime)) {
+                assertTrue(runtime.progress().flag("q02_delivered"));
+                assertFalse(herb(p));
+                assertFalse(runtime.movement().positions().containsKey(INSIDE));
+                assertEquals(new TilePosition(11, 8), runtime.movement().position("player"));
+                assertEquals(new TilePosition(10, 8), runtime.movement().position("liuqinghe"));
+                assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
+                assertEquals(Direction.LEFT, runtime.facing("player"));
+                assertEquals(runtime.dialogue().speaker().equals("沈舟") ? Direction.UP : Direction.RIGHT,
+                    runtime.facing("liuqinghe"));
+                assertTrue(runtime.locked("player"));
+                assertFalse(p.game.canSave());
+                assertFalse(runtime.progress().completedOnce().contains(new EventKey("M03", "q02_deliver")));
+                evidence.add(runtime.dialogue().speaker());
+            }
+        });
+        assertTrue(route.stream().anyMatch(at -> !at.equals(SHOP_ANCHOR)));
+        assertEquals(List.of("沈舟", "柳清禾"), evidence);
+        p.flag("q02_delivered");
+        assertFalse(herb(p));
+        assertFalse(p.game.runtime().progress().flag("q02_customer_waiting_inside"));
+        assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+        assertTrue(p.game.runtime().progress().completedOnce().contains(new EventKey("M03", "q02_deliver")));
+        remote(p, "M01", VILLAGE_PASSAGE);
+    }
+
     private static void open(ChapterOnePlaythroughTest.Playthrough p) {
         p.openInvestigation();
         remote(p, "M01", VILLAGE_ANCHOR);
@@ -245,6 +360,10 @@ class PharmacyCustomerLifecycleCandidateTest {
     }
 
     private static StoryContentBundle fixture(Path root, String reject) throws Exception {
+        return fixture(root, reject, false);
+    }
+
+    private static StoryContentBundle fixture(Path root, String reject, boolean sceneTail) throws Exception {
         StoryContentBundle.exportBundled(root);
         Path chapter = root.resolve("content/chapter-01-map-content.properties");
         String data = Files.readString(chapter);
@@ -267,6 +386,40 @@ class PharmacyCustomerLifecycleCandidateTest {
                 : "map.M03.event.q02_deliver.action.24.expected=";
             String line = data.lines().filter(value -> value.startsWith(prefix)).findFirst().orElseThrow();
             data = replace(data, line, line.replace("investigation_open:true", "investigation_open:false"));
+        }
+        if (sceneTail) {
+            // Move only A2a's two terminal movement/crossing actions forward; keep every original
+            // authored FACE, SAY, WAIT, DESPAWN and RESTORE action and its original relative order.
+            String prefix = "map.M03.event.q02_deliver.action.";
+            List<Integer> order = List.of(23, 24, 15, 16, 17, 18, 19, 20, 21, 22);
+            var original = data.lines().toList();
+            var retained = new ArrayList<String>();
+            for (String line : original) {
+                if (order.stream().noneMatch(index -> line.startsWith(prefix + index + "."))) {
+                    retained.add(line);
+                }
+            }
+            for (int i = 0; i < order.size(); i++) {
+                int index = order.get(i);
+                String oldPrefix = prefix + index + ".";
+                String newPrefix = prefix + (15 + i) + ".";
+                var lines = original.stream().filter(line -> line.startsWith(oldPrefix)).toList();
+                assertFalse(lines.isEmpty());
+                for (String line : lines) {
+                    retained.add(newPrefix + line.substring(oldPrefix.length()));
+                }
+                if (index == 24) {
+                    retained.add(newPrefix + "dialogueTail=true");
+                    retained.add(newPrefix + "sceneTail=true");
+                }
+            }
+            data = String.join("\n", retained) + "\n";
+            if (reject.equals("bad-face")) {
+                data = replace(data, prefix + "17.actor=player", prefix + "17.actor=" + INSIDE);
+            } else if (reject.equals("bad-cleanup")) {
+                data = replace(data, prefix + "22.type=DESPAWN_ACTOR", prefix + "22.type=WAIT");
+                data = replace(data, prefix + "22.actor=liuqinghe", prefix + "22.seconds=0");
+            }
         }
         Files.writeString(chapter, data);
         return StoryContentBundle.load(root);

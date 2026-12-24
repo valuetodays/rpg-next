@@ -342,3 +342,5 @@ PLAYER + ALL 串行场景动作；`actor` 为具永久身份绑定的临时地�
 `NPC_CROSS_COMMIT`，字段 identity、route、expected、updates，复用原 NPC_CROSS passage 与 COMMIT_FLAGS 守卫语法。仅源图、PLAYER + ALL，默认最后一步，禁 SET_FLAG 混用及并行。预检跨图并校验 prospective flags 后同步提交，不改变玩家地图；失败不消耗 ONCE、不转移 NPC、不写 flags。原 NPC_CROSS 不变。历史 F08.02A 已通过 FULL CI，详见 [F08.02A](f08-02a-guarded-npc-departure.md)。
 
 F10.04A1 可选 `dialogueTail=true`（默认 false），须 ONCE，保留源图及 PLAYER/ALL 条件；事务成功后同一事件锁内至少一条普通 SAY（无 gaze），可有 WAIT，不允许其他尾段动作或取消选择。失败不进入尾段；正常对白完成才记录 ONCE，活动事件不可存档。见 [受保护离场后对白](f10-04a1-guarded-departure-dialogue.md)。
+
+F10.04A2b 可进一步显式启用 `sceneTail=true`（必须同时 `dialogueTail=true`）。候选尾段可 FACE（留在当前场景、锁定且 idle 的演员）、普通 SAY/WAIT；最后可 DESPAWN_ACTOR（仅本事件临时演员），再 RESTORE_MAP_LEADER（按原顺序）。跨图及旗标提交前一次预检投影后的演员和领队冲突，不允许变更当前队伍、gaze、移动、分支或其他事务，失败不提交。默认 A1 只读契约不变。见 [隔离验证](f10-04a2b-guarded-scene-tail.md)。

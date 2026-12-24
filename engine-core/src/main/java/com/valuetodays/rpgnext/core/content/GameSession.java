@@ -90,6 +90,24 @@ public final class GameSession {
             return new Membership(nextParty, arrivals);
         }
 
+        /** Scene-tail cleanup must be safe before the guarded departure can publish.
+         * Membership is deliberately fixed throughout this limited continuation. */
+        void validateSceneTail(Map<String, Boolean> projectedFlags, Set<String> remainingActors,
+                               List<String> restoreScopes) {
+            if (!content.battle().activePartyIds(projectedFlags).equals(activeParty)) {
+                throw new IllegalStateException("Guarded scene tail cannot change party membership");
+            }
+            var projectedLeader = mapLeader;
+            for (String scope : restoreScopes) {
+                projectedLeader = projectedLeader.release(scope);
+                String identity = projectedLeader.current(activeParty).orElse(null);
+                if (actorIdentities.conflicts(identity, remainingActors)
+                    || (identity != null && activeCatalog().worldNpcHomes().containsKey(identity))) {
+                    throw new IllegalStateException("Guarded scene tail would duplicate a restored leader");
+                }
+            }
+        }
+
         void applyFlags(Map<String, Boolean> nextFlags) {
             var membership = prepareFlags(nextFlags);
             characters.putAll(membership.arrivals());
@@ -442,7 +460,7 @@ public final class GameSession {
         // Resolve the effective leader before validating map actors. Never rebuild the world
         // under the default identity and then switch, which would admit invalid occupancy.
         var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, this::resources, nextRoster::applyFlags,
-            actorIdentities, () -> currentLeader(nextRoster), nextRoster::finishEvent);
+            actorIdentities, () -> currentLeader(nextRoster), nextRoster::finishEvent, nextRoster::validateSceneTail);
         String restoredBoundary = route.resume(nextRuntime, endingFlag);
         nextBoundary = restoredBoundary;
         runtime = nextRuntime;
@@ -465,7 +483,8 @@ public final class GameSession {
         nextRoster.applyFlags(Map.of());
         nextBoundary = content.ending().flag();
         runtime = new RuntimeCoordinator(activeCatalog(), activeInitialMap(), (destination, spawn) -> {},
-            this::resources, nextRoster::applyFlags, actorIdentities, () -> currentLeader(nextRoster), nextRoster::finishEvent);
+            this::resources, nextRoster::applyFlags, actorIdentities, () -> currentLeader(nextRoster),
+            nextRoster::finishEvent, nextRoster::validateSceneTail);
         roster = nextRoster;
         silver = 0;
         bag = content.inventory().initial();

@@ -694,7 +694,8 @@ public final class EventScheduler {
                         actionSucceeded(e, "despawned " + despawn.actorId());
                     }
                     case CrossNpc crossing -> {
-                        String slot = context.crossNpc(crossing);
+                        String slot = context.crossNpc(crossing,
+                            e.definition.actions().subList(e.index + 1, e.definition.actions().size()));
                         if (context.positions().containsKey(slot)) {
                             var expanded = new HashSet<>(e.locks);
                             expanded.add(slot);

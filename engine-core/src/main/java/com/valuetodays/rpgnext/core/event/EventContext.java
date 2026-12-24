@@ -60,6 +60,14 @@ public interface EventContext {
         throw new UnsupportedOperationException("NPC crossing unavailable");
     }
 
+    /** Preflight the entire opt-in scene tail before publishing crossing/flags. */
+    default String crossNpc(EventDefinition.CrossNpc action, java.util.List<EventDefinition.Action> tail) {
+        if (action.sceneTail()) {
+            throw new UnsupportedOperationException("Guarded NPC scene tail unavailable");
+        }
+        return crossNpc(action);
+    }
+
     /** Prepare and validate without mutating the active map; failures throw RuntimeException.
      * A successful preparation returns a non-failing commit operation. */
     PreparedTransfer prepareTransfer(EventDefinition.TransferMap action);

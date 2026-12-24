@@ -540,7 +540,11 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
 
     /** Cross a permanent NPC at an exact authored exit; never changes the player's map. */
     public record CrossNpc(String identity, WorldNpc.Crossing passage, CommitFlags transition,
-                           boolean dialogueTail) implements Action {
+                           boolean dialogueTail, boolean sceneTail) implements Action {
+        public CrossNpc(String identity, WorldNpc.Crossing passage, CommitFlags transition, boolean dialogueTail) {
+            this(identity, passage, transition, dialogueTail, false);
+        }
+
         public CrossNpc(String identity, WorldNpc.Crossing passage) {
             this(identity, passage, null);
         }
@@ -554,6 +558,9 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             Objects.requireNonNull(passage);
             if (dialogueTail && transition == null) {
                 throw new IllegalArgumentException("Dialogue tail requires guarded NPC departure");
+            }
+            if (sceneTail && !dialogueTail) {
+                throw new IllegalArgumentException("Scene tail requires explicit guarded dialogue tail");
             }
         }
     }
@@ -644,13 +651,15 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                 throw new IllegalArgumentException("Dialogue must be player-only and locking: " + id);
             }
             if (actions.get(i) instanceof CrossNpc cross && cross.dialogueTail()) {
-                // Once the guarded crossing publishes, the remainder must be presentation-only.
-                // No subsequent action may fail a guard, open a choice or mutate the world.
                 var tail = actions.subList(i + 1, actions.size());
-                if (repeat != Repeat.ONCE || tail.stream().noneMatch(Say.class::isInstance)
-                    || tail.stream().anyMatch(action ->
-                        !(action instanceof Wait || action instanceof Say line && line.gaze().isEmpty()))) {
-                    throw new IllegalArgumentException("Guarded NPC dialogue tail requires ONCE and only plain SAY/WAIT: " + id);
+                if (repeat != Repeat.ONCE || tail.stream().noneMatch(Say.class::isInstance)) {
+                    throw new IllegalArgumentException("Guarded NPC dialogue tail requires ONCE and SAY: " + id);
+                }
+                if (cross.sceneTail()) {
+                    validateGuardedSceneTail(tail, id);
+                } else if (tail.stream().anyMatch(action ->
+                    !(action instanceof Wait || action instanceof Say line && line.gaze().isEmpty()))) {
+                    throw new IllegalArgumentException("Guarded NPC dialogue tail requires only plain SAY/WAIT: " + id);
                 }
             }
             if ((actions.get(i) instanceof CommitFlags
@@ -672,6 +681,22 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                     || lockScope == LockScope.NONE || (transfer.nextEvent() != null && lockScope != LockScope.ALL)) {
                     throw new IllegalArgumentException("Transfer must be final, player-only and locking: " + id);
                 }
+            }
+        }
+    }
+
+    /** Optional scene tail: presentation, then temporary despawns, then scope releases.
+     * Dynamic actor and prospective leader checks are made before guarded crossing. */
+    private static void validateGuardedSceneTail(List<Action> tail, String id) {
+        int cleanup = 0;
+        for (Action action : tail) {
+            if (action instanceof RestoreMapLeader) {
+                cleanup = 2;
+            } else if (action instanceof DespawnActor && cleanup < 2) {
+                cleanup = 1;
+            } else if (cleanup != 0 || !(action instanceof Wait || action instanceof FaceActor
+                || action instanceof Say line && line.gaze().isEmpty())) {
+                throw new IllegalArgumentException("Invalid guarded NPC scene tail: " + id);
             }
         }
     }
