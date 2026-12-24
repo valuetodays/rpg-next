@@ -335,3 +335,8 @@ event.example.action.2.seconds=0.3
 ### ENTER_COMPANION（F07.04A）
 
 PLAYER + ALL 串行场景动作；`actor` 为具永久身份绑定的临时地图演员槽，`targets` 为分号分隔的目标格，`direction` 为最终朝向，`speed` 同 MOVE_TO。实际在队的非领队从领队相邻可达空格出现，正常逐格移动到目标并转向后继续下一动作。无空闲可达起点、身份不符或缺席时失败，不直接生成在目标格。正式内容接入见 [F07.04](f07-04-companion-entrance.md)。
+
+
+### F08.02A 增量：受保护 NPC 离开
+
+`NPC_CROSS_COMMIT`，字段 identity、route、expected、updates，复用原 NPC_CROSS passage 与 COMMIT_FLAGS 守卫语法。仅源图、PLAYER + ALL、最后一步，禁 SET_FLAG 混用及并行。预检跨图并校验 prospective flags 后同步提交，不改变玩家地图；失败不消耗 ONCE、不转移 NPC、不写 flags。原 NPC_CROSS 不变。实现待 FULL CI 核验，详见 [F08.02A](f08-02a-guarded-npc-departure.md)。

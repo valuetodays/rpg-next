@@ -77,6 +77,117 @@ class WorldNpcCrossingTest {
         return restored;
     }
 
+
+    private static EventDefinition guardedScene(CommitFlags transition) {
+        return new EventDefinition("guarded", List.of(new RegionInteraction("talk")), List.of(),
+            List.of(new WalkTo("worker", List.of(OUT.exit()), 1), new CrossNpc(ID, OUT, transition)),
+            Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL);
+    }
+
+    @Test void separateLegacyCrossThenCommitDemonstratesWhyGuardedDepartureIsNeeded() {
+        var transition = new CommitFlags(Map.of("ready", true, "done", false), Map.of("done", true));
+        var separate = scene("legacy", "talk", List.of(new WalkTo("worker", List.of(OUT.exit()), 1),
+            new CrossNpc(ID, OUT), transition));
+        var r = runtime(catalog(null, null, List.of(separate)));
+        r.advanceFrame(.375, INTERACT);
+        // Legacy scene actions are intentionally independent; a rejected later guard cannot undo them.
+        assertFalse(r.progress().flag("done"));
+        assertEquals("b", r.snapshot().worldNpcs().get(ID).mapId());
+        assertFalse(r.movement().positions().containsKey("worker"));
+    }
+
+    @Test void guardedDepartureRejectsMismatchedFlagAndCanRetryAfterDisk() throws Exception {
+        var transition = new CommitFlags(Map.of("ready", true, "done", false), Map.of("done", true));
+        var catalog = catalog(null, null, List.of(guardedScene(transition)));
+        var r = runtime(catalog);
+        var key = new GameProgress.EventKey("a", "guarded");
+        r.advanceFrame(.375, INTERACT);
+        assertFalse(r.progress().flag("done"));
+        assertFalse(r.progress().completedOnce().contains(key));
+        assertEquals("a", r.snapshot().worldNpcs().get(ID).mapId());
+        assertEquals(OUT.exit(), r.movement().position("worker"));
+        assertEquals(t(1, 1), r.movement().position("player"));
+        assertTrue(r.history().stream().anyMatch(trace -> "NPC_CROSS_COMMIT".equals(trace.actionType())
+            && trace.outcome() == EventScheduler.Outcome.FAILED));
+        r = restore(catalog, r);
+        r.progress().setFlag("ready", true);
+        r.advanceFrame(.375, INTERACT);
+        assertTrue(r.progress().flag("done"));
+        assertTrue(r.progress().completedOnce().contains(key));
+        assertFalse(r.movement().positions().containsKey("worker"));
+        assertEquals(new WorldNpc.State("b", OUT.arrival(), UP, NpcRoutine.CursorState.START),
+            r.snapshot().worldNpcs().get(ID));
+        r = restore(catalog, r);
+        assertTrue(r.progress().flag("done"));
+        assertEquals("b", r.snapshot().worldNpcs().get(ID).mapId());
+        assertEquals("a", r.map().id());
+    }
+
+    @Test void guardedDepartureRejectsProspectiveSessionStateBeforeRemovingNpc() {
+        var transition = new CommitFlags(Map.of("done", false), Map.of("done", true));
+        var catalog = catalog(null, null, List.of(guardedScene(transition)));
+        var reject = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var r = new RuntimeCoordinator(catalog, "a", (destination, spawn) -> {}, () -> null, flags -> {
+            if (reject.get() && flags.getOrDefault("done", false)) {
+                throw new IllegalStateException("prospective state rejected");
+            }
+        });
+        r.setConfig(new MovementConfig(.25));
+        r.advanceFrame(.375, INTERACT);
+        assertFalse(r.progress().flag("done"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertEquals(OUT.exit(), r.movement().position("worker"));
+        assertEquals("a", r.snapshot().worldNpcs().get(ID).mapId());
+        reject.set(false);
+        r.advanceFrame(.375, INTERACT);
+        assertTrue(r.progress().flag("done"));
+        assertEquals("b", r.snapshot().worldNpcs().get(ID).mapId());
+        assertFalse(r.movement().positions().containsKey("worker"));
+    }
+
+    @Test void guardedDepartureDoesNotCommitFlagsWhenRemoteArrivalIsOccupied() {
+        var transition = new CommitFlags(Map.of("done", false), Map.of("done", true));
+        var a = map("a", "worker", true, null, List.of(guardedScene(transition)));
+        var original = map("b", "visitor", false, null, List.of());
+        var b = new EventMap("b", original.collision(), original.defaultSpawn(),
+            Map.of("visitor", t(2, 2), "blocker", t(5, 2)), original.regions(), original.events(),
+            Map.of(), Set.of(), Map.of(), Set.of(), Map.of("visitor", new WorldNpc.Slot(ID, false),
+                "blocker", new WorldNpc.Slot("char_zy", true)));
+        var r = runtime(new EventCatalog(Map.of("a", a, "b", b)));
+        r.resetMap("b", t(1, 1));
+        r.advanceFrame(.25, new RuntimeCoordinator.Input(null, null, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("blocker", LEFT))));
+        r.resetMap("a", t(1, 1));
+        r.advanceFrame(.375, INTERACT);
+        assertFalse(r.progress().flag("done"));
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertEquals("a", r.snapshot().worldNpcs().get(ID).mapId());
+        assertEquals(OUT.exit(), r.movement().position("worker"));
+        assertEquals(OUT.arrival(), r.snapshot().worldNpcs().get("char_zy").tile());
+        r.resetMap("b", t(1, 1));
+        r.advanceFrame(.25, new RuntimeCoordinator.Input(null, null, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("blocker", RIGHT))));
+        r.resetMap("a", t(1, 1));
+        r.advanceFrame(.375, INTERACT);
+        assertTrue(r.progress().flag("done"));
+        assertEquals("b", r.snapshot().worldNpcs().get(ID).mapId());
+        assertEquals(OUT.arrival(), r.snapshot().worldNpcs().get(ID).tile());
+    }
+
+    @Test void guardedCrossingIsTerminalSourceOnlyAndExposesWrittenFlags() {
+        var transition = new CommitFlags(Map.of("done", false), Map.of("done", true));
+        var cross = new CrossNpc(ID, OUT, transition);
+        assertEquals(Set.of("done"), writtenFlags(cross));
+        assertEquals(transition, guardedTransition(cross));
+        assertTrue(writtenFlags(new CrossNpc(ID, OUT)).isEmpty());
+        assertThrows(IllegalArgumentException.class,
+            () -> scene("nonterminal", "talk", List.of(cross, new Wait(.25))));
+        assertThrows(IllegalArgumentException.class,
+            () -> scene("mixed", "talk", List.of(new SetFlag("other", true), cross)));
+        var arriving = scene("arrival", "talk", List.of(new CrossNpc(ID, BACK, transition)));
+        assertThrows(IllegalArgumentException.class, () -> catalog(null, null, List.of(arriving)));
+    }
+
     @Test void routineWalksThenCrossesWithoutPlayerTransferOrIncidentalTriggerAndReturnsAfterDisk() throws Exception {
         var catalog = catalog(journey(OUT), journey(BACK), List.of());
         var r = runtime(catalog);

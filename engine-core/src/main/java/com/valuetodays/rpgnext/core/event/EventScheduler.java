@@ -705,7 +705,7 @@ public final class EventScheduler {
                                 e.cameraActor = EventMap.PLAYER_ID;
                             }
                         }
-                        actionSucceeded(e, "NPC passage committed");
+                        actionSucceeded(e, crossing.transition() == null ? "NPC passage committed" : "NPC passage and story flags committed");
                     }
                     case FaceActor face -> {
                         context.faceActor(face);
@@ -1046,7 +1046,7 @@ public final class EventScheduler {
             case DespawnActor ignored -> "DESPAWN_ACTOR";
             case FaceActor ignored -> "FACE";
             case WalkTo ignored -> "MOVE_TO";
-            case CrossNpc ignored -> "NPC_CROSS";
+            case CrossNpc crossing -> crossing.transition() == null ? "NPC_CROSS" : "NPC_CROSS_COMMIT";
             case MoveActor ignored -> "MOVE";
             case ConfirmChoice ignored -> "CONFIRM";
             case TransferMap ignored -> "TRANSFER_MAP";

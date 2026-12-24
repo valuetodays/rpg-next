@@ -333,7 +333,7 @@ public final class RuntimeCoordinator {
         @Override
         public String crossNpc(EventDefinition.CrossNpc action) {
             var passage = action.passage();
-            if (!locks.contains(PLAYER_ID) || !tryCross(action.identity(), passage, true)) {
+            if (!locks.contains(PLAYER_ID) || !tryCross(action.identity(), passage, true, action.transition())) {
                 throw new IllegalStateException("NPC crossing blocked or wrong source: " + action.identity());
             }
             return catalog.worldNpcSlot(map.id(), action.identity());
@@ -392,9 +392,17 @@ public final class RuntimeCoordinator {
 
         /** Preflight both ends before changing the ledger or active occupancy. */
         private boolean tryCross(String identity, WorldNpc.Crossing passage, boolean scene) {
+            return tryCross(identity, passage, scene, null);
+        }
+
+        private boolean tryCross(String identity, WorldNpc.Crossing passage, boolean scene,
+                                 EventDefinition.CommitFlags transition) {
             boolean departing = map.id().equals(passage.fromMap());
             boolean arriving = map.id().equals(passage.toMap());
             var state = worldNpcs.get(identity);
+            if (transition != null && (!scene || !departing)) {
+                return false;
+            }
             if ((!departing && !arriving) || state == null || !state.mapId().equals(passage.fromMap())) {
                 return false;
             }
@@ -435,6 +443,13 @@ public final class RuntimeCoordinator {
                     locks.add(target);
                 }
             } else {
+                // All passage checks are complete. Only the active, settled source can use a
+                // guarded departure. A rejected prospective flag state leaves the NPC in place;
+                // after flag publication, removing that preflighted actor and updating its ledger
+                // are synchronous, with no intervening frame or input.
+                if (transition != null) {
+                    progress.commitFlags(transition);
+                }
                 removeSceneActor(source);
                 worldNpcs.put(identity, next);
             }
