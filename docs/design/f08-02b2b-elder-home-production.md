@@ -20,3 +20,7 @@ F08.02B2A [PR #112](https://github.com/valuetodays/rpg-next/pull/112) merged at 
 ## 后续
 
 F08.03 在 B2B main 验证完成后独立核查；保留现有支线和剧情，不扩大范围。
+
+## 首轮正式 CI #457
+
+[CI #457](https://github.com/valuetodays/rpg-next/actions/runs/51519259508)，head `d55751ee60148a332883211a58d5e5d1f111304a`：下载实际 JUnit XML，440/440（235 core、205 gdx），0 failure/error/skipped；build/test、install-dist、content-update 均通过，但 native E05 失败，日志 `Missing map.M01.events=enter_inn,`。根因是 v9 正式列表新增 enter_home 作为首项，E05 脚本仍匹配旧前缀。同步精确前缀以保留新入口、原入口和 trial_finish；不修改生产配置、不减少验证，无合并。重新 FULL CI。

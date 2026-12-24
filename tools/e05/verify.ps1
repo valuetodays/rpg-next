@@ -82,7 +82,7 @@ function New-Trial {
         Add-Lines $manifest "map.$id=$relative"
     }
     Replace-Value $chapter 'story.tasks=main,kite,kite_repair' 'story.tasks=main,kite,kite_repair,trial,parcel'
-    Replace-Value $chapter 'map.M01.events=enter_inn,' 'map.M01.events=trial_finish,enter_inn,'
+    Replace-Value $chapter 'map.M01.events=enter_home,enter_inn,' 'map.M01.events=trial_finish,enter_home,enter_inn,'
     Add-Lines $chapter ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'story.properties')))
     Add-Lines $art ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'art.properties')))
     $baseFile = Join-Path $pack 'content/chapter-01-base.properties'
