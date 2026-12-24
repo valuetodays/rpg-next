@@ -97,7 +97,7 @@ class WorldNpcCrossingTest {
     }
 
     @Test void guardedDepartureRejectsMismatchedFlagAndCanRetryAfterDisk() throws Exception {
-        var transition = new CommitFlags(Map.of("ready", true, "done", false), Map.of("done", true));
+        var transition = new CommitFlags(Map.of("incidental", true, "done", false), Map.of("done", true));
         var catalog = catalog(null, null, List.of(guardedScene(transition)));
         var r = runtime(catalog);
         var key = new GameProgress.EventKey("a", "guarded");
@@ -119,6 +119,7 @@ class WorldNpcCrossingTest {
             r.snapshot().worldNpcs().get(ID));
         r = restore(catalog, r);
         assertTrue(r.progress().flag("done"));
+        assertTrue(r.progress().flag("incidental"));
         assertEquals("b", r.snapshot().worldNpcs().get(ID).mapId());
         assertEquals("a", r.map().id());
     }
@@ -160,7 +161,8 @@ class WorldNpcCrossingTest {
         r.resetMap("a", t(1, 1));
         r.advanceFrame(.375, INTERACT);
         assertFalse(r.progress().flag("done"));
-        assertTrue(r.progress().completedOnce().isEmpty());
+        assertTrue(r.progress().completedOnce().contains(new GameProgress.EventKey("b", "incidental")));
+        assertFalse(r.progress().completedOnce().contains(new GameProgress.EventKey("a", "guarded")));
         assertEquals("a", r.snapshot().worldNpcs().get(ID).mapId());
         assertEquals(OUT.exit(), r.movement().position("worker"));
         assertEquals(OUT.arrival(), r.snapshot().worldNpcs().get("char_zy").tile());
