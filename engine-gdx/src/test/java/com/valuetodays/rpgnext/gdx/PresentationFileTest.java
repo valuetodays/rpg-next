@@ -70,13 +70,19 @@ class PresentationFileTest {
         Files.write(root.resolve("audio/door.wav"), wav);
         Path chapter = root.resolve(before.manifest().chapter());
         String prefix = "map.M01.event.enter_inn.";
-        String originalChapter = Files.readString(chapter);
-        String scene = originalChapter.replace(prefix + "actions=1", prefix + "actions=2")
+        String originalChapter = Files.readString(chapter).replace("\r\n", "\n");
+        // This fixture intentionally authors a legacy multi-action event, not a directed door.
+        // Keep the production single-action contract strict and isolate the presentation test here.
+        String directed = prefix + "action.1.arrivalFacing=UP\n";
+        assertTrue(originalChapter.contains(directed));
+        String scene = originalChapter.replace(directed, "")
+            .replace(prefix + "actions=1", prefix + "actions=2")
             .replace(prefix + "action.1.", prefix + "action.2.")
             .replace(prefix + "lock=PARTICIPANTS", prefix + "lock=ALL")
             + "\n" + prefix + "action.1.type=PLAY_SOUND\n" + prefix + "action.1.sound=door\n";
         Files.writeString(chapter, scene);
-        assertThrows(IOException.class, () -> StoryContentBundle.load(root));
+        var missingSound = assertThrows(IOException.class, () -> StoryContentBundle.load(root));
+        assertTrue(missingSound.getMessage().contains("Unknown scene sound: door"), missingSound.getMessage());
         Files.writeString(art, originalArt + "\n" + LEGACY);
         var legacy = StoryContentBundle.load(root);
         assertEquals(new PlaySound("door"), legacy.chapter().catalog().map("M01").events().stream()

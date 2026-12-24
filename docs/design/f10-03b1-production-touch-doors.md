@@ -24,3 +24,7 @@ B 分两小步，便于定位正式包回归：先五对已有 ENTER，B2 独立
 保持原 487 项测试。ChapterDoorAuditTest 对十方向新增显式方向与邻接检查、真实移动及磁盘存档中反向按键不回跳；仍保留 M08 未迁移特征、12 方向、6 NPC passage、3 脚本转场、章节出口。Inn 真实包测试不再重复注入配置，非法方向和剧情转场拒绝检查保留；底层运行时、实际河道近邻格可达性、独立 F08 fixture 差异与版本安装/回滚断言同步。预期 487/487，实际结果以 FULL PR/main XML 和 audit 为准。视觉验收仍待集中，不关闭反馈。
 
 F10.09B 对白行内图标、#122、正式美术、第二章、RC2 继续暂缓。
+
+## 首轮 CI #498
+
+[PR CI #498](https://github.com/valuetodays/rpg-next/actions/runs/51598763798) FULL FAILED，实际 XML artifact 17772743717：487 项，486 通过、1 失败，0 error/skip；audit 17773266779 Windows 链未完成，不能合并。唯一失败 PresentationFileTest.independentPresentationMatchesLegacyAndValidatesSceneReferences：旧隔离样板向 enter_inn 添加 PLAY_SOUND，使正式定向门变成两动作，违反 A2a 单动作契约。保留正式配置及引擎门禁不变；测试临时包显式移除该定向属性，再构造旧多动作样板；强化缺失音效断言要求 Unknown scene sound: door，并保留 legacy/JSON 等价、资源安装、所有非法输入断言。重新 FULL，未降低标准。
