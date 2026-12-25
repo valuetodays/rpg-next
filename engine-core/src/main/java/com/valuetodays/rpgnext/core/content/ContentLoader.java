@@ -695,6 +695,34 @@ public final class ContentLoader {
                         new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates"))),
                         dialogueTail != null && bool(dialogueTail), sceneTail != null && bool(sceneTail));
                 }
+                case "CHOICE" -> {
+                    String prompt = take(key + "prompt");
+                    int count = Integer.parseInt(take(key + "count"));
+                    if (count < 2 || count > 4) {
+                        throw new IllegalArgumentException("Invalid dialogue option count: " + key);
+                    }
+                    var options = new ArrayList<DialogueOption>();
+                    for (int i = 1; i <= count; i++) {
+                        String option = key + "option." + i + ".";
+                        String id = take(option + "id");
+                        String label = take(option + "label");
+                        int actions = Integer.parseInt(take(option + "actions"));
+                        if (actions < 1 || actions > 16) {
+                            throw new IllegalArgumentException("Invalid dialogue option action count: " + option);
+                        }
+                        var children = new ArrayList<Action>();
+                        for (int j = 1; j <= actions; j++) {
+                            String child = option + "action." + j + ".";
+                            String childType = data.get(child + "type");
+                            if (!"SAY".equals(childType) && !"WAIT".equals(childType) && !"SET_FLAG".equals(childType)) {
+                                throw new IllegalArgumentException("Unsupported dialogue option action: " + child);
+                            }
+                            children.add(action(child, spatialCatalog));
+                        }
+                        options.add(new DialogueOption(id, label, children));
+                    }
+                    yield new DialogueChoice(prompt, options);
+                }
                 case "CONFIRM" -> new ConfirmChoice(take(key + "prompt"));
                 case "BATTLE" -> new StartBattle(take(key + "encounter"));
                 case "SHOP" -> new OpenShop(take(key + "shop"));

@@ -99,7 +99,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange, MapLeaderChange,
-        FaceActor, MoveActor, WalkTo, CrossNpc, ConfirmChoice, CommitFlags, SpawnActor, EnterCompanion, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
+        FaceActor, MoveActor, WalkTo, CrossNpc, ConfirmChoice, DialogueChoice, CommitFlags, SpawnActor, EnterCompanion, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -154,6 +154,8 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     public static java.util.Set<String> writtenFlags(Action action) {
         return switch (action) {
             case SetFlag flag -> java.util.Set.of(flag.flagId());
+            case DialogueChoice choice -> choice.options().stream().flatMap(option -> option.actions().stream())
+                .flatMap(child -> writtenFlags(child).stream()).collect(java.util.stream.Collectors.toUnmodifiableSet());
             case CommitFlags commit -> commit.updates().keySet();
             case CrossNpc cross -> cross.transition() == null ? java.util.Set.of() : cross.transition().updates().keySet();
             case ResourceChange resource -> resource.transition() == null ? java.util.Set.of() : resource.transition().updates().keySet();
@@ -422,6 +424,45 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             requireId(prompt);
         }
     }
+    /** Single-layer authored conversation; each option has a stable content ID. */
+    public record DialogueOption(String id, String label, List<Action> actions) {
+        public DialogueOption {
+            if (id == null || !id.matches("[a-zA-Z][a-zA-Z0-9_-]{0,39}")) {
+                throw new IllegalArgumentException("Invalid dialogue option ID: " + id);
+            }
+            requireId(label);
+            if (label.codePointCount(0, label.length()) > 32 || label.contains("\n") || label.contains("\r")) {
+                throw new IllegalArgumentException("Dialogue option label must fit one line");
+            }
+            actions = List.copyOf(actions);
+            if (actions.isEmpty() || actions.size() > 16 || actions.stream().anyMatch(action -> !simpleChoiceAction(action))) {
+                throw new IllegalArgumentException("Dialogue option requires 1..16 plain SAY/WAIT/SET_FLAG actions");
+            }
+        }
+    }
+
+    public record DialogueChoice(String prompt, List<DialogueOption> options) implements Action {
+        public DialogueChoice {
+            requireId(prompt);
+            if (prompt.codePointCount(0, prompt.length()) > 32 || prompt.contains("\n") || prompt.contains("\r")) {
+                throw new IllegalArgumentException("Dialogue choice prompt must fit one line");
+            }
+            options = List.copyOf(options);
+            if (options.size() < 2 || options.size() > 4
+                || options.stream().map(DialogueOption::id).distinct().count() != options.size()) {
+                throw new IllegalArgumentException("Dialogue choice requires 2..4 unique option IDs");
+            }
+        }
+    }
+
+    private static boolean plainChoicePresentation(Action action) {
+        return action instanceof Wait || action instanceof Say line && line.portraitActor() == null && line.gaze().isEmpty();
+    }
+
+    private static boolean simpleChoiceAction(Action action) {
+        return plainChoicePresentation(action) || action instanceof SetFlag;
+    }
+
     public record StartBattle(String encounterId) implements Action {
         public StartBattle {
             requireId(encounterId);
@@ -628,6 +669,18 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
         if (actions.stream().filter(StartBattle.class::isInstance).count() > 1) {
             throw new IllegalArgumentException("Only one battle per event: " + id);
+        }
+        long choices = actions.stream().filter(DialogueChoice.class::isInstance).count();
+        if (choices != 0) {
+            int choiceIndex = 0;
+            while (!(actions.get(choiceIndex) instanceof DialogueChoice)) {
+                choiceIndex++;
+            }
+            if (choices != 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
+                || actions.subList(0, choiceIndex).stream().anyMatch(action -> !plainChoicePresentation(action))
+                || actions.subList(choiceIndex + 1, actions.size()).stream().anyMatch(action -> !simpleChoiceAction(action))) {
+                throw new IllegalArgumentException("Dialogue choice requires one player-only ALL-locked, simple event: " + id);
+            }
         }
         for (int i = 0; i < actions.size(); i++) {
             if (actions.get(i) instanceof ResourceChange resource) {

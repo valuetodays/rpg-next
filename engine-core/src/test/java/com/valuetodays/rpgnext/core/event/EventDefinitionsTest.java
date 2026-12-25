@@ -46,6 +46,27 @@ class EventDefinitionsTest {
                 Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL)), Map.of(), Set.of("npc")));
     }
 
+    @Test void choiceValidationRejectsUnsafeOrNestedActionsAndAmbiguousOptions() {
+        var a = new DialogueOption("a", "A", List.of(new Say("NPC", "First")));
+        var b = new DialogueOption("b", "B", List.of(new SetFlag("second", true)));
+        var choice = new DialogueChoice("Choose", List.of(a, b));
+        assertEquals(Set.of("second"), writtenFlags(choice));
+        assertThrows(IllegalArgumentException.class, () -> new DialogueChoice("Choose", List.of(a)));
+        assertThrows(IllegalArgumentException.class, () -> new DialogueChoice("Choose", List.of(a, b, a)));
+        assertThrows(IllegalArgumentException.class, () -> new DialogueChoice("Choose", List.of(a, b, a, b, a)));
+        assertThrows(IllegalArgumentException.class, () -> new DialogueOption("a", "A", List.of(choice)));
+        assertThrows(IllegalArgumentException.class, () -> new DialogueOption("bad id", "A", List.of(new Wait(0))));
+        assertThrows(IllegalArgumentException.class, () -> new DialogueOption("a", "A", List.of(new StartBattle("battle"))));
+        assertThrows(IllegalArgumentException.class, () -> new DialogueOption("a", "A", List.of(new Say("NPC", "line", "npc", null))));
+        var trigger = List.<Trigger>of(new RegionInteraction("a"));
+        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("bad", trigger, List.of(),
+            List.of(choice), Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.PARTICIPANTS));
+        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("bad", trigger, List.of(),
+            List.of(new SetFlag("before", true), choice), Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL));
+        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("bad", trigger, List.of(),
+            List.of(choice, choice), Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL));
+    }
+
     @Test void regionTransitionTruthTableAndOrDedup() {
         var m = map(List.of(event("enter", new PositionTrigger(Transition.ENTER, "a"),
             new PositionTrigger(Transition.ENTER, "b")),

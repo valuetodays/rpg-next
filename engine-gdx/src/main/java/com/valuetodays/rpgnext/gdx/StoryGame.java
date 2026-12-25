@@ -319,7 +319,7 @@ public final class StoryGame extends ApplicationAdapter {
                 }
             }
             case EXPLORING -> {
-                boolean choosing = session.runtime().choicePrompt() != null;
+                boolean choosing = session.runtime().choicePrompt() != null || session.runtime().dialogueChoice() != null;
                 if (edge(Keys.ESCAPE) && !choosing) {
                     session.pause();
                     menuPage = MenuPage.MAIN;
@@ -1673,6 +1673,10 @@ public final class StoryGame extends ApplicationAdapter {
             layoutDialogue(UiRichText.dialogue(line.text()), portrait != null ? 792 : 872);
             extra = Math.max(0, dialogueTextLayout.height - 36);
         }
+        var dialogueChoice = r.dialogueChoice();
+        if (dialogueChoice != null) {
+            extra = 28 * dialogueChoice.options().size();
+        }
         rect(24, 16, WIDTH - 48, 113 + extra, Color.valueOf("172c30"));
         if (r.prop() != null) {
             var prop = r.prop();
@@ -1685,6 +1689,19 @@ public final class StoryGame extends ApplicationAdapter {
             text(prop.title(), 172, 328, WIDTH - 344, Align.center, Color.valueOf("eacb92"));
             text(prop.text(), 188, 282, WIDTH - 376, Align.center, Color.WHITE);
             text("Space / Enter / E  继续", 44, 60, 872, Align.center, Color.LIGHT_GRAY);
+        } else if (dialogueChoice != null) {
+            text(dialogueChoice.prompt(), 44, 101 + extra, 872, Align.left, Color.valueOf("eacb92"));
+            for (int i = 0; i < dialogueChoice.options().size(); i++) {
+                float top = 71 + extra - i * 28;
+                boolean selected = i == r.dialogueChoiceIndex();
+                if (selected) {
+                    rect(36, top - 23, WIDTH - 72, 26, Color.valueOf("395758"));
+                }
+                text((selected ? " > " : "    ") + dialogueChoice.options().get(i).label(),
+                    44, top, 872, Align.left, selected ? Color.valueOf("eacb92") : Color.WHITE);
+            }
+            text("Up / Down  选择     Enter / Space / E  确认     Esc  取消",
+                44, 42, 872, Align.left, Color.LIGHT_GRAY);
         } else if (r.choicePrompt() != null) {
             text(r.choicePrompt().prompt(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  确认     Esc  取消", 44, 60, 872, Align.left, Color.WHITE);

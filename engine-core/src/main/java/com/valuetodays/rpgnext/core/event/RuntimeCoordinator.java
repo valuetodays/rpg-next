@@ -883,6 +883,8 @@ public final class RuntimeCoordinator {
     public boolean canSkipParallel() { return current.scheduler.canSkipParallel(); }
     public EventScheduler.EffectView sceneEffect() { return current.scheduler.sceneEffect(); }
     public EventDefinition.ConfirmChoice choicePrompt() { return current.scheduler.choicePrompt(); }
+    public EventDefinition.DialogueChoice dialogueChoice() { return current.scheduler.dialogueChoice(); }
+    public int dialogueChoiceIndex() { return current.scheduler.dialogueChoiceIndex(); }
     public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }
     public void completeBattle(boolean victory) {
         current.scheduler.completeBattle(victory);
@@ -1023,9 +1025,16 @@ public final class RuntimeCoordinator {
         }
 
         // A confirmation edge applies only to the action already waiting at sampling.
-        boolean wasChoice = r.scheduler.choicePrompt() != null;
+        boolean wasDialogueChoice = r.scheduler.dialogueChoice() != null;
+        boolean wasChoice = r.scheduler.choicePrompt() != null || wasDialogueChoice;
         if (input.cancel() && wasChoice) {
             r.scheduler.cancelChoice();
+        } else if (wasDialogueChoice && input.pressed() != null) {
+            if (input.pressed() == Direction.UP) {
+                r.scheduler.moveDialogueChoice(-1);
+            } else if (input.pressed() == Direction.DOWN) {
+                r.scheduler.moveDialogueChoice(1);
+            }
         } else if (input.confirm()) {
             r.scheduler.confirm();
         }
@@ -1042,7 +1051,7 @@ public final class RuntimeCoordinator {
             return;
         }
         r.reconcileNpcPresence();
-        if (!input.blockPlayerControl()) {
+        if (!input.blockPlayerControl() && !wasDialogueChoice) {
             playerInput(r, input.pressed(), input.held());
         }
         for (var move : input.npcMoves()) {
