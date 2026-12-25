@@ -107,3 +107,40 @@ pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(c
 | #152 恢复与重复 | (26,7) 全员参战，柳正常参与；存读档、再次交互、R 重置，检查实际界面与状态 | NOT_TESTED |
 
 此为工程证据归档及验收计划更新，不是新功能或玩家验收通过；不执行任何本地脚本，不改变正式内容、代码、测试或 CI。
+
+## 最新固定工程基线 · F10.09B 完成（2026-12-25）
+
+F10.09B [PR #182](https://github.com/valuetodays/rpg-next/pull/182) / [PR CI #574](https://github.com/valuetodays/rpg-next/actions/runs/51793941223) / [main CI #575](https://github.com/valuetodays/rpg-next/actions/runs/51794523366) FULL SUCCESS；工程 main `c0c1deaf6bff09feb9a94abff3623863b64d685e`。重新下载两次完整 XML（artifact 17851009850 / 17852430889）及 audit（17851739487 / 17852730261），ZIP CRC 正常，实际均567/567（265 core、302 gdx），0 failure/error/skip；DialogueIconTest 4/4、UiRichTextTest 4/4、StoryContentBundleTest 9/9、DebugRoomStationsTest 21/21、DebugRoomIsolationTest 4/4、ChapterOnePlaythroughTest 32/32。PR checkout `f7e27712d14b98d59df48666f8685fa417d55026`、head `758bc08624422a6a02c6b767e79fa3dd56d6ad4c`、base `e97f0000ad51e865bb471e2855b8fdfd934bffc3`，main checkout 与工程 SHA 一致。两份 audit FULL、plan/docs/windows/delivery success、五阶段 success、errors=[]、desktop BLOCKED_ENVIRONMENT。[实际证据](https://github.com/valuetodays/rpg-next/pull/182#issuecomment-8067935469)。
+
+正式 v20、正式剧情/存档不变；独立 debug-room-f10-09b（18站，29×10），新增对白图标站 (26,1)，原17站保留。已有 Windows 实机冒烟 PASS 仅覆盖旧 SHA `75ee1144d54fe450d20ec830eca3e3e92bec3a83` 的553项；最新 SHA 的本地工程、GPU图标实际渲染及人工集中试玩仍 NOT_TESTED/DEFERRED。本轮重新核查 #118–134/#152 共18个反馈 Issue 均 open，不关闭。F10 当前获授权工程批次完成；正式宝箱位置/奖励/数量/钥匙、#122、正式参战剧情接入、正式美术/音效、第二章、RC2、第一章冻结均待决定或验收；不擅自启动。
+
+此前第1、2、2.1节及 F10.10B 命令均为历史记录。待用户有时间，Windows Git Bash 在源码根目录运行最新固定命令（预计缓存3–6分钟，冷缓存更长，实际以输出为准；已有目录先核查、不强删）。预期567 JUnit，以 XML、审计、桌面实际结果为准。
+
+```bash
+pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(cygpath -u "$pwsh_home"):$PATH" && sha=c0c1deaf6bff09feb9a94abff3623863b64d685e && base=e97f0000ad51e865bb471e2855b8fdfd934bffc3 && wt="../rpg-next-verify-${sha:0:12}" && git fetch origin main && git worktree add --detach "$wt" "$sha" && (cd "$wt" && pwsh -NoProfile -File ./tools/verify-local-ci.ps1 -ExpectedCommit "$sha" -ScopeBase "$base")
+```
+
+同一 worktree 运行第3节调试小屋，以下18站从该 SHA 的 DebugRoomStationsTest.allEighteenAuthoredStationsHaveDistinctSingleTileLabelsAndReachableApproaches 和外置配置核对；坐标是目标格，不站在柜台上。保留第3、4节的旧细项，以本节为最新状态；除 R 外使用正式真实输入，不手工改档。所有收据成功反馈至少2秒、不可跳过或覆盖；不同 ONCE 或分支样本之间按 R 重置。#152 按上述未入队拒绝→入队→单人→全员顺序，另检查存读档与 R。图标短行核查默认金/青绿/蓝、嵌套红色图标、恢复普通文字；长行核查连续三图标、行基线/换行、黄色嵌套和窗口/DPI缩放无截断或遮挡；第二段后确认、E再次触发、R无副作用。实际 GPU 图标未测试。
+
+| 目标格 | 站点 ID | 观察 | 状态 |
+| --- | --- | --- | --- |
+| (2,1) | `probe` | 普通对白、颜色高亮、确认及 R 重置提示 | NOT_TESTED |
+| (5,1) | `gain_money` | 首次 +5 两及完整收据；再次不重复 | NOT_TESTED |
+| (8,1) | `spend_money` | 扣2两收据；不足拒绝且无成功收据 | NOT_TESTED |
+| (11,1) | `gain_large` | 首次 +10000 两；重复不发奖 | NOT_TESTED |
+| (14,1) | `balance_one` | 余额重置为1两；验证不足场景 | NOT_TESTED |
+| (17,1) | `gain_item` | 首次获得药草，物件消失；不重复 | NOT_TESTED |
+| (20,1) | `choice_two` | 先对白，两选项、取消重试、选中分支与共同后续 | NOT_TESTED |
+| (23,1) | `party_setup` | 柳入队；重复无额外成员 | NOT_TESTED |
+| (26,1) | `dialogue_icons` | 两段短/长对白、三种图标、颜色恢复、连续图标、自然换行、DPI、重复 | NOT_TESTED |
+| (2,7) | `chest` | 药草一次；开箱后空箱、不可重复 | NOT_TESTED |
+| (5,7) | `batch_receipts` | 药草/补药/5两依次收据、不可跳过或重复 | NOT_TESTED |
+| (8,7) | `shop` | 药铺购买、卖出、持有、余额不足 | NOT_TESTED |
+| (11,7) | `equipment_shop` | 装备类型配色、属性增减及交易 | NOT_TESTED |
+| (14,7) | `battle` | 真实战斗返回后的对白需新确认 | NOT_TESTED |
+| (17,7) | `take_item` | 扣药草；无物品时拒绝 | NOT_TESTED |
+| (20,7) | `choice_four` | 四项可读、方向键、确认、取消；所有分支与共同后续 | NOT_TESTED |
+| (23,7) | `battle_restricted` | 未入队拒绝；入队后仅沈出战，柳仍在队 | NOT_TESTED |
+| (26,7) | `battle_full` | 已入队全员参战，柳恢复本场资格；原状态保存/恢复 | NOT_TESTED |
+
+正式第一章仍按第4节原清单，正式宝箱/参战剧情/#122 等保持 DEFERRED；不要求用户现在试玩。本文为工程证据归档与验收计划，不是新功能或实机通过。

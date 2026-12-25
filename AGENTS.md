@@ -1,6 +1,12 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F10.09B inline dialogue icon candidate (2026-12-25)
+## Current handoff · F10.09B engineering complete; consolidated player acceptance deferred (2026-12-25)
+
+F10.09B [PR #182](https://github.com/valuetodays/rpg-next/pull/182) / [PR CI #574](https://github.com/valuetodays/rpg-next/actions/runs/51793941223) / [main CI #575](https://github.com/valuetodays/rpg-next/actions/runs/51794523366) FULL SUCCESS；工程 main `c0c1deaf6bff09feb9a94abff3623863b64d685e`。重新下载两次完整 XML（artifact 17851009850 / 17852430889）及 audit（17851739487 / 17852730261），ZIP CRC 正常，实际均567/567（265 core、302 gdx），0 failure/error/skip；DialogueIconTest 4/4、UiRichTextTest 4/4、StoryContentBundleTest 9/9、DebugRoomStationsTest 21/21、DebugRoomIsolationTest 4/4、ChapterOnePlaythroughTest 32/32。PR checkout `f7e27712d14b98d59df48666f8685fa417d55026`、head `758bc08624422a6a02c6b767e79fa3dd56d6ad4c`、base `e97f0000ad51e865bb471e2855b8fdfd934bffc3`，main checkout 与工程 SHA 一致。两份 audit FULL、plan/docs/windows/delivery success、五阶段 success、errors=[]、desktop BLOCKED_ENVIRONMENT。[实际证据](https://github.com/valuetodays/rpg-next/pull/182#issuecomment-8067935469)。
+
+正式 v20、正式剧情/存档不变；独立 debug-room-f10-09b（18站，29×10），新增对白图标站 (26,1)，原17站保留。已有 Windows 实机冒烟 PASS 仅覆盖旧 SHA `75ee1144d54fe450d20ec830eca3e3e92bec3a83` 的553项；最新 SHA 的本地工程、GPU图标实际渲染及人工集中试玩仍 NOT_TESTED/DEFERRED。本轮重新核查 #118–134/#152 共18个反馈 Issue 均 open，不关闭。F10 当前获授权工程批次完成；正式宝箱位置/奖励/数量/钥匙、#122、正式参战剧情接入、正式美术/音效、第二章、RC2、第一章冻结均待决定或验收；不擅自启动。 [最新固定验收命令及18站矩阵](docs/design/f10-consolidated-playtest-regression.md)。
+
+## Historical candidate · F10.09B inline dialogue icon (2026-12-25)
 
 当前工程基线 `3886ff0fb7cc35bb18b2c774d28267fcad800a5d`，PR #180 / Main CI #571 FULL SUCCESS，实际 561/561（265 core、296 gdx），0 failure/error/skip；文档 main `e97f0000ad51e865bb471e2855b8fdfd934bffc3`，CI #572/#573 DOCS SUCCESS。用户本轮明确同意继续此前暂缓的 F10.09B。
 
