@@ -336,15 +336,19 @@ class MedicineQuestContentTest {
         assertFalse(p.game.isActiveIdentity("char_b"));
         assertTrue(p.game.snapshot().leaderScopes().isEmpty());
         p.door("east_exit", "M04", "player");
+        assertTrue(p.game.visibleMapObjects().isEmpty());
         p.interactRegion("q02_herb");
         assertNull(p.game.runtime().activeEvent());
         assertFalse(p.game.runtime().progress().flag("q02_collected"));
         p.roundTrip(directory.resolve("clue-without-companion.sav"));
+        assertTrue(p.game.visibleMapObjects().isEmpty());
         p.door("west_exit", "M01", "from_m04");
         p.talkActor("zhou", "q02_test_rejoin");
         assertTrue(p.game.snapshot().leaderScopes().isEmpty());
         p.door("east_exit", "M04", "player");
+        assertEquals(List.of("q02_herb"), p.game.visibleMapObjects().stream().map(it -> it.id()).toList());
         p.talkRegion("q02_herb", "q02_collect");
+        assertTrue(p.game.visibleMapObjects().isEmpty());
         p.flag("q02_collected");
         assertGuide(p);
     }

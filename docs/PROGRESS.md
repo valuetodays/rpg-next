@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.06B 正式白沿草地图物件
+
+F10.06A [PR #162](https://github.com/valuetodays/rpg-next/pull/162) / [PR CI #530](https://github.com/valuetodays/rpg-next/actions/runs/51711148739) / [main CI #531](https://github.com/valuetodays/rpg-next/actions/runs/51711601916) FULL SUCCESS，main `30f595162e4bf2c0ceaace80fd318006edf8ee95`；实际 XML 两次均 517/517（253 core、264 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/162#issuecomment-8053868498)。F10.06B 正式 v17 候选：M04 (17,8) 白沿草物件绑定现有 q02_collect，复用原任务、队伍、完成与保存状态，显示单格物件及既有 SIDE 标记，采集成功立即消失；占位样式、不制作正式草药图。零生产 Java、零地图/剧情事件改动，保留517旧测试，再新增1项（预计518）并增强缺队员及旧无物件配置回归。待 FULL PR/main。#123 保留实机验收，#124 C 隔离宝箱，D 调试小屋；正式奖励待决。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-06b-formal-herb-object.md)。
+
 ## 最新交接 · F10.06A 通用地图物件生命周期
 
 F10.05B2 [PR #161](https://github.com/valuetodays/rpg-next/pull/161) / [PR CI #528](https://github.com/valuetodays/rpg-next/actions/runs/51708830927) / [main CI #529](https://github.com/valuetodays/rpg-next/actions/runs/51709220279) FULL SUCCESS，main `be2d89c7b011d314b23933e7c97051c31e0e0a94`；实际 XML 两次均 513/513（251 core、262 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/161#issuecomment-8053473904)。F10.06A 候选：外置地图物件、地图局部 ID/固定锚点/可选静态图像、MAP 碰撞策略；复用 ONCE REGION 事件非空间资格及成功完成状态，纯装饰可用旗标；不另建存档状态，不改正式 v16、剧情、奖励。保留513旧测试，新增4项（预计517），待 FULL PR/main。B 接入正式白沿草，C 隔离宝箱，D 调试小屋；#123/#124 保留，正式奖励待决。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-06a-map-object-lifecycle.md)。

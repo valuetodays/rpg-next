@@ -2,6 +2,8 @@ package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.MapObjectCatalog.Definition;
+import com.valuetodays.rpgnext.core.event.EventDefinition.TaskHint;
+import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,18 +16,26 @@ import static org.junit.jupiter.api.Assertions.*;
 class MapObjectContentTest {
     @TempDir Path directory;
 
-    /** Isolated external copy only: production chapter and revision remain untouched in F10.06A. */
+    /** Isolated external copy: exercise the old no-object shape and independent image/decoration parsing. */
     private record Fixture(Path root, Path chapter, String config, TilePosition tile) {}
 
     private Fixture fixture(String name) throws Exception {
         var root = directory.resolve(name);
         StoryContentBundle.exportBundled(root);
         var baseline = StoryContentBundle.load(root);
-        assertTrue(baseline.chapter().objects().definitions().isEmpty());
+        assertEquals(List.of("q02_herb"), baseline.chapter().objects().definitions().stream().map(Definition::id).toList());
         var tile = baseline.chapter().catalog().map("M04").regions().get("q02_herb").tiles().iterator().next();
         var chapter = root.resolve(baseline.manifest().chapter());
         var prefix = "map.M04.object.test_collect.";
-        String config = Files.readString(chapter) + "\nmap.M04.objects=test_collect,test_decor\n"
+        String legacy = Files.readString(chapter).replace("""
+            map.M04.objects=q02_herb
+            map.M04.object.q02_herb.tile=17,8
+            map.M04.object.q02_herb.collision=MAP
+            map.M04.object.q02_herb.event=q02_collect
+            """, "");
+        Files.writeString(chapter, legacy);
+        assertTrue(StoryContentBundle.load(root).chapter().objects().definitions().isEmpty());
+        String config = legacy + "\nmap.M04.objects=test_collect,test_decor\n"
             + prefix + "tile=" + tile.x() + "," + tile.y() + "\n"
             + prefix + "event=q02_collect\n"
             + prefix + "image=object_test\n"
@@ -86,7 +96,7 @@ class MapObjectContentTest {
         assertTrue(p.game.visibleMapObjects().isEmpty());
         p.door("east_exit", "M04", "player");
         assertEquals(List.of("test_decor"), ids(p));
-        assertTrue(StoryContentBundle.load((Path) null).chapter().objects().definitions().isEmpty());
+        assertEquals(List.of("q02_herb"), StoryContentBundle.load((Path) null).chapter().objects().definitions().stream().map(Definition::id).toList());
     }
 
     @Test void externalObjectParserRejectsInvalidImageEventTileGuardAndCollision() throws Exception {
@@ -105,6 +115,85 @@ class MapObjectContentTest {
             Files.writeString(f.chapter(), invalid);
             assertThrows(IOException.class, () -> StoryContentBundle.load(f.root()));
         }
+    }
+
+    @Test void bundledHerbAppearsOnlyWhenCollectibleAndNeverRegrowsAfterCollectionOrDelivery() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var anchor = new TilePosition(17, 8);
+        var collect = new EventKey("M04", "q02_collect");
+        var definitions = bundle.chapter().objects().definitions();
+        assertEquals(1, definitions.size());
+        var herb = definitions.getFirst();
+        assertEquals("M04", herb.mapId());
+        assertEquals("q02_herb", herb.id());
+        assertEquals(anchor, herb.tile());
+        assertEquals("q02_collect", herb.eventId());
+        assertNull(herb.imageId(), "Existing neutral placeholder pending formal art");
+        assertTrue(herb.conditions().isEmpty());
+        assertEquals(java.util.Set.of(anchor), bundle.chapter().catalog().map("M04").regions().get("q02_herb").tiles());
+
+        var p = new ChapterOnePlaythroughTest.Playthrough(bundle);
+        assertTrue(ids(p).isEmpty());
+        p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("q02_customer", "q02_start");
+        p.door("pharmacy_door", "M03", "player");
+        p.talkRegion("q02_counter", "q02_confirm");
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.door("east_exit", "M04", "player");
+        assertTrue(ids(p).isEmpty());
+        assertTrue(p.game.taskMarkers().stream().noneMatch(marker -> marker.eventId().equals("q02_collect")));
+        p.interactRegion("q02_herb");
+        assertNull(p.game.runtime().activeEvent());
+        p.roundTrip(directory.resolve("herb-hidden.sav"));
+        assertTrue(ids(p).isEmpty());
+        p.door("west_exit", "M01", "from_m04");
+        p.talkActor("net_mender", "q02_clue");
+        assertTrue(ids(p).isEmpty());
+        p.door("east_exit", "M04", "player");
+        assertEquals(List.of(herb), p.game.visibleMapObjects());
+        var marker = p.game.taskMarkers().stream().filter(it -> it.eventId().equals("q02_collect")).findFirst().orElseThrow();
+        assertEquals(TaskHint.SIDE, marker.kind());
+        assertEquals(anchor, marker.anchor());
+        assertFalse(marker.actorAnchor());
+        var before = p.game.snapshot();
+        assertEquals(List.of(herb), p.game.visibleMapObjects());
+        assertEquals(before, p.game.snapshot());
+        p.roundTrip(directory.resolve("herb-visible.sav"));
+        assertEquals(List.of(herb), p.game.visibleMapObjects());
+        var silver = p.game.silver();
+        var bag = p.game.bag();
+        p.interactRegion("q02_herb");
+        p.expectEvent("q02_collect");
+        p.drain(runtime -> {
+            assertEquals(List.of(herb), p.game.visibleMapObjects());
+            assertFalse(runtime.progress().completedOnce().contains(collect));
+        });
+        assertTrue(ids(p).isEmpty());
+        assertTrue(p.game.runtime().progress().completedOnce().contains(collect));
+        p.flag("q02_collected");
+        assertEquals(1L, p.game.storyItems().stream().filter(item -> item.id().equals("q02_herb")).count());
+        assertEquals(silver, p.game.silver());
+        assertEquals(bag, p.game.bag());
+        assertTrue(p.game.taskMarkers().stream().noneMatch(it -> it.eventId().equals("q02_collect")));
+        p.interactRegion("q02_herb");
+        assertNull(p.game.runtime().activeEvent());
+        p.roundTrip(directory.resolve("herb-collected.sav"));
+        assertTrue(ids(p).isEmpty());
+        p.door("west_exit", "M01", "from_m04");
+        p.door("east_exit", "M04", "player");
+        assertTrue(ids(p).isEmpty());
+        p.door("west_exit", "M01", "from_m04");
+        p.door("pharmacy_door", "M03", "player");
+        p.talkRegion("q02_counter", "q02_deliver");
+        p.flag("q02_delivered");
+        assertTrue(p.game.storyItems().stream().noneMatch(item -> item.id().equals("q02_herb")));
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.door("east_exit", "M04", "player");
+        assertTrue(ids(p).isEmpty());
+        assertTrue(p.game.taskMarkers().stream().noneMatch(it -> it.eventId().equals("q02_collect")));
+        p.roundTrip(directory.resolve("herb-delivered.sav"));
+        assertTrue(ids(p).isEmpty());
     }
 
     private static List<String> ids(ChapterOnePlaythroughTest.Playthrough p) {
