@@ -20,3 +20,7 @@ F10.10A [PR #179](https://github.com/valuetodays/rpg-next/pull/179) / [PR CI #56
 ## 待实际玩家验收
 
 后续统一在最新确认的工程 SHA 上运行 `./gradlew :engine-gdx:debugRoom`（缓存约10–30秒，首次1–3分钟）。先去房间东侧 E 入队，再 E 单人参战，观察队员仍在队却不出战，战斗结束后 E 全员参战，确认柳清禾恢复参与及真实图形/目标/战后对白。另用 R 验证重置、未入队的单人参战拒绝。当前用户无时间试玩；实际图形、交互体验 NOT_TESTED，#152 不关闭，正式剧情接入仍 DEFERRED。
+
+## 首轮 CI 修正
+
+PR CI #569：实际 560/561，core 264/265、gdx 296/296，DebugRoomStationsTest 20/20、DebugRoomIsolationTest 4/4；单项失败来自测试把 REGION 样板放进旧序章 ContentPack，而其构造器另外强制 guarded ENTER。改为直接验证共享 chapter resource validator 的事件目录，并额外断言旧 ContentPack 仍拒绝 REGION；正式运行逻辑与所有原断言不改。待新 FULL CI。
