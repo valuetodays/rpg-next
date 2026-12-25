@@ -32,3 +32,7 @@ save.staticNpcRelocation.equipment.formerBlocked=30,12;31,12;32,12
 - 当前实包所有十四物理门及十五标记（含结束）、全部八图、交易/药铺单格、任务/整章路线、外置新增 M06 场景继续验证；新增2项实装 v19→v20 保存/回退/再激活和非相关地图/错误锚点案例。
 - 预计 546 项全部运行（255 core、291 gdx）；FULL PR/main 均须验实际 XML 与 scope audit。保持现有 Ruleset、测试和脚本，不做跳过或降低标准。
 - 桌面实际像素、门和陈列可读性仍待用户集中实机验收，不关闭 #121 和其它反馈。F10.08 简单选择为后续阶段，待本阶段 FULL main 后按计划推进。
+
+## 合并后工程证据
+
+F10.07B2b2 [PR #174](https://github.com/valuetodays/rpg-next/pull/174) / [PR CI #556](https://github.com/valuetodays/rpg-next/actions/runs/51757596927) / [main CI #557](https://github.com/valuetodays/rpg-next/actions/runs/51759871426) FULL SUCCESS，main `dc031d30e934eb099693e787ce81993e8c09f342`，实际 XML 两次均546/546（255 core、291 gdx），0 failure/error/skip，EquipmentShopInteriorCandidateTest 8/8、EquipmentShopPlaythroughTest 2/2，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/174#issuecomment-8061831379)。正式 v20 工程完成，不保证新档回退 v19；保留原档。 实机尚待集中验收；反馈 Issue 不关闭。

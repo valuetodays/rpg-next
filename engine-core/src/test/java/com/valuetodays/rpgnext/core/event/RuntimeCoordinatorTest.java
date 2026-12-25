@@ -810,6 +810,82 @@ class RuntimeCoordinatorTest {
         assertTrue(r.movement().reservations().isEmpty());
     }
 
+    @Test void multiOptionChoiceSelectsOnlyOneBranchThenCommonTail() {
+        var options = java.util.stream.IntStream.range(0, 4).mapToObj(i -> new DialogueOption(
+            "option_" + i, "Option " + i, List.of(new Say("NPC", "Branch " + i),
+                new SetFlag("selected_" + i, true)))).toList();
+        for (int selected = 0; selected < options.size(); selected++) {
+            var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+                new DialogueChoice("Choose", options), new Say("NPC", "Common"), new SetFlag("done", true));
+            var r = runtime(scene);
+            r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, true, List.of()));
+            assertNotNull(r.dialogueChoice());
+            assertNull(r.choicePrompt());
+            assertEquals(0, r.dialogueChoiceIndex());
+            assertFalse(r.canSnapshot());
+            var pos = r.movement().position("player");
+            for (int i = 0; i < selected; i++) {
+                r.advanceFrame(0, new RuntimeCoordinator.Input(DOWN, DOWN, true, true, List.of()));
+                assertNotNull(r.dialogueChoice());
+                assertEquals(i + 1, r.dialogueChoiceIndex());
+                r.advanceFrame(.1, held(DOWN));
+                assertEquals(i + 1, r.dialogueChoiceIndex());
+                assertEquals(pos, r.movement().position("player"));
+            }
+            r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, true, true, List.of()));
+            assertNull(r.dialogueChoice());
+            assertEquals("Branch " + selected, r.dialogue().text());
+            assertFalse(r.canSnapshot());
+            assertTrue(r.progress().flags().isEmpty());
+            r.advanceFrame(0, NONE);
+            assertEquals("Branch " + selected, r.dialogue().text());
+            r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+            assertEquals("Common", r.dialogue().text());
+            for (int i = 0; i < options.size(); i++) {
+                assertEquals(i == selected, r.progress().flag("selected_" + i));
+            }
+            assertFalse(r.progress().flag("done"));
+            r.advanceFrame(0, NONE);
+            r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+            assertTrue(r.progress().flag("done"));
+            assertEquals(1, r.progress().completedOnce().size());
+            assertTrue(r.canSnapshot());
+            assertEquals(1, r.history().stream().filter(trace -> "CHOICE".equals(trace.actionType())
+                && trace.outcome() == Outcome.SUCCESS).count());
+        }
+    }
+
+    @Test void multiOptionCancelWrapsSelectionAndDoesNotConsumeOnce() {
+        var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new Say("NPC", "Question"), new DialogueChoice("Choose", List.of(
+                new DialogueOption("yes", "Yes", List.of(new SetFlag("yes", true))),
+                new DialogueOption("no", "No", List.of(new SetFlag("no", true))))));
+        var r = runtime(scene);
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertEquals(0, r.dialogueChoiceIndex());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(UP, UP, false, true, List.of()));
+        assertEquals(1, r.dialogueChoiceIndex());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(DOWN, DOWN, false, false, List.of()));
+        assertEquals(0, r.dialogueChoiceIndex());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, true, true, List.of(), true));
+        assertNull(r.activeEvent());
+        assertTrue(r.progress().flags().isEmpty());
+        assertTrue(r.progress().completedOnce().isEmpty());
+        assertTrue(r.canSnapshot());
+        r.advanceFrame(0, NONE);
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(LEFT, null, false, false, List.of()));
+        r.advanceFrame(.2, new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of()));
+        assertNotNull(r.dialogue());
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertEquals(0, r.dialogueChoiceIndex());
+        r.advanceFrame(0, NONE);
+        r.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        assertTrue(r.progress().flag("yes"));
+        assertFalse(r.progress().flag("no"));
+        assertEquals(1, r.progress().completedOnce().size());
+    }
+
     @Test void explicitChoiceCancelPreservesEligibilityAndConfirmCompletes() {
         var scene = event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
             new ConfirmChoice("Continue?"), new SetFlag("done", true));

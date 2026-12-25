@@ -31,6 +31,8 @@ public final class EventScheduler {
         final long id;
         final EventDefinition definition;
         final TriggerFact fact;
+        List<Action> actions;
+        int selectedOption;
         State state = State.PENDING;
         Phase phase = Phase.READY;
         int index;
@@ -53,6 +55,7 @@ public final class EventScheduler {
         Execution(long id, EventDefinition definition, TriggerFact fact) {
             this.id = id;
             this.definition = definition;
+            this.actions = definition.actions();
             this.fact = fact;
         }
 
@@ -130,7 +133,7 @@ public final class EventScheduler {
     /** Active player-visible dialogue, not a diagnostic message or trace lookup. */
     public Say dialogue() {
         if (active != null && active.phase == Phase.CONFIRM_WAIT
-            && active.definition.actions().get(active.index) instanceof Say line) {
+            && active.actions.get(active.index) instanceof Say line) {
             return line;
         }
         return null;
@@ -142,7 +145,7 @@ public final class EventScheduler {
             return ((PlayAnimation) track.action).clip().frameAt(track.elapsed());
         }
         if (active != null && active.phase == Phase.TIMED_WAIT
-            && active.definition.actions().get(active.index) instanceof PlayAnimation play
+            && active.actions.get(active.index) instanceof PlayAnimation play
             && play.actorId().equals(actorId)) {
             return play.clip().frameAt(Math.max(0, active.timedDuration - active.remaining));
         }
@@ -184,7 +187,7 @@ public final class EventScheduler {
             cue = (ScreenCue) track.action;
             elapsed = track.elapsed();
         } else if (active.phase == Phase.TIMED_WAIT
-            && active.definition.actions().get(active.index) instanceof ScreenCue sequential) {
+            && active.actions.get(active.index) instanceof ScreenCue sequential) {
             cue = sequential;
             elapsed = Math.max(0, active.timedDuration - active.remaining);
         } else {
@@ -212,7 +215,7 @@ public final class EventScheduler {
             return new EffectView((PlayEffect) track.action, track.elapsed());
         }
         if (active != null && active.phase == Phase.TIMED_WAIT
-            && active.definition.actions().get(active.index) instanceof PlayEffect effect) {
+            && active.actions.get(active.index) instanceof PlayEffect effect) {
             return new EffectView(effect, Math.max(0, active.timedDuration - active.remaining));
         }
         return null;
@@ -232,7 +235,7 @@ public final class EventScheduler {
 
     public ShowProp prop() {
         if (active != null && active.phase == Phase.CONFIRM_WAIT
-            && active.definition.actions().get(active.index) instanceof ShowProp prop) {
+            && active.actions.get(active.index) instanceof ShowProp prop) {
             return prop;
         }
         return null;
@@ -240,15 +243,36 @@ public final class EventScheduler {
 
     public ConfirmChoice choicePrompt() {
         if (active != null && active.phase == Phase.CONFIRM_WAIT
-            && active.definition.actions().get(active.index) instanceof ConfirmChoice choice) {
+            && active.actions.get(active.index) instanceof ConfirmChoice choice) {
             return choice;
         }
         return null;
     }
 
+    public DialogueChoice dialogueChoice() {
+        if (active != null && active.phase == Phase.CONFIRM_WAIT
+            && active.actions.get(active.index) instanceof DialogueChoice choice) {
+            return choice;
+        }
+        return null;
+    }
+
+    public int dialogueChoiceIndex() {
+        return dialogueChoice() == null ? -1 : active.selectedOption;
+    }
+
+    public boolean moveDialogueChoice(int delta) {
+        var choice = dialogueChoice();
+        if (choice == null || active.confirmed || (delta != -1 && delta != 1)) {
+            return false;
+        }
+        active.selectedOption = Math.floorMod(active.selectedOption + delta, choice.options().size());
+        return true;
+    }
+
     /** Cancellation applies only to an explicitly cancellable prompt. */
     public boolean cancelChoice() {
-        if (choicePrompt() == null || active.confirmed) {
+        if ((choicePrompt() == null && dialogueChoice() == null) || active.confirmed) {
             return false;
         }
         finish(State.CANCELLED, "player declined");
@@ -257,7 +281,7 @@ public final class EventScheduler {
 
     public StartBattle battleRequest() {
         if (active != null && active.phase == Phase.BATTLE_WAIT) {
-            return (StartBattle) active.definition.actions().get(active.index);
+            return (StartBattle) active.actions.get(active.index);
         }
         return null;
     }
@@ -291,7 +315,7 @@ public final class EventScheduler {
 
     public Action sessionRequest() {
         return active != null && active.phase == Phase.SESSION_WAIT
-            ? active.definition.actions().get(active.index) : null;
+            ? active.actions.get(active.index) : null;
     }
 
     public void completeSessionAction(boolean success) {
@@ -479,10 +503,10 @@ public final class EventScheduler {
                 if (e.remaining > 0) {
                     return;
                 }
-                if (e.definition.actions().get(e.index) instanceof PlayAnimation play) {
+                if (e.actions.get(e.index) instanceof PlayAnimation play) {
                     e.poses.put(play.actorId(), play.clip().frames().getLast().pose());
                 }
-                if (e.definition.actions().get(e.index) instanceof ScreenCue cue) {
+                if (e.actions.get(e.index) instanceof ScreenCue cue) {
                     if (cue.kind() == ScreenCueKind.FADE_TO_BLACK) {
                         e.blackout = cue.strength();
                     } else if (cue.kind() == ScreenCueKind.FADE_FROM_BLACK) {
@@ -493,7 +517,7 @@ public final class EventScheduler {
                 continue;
             }
             if (e.phase == Phase.MOVE_WAIT) {
-                var move = e.route == null ? (MoveActor) e.definition.actions().get(e.index) : e.route.getFirst();
+                var move = e.route == null ? (MoveActor) e.actions.get(e.index) : e.route.getFirst();
                 if (!context.idle(move.actorId())) {
                     return;
                 }
@@ -503,7 +527,7 @@ public final class EventScheduler {
                 if (--e.sceneStepsRemaining == 0) {
                     e.route = null;
                     try {
-                        if (e.definition.actions().get(e.index) instanceof EnterCompanion entry) {
+                        if (e.actions.get(e.index) instanceof EnterCompanion entry) {
                             context.faceActor(new FaceActor(entry.actorId(), entry.direction()));
                         }
                         actionSucceeded(e, "scene movement completed");
@@ -523,14 +547,22 @@ public final class EventScheduler {
                 if (!e.confirmed) {
                     return;
                 }
-                actionSucceeded(e, "confirmed");
+                if (e.actions.get(e.index) instanceof DialogueChoice choice) {
+                    var option = choice.options().get(e.selectedOption);
+                    var expanded = new ArrayList<>(e.actions);
+                    expanded.addAll(e.index + 1, option.actions());
+                    e.actions = List.copyOf(expanded);
+                    actionSucceeded(e, "selected " + option.id());
+                } else {
+                    actionSucceeded(e, "confirmed");
+                }
                 continue;
             }
-            if (e.index == e.definition.actions().size()) {
+            if (e.index == e.actions.size()) {
                 finish(State.COMPLETED, "all actions succeeded");
                 continue;
             }
-            Action action = e.definition.actions().get(e.index);
+            Action action = e.actions.get(e.index);
             if (action instanceof TransferMap transfer) {
                 transfer(e, transfer);
                 continue;
@@ -681,7 +713,7 @@ public final class EventScheduler {
                     }
                     case CrossNpc crossing -> {
                         String slot = context.crossNpc(crossing,
-                            e.definition.actions().subList(e.index + 1, e.definition.actions().size()));
+                            e.actions.subList(e.index + 1, e.actions.size()));
                         if (context.positions().containsKey(slot)) {
                             var expanded = new HashSet<>(e.locks);
                             expanded.add(slot);
@@ -717,6 +749,11 @@ public final class EventScheduler {
                         e.sceneStepsRemaining = move.steps();
                         e.phase = Phase.MOVE_WAIT;
                         log(e, Outcome.RUNNING, "scene movement started");
+                    }
+                    case DialogueChoice ignored -> {
+                        e.selectedOption = 0;
+                        e.phase = Phase.CONFIRM_WAIT;
+                        log(e, Outcome.RUNNING, "awaiting dialogue option");
                     }
                     case ConfirmChoice ignored -> {
                         e.phase = Phase.CONFIRM_WAIT;
@@ -934,7 +971,7 @@ public final class EventScheduler {
     /** One sampled edge can satisfy only an already active confirmation action. */
     public boolean canSkipParallel() {
         return active != null && active.phase == Phase.PARALLEL_WAIT && active.parallelFailure == null
-            && active.definition.actions().get(active.index) instanceof Parallel group && group.skippable();
+            && active.actions.get(active.index) instanceof Parallel group && group.skippable();
     }
 
     public boolean confirm() {
@@ -990,8 +1027,8 @@ public final class EventScheduler {
     }
 
     private void log(Execution e, Outcome outcome, String detail) {
-        String type = e.index < e.definition.actions().size()
-            ? actionType(e.definition.actions().get(e.index)) : null;
+        String type = e.index < e.actions.size()
+            ? actionType(e.actions.get(e.index)) : null;
         if (trace.size() == TRACE_LIMIT) {
             trace.removeFirst();
         }
@@ -1036,6 +1073,7 @@ public final class EventScheduler {
             case CrossNpc crossing -> crossing.transition() == null ? "NPC_CROSS" : "NPC_CROSS_COMMIT";
             case MoveActor ignored -> "MOVE";
             case ConfirmChoice ignored -> "CONFIRM";
+            case DialogueChoice ignored -> "CHOICE";
             case TransferMap ignored -> "TRANSFER_MAP";
         };
     }

@@ -6,6 +6,8 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.valuetodays.rpgnext.core.content.ContentPack;
 import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
+import com.valuetodays.rpgnext.core.event.EventDefinition.Action;
+import com.valuetodays.rpgnext.core.event.EventDefinition.DialogueChoice;
 import com.valuetodays.rpgnext.core.event.EventDefinition.Say;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ConfirmChoice;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ShowProp;
@@ -69,15 +71,7 @@ final class StoryFont {
         for (var map : pack.catalog().maps().values()) {
             for (var event : map.events()) {
                 for (var action : event.actions()) {
-                    if (action instanceof Say line) {
-                        add(chars, line.speaker());
-                        add(chars, line.text());
-                    } else if (action instanceof ShowProp prop) {
-                        add(chars, prop.title());
-                        add(chars, prop.text());
-                    } else if (action instanceof ConfirmChoice choice) {
-                        add(chars, choice.prompt());
-                    }
+                    addAction(chars, action);
                 }
             }
         }
@@ -96,15 +90,7 @@ final class StoryFont {
             for (var map : chapter.catalog().maps().values()) {
                 for (var event : map.events()) {
                     for (var action : event.actions()) {
-                        if (action instanceof Say line) {
-                            add(chars, line.speaker());
-                            add(chars, line.text());
-                        } else if (action instanceof ShowProp prop) {
-                            add(chars, prop.title());
-                            add(chars, prop.text());
-                        } else if (action instanceof ConfirmChoice choice) {
-                            add(chars, choice.prompt());
-                        }
+                        addAction(chars, action);
                     }
                 }
             }
@@ -155,6 +141,24 @@ final class StoryFont {
             }
         }
         throw new IllegalStateException("No installed Chinese font covers the current content");
+    }
+
+    static void addAction(LinkedHashSet<Character> chars, Action action) {
+        if (action instanceof Say line) {
+            add(chars, line.speaker());
+            add(chars, line.text());
+        } else if (action instanceof ShowProp prop) {
+            add(chars, prop.title());
+            add(chars, prop.text());
+        } else if (action instanceof ConfirmChoice choice) {
+            add(chars, choice.prompt());
+        } else if (action instanceof DialogueChoice choice) {
+            add(chars, choice.prompt());
+            for (var option : choice.options()) {
+                add(chars, option.label());
+                option.actions().forEach(child -> addAction(chars, child));
+            }
+        }
     }
 
     private static void add(LinkedHashSet<Character> chars, String value) {
