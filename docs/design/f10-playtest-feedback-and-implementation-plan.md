@@ -227,3 +227,9 @@ F10.09B [PR #182](https://github.com/valuetodays/rpg-next/pull/182) / [PR CI #57
 ### F10.06E 正式宝箱候选（2026-12-25）
 
 F10.06E 正式宝箱候选：用户同意先实现一只低价值、不影响主支线的样板。M05 (5,5) 将原 Entities 12 木箱格替换为通用 CHEST，原静态碰撞不变，新增单格 INTERACT REGION，E/ONCE/ALL/LOOT，金疮药1、银两0、无钥匙、无额外旗标或剧情条件，空箱保留。正式 v21，仅 manifest/章配置/M05 地图三处生产资源变更；20文件完整冻结 v20 原 Git blob，保留既有历史与现行回归，新增3项预计570（265 core、305 gdx）。实际 FULL PR/main 后方可工程完成；#124 保持 open，实际 GPU/玩家仍待集中，正式美术、#122、参战剧情、第二章、RC2 不改。 [设计](f10-06e-formal-chest.md)。
+
+### F10.06E 工程完成（2026-12-25）
+
+F10.06E [PR #184](https://github.com/valuetodays/rpg-next/pull/184) / [PR CI #578](https://github.com/valuetodays/rpg-next/actions/runs/51798535682) / [Main CI #579](https://github.com/valuetodays/rpg-next/actions/runs/51799074247) FULL SUCCESS；工程 main `6b0360497ced3300ee21e336248685b4cb9777d0`，base `8534147d29d7e1862e37033effef6c1c9880c7e8`。两次下载实际 XML artifact 17853554137 / 17854011186，均570/570（265 core、305 gdx），0 failure/error/skip；FormalChestContentTest 3/3、HistoricalV19Test 2/2、ChapterOnePlaythroughTest 32/32。两次 audit 17853647243 / 17854615194，精确 checkout、FULL、五阶段 success、errors=[]，desktop BLOCKED_ENVIRONMENT，delivery 非必需按原策略 skipped。[实际证据](https://github.com/valuetodays/rpg-next/pull/184#issuecomment-8068695489)。
+
+正式 v21，仅 M05 (5,5) 一个宝箱，普通金疮药1，无银两/钥匙；静态碰撞和剧情保持，保留旧 v20 原档用于回退，已开 v21 档不能反向恢复到 v20。独立18站不变；新工程 SHA 本地及玩家正式首箱体验 NOT_TESTED，#124 不关闭。其余宝箱分布/奖励、#122、正式参战剧情、正式美术、第二章、RC2 暂缓。旧 Windows 证据只适用旧 SHA。
