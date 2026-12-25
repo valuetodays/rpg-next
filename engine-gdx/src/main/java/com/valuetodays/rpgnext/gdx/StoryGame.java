@@ -28,6 +28,8 @@ import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import com.valuetodays.rpgnext.core.event.EventDefinition.TaskHint;
+import com.valuetodays.rpgnext.core.event.TaskInteractionMarkers;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Files;
@@ -1091,6 +1093,72 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    private static String taskLabel(TaskHint kind) {
+        return switch (kind) {
+            case MAIN -> "主线";
+            case SIDE -> "支线";
+            case DISCOVERY -> "调查";
+            case NONE -> throw new IllegalArgumentException("No visible task hint");
+        };
+    }
+
+    private void drawTaskMarkers(List<TaskInteractionMarkers.Marker> markers, float size) {
+        for (var marker : markers) {
+            var tile = marker.anchor();
+            float x = (tile.x() + .5f) * size;
+            // Above the NPC name, or centered on the single real region target above foreground art.
+            float y = (tile.y() + (marker.actorAnchor() ? 2.7f : .5f)) * size;
+            drawTaskSymbol(marker.kind(), x, y, size * .65f);
+        }
+    }
+
+    private void drawTaskLegend(float top) {
+        var kinds = List.of(TaskHint.MAIN, TaskHint.SIDE, TaskHint.DISCOVERY);
+        for (int i = 0; i < kinds.size(); i++) {
+            var kind = kinds.get(i);
+            float x = 586 + i * 100;
+            drawTaskSymbol(kind, x, top - 10, 16);
+            text(taskLabel(kind), x + 15, top, 72, Align.left, Color.LIGHT_GRAY);
+        }
+    }
+
+    /** Deliberately distinct silhouettes: main diamond, side triangle, discovery dot.
+     * The six-pointed portal art and outlined shop tile remain unchanged. */
+    private void drawTaskSymbol(TaskHint kind, float x, float y, float size) {
+        var dark = Color.valueOf("282627");
+        Color color = switch (kind) {
+            case MAIN -> Color.valueOf("f3ce63");
+            case SIDE -> Color.valueOf("8dd6ee");
+            case DISCOVERY -> Color.valueOf("e5e0c8");
+            case NONE -> throw new IllegalArgumentException("No visible task hint");
+        };
+        drawTaskSilhouette(kind, x, y, size, dark);
+        drawTaskSilhouette(kind, x, y, size * .72f, color);
+    }
+
+    private void drawTaskSilhouette(TaskHint kind, float x, float y, float size, Color color) {
+        switch (kind) {
+            case MAIN -> {
+                float w = size * .7071f;
+                batch.setColor(color);
+                batch.draw(pixel, x - w / 2, y - w / 2, w / 2, w / 2, w, w,
+                    1, 1, 45, 0, 0, 1, 1, false, false);
+                batch.setColor(Color.WHITE);
+            }
+            case SIDE -> {
+                for (int row = 0; row < 6; row++) {
+                    float w = size * (6 - row) / 6;
+                    rect(x - w / 2, y - size / 2 + row * size / 6, w, size / 6, color);
+                }
+            }
+            case DISCOVERY -> {
+                rect(x - size * .3f, y - size / 2, size * .6f, size, color);
+                rect(x - size / 2, y - size * .3f, size, size * .6f, color);
+            }
+            case NONE -> throw new IllegalArgumentException("No visible task hint");
+        }
+    }
+
     private void drawShopMarkers(float size) {
         var markers = session.shopMarkers();
         if (markers.isEmpty()) {
@@ -1478,14 +1546,18 @@ public final class StoryGame extends ApplicationAdapter {
             drawIsolatedStationBases(size);
         }
 
-        for (var marker : session.investigationMarkers()) {
-            for (var pos : marker.tiles()) {
-                float x = pos.x() * size;
-                float y = pos.y() * size;
-                rect(x + size * .15f, y + size * .15f, size * .7f, size * .7f, Color.valueOf("534c36"));
-                rect(x + size * .26f, y + size * .26f, size * .48f, size * .48f, Color.valueOf("e4ce8e"));
-                text("!", x, y + size * .77f, size, Align.center, Color.valueOf("302c25"));
-                text(marker.name(), x - 60, y + size * 1.25f, 160, Align.center, Color.WHITE);
+        boolean explicitHints = session.hasTaskHints();
+        var taskMarkers = session.taskMarkers();
+        if (!explicitHints) {
+            for (var marker : session.investigationMarkers()) {
+                for (var pos : marker.tiles()) {
+                    float x = pos.x() * size;
+                    float y = pos.y() * size;
+                    rect(x + size * .15f, y + size * .15f, size * .7f, size * .7f, Color.valueOf("534c36"));
+                    rect(x + size * .26f, y + size * .26f, size * .48f, size * .48f, Color.valueOf("e4ce8e"));
+                    text("!", x, y + size * .77f, size, Align.center, Color.valueOf("302c25"));
+                    text(marker.name(), x - 60, y + size * 1.25f, 160, Align.center, Color.WHITE);
+                }
             }
         }
         for (var marker : session.restMarkers()) {
@@ -1536,6 +1608,7 @@ public final class StoryGame extends ApplicationAdapter {
         drawTiledLayers(tiledMap, grid, Set.of("Foreground"));
 
         // A shop outline is drawn above counter/foreground art, just like actual portal activation tiles.
+        drawTaskMarkers(taskMarkers, size);
         drawShopMarkers(size);
         if (isolatedRun != null) {
             drawIsolatedStations(size);
@@ -1605,8 +1678,17 @@ public final class StoryGame extends ApplicationAdapter {
             if (side.isPresent()) {
                 text("支线：" + side.get().objective(), 44, 73, 872, Align.left, Color.LIGHT_GRAY);
             }
-            text(session.inlineNotice().isEmpty() ? "触碰六芒星切换地图    E  交互    Esc  游戏菜单" : session.inlineNotice(),
-                44, side.isPresent() ? 45 : 60, 872, Align.left, Color.LIGHT_GRAY);
+            float hintTop = side.isPresent() ? 45 : 60;
+            var ready = taskMarkers.stream().filter(marker -> marker.readyTile() != null).findFirst();
+            String hint = ready.map(marker -> "E  " + taskLabel(marker.kind()) + "    Esc  游戏菜单")
+                .orElse("触碰六芒星切换地图    E  交互    Esc  游戏菜单");
+            if (explicitHints && session.inlineNotice().isEmpty()) {
+                text(hint, 44, hintTop, 515, Align.left, Color.LIGHT_GRAY);
+                drawTaskLegend(hintTop);
+            } else {
+                text(session.inlineNotice().isEmpty() ? hint : session.inlineNotice(),
+                    44, hintTop, 872, Align.left, Color.LIGHT_GRAY);
+            }
         }
     }
 

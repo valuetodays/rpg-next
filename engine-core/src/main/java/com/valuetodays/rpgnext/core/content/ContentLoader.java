@@ -571,9 +571,10 @@ public final class ContentLoader {
             String key = prefix + "action." + i + ".";
             actions.add(action(key, spatialCatalog));
         }
+        String hint = data.remove(prefix + "taskHint");
         return new EventDefinition(id, triggers, conditions, actions, Eligibility.PLAYER,
             Repeat.valueOf(take(prefix + "repeat")), Integer.parseInt(take(prefix + "priority")),
-            LockScope.valueOf(take(prefix + "lock")));
+            LockScope.valueOf(take(prefix + "lock")), hint == null ? TaskHint.NONE : TaskHint.valueOf(hint));
     }
 
     private Action action(String key, MapSpatialCatalog spatialCatalog) {

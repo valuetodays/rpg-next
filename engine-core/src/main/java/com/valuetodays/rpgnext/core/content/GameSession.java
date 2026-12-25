@@ -12,6 +12,7 @@ import com.valuetodays.rpgnext.core.event.InteractionTargets;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.event.SceneActorIdentities;
 import com.valuetodays.rpgnext.core.event.ShopInteractionMarkers;
+import com.valuetodays.rpgnext.core.event.TaskInteractionMarkers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -690,6 +691,20 @@ public final class GameSession {
             return List.of();
         }
         return InteractionTargets.collect(runtime, resources(), event -> selected.contains(event.id()));
+    }
+
+    /** Explicit map hints are only visible during free exploration. */
+    public List<TaskInteractionMarkers.Marker> taskMarkers() {
+        if (mode != Mode.EXPLORING || runtime == null) {
+            return List.of();
+        }
+        return TaskInteractionMarkers.collect(runtime, resources());
+    }
+
+    /** Older external packs retain the legacy exploration UI until they declare task hints. */
+    public boolean hasTaskHints() {
+        return chapterMapContent != null && chapterMapContent.catalog().maps().values().stream().flatMap(map -> map.events().stream())
+            .anyMatch(event -> event.taskHint() != TaskHint.NONE);
     }
 
     /** Shop presentation follows actual event eligibility without mutating the runtime. */

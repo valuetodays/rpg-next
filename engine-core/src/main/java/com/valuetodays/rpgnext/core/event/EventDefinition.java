@@ -11,7 +11,16 @@ import java.util.Objects;
 /** Static map-local event configuration; no execution state or rendering dependency. */
 public record EventDefinition(String id, List<Trigger> triggers, List<Condition> conditions,
                               List<Action> actions, Eligibility eligibility, Repeat repeat,
-                              int priority, LockScope lockScope) {
+                              int priority, LockScope lockScope, TaskHint taskHint) {
+    /** Optional author-selected exploration cue; never affects event dispatch. */
+    public enum TaskHint { NONE, MAIN, SIDE, DISCOVERY }
+
+    public EventDefinition(String id, List<Trigger> triggers, List<Condition> conditions,
+                           List<Action> actions, Eligibility eligibility, Repeat repeat,
+                           int priority, LockScope lockScope) {
+        this(id, triggers, conditions, actions, eligibility, repeat, priority, lockScope, TaskHint.NONE);
+    }
+
     public enum Eligibility {
         PLAYER, NPC, ALL;
 
@@ -602,6 +611,13 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         Objects.requireNonNull(eligibility);
         Objects.requireNonNull(repeat);
         Objects.requireNonNull(lockScope);
+        Objects.requireNonNull(taskHint);
+        if (taskHint != TaskHint.NONE && (!eligibility.allows(true)
+            || triggers.stream().anyMatch(trigger -> !(trigger instanceof RegionInteraction || trigger instanceof ActorInteraction))
+            || actions.stream().anyMatch(action -> action instanceof OpenShop || action instanceof RestParty
+                || action instanceof GrantLoot || action instanceof TransferMap transfer && transfer.nextEvent() == null))) {
+            throw new IllegalArgumentException("Task hint requires a player interaction, not a shop, loot, rest or portal: " + id);
+        }
         if (triggers.isEmpty() || actions.isEmpty()) {
             throw new IllegalArgumentException("Event requires triggers and actions: " + id);
         }
