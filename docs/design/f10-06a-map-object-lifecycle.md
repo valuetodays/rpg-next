@@ -1,6 +1,6 @@
 # F10.06A · 通用地图物件目录与显示生命周期
 
-日期：2026-12-25。状态：候选，待 FULL PR/main CI。依赖 F10.05B1/B2，关联 #123/#124。
+日期：2026-12-25。状态：工程完成（PR #162、PR CI #530 / main CI #531 FULL SUCCESS，实际 517/517、0 failure/error/skip；[证据](https://github.com/valuetodays/rpg-next/pull/162#issuecomment-8053868498)），真实桌面待集中验收。依赖 F10.05B1/B2，关联 #123/#124。
 
 ## 1. 基线与目的
 
