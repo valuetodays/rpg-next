@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.04C 人物称谓与关系可读性
+
+F10.04B [PR #156](https://github.com/valuetodays/rpg-next/pull/156) / [PR CI #515](https://github.com/valuetodays/rpg-next/actions/runs/51698127838) / [main CI #516](https://github.com/valuetodays/rpg-next/actions/runs/51698634751) FULL SUCCESS，main `55d3f236d3b385eecc3cb38f2e233ce979443447`；实际 XML 两次均501/501（246 core、255 gdx），零 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。C 正式 v14 候选：#119 纸鸢孩子展示名和九处说话人统一「爱玩的小孩子」，同步地图元数据；#134 首次提及梁平原句加入「我儿子」，保留人物、后续台词、任务守卫/物品/银两/存档，零生产 Java。保留501旧测试，新增一项资源一致性回归（预计502），加强真实 Q01 逐帧对白断言。待 FULL PR/main；实际玩家集中验收、#119/#134 不关闭；F10.09B、F10.10、#122、正式美术、第二章、RC2 继续暂缓。 [设计](design/f10-04c-character-readability.md)。
+
 ## 最新交接 · F10.04B · 老人实际归家后私下对白
 
 F10.04A2c [PR #155](https://github.com/valuetodays/rpg-next/pull/155) / [PR CI #513](https://github.com/valuetodays/rpg-next/actions/runs/51622529497) / [main CI #514](https://github.com/valuetodays/rpg-next/actions/runs/51623079647) FULL SUCCESS，main `0349740e9813400cee5ec5ef3cccebd3b9f34cdd`；本轮重新下载实际 XML 两次各 500/500（246 core、254 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。B 正式 v13 候选：Q03 原三步走到 M01(10,10) 后先安全跨图进入 M08(1,3)，再播放原私下对白及清理，保留身份 char_g、台词、朝向、任务守卫、银两、存档结构；保留全部旧测试，新增一项非法尾段与当前版本存档重试（预计 501），待 FULL PR/main。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓，不关闭反馈。 [设计](design/f10-04b-elder-return-before-private-dialogue.md)。
