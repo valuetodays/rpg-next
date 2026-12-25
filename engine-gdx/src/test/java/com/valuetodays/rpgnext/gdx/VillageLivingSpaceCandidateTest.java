@@ -24,7 +24,8 @@ class VillageLivingSpaceCandidateTest {
 
     private StoryContentBundle candidate() throws Exception {
         Path root = directory.resolve("candidate");
-        StoryContentBundle.exportBundled(root);
+        var bundledBefore = StoryContentBundle.load((Path) null).manifest();
+        HistoricalV19.export(root);
         var manifest = StoryContentBundle.load(root).manifest();
         assertEquals(V19, manifest.revision());
         String mapFile = manifest.maps().get("M01");
@@ -39,14 +40,14 @@ class VillageLivingSpaceCandidateTest {
             if (file.equals(StoryContentBundle.MANIFEST) || file.equals(mapFile)) {
                 continue;
             }
-            try (var original = StoryContentBundle.bundled(getClass().getClassLoader()).open(file)) {
+            try (var original = HistoricalV19.source().open(file)) {
                 assertArrayEquals(original.readAllBytes(), Files.readAllBytes(root.resolve(file)), file);
             }
         }
         var result = StoryContentBundle.load(root);
         assertEquals(FIXTURE, result.manifest().revision());
         assertEquals(manifest.files(), result.manifest().files());
-        assertEquals(V19, StoryContentBundle.load((Path) null).manifest().revision());
+        assertEquals(bundledBefore, StoryContentBundle.load((Path) null).manifest());
         return result;
     }
 

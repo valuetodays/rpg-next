@@ -16,7 +16,7 @@ class ClassifiedRuleFilesTest {
 
     /** Reconstruct the legacy revision using the independent properties scenario, not the JSON. */
     static void exportLegacy(Path root) throws Exception {
-        StoryContentBundle.exportBundled(root);
+        HistoricalV19.export(root);
         var manifest = StoryContentBundle.load(root).manifest();
         Path oldBase = root.resolve("content/prologue.properties");
         try (var input = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
@@ -42,7 +42,7 @@ class ClassifiedRuleFilesTest {
         var legacy = StoryContentBundle.load(legacyRoot);
         var originalBase = Files.readString(legacyRoot.resolve(legacy.manifest().base()));
         Path root = directory.resolve("classified");
-        StoryContentBundle.exportBundled(root);
+        HistoricalV19.export(root);
         var old = new LinkedHashMap<String, String>();
         for (String line : originalBase.lines().toList()) {
             if (line.isBlank() || line.stripLeading().startsWith("#")) {

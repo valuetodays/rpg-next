@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.07B2b1 冻结 v19 回归包
+
+F10.07B2a [PR #172](https://github.com/valuetodays/rpg-next/pull/172) / [PR CI #552](https://github.com/valuetodays/rpg-next/actions/runs/51752051625) / [main CI #553](https://github.com/valuetodays/rpg-next/actions/runs/51753795062) FULL SUCCESS，main `db88f9646a324bba2525ca05c69db9faa3fe7402`，两次实际 XML 均542/542（255 core、287 gdx），0 failure/error/skip；EquipmentShopInteriorCandidateTest 6/6，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/172#issuecomment-8060905449)。B2b1 候选冻结正式 v19 完整19个 manifest 文件的原 Git blob（包括图块/人物占位 PNG），只在 gdx 测试资源中；HistoricalV19 不回退当前资源，历史 B1/B2a、A2/A3/A4/A4b、规则/旧安装回归改用固定包，原断言保留。新增2项（预计544，core255/gdx289），检查全部 blob 指纹、真实安装及当前 v19 字节同一性。不改生产资源、生产 Java、CI；FULL PR/main 通过后 B2b2 才升级正式 v20、调整受影响的现行商店/门/地图/整章测试并增加 v20 回归。仍待真实桌面验收，#121 等不关闭；F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-07b2b1-frozen-v19-regression-pack.md)。
+
 ## 最新交接 · F10.07B2a 固定 NPC 存档迁移
 
 F10.07B1 [PR #171](https://github.com/valuetodays/rpg-next/pull/171) / [PR CI #549](https://github.com/valuetodays/rpg-next/actions/runs/51740163503) / [main CI #550](https://github.com/valuetodays/rpg-next/actions/runs/51745482665) FULL SUCCESS，main `8889555c2c9ca4afd2e66570586b269b101bb524`，两次实际 XML 均539/539（255 core、284 gdx），0 failure/error/skip，EquipmentShopInteriorCandidateTest 3/3，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/171#issuecomment-8059855988)。 B2a 隔离候选：可选外置固定本地 NPC 迁移规则，专门识别旧 M01 equipment_vendor (31,13) 并仅移除其位置/朝向，校验旧完整占用及原3格柜台、目标 M09 固定唯一 NPC；剩余存档继续原严格 restore。无规则原有拒绝行为不变，存档格式4不变、无版本来源证明、无需手改档，旧档原文件不改。正式 v19 不变；保留539旧测试，新增3项（预计542）；待 FULL PR/main 后 B2b 正式迁移。反向读取新 M01/M09 档不保证兼容，保留更新前存档；真实桌面待集中验收。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓，不关闭反馈。 [设计](design/f10-07b2a-static-npc-save-relocation.md)。
