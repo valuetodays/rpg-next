@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.07A2 自然边界隔离候选
+
+F10.07A1 [PR #166](https://github.com/valuetodays/rpg-next/pull/166) / [PR CI #539](https://github.com/valuetodays/rpg-next/actions/runs/51727296973) / [main CI #540](https://github.com/valuetodays/rpg-next/actions/runs/51727431613) DOCS SUCCESS，main `e04a40d172b882b4fac49d3902b492fc159d6cfa`，audit errors=[]，[证据](https://github.com/valuetodays/rpg-next/pull/166#issuecomment-8056391795)。纯文档未新跑 JUnit，工程基线 PR #165 / CI #537/#538 FULL 实际 525/525（255 core、270 gdx）零 failure/error/skip，desktop BLOCKED_ENVIRONMENT。 A2 隔离候选：两张 test TMJ 边界绘制既有水/树干占位，M01/M04 裸阻挡边界 150/105→0，原碰撞、地图尺寸、全部对象层、正式 v17 完全不变；以世界偏移 (48,3) 匹配 28 行底层水岸/道路/森林，以及同一 grove 双片段、可走树冠；原触碰入口、锁定对白、方向、真实步行及磁盘恢复回归。候选仍保留整条边界碰撞（接缝道路底层匹配但被树林遮挡，不宣称真正可走边缘路或实际半树图片），后续 A3 需确认入口与视觉方案。新增4 gdx（预计529），零生产 Java/资源，待 FULL PR/main。#125/#133/#121/#123/#124/#132 仍开放，F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-07a2-natural-boundary-candidate.md)。
+
 ## 最新交接 · F10.07A1 空间审计
 
 F10.06D [PR #165](https://github.com/valuetodays/rpg-next/pull/165) / [PR CI #537](https://github.com/valuetodays/rpg-next/actions/runs/51722812855) / [main CI #538](https://github.com/valuetodays/rpg-next/actions/runs/51726704016) FULL SUCCESS，main `54069170a1cdd407b78a58888bf5e58ea619d66c`；实际 XML 两次均 525/525（255 core、270 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/165#issuecomment-8056340002)。 F10.07A1 纯文档：正式7图静态碰撞/可达/边界审计，M01/M04 150/105 个边界阻挡格仅有基础地面；地理接缝候选 M04 原点 (48,3)，单格门守卫保留；常住/经营/来客空间规划及 A2/A3/A4/B 分批。[设计](design/f10-07a1-map-spatial-audit.md)。零生产资源/Java/测试变化，待 DOCS PR/main；A2 才隔离资源+自动化，正式 v17 仍不变。#125/#133/#121 与 #123/#124/#132 保持开放；F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。
