@@ -144,3 +144,17 @@ pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(c
 | (26,7) | `battle_full` | 已入队全员参战，柳恢复本场资格；原状态保存/恢复 | NOT_TESTED |
 
 正式第一章仍按第4节原清单，正式宝箱/参战剧情/#122 等保持 DEFERRED；不要求用户现在试玩。本文为工程证据归档与验收计划，不是新功能或实机通过。
+
+## 最新固定工程基线 · F10.06E 正式宝箱（2026-12-25）
+
+F10.06E [PR #184](https://github.com/valuetodays/rpg-next/pull/184) / [PR CI #578](https://github.com/valuetodays/rpg-next/actions/runs/51798535682) / [Main CI #579](https://github.com/valuetodays/rpg-next/actions/runs/51799074247) FULL SUCCESS；工程 main `6b0360497ced3300ee21e336248685b4cb9777d0`，base `8534147d29d7e1862e37033effef6c1c9880c7e8`。两次下载实际 XML artifact 17853554137 / 17854011186，均570/570（265 core、305 gdx），0 failure/error/skip；FormalChestContentTest 3/3、HistoricalV19Test 2/2、ChapterOnePlaythroughTest 32/32。两次 audit 17853647243 / 17854615194，精确 checkout、FULL、五阶段 success、errors=[]，desktop BLOCKED_ENVIRONMENT，delivery 非必需按原策略 skipped。[实际证据](https://github.com/valuetodays/rpg-next/pull/184#issuecomment-8068695489)。
+
+正式 v21，仅 M05 (5,5) 一个宝箱，普通金疮药1，无银两/钥匙；静态碰撞和剧情保持，保留旧 v20 原档用于回退，已开 v21 档不能反向恢复到 v20。独立18站不变；新工程 SHA 本地及玩家正式首箱体验 NOT_TESTED，#124 不关闭。其余宝箱分布/奖励、#122、正式参战剧情、正式美术、第二章、RC2 暂缓。旧 Windows 证据只适用旧 SHA。
+
+前文所有旧固定命令均为历史证据。待用户有时间时，Windows Git Bash 在源码根目录执行以下单行命令，预期570 JUnit，以实际 XML 为准；预计缓存3–6分钟，冷缓存更长；若目录已存在，核对后再操作、不强删。
+
+```bash
+pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(cygpath -u "$pwsh_home"):$PATH" && sha=6b0360497ced3300ee21e336248685b4cb9777d0 && base=8534147d29d7e1862e37033effef6c1c9880c7e8 && wt="../rpg-next-verify-${sha:0:12}" && git fetch origin main && git worktree add --detach "$wt" "$sha" && (cd "$wt" && pwsh -NoProfile -File ./tools/verify-local-ci.ps1 -ExpectedCommit "$sha" -ScopeBase "$base")
+```
+
+18站矩阵保持原样，正式第一章 #124 更新为该单一正式候选 NOT_TESTED：备份旧档，进入 M05 旧仓房，在西南原木箱位置(5,5)面向按 E，首次显示金疮药1收据、空箱留存、重复/跨图/读取不再发奖；不打开也能走原主线。其它正式宝箱位置/奖励/钥匙保持 DEFERRED。实际外观、收据与手感须玩家确认。无须用户现在执行。
