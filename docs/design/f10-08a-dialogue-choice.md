@@ -41,3 +41,7 @@ action.1.option.2.action.1.text=再想一想。
 ## 验证与下一批
 
 保留实际546项旧回归。新增5项（预计551，259 core / 292 gdx）：真实 RuntimeCoordinator 四分支/共同尾段/单边沿、2项取消/环绕/重试/ONCE；定义校验；实际 ContentLoader 外置2项及非法数量、重复 ID、非白名单/嵌套、额外键拒绝；StoryFont 字形收集。B 在独立调试小屋增加真实 E 交互样板、2/4选项、分支存档/读档、取消重试和重复重置，明确实际包输入与真实 UI 验收。正式 v20 资源零改动、无新正式剧本/美术。保持现行 Ruleset/CI，实际 FULL PR/main XML 与审计通过前不称工程完成；#131 保持 open。
+
+## 合并后工程验收
+
+F10.08A [PR #175](https://github.com/valuetodays/rpg-next/pull/175) / [PR CI #558](https://github.com/valuetodays/rpg-next/actions/runs/51761008447) / [main CI #559](https://github.com/valuetodays/rpg-next/actions/runs/51762211259) FULL SUCCESS，main `5c3bc93ab55f8b6faaf6b6d869040254925942f5`，实际 XML 两次均551/551（259 core、292 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/175#issuecomment-8062221128)。 正式 v20 不变。A 工程完成；真实桌面待集中验收，B 继续独立调试小屋。

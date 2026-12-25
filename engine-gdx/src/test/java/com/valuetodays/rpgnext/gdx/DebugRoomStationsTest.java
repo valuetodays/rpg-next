@@ -21,14 +21,23 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DebugRoomStationsTest {
-    @Test void allTwelveAuthoredStationsHaveDistinctSingleTileLabelsAndReachableApproaches() throws Exception {
+    @Test void allFourteenAuthoredStationsHaveDistinctSingleTileLabelsAndReachableApproaches() throws Exception {
         try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
             assertEquals(Set.of("probe", "gain_money", "spend_money", "gain_item", "take_item",
-                "chest", "batch_receipts", "shop", "battle", "gain_large", "balance_one", "equipment_shop"), run.stations().keySet());
+                "chest", "batch_receipts", "shop", "battle", "gain_large", "balance_one", "equipment_shop",
+                "choice_two", "choice_four"), run.stations().keySet());
             var map = run.session().runtime().map();
-            assertEquals(20, map.collision().grid().columns());
+            assertEquals(23, map.collision().grid().columns());
+            assertEquals(new TilePosition(20, 1), run.stations().get("choice_two").tile());
+            assertEquals(new TilePosition(20, 7), run.stations().get("choice_four").tile());
+            for (int i = 0; i < 6; i++) {
+                assertEquals(new TilePosition(2 + 3 * i, 1), run.stations().get(
+                    List.of("probe", "gain_money", "spend_money", "gain_large", "balance_one", "gain_item").get(i)).tile());
+                assertEquals(new TilePosition(2 + 3 * i, 7), run.stations().get(
+                    List.of("chest", "batch_receipts", "shop", "equipment_shop", "battle", "take_item").get(i)).tile());
+            }
             assertEquals(10, map.collision().grid().rows());
-            assertEquals(12, run.stations().values().stream().map(IsolatedStoryRun.Station::label).distinct().count());
+            assertEquals(14, run.stations().values().stream().map(IsolatedStoryRun.Station::label).distinct().count());
             for (var entry : run.stations().entrySet()) {
                 TilePosition tile = entry.getValue().tile();
                 assertEquals(Set.of(tile), map.regions().get(entry.getKey()).tiles());
@@ -559,6 +568,163 @@ class DebugRoomStationsTest {
             assertEquals(new TilePosition(origin.x() + 1, origin.y()), player(game));
             assertNull(game.runtime().movement().process("player"));
         }
+    }
+
+    @Test void twoChoiceStationCancelsRetriesCommitsAndRestoresRealDiskSave() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+            var game = run.session();
+            var initial = game.snapshot();
+            var key = new EventKey("DEBUG_ROOM", "choice_two");
+            var moneyKey = new EventKey("DEBUG_ROOM", "gain_money");
+            interact(run, "gain_money");
+            receipts(game, ResourceFeedback.money(5));
+            assertFalse(openChoice(run, "choice_two", true).rebuilt());
+            assertEquals("你猜是哪件宝贝？", game.runtime().dialogueChoice().prompt());
+            assertEquals(List.of("jade", "flute"), game.runtime().dialogueChoice().options().stream().map(o -> o.id()).toList());
+            assertFalse(game.canSave());
+            assertThrows(IllegalStateException.class, game::snapshot);
+            assertThrows(IllegalStateException.class, run::reset);
+            var pos = player(game);
+            run.update(0, new RuntimeCoordinator.Input(Direction.UP, Direction.UP, false, true, List.of()));
+            assertEquals(1, game.runtime().dialogueChoiceIndex());
+            run.update(.1, new RuntimeCoordinator.Input(null, Direction.UP, false, false, List.of()));
+            assertEquals(1, game.runtime().dialogueChoiceIndex());
+            assertEquals(pos, player(game));
+            run.update(0, RuntimeCoordinator.Input.NONE);
+            run.update(0, new RuntimeCoordinator.Input(null, null, true, true, List.of(), true));
+            assertTrue(game.canSave());
+            assertFalse(game.runtime().progress().completedOnce().contains(key));
+            assertFalse(game.runtime().progress().flag("debug_choice_two_jade"));
+            assertFalse(game.runtime().progress().flag("debug_choice_two_flute"));
+            assertFalse(game.runtime().progress().flag("debug_choice_two_done"));
+            assertTrue(game.runtime().progress().completedOnce().contains(moneyKey));
+
+            assertFalse(openChoice(run, "choice_two", true).rebuilt());
+            assertEquals(0, game.runtime().dialogueChoiceIndex());
+            confirmChoiceFrame(run);
+            finishChoice(run, "你选择了玉佩。", "debug_choice_two_jade");
+            assertFalse(game.runtime().progress().flag("debug_choice_two_flute"));
+            assertTrue(game.runtime().progress().flag("debug_choice_two_done"));
+            assertTrue(game.runtime().progress().completedOnce().contains(key));
+            assertEquals(5, game.silver());
+            receipts(game);
+            var saved = game.snapshot();
+            var slot = run.saveDirectory().resolve("manual.sav");
+            SaveFile.write(slot, saved);
+            byte[] bytes = Files.readAllBytes(slot);
+            try (var reopened = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+                var loaded = reopened.session();
+                loaded.restore(SaveFile.read(slot));
+                assertEquals(saved, loaded.snapshot());
+                assertTrue(loaded.runtime().progress().completedOnce().contains(key));
+                assertTrue(loaded.runtime().progress().flag("debug_choice_two_jade"));
+                // Ordinary engine admission still respects ONCE after a real disk restore.
+                trigger(loaded, "choice_two");
+                assertNull(loaded.runtime().dialogueChoice());
+                assertNull(loaded.runtime().dialogue());
+                assertTrue(loaded.canSave());
+                // Debug-only rearm preserves previous commits, then admits the real script again.
+                assertTrue(openChoice(reopened, "choice_two", true).rebuilt());
+                assertFalse(loaded.runtime().progress().completedOnce().contains(key));
+                assertTrue(loaded.runtime().progress().completedOnce().contains(moneyKey));
+                assertTrue(loaded.runtime().progress().flag("debug_choice_two_jade"));
+                reopened.update(0, new RuntimeCoordinator.Input(Direction.DOWN, null, false, false, List.of()));
+                assertEquals(1, loaded.runtime().dialogueChoiceIndex());
+                confirmChoiceFrame(reopened);
+                finishChoice(reopened, "你选择了竹笛。", "debug_choice_two_flute");
+                assertTrue(loaded.runtime().progress().flag("debug_choice_two_jade"));
+                assertTrue(loaded.runtime().progress().completedOnce().contains(key));
+                assertEquals(5, loaded.silver());
+                receipts(loaded);
+            }
+            assertArrayEquals(bytes, Files.readAllBytes(slot));
+            assertEquals(saved, game.snapshot());
+            assertEquals(initial, run.reset().snapshot());
+            assertFalse(Files.exists(slot));
+        }
+    }
+
+    @Test void fourChoiceStationExecutesEachRealBranchIndependentlyAfterReset() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+            var ids = List.of("coin", "book", "kite", "lantern");
+            var labels = List.of("铜钱", "书卷", "纸鸢", "灯笼");
+            var key = new EventKey("DEBUG_ROOM", "choice_four");
+            var initial = run.session().snapshot();
+            for (int selected = 0; selected < ids.size(); selected++) {
+                var game = run.session();
+                assertEquals(initial, game.snapshot());
+                assertFalse(openChoice(run, "choice_four", false).rebuilt());
+                assertEquals("请选择一件物品。", game.runtime().dialogueChoice().prompt());
+                assertEquals(ids, game.runtime().dialogueChoice().options().stream().map(o -> o.id()).toList());
+                assertEquals(labels, game.runtime().dialogueChoice().options().stream().map(o -> o.label()).toList());
+                assertEquals(0, game.runtime().dialogueChoiceIndex());
+                var pos = player(game);
+                for (int i = 0; i < selected; i++) {
+                    run.update(0, RuntimeCoordinator.Input.NONE);
+                    run.update(0, new RuntimeCoordinator.Input(Direction.DOWN, Direction.DOWN, true, true, List.of()));
+                    assertNotNull(game.runtime().dialogueChoice());
+                    assertEquals(i + 1, game.runtime().dialogueChoiceIndex());
+                    assertEquals(pos, player(game));
+                }
+                confirmChoiceFrame(run);
+                assertFalse(game.runtime().progress().flag("debug_choice_four_done"));
+                finishChoice(run, "你选择了" + labels.get(selected) + "。", "debug_choice_four_" + ids.get(selected));
+                for (int i = 0; i < ids.size(); i++) {
+                    assertEquals(i == selected, game.runtime().progress().flag("debug_choice_four_" + ids.get(i)));
+                }
+                assertTrue(game.runtime().progress().flag("debug_choice_four_done"));
+                assertTrue(game.runtime().progress().completedOnce().contains(key));
+                assertFalse(game.runtime().progress().flag("story_finished"));
+                assertEquals(0, game.silver());
+                receipts(game);
+                assertEquals(initial.bag(), game.bag());
+                var slot = run.saveDirectory().resolve("manual.sav");
+                SaveFile.write(slot, game.snapshot());
+                var saved = game.snapshot();
+                game.restore(SaveFile.read(slot));
+                assertEquals(saved, game.snapshot());
+                assertEquals(initial, run.reset().snapshot());
+                assertFalse(Files.exists(slot));
+            }
+        }
+    }
+
+    private static IsolatedStoryRun.FrameResult openChoice(IsolatedStoryRun run, String station, boolean prefix) {
+        var game = run.session();
+        approach(game, station);
+        run.update(0, RuntimeCoordinator.Input.NONE);
+        var result = run.update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
+        if (prefix) {
+            assertEquals("先听完这一句，再选择。", game.runtime().dialogue().text());
+            assertNull(game.runtime().dialogueChoice());
+            confirmChoiceFrame(run);
+        }
+        assertNotNull(game.runtime().dialogueChoice());
+        assertNull(game.runtime().dialogue());
+        assertFalse(game.canSave());
+        return result;
+    }
+
+    private static void confirmChoiceFrame(IsolatedStoryRun run) {
+        run.update(0, RuntimeCoordinator.Input.NONE);
+        run.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+    }
+
+    private static void finishChoice(IsolatedStoryRun run, String line, String flag) {
+        var game = run.session();
+        assertNull(game.runtime().dialogueChoice());
+        assertEquals(line, game.runtime().dialogue().text());
+        assertFalse(game.canSave());
+        assertFalse(game.runtime().progress().flag(flag));
+        run.update(0, RuntimeCoordinator.Input.NONE);
+        assertEquals(line, game.runtime().dialogue().text());
+        confirmChoiceFrame(run);
+        assertTrue(game.runtime().progress().flag(flag));
+        assertEquals("选择完毕，共同后续。", game.runtime().dialogue().text());
+        assertFalse(game.canSave());
+        confirmChoiceFrame(run);
+        assertTrue(game.canSave());
+        assertNull(game.runtime().dialogue());
     }
 
     private static IsolatedStoryRun.FrameResult interact(IsolatedStoryRun run, String station) {

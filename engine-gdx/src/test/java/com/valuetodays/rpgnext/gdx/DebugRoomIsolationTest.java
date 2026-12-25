@@ -23,7 +23,7 @@ class DebugRoomIsolationTest {
         assertEquals("DEBUG_ROOM", debug.chapter().initialMap());
         assertEquals(Set.of("M01", "M02", "M03", "M04", "M05", "M07", "M08", "M09"), normal.manifest().maps().keySet());
         assertEquals("M01", normal.chapter().initialMap());
-        assertEquals("debug-room-f10-06d", debug.manifest().revision());
+        assertEquals("debug-room-f10-08b", debug.manifest().revision());
         assertEquals("chapter-01-classified-v20", normal.manifest().revision());
         assertEquals(Set.of("gain_item", "chest", "batch_receipts"), Set.copyOf(debug.chapter().objects()
             .definitions().stream().map(o -> o.id()).toList()));
@@ -36,6 +36,15 @@ class DebugRoomIsolationTest {
         }
         assertFalse(normal.manifest().files().stream().anyMatch(path -> path.contains("debug")));
         assertTrue(debug.portals().get("DEBUG_ROOM").isEmpty());
+        assertFalse(normal.chapter().catalog().maps().values().stream()
+            .flatMap(map -> map.events().stream())
+            .anyMatch(event -> event.id().equals("choice_two") || event.id().equals("choice_four")
+                || event.actions().stream().anyMatch(action ->
+                    action instanceof com.valuetodays.rpgnext.core.event.EventDefinition.DialogueChoice)));
+        assertTrue(debug.chapter().catalog().map("DEBUG_ROOM").events().stream()
+            .anyMatch(event -> event.id().equals("choice_two")));
+        assertTrue(debug.chapter().catalog().map("DEBUG_ROOM").events().stream()
+            .anyMatch(event -> event.id().equals("choice_four")));
     }
 
     @Test void realInteractionRepeatsAndResetReplacesSessionAndDeletesBothIsolatedSlots() throws Exception {
