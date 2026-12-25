@@ -2,6 +2,10 @@
 
 日期：2026-12-25。状态：正式资源候选 v18，待 FULL PR/main；桌面视觉待集中验收。关联 #125，不关闭反馈。
 
+## 合并后工程验收
+
+F10.07A3 [PR #168](https://github.com/valuetodays/rpg-next/pull/168) / [PR CI #543](https://github.com/valuetodays/rpg-next/actions/runs/51730158846) / [main CI #544](https://github.com/valuetodays/rpg-next/actions/runs/51730764981) FULL SUCCESS，main `7d85b91af3a4afde8bb6ce90fb3fd28e57c14d1c`，实际 XML 两次均531/531（255 core、276 gdx），0 failure/error/skip，NaturalBoundaryCandidateTest 6/6，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[合并后证据](https://github.com/valuetodays/rpg-next/pull/168#issuecomment-8057091608)。 正式 v18，原门与碰撞不变，桌面待集中验收。
+
 ## 基线与决策
 
 F10.07A2 [PR #167](https://github.com/valuetodays/rpg-next/pull/167) / [PR CI #541](https://github.com/valuetodays/rpg-next/actions/runs/51728664086) / [main CI #542](https://github.com/valuetodays/rpg-next/actions/runs/51729099611) FULL SUCCESS，main `8cace76a295bff0f3f4b896dc317d64aa6befd51`，实际 XML 两次 529/529（255 core、274 gdx），0 failure/error/skip；NaturalBoundaryCandidateTest 4/4，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/167#issuecomment-8056777751)。
