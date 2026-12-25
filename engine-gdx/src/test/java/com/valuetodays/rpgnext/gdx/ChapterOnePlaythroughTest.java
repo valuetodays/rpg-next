@@ -1553,10 +1553,10 @@ class ChapterOnePlaythroughTest {
     }
 
     /** F09: all six playtest fixes coexist in one installed current journey, with real input and disk saves. */
-    @Test void installedV20CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
+    @Test void installedV21CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
         Path home = directory.resolve("F09 安装内容");
         String revision = ContentInstallation.initialize(home);
-        assertEquals("chapter-01-classified-v20", revision);
+        assertEquals("chapter-01-classified-v21", revision);
         var p = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
         playToExit(p, true, true, true, false, trial -> {
             assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));

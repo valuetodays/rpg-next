@@ -24,10 +24,10 @@ class DebugRoomIsolationTest {
         assertEquals(Set.of("M01", "M02", "M03", "M04", "M05", "M07", "M08", "M09"), normal.manifest().maps().keySet());
         assertEquals("M01", normal.chapter().initialMap());
         assertEquals("debug-room-f10-09b", debug.manifest().revision());
-        assertEquals("chapter-01-classified-v20", normal.manifest().revision());
+        assertEquals("chapter-01-classified-v21", normal.manifest().revision());
         assertEquals(Set.of("gain_item", "chest", "batch_receipts"), Set.copyOf(debug.chapter().objects()
             .definitions().stream().map(o -> o.id()).toList()));
-        assertEquals(List.of("q02_herb"), normal.chapter().objects().definitions().stream().map(o -> o.id()).toList());
+        assertEquals(Set.of("q02_herb", "warehouse_supply_chest"), Set.copyOf(normal.chapter().objects().definitions().stream().map(o -> o.id()).toList()));
         Path exported = directory.resolve("production");
         StoryContentBundle.exportBundled(exported);
         assertEquals(normal.manifest(), StoryContentBundle.load(exported).manifest());

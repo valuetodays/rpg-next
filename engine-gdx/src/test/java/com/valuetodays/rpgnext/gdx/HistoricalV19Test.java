@@ -75,7 +75,7 @@ class HistoricalV19Test {
     }
 
     @Test void currentV20ContainsOnlyTheApprovedShopPromotion() throws Exception {
-        var current = StoryContentBundle.bundled(getClass().getClassLoader());
+        var current = HistoricalV20.source();
         var manifest = StoryContentBundle.load(current).manifest();
         assertEquals("chapter-01-classified-v20", manifest.revision());
         var expected = new HashSet<>(BLOBS.keySet());

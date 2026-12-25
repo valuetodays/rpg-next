@@ -28,7 +28,7 @@ class ChestObjectContentTest {
 
     private Fixture fixture(String name, boolean images) throws Exception {
         var root = directory.resolve(name);
-        StoryContentBundle.exportBundled(root);
+        HistoricalV20.export(root);
         var manifest = StoryContentBundle.load(root).manifest();
         var chapter = root.resolve(manifest.chapter());
         var source = Files.readString(chapter).replace("\r\n", "\n");
@@ -195,7 +195,7 @@ class ChestObjectContentTest {
             assertThrows(IOException.class, () -> StoryContentBundle.load(fixture.root()));
         }
         var formal = StoryContentBundle.load((Path) null);
-        assertEquals("chapter-01-classified-v20", formal.manifest().revision());
-        assertEquals(List.of("q02_herb"), formal.chapter().objects().definitions().stream().map(MapObjectCatalog.Definition::id).toList());
+        assertEquals("chapter-01-classified-v21", formal.manifest().revision());
+        assertEquals(java.util.Set.of("q02_herb", "warehouse_supply_chest"), java.util.Set.copyOf(formal.chapter().objects().definitions().stream().map(MapObjectCatalog.Definition::id).toList()));
     }
 }

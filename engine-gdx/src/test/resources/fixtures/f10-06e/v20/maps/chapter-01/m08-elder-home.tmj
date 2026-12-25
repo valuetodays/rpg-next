@@ -1,0 +1,564 @@
+{
+  "compressionlevel": -1,
+  "height": 7,
+  "infinite": false,
+  "layers": [
+    {
+      "data": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "height": 7,
+      "id": 1,
+      "name": "Ground",
+      "opacity": 1,
+      "type": "tilelayer",
+      "visible": true,
+      "width": 8,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "data": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "height": 7,
+      "id": 2,
+      "name": "Ground Decoration",
+      "opacity": 1,
+      "type": "tilelayer",
+      "visible": true,
+      "width": 8,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "data": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        0,
+        10,
+        0,
+        0,
+        10,
+        9,
+        7,
+        7,
+        0,
+        10,
+        0,
+        0,
+        10,
+        0,
+        7,
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7,
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "height": 7,
+      "id": 3,
+      "name": "Entities",
+      "opacity": 1,
+      "type": "tilelayer",
+      "visible": true,
+      "width": 8,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "data": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "height": 7,
+      "id": 4,
+      "name": "Foreground",
+      "opacity": 1,
+      "type": "tilelayer",
+      "visible": true,
+      "width": 8,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 5,
+      "name": "Collision",
+      "objects": [
+        {
+          "id": 1,
+          "name": "north-wall",
+          "type": "collision",
+          "x": 0,
+          "y": 0,
+          "width": 256,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "south-wall",
+          "type": "collision",
+          "x": 0,
+          "y": 192,
+          "width": 256,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "name": "west-wall",
+          "type": "collision",
+          "x": 0,
+          "y": 32,
+          "width": 32,
+          "height": 160,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "name": "east-wall",
+          "type": "collision",
+          "x": 224,
+          "y": 32,
+          "width": 32,
+          "height": 160,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "name": "bed-one",
+          "type": "collision",
+          "x": 64,
+          "y": 32,
+          "width": 32,
+          "height": 64,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "name": "bed-two",
+          "type": "collision",
+          "x": 160,
+          "y": 32,
+          "width": 32,
+          "height": 64,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "name": "repair-table",
+          "type": "collision",
+          "x": 192,
+          "y": 32,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 6,
+      "name": "Triggers",
+      "objects": [
+        {
+          "id": 8,
+          "name": "elder-home-exit",
+          "type": "trigger",
+          "x": 32,
+          "y": 128,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "exit_elder_home"
+            },
+            {
+              "name": "targetMap",
+              "type": "string",
+              "value": "M01"
+            }
+          ]
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 7,
+      "name": "SpawnPoints",
+      "objects": [
+        {
+          "id": 9,
+          "name": "player",
+          "type": "point",
+          "x": 80,
+          "y": 144,
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "spawnType",
+              "type": "string",
+              "value": "default"
+            }
+          ]
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 8,
+      "name": "Actors",
+      "objects": [
+        {
+          "id": 10,
+          "name": "elder",
+          "type": "point",
+          "x": 144,
+          "y": 112,
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "修理旧物的老人"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "name": "liuqinghe",
+          "type": "point",
+          "x": 112,
+          "y": 80,
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "displayName",
+              "type": "string",
+              "value": "柳清禾"
+            }
+          ]
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "nextlayerid": 9,
+  "nextobjectid": 12,
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "tiledversion": "1.11.2",
+  "tileheight": 32,
+  "tilesets": [
+    {
+      "firstgid": 1,
+      "source": "../../tilesets/chapter-01-blockout.tsj"
+    }
+  ],
+  "tilewidth": 32,
+  "type": "map",
+  "version": "1.10",
+  "width": 8,
+  "properties": [
+    {
+      "name": "mapId",
+      "type": "string",
+      "value": "M08"
+    },
+    {
+      "name": "displayName",
+      "type": "string",
+      "value": "青溪村·老人小屋"
+    },
+    {
+      "name": "blockoutVersion",
+      "type": "string",
+      "value": "F08.01-small"
+    }
+  ]
+}

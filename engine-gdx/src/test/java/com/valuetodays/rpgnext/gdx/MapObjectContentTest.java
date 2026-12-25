@@ -21,7 +21,7 @@ class MapObjectContentTest {
 
     private Fixture fixture(String name) throws Exception {
         var root = directory.resolve(name);
-        StoryContentBundle.exportBundled(root);
+        HistoricalV20.export(root);
         var baseline = StoryContentBundle.load(root);
         assertEquals(List.of("q02_herb"), baseline.chapter().objects().definitions().stream().map(Definition::id).toList());
         var tile = baseline.chapter().catalog().map("M04").regions().get("q02_herb").tiles().iterator().next();
@@ -99,7 +99,7 @@ class MapObjectContentTest {
         assertTrue(p.game.visibleMapObjects().isEmpty());
         p.door("east_exit", "M04", "player");
         assertEquals(List.of("test_decor"), ids(p));
-        assertEquals(List.of("q02_herb"), StoryContentBundle.load((Path) null).chapter().objects().definitions().stream().map(Definition::id).toList());
+        assertEquals(java.util.Set.of("q02_herb", "warehouse_supply_chest"), java.util.Set.copyOf(StoryContentBundle.load((Path) null).chapter().objects().definitions().stream().map(Definition::id).toList()));
     }
 
     @Test void externalObjectParserRejectsInvalidImageEventTileGuardAndCollision() throws Exception {
@@ -125,8 +125,8 @@ class MapObjectContentTest {
         var anchor = new TilePosition(17, 8);
         var collect = new EventKey("M04", "q02_collect");
         var definitions = bundle.chapter().objects().definitions();
-        assertEquals(1, definitions.size());
-        var herb = definitions.getFirst();
+        assertEquals(2, definitions.size());
+        var herb = definitions.stream().filter(d -> d.id().equals("q02_herb")).findFirst().orElseThrow();
         assertEquals("M04", herb.mapId());
         assertEquals("q02_herb", herb.id());
         assertEquals(anchor, herb.tile());
