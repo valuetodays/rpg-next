@@ -639,7 +639,7 @@
         0,
         9,
         9,
-        9,
+        0,
         9,
         9,
         7,
@@ -1219,7 +1219,43 @@
           "x": 384,
           "y": 128,
           "width": 160,
-          "height": 64,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 23,
+          "name": "shop-counter-front-left",
+          "type": "collision",
+          "x": 384,
+          "y": 160,
+          "width": 64,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "name": "shop-counter-front-right",
+          "type": "collision",
+          "x": 480,
+          "y": 160,
+          "width": 64,
+          "height": 32,
           "rotation": 0,
           "visible": true,
           "properties": [
@@ -1312,7 +1348,30 @@
           "type": "trigger",
           "x": 416,
           "y": 128,
-          "width": 96,
+          "width": 32,
+          "height": 64,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "pharmacy_counter"
+            },
+            {
+              "name": "interaction",
+              "type": "string",
+              "value": "INTERACT"
+            }
+          ]
+        },
+        {
+          "id": 25,
+          "name": "pharmacy-counter-right",
+          "type": "trigger",
+          "x": 480,
+          "y": 128,
+          "width": 64,
           "height": 64,
           "rotation": 0,
           "visible": true,
@@ -1333,10 +1392,10 @@
           "id": 19,
           "name": "pharmacy-shop",
           "type": "trigger",
-          "x": 512,
+          "x": 448,
           "y": 128,
           "width": 32,
-          "height": 64,
+          "height": 32,
           "rotation": 0,
           "visible": true,
           "properties": [
@@ -1535,7 +1594,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 23,
+  "nextobjectid": 26,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",
