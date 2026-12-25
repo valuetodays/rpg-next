@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.07A4 村落生活空间隔离候选
+
+F10.07A3 [PR #168](https://github.com/valuetodays/rpg-next/pull/168) / [PR CI #543](https://github.com/valuetodays/rpg-next/actions/runs/51730158846) / [main CI #544](https://github.com/valuetodays/rpg-next/actions/runs/51730764981) FULL SUCCESS，main `7d85b91af3a4afde8bb6ce90fb3fd28e57c14d1c`，实际 XML 两次均531/531（255 core、276 gdx），0 failure/error/skip，NaturalBoundaryCandidateTest 6/6，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[合并后证据](https://github.com/valuetodays/rpg-next/pull/168#issuecomment-8057091608)。 A4 隔离 M01 候选：西岸南侧 (19..22,8..10) 4×3 周师傅居所兼修补空间，(23,8..12) 可走生活小路，四处既有民居外墙/窗占位；新增12格阻挡，静态可达1110→1098（仅扣除建筑12格），原门/演员/脚本/经济、M08 和正式 v18 不变。保留531旧测试、新增3项（预计534），待 FULL PR/main；旧存档若位于新增占地则有兼容风险，正式迁移前须处理，不宣称已兼容。外观占位，归属为此候选作者设计，非正式可进室内或真实视觉验收。#133/#125/#121/#123/#124/#132 仍开放；F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-07a4-village-living-space-candidate.md)。
+
 ## 最新交接 · F10.07A3 正式自然边界
 
 F10.07A2 [PR #167](https://github.com/valuetodays/rpg-next/pull/167) / [PR CI #541](https://github.com/valuetodays/rpg-next/actions/runs/51728664086) / [main CI #542](https://github.com/valuetodays/rpg-next/actions/runs/51729099611) FULL SUCCESS，main `8cace76a295bff0f3f4b896dc317d64aa6befd51`，实际 XML 两次 529/529（255 core、274 gdx），0 failure/error/skip；NaturalBoundaryCandidateTest 4/4，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/167#issuecomment-8056777751)。 A3 正式候选 v18：将 A2 两张已通过 TMJ 精确复制至正式路径，只改视觉图层与 manifest revision，完整碰撞/对象层/可达/剧情/门守卫均不改；保留 A2 fixture 与 v17 两张原样 fixture，旧四项继续验证；新增正式安装同字节/接缝/空间、真实原门往返及 v18→v17→v18 存档切换回归两项（预计531，255 core/276 gdx）。零生产 Java、新美术及 CI 变化，待 FULL PR/main。保留图内传送点、边缘仍自然阻挡；道路底层对齐不代表真正开放无缝道路或半树像素，实际桌面待集中验收。#125/#133/#121/#123/#124/#132 仍开放；A4 生活空间外观候选后续，F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-07a3-formal-natural-boundary.md)。
