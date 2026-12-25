@@ -414,6 +414,7 @@ public final class GameSession {
         }
         var world = save.world();
         if (chapterMapContent != null) {
+            world = chapterMapContent.staticNpcRelocations().normalize(activeCatalog(), world);
             var journal = chapterMapContent.journal();
             var flags = journal.migrate(world.flags());
             journal.validateState(flags);

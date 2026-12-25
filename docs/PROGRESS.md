@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.07B2a 固定 NPC 存档迁移
+
+F10.07B1 [PR #171](https://github.com/valuetodays/rpg-next/pull/171) / [PR CI #549](https://github.com/valuetodays/rpg-next/actions/runs/51740163503) / [main CI #550](https://github.com/valuetodays/rpg-next/actions/runs/51745482665) FULL SUCCESS，main `8889555c2c9ca4afd2e66570586b269b101bb524`，两次实际 XML 均539/539（255 core、284 gdx），0 failure/error/skip，EquipmentShopInteriorCandidateTest 3/3，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/171#issuecomment-8059855988)。 B2a 隔离候选：可选外置固定本地 NPC 迁移规则，专门识别旧 M01 equipment_vendor (31,13) 并仅移除其位置/朝向，校验旧完整占用及原3格柜台、目标 M09 固定唯一 NPC；剩余存档继续原严格 restore。无规则原有拒绝行为不变，存档格式4不变、无版本来源证明、无需手改档，旧档原文件不改。正式 v19 不变；保留539旧测试，新增3项（预计542）；待 FULL PR/main 后 B2b 正式迁移。反向读取新 M01/M09 档不保证兼容，保留更新前存档；真实桌面待集中验收。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓，不关闭反馈。 [设计](design/f10-07b2a-static-npc-save-relocation.md)。
+
 ## 最新交接 · F10.07B1 装备铺隔离候选
 
 F10.07A4b [PR #170](https://github.com/valuetodays/rpg-next/pull/170) / [PR CI #547](https://github.com/valuetodays/rpg-next/actions/runs/51733397598) / [main CI #548](https://github.com/valuetodays/rpg-next/actions/runs/51733941125) FULL SUCCESS，main `aaa3353c68e448c5b6a4a52eafd0d6e8adc50d4e`，实际 XML 两次均536/536（255 core、281 gdx），0 failure/error/skip；VillageLivingSpaceMigrationTest 2/2，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/170#issuecomment-8058408188)。 B1 隔离候选：M01 东南既有建筑西侧单格门 (34,8)、回村 (33,8) LEFT，M09 10×8 独立室内入口 (1,3)、落点 (2,3) RIGHT。原露天3格柜台移除，不新增室外阻挡；同一 equipment_vendor、equipment_shop 与原台词/价格迁至室内，柜台 (5..7,4)、唯一交易 (6,4)、掌柜 (6,5)；墙侧三处剑/刀/甲陈列占位无交互。正式 v19 完全不动，零生产 Java/CI 变更，保留536旧测试、预计新增3项（539），含旧 M01 存档角色不匹配安全拒绝与原版本回退；正式迁移前须决定/验证旧档策略，不放宽校验。待 FULL PR/main；不把占位当真实武器图、不关闭反馈。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-07b1-equipment-shop-interior.md)。

@@ -9,7 +9,13 @@ import java.util.Objects;
 public record ChapterOneMapContent(String title, String playerName, String initialMap,
                                    EventCatalog catalog, Map<String, ContentPack.MapView> views, StoryJournal journal,
                                    SceneEnvironment environment, SceneActorIdentities actorIdentities,
-                                   MapObjectCatalog objects) {
+                                   MapObjectCatalog objects, StaticNpcRelocations staticNpcRelocations) {
+    public ChapterOneMapContent(String title, String playerName, String initialMap,
+                               EventCatalog catalog, Map<String, ContentPack.MapView> views, StoryJournal journal,
+                               SceneEnvironment environment, SceneActorIdentities actorIdentities, MapObjectCatalog objects) {
+        this(title, playerName, initialMap, catalog, views, journal, environment, actorIdentities, objects,
+            StaticNpcRelocations.empty());
+    }
     public ChapterOneMapContent(String title, String playerName, String initialMap,
                                EventCatalog catalog, Map<String, ContentPack.MapView> views,
                                StoryJournal journal, SceneEnvironment environment, SceneActorIdentities actorIdentities) {
@@ -33,7 +39,7 @@ public record ChapterOneMapContent(String title, String playerName, String initi
 
     public ChapterOneMapContent withActorIdentities(Map<String, String> bindings) {
         return new ChapterOneMapContent(title, playerName, initialMap, catalog, views, journal,
-            environment, new SceneActorIdentities(bindings), objects);
+            environment, new SceneActorIdentities(bindings), objects, staticNpcRelocations);
     }
 
     public ChapterOneMapContent {
@@ -45,6 +51,7 @@ public record ChapterOneMapContent(String title, String playerName, String initi
         Objects.requireNonNull(environment);
         Objects.requireNonNull(actorIdentities).validateCatalog(catalog);
         Objects.requireNonNull(objects).validateCatalog(catalog);
+        Objects.requireNonNull(staticNpcRelocations).validateCatalog(catalog, actorIdentities);
         views = Map.copyOf(views);
         catalog.map(initialMap);
         journal.route().validateCatalog(catalog);

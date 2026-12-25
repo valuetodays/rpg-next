@@ -228,6 +228,7 @@ public final class ContentLoader {
         }
         var journal = storyJournal(spatialCatalog);
         var environment = environment();
+        var relocations = staticNpcRelocations();
         if (!data.isEmpty()) {
             throw new IllegalArgumentException("Unknown chapter map content keys: " + data.keySet());
         }
@@ -262,7 +263,20 @@ public final class ContentLoader {
             }
         }
         return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal, environment,
-            com.valuetodays.rpgnext.core.event.SceneActorIdentities.empty(), new MapObjectCatalog(objects));
+            com.valuetodays.rpgnext.core.event.SceneActorIdentities.empty(), new MapObjectCatalog(objects), relocations);
+    }
+
+    private StaticNpcRelocations staticNpcRelocations() {
+        if (!data.containsKey("save.staticNpcRelocations")) {
+            return StaticNpcRelocations.empty();
+        }
+        var rules = new ArrayList<StaticNpcRelocations.Rule>();
+        for (String id : ids("save.staticNpcRelocations")) {
+            String key = "save.staticNpcRelocation." + id + ".";
+            rules.add(new StaticNpcRelocations.Rule(take(key + "fromMap"), take(key + "actor"),
+                tile(take(key + "fromTile")), take(key + "toMap"), tiles(take(key + "formerBlocked"))));
+        }
+        return new StaticNpcRelocations(rules);
     }
 
     private List<MapObjectCatalog.Definition> mapObjects(String mapId, String prefix) {
