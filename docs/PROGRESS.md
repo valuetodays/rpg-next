@@ -1,6 +1,10 @@
 # RPG Next Progress
 
-Updated: 2026-12-25
+Updated: 2026-12-26
+
+## 最新交接 · v22 工程与集中验收就绪审查（2026-12-26）
+
+main `495538e69b78e072824ac190b3764884cb914a8e`（PR #189 后 Main #590 DOCS SUCCESS）；最新工程 SHA 和575/575证据如下不变。实查26个 open Issue 及旧 PR #25；[剩余反馈、资源技术盘点](design/chapter-01-v22-readiness-audit.md)区分已完成工程、待真实体验、部分实现以及需正式设计的事项，并补足[集中验收唯一推荐固定命令](design/f10-consolidated-playtest-regression.md)。本轮纯文档，不追加无明确需求的引擎测试、不改资源、不关 Issue、不启动正式美术、第二章或 RC2。下一阶段集中实机或用户明确的新设计；D26 仅技术盘点，尚未进入样板制作。
 
 ## 最新交接 · F10.11C 工程完成，F10.11D 集中试玩待定
 
