@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ShopMarkerPlaythroughTest {
     @TempDir Path directory;
 
-    @Test void actualEquipmentShopLabelDoesNotFollowDifferentReadyTiles() {
+    @Test void actualEquipmentShopLabelDoesNotFollowDifferentReadyTiles() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough();
         var initial = p.game.shopMarkers().getFirst();
         var anchor = new TilePosition(31, 12);
