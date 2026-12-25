@@ -2,6 +2,7 @@ package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.content.SaveFile;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -18,9 +19,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F10.07A2: authored external candidate only; no runtime seam system or production changes. */
+/** F10.07A2/A3: preserve the isolated candidate and old geometry, verify the promoted real pack. */
 class NaturalBoundaryCandidateTest {
     private static final String FIXTURE = "/fixtures/f10-07a2/";
+    private static final String V17_FIXTURE = "/fixtures/f10-07a3/v17/";
+    private static final String V17 = "chapter-01-classified-v17";
+    private static final String V18 = "chapter-01-classified-v18";
     private static final int WATER = 3;
     private static final int ROAD = 2;
     private static final int TRUNK = 13;
@@ -32,20 +36,21 @@ class NaturalBoundaryCandidateTest {
         return java.util.Objects.requireNonNull(NaturalBoundaryCandidateTest.class.getResourceAsStream(FIXTURE + name), name);
     }
 
-    private StoryContentBundle candidate() throws Exception {
-        Path root = directory.resolve("candidate");
+    private Path exportVariant(String name, String prefix, String revision) throws Exception {
+        Path root = directory.resolve(name);
         StoryContentBundle.exportBundled(root);
         var manifest = StoryContentBundle.load(root).manifest();
-        assertEquals("chapter-01-classified-v17", manifest.revision());
+        assertEquals(V18, manifest.revision());
         for (String id : List.of("M01", "M04")) {
             Path target = root.resolve(manifest.maps().get(id));
-            try (var input = fixture(target.getFileName().toString())) {
+            try (var input = java.util.Objects.requireNonNull(getClass().getResourceAsStream(
+                prefix + target.getFileName()), target.toString())) {
                 Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
             }
         }
         Path manifestFile = root.resolve(StoryContentBundle.MANIFEST);
         Files.writeString(manifestFile, Files.readString(manifestFile)
-            .replace("revision=chapter-01-classified-v17", "revision=fixture-f10-07a2"));
+            .replace("revision=" + V18, "revision=" + revision));
         for (String file : manifest.files()) {
             if (file.equals(StoryContentBundle.MANIFEST) || file.equals(manifest.maps().get("M01"))
                 || file.equals(manifest.maps().get("M04"))) {
@@ -55,10 +60,18 @@ class NaturalBoundaryCandidateTest {
                 assertArrayEquals(original.readAllBytes(), Files.readAllBytes(root.resolve(file)), file);
             }
         }
-        var candidate = StoryContentBundle.load(root);
-        assertEquals("fixture-f10-07a2", candidate.manifest().revision());
-        assertEquals(manifest.files(), candidate.manifest().files());
-        return candidate;
+        var loaded = StoryContentBundle.load(root);
+        assertEquals(revision, loaded.manifest().revision());
+        assertEquals(manifest.files(), loaded.manifest().files());
+        return root;
+    }
+
+    private Path legacyRoot() throws Exception {
+        return exportVariant("legacy-v17", V17_FIXTURE, V17);
+    }
+
+    private StoryContentBundle candidate() throws Exception {
+        return StoryContentBundle.load(exportVariant("candidate", FIXTURE, "fixture-f10-07a2"));
     }
 
     private static int gid(TiledBlockoutMap map, String layer, TilePosition tile) {
@@ -96,8 +109,9 @@ class NaturalBoundaryCandidateTest {
     }
 
     @Test void formalSevenMapAuditReproducesA1CountsWithoutTreatingStaffSpaceAsDefect() throws Exception {
-        var formal = StoryContentBundle.load((Path) null);
-        assertEquals("chapter-01-classified-v17", formal.manifest().revision());
+        // Reproduce A1 against the immutable pre-migration map snapshot.
+        var formal = StoryContentBundle.load(legacyRoot());
+        assertEquals(V17, formal.manifest().revision());
         // width, height, blocked, walkable, reachable, blocked boundary, bare blocked boundary.
         Map<String, List<Integer>> expected = Map.of(
             "M01", List.of(48, 36, 618, 1110, 1110, 164, 150),
@@ -125,7 +139,7 @@ class NaturalBoundaryCandidateTest {
     }
 
     @Test void isolatedOutdoorBoundariesHaveWaterOrTreeCoverageAndPreserveEverySpatialCell() throws Exception {
-        var normal = StoryContentBundle.load((Path) null);
+        var normal = StoryContentBundle.load(legacyRoot());
         var candidate = candidate();
         for (String id : normal.maps().maps().keySet()) {
             var original = normal.maps().map(id);
@@ -163,9 +177,12 @@ class NaturalBoundaryCandidateTest {
                 assertEquals(0, bareBoundary(map));
             }
         }
-        // The production export must still have its original blank boundary.
-        assertEquals(150, bareBoundary(StoryContentBundle.load((Path) null).maps().map("M01")));
-        assertEquals(105, bareBoundary(StoryContentBundle.load((Path) null).maps().map("M04")));
+        // The immutable v17 maps retain the exact old audit counts; v18 has no bare edge.
+        assertEquals(150, bareBoundary(normal.maps().map("M01")));
+        assertEquals(105, bareBoundary(normal.maps().map("M04")));
+        var formal = StoryContentBundle.load((Path) null);
+        assertEquals(0, bareBoundary(formal.maps().map("M01")));
+        assertEquals(0, bareBoundary(formal.maps().map("M04")));
     }
 
     private static int[] numbers(Properties properties, String key, int length) {
@@ -177,7 +194,10 @@ class NaturalBoundaryCandidateTest {
     }
 
     @Test void offsetSeamMatchesTerrainAndOneAuthoredGroveHasTwoNonOverlappingClips() throws Exception {
-        var candidate = candidate();
+        assertSeam(candidate());
+    }
+
+    private static void assertSeam(StoryContentBundle candidate) throws Exception {
         var west = candidate.maps().map("M01");
         var east = candidate.maps().map("M04");
         var props = new Properties();
@@ -241,7 +261,10 @@ class NaturalBoundaryCandidateTest {
     }
 
     @Test void realGuardedTransferMovementAndDiskSaveStillUseOriginalPortals() throws Exception {
-        var p = new ChapterOnePlaythroughTest.Playthrough(candidate());
+        verifyGuardedRoute(new ChapterOnePlaythroughTest.Playthrough(candidate()));
+    }
+
+    private void verifyGuardedRoute(ChapterOnePlaythroughTest.Playthrough p) throws Exception {
         assertFalse(p.game.runtime().progress().flag("investigation_open"));
         p.enter("east_exit");
         p.expectEvent("east_exit_locked");
@@ -271,6 +294,70 @@ class NaturalBoundaryCandidateTest {
         p.roundTrip(directory.resolve("return-village.sav"));
         assertEquals(Direction.LEFT, p.game.runtime().facing("player"));
         p.flag("investigation_open");
+    }
+
+    @Test void installedFormalV18UsesExactApprovedCandidateAndKeepsV17Geometry() throws Exception {
+        Path home = directory.resolve("formal-v18");
+        assertEquals(V18, ContentInstallation.initialize(home));
+        Path installed = ContentInstallation.resolve(home);
+        var formal = StoryContentBundle.load(installed);
+        var legacy = StoryContentBundle.load(legacyRoot());
+        assertEquals(V18, formal.manifest().revision());
+        assertEquals(legacy.manifest().files(), formal.manifest().files());
+        for (String id : List.of("M01", "M04")) {
+            String path = formal.manifest().maps().get(id);
+            try (var approved = fixture(Path.of(path).getFileName().toString())) {
+                assertArrayEquals(approved.readAllBytes(), Files.readAllBytes(installed.resolve(path)), id);
+            }
+            var before = legacy.maps().map(id);
+            var after = formal.maps().map(id);
+            assertEquals(before.spatialData(), after.spatialData(), id);
+            assertEquals(before.objectLayers(), after.objectLayers(), id);
+            assertEquals(reachable(before), reachable(after), id);
+            assertEquals(0, bareBoundary(after), id);
+        }
+        assertSeam(formal);
+    }
+
+    @Test void actualInstalledV18UsesGuardedRouteAndCanRollBackAndReactivateV17Save() throws Exception {
+        Path home = directory.resolve("migration-home");
+        assertEquals(V18, ContentInstallation.initialize(home));
+        Path newInstallation = ContentInstallation.resolve(home);
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(newInstallation));
+        verifyGuardedRoute(p);
+        var before = p.game.snapshot();
+        Path save = directory.resolve("boundary-migration.sav");
+        SaveFile.write(save, before);
+
+        Path oldSource = legacyRoot();
+        assertEquals(V17, ContentInstallation.install(home, oldSource));
+        assertEquals(newInstallation, ContentInstallation.resolve(home));
+        ContentInstallation.activate(home, V17);
+        var old = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        old.game.restore(SaveFile.read(save));
+        old.speed();
+        assertEquals(before, old.game.snapshot());
+        old.door("east_exit", "M04", "player");
+        assertEquals(Direction.RIGHT, old.game.runtime().facing("player"));
+        var oldState = old.game.snapshot();
+        SaveFile.write(save, oldState);
+        ContentInstallation.activate(home, V18);
+        assertEquals(newInstallation, ContentInstallation.resolve(home));
+        var current = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(newInstallation));
+        current.game.restore(SaveFile.read(save));
+        current.speed();
+        assertEquals(oldState, current.game.snapshot());
+        current.door("west_exit", "M01", "from_m04");
+        assertEquals(new TilePosition(43, 17), current.player());
+        assertEquals(Direction.LEFT, current.game.runtime().facing("player"));
+        current.flag("investigation_open");
+        current.roundTrip(directory.resolve("reactivated-v18.sav"));
+        for (String id : List.of("M01", "M04")) {
+            String path = StoryContentBundle.load(newInstallation).manifest().maps().get(id);
+            try (var approved = fixture(Path.of(path).getFileName().toString())) {
+                assertArrayEquals(approved.readAllBytes(), Files.readAllBytes(newInstallation.resolve(path)), id);
+            }
+        }
     }
 
     private static void move(ChapterOnePlaythroughTest.Playthrough p, Direction direction, TilePosition expected) {

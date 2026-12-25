@@ -1,6 +1,10 @@
 # F10.07A2 · 自然边界与接缝隔离候选
 
-日期：2026-12-25。状态：工程候选，待 FULL PR/main 与后续集中桌面体验。关联 #125；不关闭反馈。
+日期：2026-12-25。状态：隔离工程完成，待后续集中桌面体验。关联 #125；不关闭反馈。
+
+## A2 工程验收
+
+F10.07A2 [PR #167](https://github.com/valuetodays/rpg-next/pull/167) / [PR CI #541](https://github.com/valuetodays/rpg-next/actions/runs/51728664086) / [main CI #542](https://github.com/valuetodays/rpg-next/actions/runs/51729099611) FULL SUCCESS，main `8cace76a295bff0f3f4b896dc317d64aa6befd51`，实际 XML 两次 529/529（255 core、274 gdx），0 failure/error/skip；NaturalBoundaryCandidateTest 4/4，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/167#issuecomment-8056777751)。
 
 ## 基线与范围
 
