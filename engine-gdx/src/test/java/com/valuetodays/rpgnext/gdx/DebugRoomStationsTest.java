@@ -21,16 +21,17 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DebugRoomStationsTest {
-    @Test void allSeventeenAuthoredStationsHaveDistinctSingleTileLabelsAndReachableApproaches() throws Exception {
+    @Test void allEighteenAuthoredStationsHaveDistinctSingleTileLabelsAndReachableApproaches() throws Exception {
         try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
             assertEquals(Set.of("probe", "gain_money", "spend_money", "gain_item", "take_item",
                 "chest", "batch_receipts", "shop", "battle", "gain_large", "balance_one", "equipment_shop",
-                "choice_two", "choice_four", "party_setup", "battle_restricted", "battle_full"), run.stations().keySet());
+                "choice_two", "choice_four", "party_setup", "battle_restricted", "battle_full", "dialogue_icons"), run.stations().keySet());
             var map = run.session().runtime().map();
             assertEquals(29, map.collision().grid().columns());
             assertEquals(new TilePosition(23, 1), run.stations().get("party_setup").tile());
             assertEquals(new TilePosition(23, 7), run.stations().get("battle_restricted").tile());
             assertEquals(new TilePosition(26, 7), run.stations().get("battle_full").tile());
+            assertEquals(new TilePosition(26, 1), run.stations().get("dialogue_icons").tile());
             assertEquals(new TilePosition(20, 1), run.stations().get("choice_two").tile());
             assertEquals(new TilePosition(20, 7), run.stations().get("choice_four").tile());
             for (int i = 0; i < 6; i++) {
@@ -40,7 +41,7 @@ class DebugRoomStationsTest {
                     List.of("chest", "batch_receipts", "shop", "equipment_shop", "battle", "take_item").get(i)).tile());
             }
             assertEquals(10, map.collision().grid().rows());
-            assertEquals(17, run.stations().values().stream().map(IsolatedStoryRun.Station::label).distinct().count());
+            assertEquals(18, run.stations().values().stream().map(IsolatedStoryRun.Station::label).distinct().count());
             for (var entry : run.stations().entrySet()) {
                 TilePosition tile = entry.getValue().tile();
                 assertEquals(Set.of(tile), map.regions().get(entry.getKey()).tiles());
@@ -798,6 +799,31 @@ class DebugRoomStationsTest {
         assertEquals(expectedDialogue, game.runtime().dialogue().text());
         confirmChoiceFrame(run);
         assertTrue(game.canSave());
+    }
+
+    @Test void inlineIconStationUsesRealRepeatableDialogueWithoutGameplaySideEffects() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+            var game = run.session();
+            var initial = game.snapshot();
+            for (int i = 0; i < 2; i++) {
+                interact(run, "dialogue_icons");
+                var first = UiRichText.dialogue(game.runtime().dialogue().text());
+                assertEquals(List.of(DialogueIcon.COIN, DialogueIcon.MEDICINE, DialogueIcon.QUEST, DialogueIcon.COIN),
+                    first.spans().stream().filter(span -> span.icon() != null).map(UiRichText.Span::icon).toList());
+                assertFalse(game.canSave());
+                confirmChoiceFrame(run);
+                var second = UiRichText.dialogue(game.runtime().dialogue().text());
+                assertEquals(4, second.spans().stream().filter(span -> span.icon() != null).count());
+                assertFalse(game.canSave());
+                confirmChoiceFrame(run);
+                assertTrue(game.canSave());
+                assertEquals(initial.silver(), game.silver());
+                assertEquals(initial.bag(), game.bag());
+                assertEquals(initial.characters(), game.snapshot().characters());
+                assertEquals(initial.world().flags(), game.snapshot().world().flags());
+            }
+            assertEquals(initial, run.reset().snapshot());
+        }
     }
 
     private static IsolatedStoryRun.FrameResult openChoice(IsolatedStoryRun run, String station, boolean prefix) {

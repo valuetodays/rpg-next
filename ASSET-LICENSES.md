@@ -22,3 +22,9 @@ Future imported assets must have verified use/modification/redistribution rights
 ## D23.02B temporary actor atlas
 
 - Source: `engine-gdx/src/main/resources/actors/temporary-roles.png`; AI-assisted original pixel rasterization of the existing RPG Next StoryArt procedural palette/geometry (nine role templates, four directions, three frames each). No external or extracted assets. Distributed with project on applicable project terms. Placeholder only; rasterization may differ slightly from earlier runtime-generated sprites. No formal character design or redistribution of third-party art.
+
+## F10.09B original procedural inline dialogue masks
+
+- Source: `engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/DialogueIconAtlas.java`.
+- Author/source: AI-assisted original implementation for RPG Next, 2026-12-25. Three monochrome geometric placeholder masks (coin, medicine, quest) generated in memory; no third-party asset, emoji, copied sprite or formal artwork.
+- Distributed with project source on applicable terms. Runtime font owns the generated texture; no proprietary font or independent art file is added. Actual desktop appearance is pending acceptance.

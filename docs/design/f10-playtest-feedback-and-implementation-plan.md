@@ -210,3 +210,10 @@ F10.10B 候选：仅新增非逃跑 REGION 单一 PLAYER 首动作 BATTLE 使用
 F10.10B [PR #180](https://github.com/valuetodays/rpg-next/pull/180) / [PR CI #570](https://github.com/valuetodays/rpg-next/actions/runs/51790074423) / [main CI #571](https://github.com/valuetodays/rpg-next/actions/runs/51790605675) FULL SUCCESS，工程 main `3886ff0fb7cc35bb18b2c774d28267fcad800a5d`，实际 XML 两次均561/561（265 core、296 gdx），0 failure/error/skip，RestrictedBattleScenarioTest 6/6、DebugRoomStationsTest 20/20、DebugRoomIsolationTest 4/4、ChapterOnePlaythroughTest 32/32。audit errors=[]、五阶段 success、desktop BLOCKED_ENVIRONMENT。[实际证据](https://github.com/valuetodays/rpg-next/pull/180#issuecomment-8067286470)。重新下载 Main #571 XML artifact 17850288072、audit artifact 17850882023 核对一致。
 
 正式内容 v20、独立调试包 debug-room-f10-10b（17站），原 Windows 实机冒烟 PASS 仅对应旧 SHA `75ee1144d54fe450d20ec830eca3e3e92bec3a83`，新工程 SHA 的本地工程、桌面实机及人工集中试玩仍 NOT_TESTED/DEFERRED。实际复查 #118–134/#152 共18个 Issue 均 open；不关闭。已授权 F10 批次工程完成，无须逐项人工门禁；不擅自实施仍待决的正式宝箱、F10.09B、#122、正式参战限制剧情接入、正式美术/音效、第二章、RC2 或第一章冻结。 [集中验收与最新固定命令](f10-consolidated-playtest-regression.md)。
+
+
+### F10.09B 恢复研发（2026-12-25）
+
+当前工程基线 `3886ff0fb7cc35bb18b2c774d28267fcad800a5d`，PR #180 / Main CI #571 FULL SUCCESS，实际 561/561（265 core、296 gdx），0 failure/error/skip；文档 main `e97f0000ad51e865bb471e2855b8fdfd934bffc3`，CI #572/#573 DOCS SUCCESS。用户本轮明确同意继续此前暂缓的 F10.09B。
+
+F10.09B 候选仅 SAY 正文支持 `<icon:coin>`、`<icon:medicine>`、`<icon:quest>`，三种程序生成的独立纹理占位，沿用 GlyphLayout 同一排版和已有颜色，未知/不完整/内部保留字符拒绝；不依赖 emoji 或正式美术。仅需要图标时增加 StoryFont owning texture page，DPI 重建及退出随 font 释放；调试包增加(26,1)对白图标站，原17站不动，正式 v20 与剧情/存档不变。保留561项，新增6项预计567（265 core、302 gdx），待 FULL PR/main，实际桌面待集中验收；其它暂缓范围不改，反馈 Issue 不关闭。 [设计](f10-09b-inline-dialogue-icons.md)。
