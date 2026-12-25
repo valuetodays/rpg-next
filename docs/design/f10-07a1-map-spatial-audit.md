@@ -1,6 +1,10 @@
 # F10.07A1 · 正式地图空间审计与自然边界/生活空间实施计划
 
-日期：2026-12-25。状态：A1 只读审计和设计候选；不声称地图修复或桌面验收。关联 [#125](https://github.com/valuetodays/rpg-next/issues/125)、[#133](https://github.com/valuetodays/rpg-next/issues/133)、[#121](https://github.com/valuetodays/rpg-next/issues/121)。
+日期：2026-12-25。状态：A1 只读审计工程完成，空间方案为候选；不声称地图修复或桌面验收。关联 [#125](https://github.com/valuetodays/rpg-next/issues/125)、[#133](https://github.com/valuetodays/rpg-next/issues/133)、[#121](https://github.com/valuetodays/rpg-next/issues/121)。
+
+## A1 文档验收
+
+F10.07A1 [PR #166](https://github.com/valuetodays/rpg-next/pull/166) / [PR CI #539](https://github.com/valuetodays/rpg-next/actions/runs/51727296973) / [main CI #540](https://github.com/valuetodays/rpg-next/actions/runs/51727431613) DOCS SUCCESS，main `e04a40d172b882b4fac49d3902b492fc159d6cfa`，audit errors=[]，[证据](https://github.com/valuetodays/rpg-next/pull/166#issuecomment-8056391795)。纯文档未新跑 JUnit，工程基线 PR #165 / CI #537/#538 FULL 实际 525/525（255 core、270 gdx）零 failure/error/skip，desktop BLOCKED_ENVIRONMENT。
 
 ## 1. 基线与计算口径
 
