@@ -1,0 +1,108 @@
+{
+  "format": 1,
+  "hero": {
+    "id": "char_a",
+    "levels": [
+      {
+        "xp": 0,
+        "hp": 48,
+        "mp": 12,
+        "attack": 10,
+        "defense": 3,
+        "speed": 10,
+        "learn": [
+          "slash"
+        ]
+      },
+      {
+        "xp": 20,
+        "hp": 54,
+        "mp": 14,
+        "attack": 11,
+        "defense": 3,
+        "speed": 11,
+        "learn": [
+          "wind"
+        ]
+      },
+      {
+        "xp": 50,
+        "hp": 62,
+        "mp": 18,
+        "attack": 14,
+        "defense": 5,
+        "speed": 12,
+        "learn": []
+      }
+    ]
+  },
+  "companions": [
+    {
+      "id": "char_b",
+      "name": "柳清禾",
+      "controlled": true,
+      "startLevel": 1,
+      "flag": "healer_joined",
+      "levels": [
+        {
+          "xp": 0,
+          "hp": 32,
+          "mp": 18,
+          "attack": 5,
+          "defense": 2,
+          "speed": 12,
+          "learn": [
+            "heal"
+          ]
+        },
+        {
+          "xp": 25,
+          "hp": 38,
+          "mp": 23,
+          "attack": 6,
+          "defense": 3,
+          "speed": 13,
+          "learn": []
+        }
+      ]
+    },
+    {
+      "id": "char_d",
+      "name": "陆衡",
+      "controlled": true,
+      "startLevel": 2,
+      "flag": "guard_joined",
+      "levels": [
+        {
+          "xp": 0,
+          "hp": 40,
+          "mp": 8,
+          "attack": 8,
+          "defense": 4,
+          "speed": 8,
+          "learn": [
+            "thrust"
+          ]
+        },
+        {
+          "xp": 15,
+          "hp": 48,
+          "mp": 10,
+          "attack": 11,
+          "defense": 5,
+          "speed": 9,
+          "learn": []
+        },
+        {
+          "xp": 45,
+          "hp": 56,
+          "mp": 12,
+          "attack": 13,
+          "defense": 6,
+          "speed": 10,
+          "learn": []
+        }
+      ]
+    }
+  ]
+}

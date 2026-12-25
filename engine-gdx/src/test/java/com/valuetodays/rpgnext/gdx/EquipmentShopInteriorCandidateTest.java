@@ -239,7 +239,7 @@ class EquipmentShopInteriorCandidateTest {
         SaveFile.write(save, original);
         byte[] bytes = Files.readAllBytes(save);
         Path root = directory.resolve("formal-export");
-        StoryContentBundle.exportBundled(root);
+        HistoricalV20.export(root);
         String revision = ContentInstallation.install(home, root);
         assertEquals("chapter-01-classified-v20", revision);
         assertEquals(V19, ContentInstallation.resolve(home).getFileName().toString());

@@ -960,7 +960,7 @@
         12,
         12,
         12,
-        12,
+        0,
         0,
         0,
         0,
@@ -1769,6 +1769,29 @@
               "value": "warehouse_battle"
             }
           ]
+        },
+        {
+          "id": 21,
+          "name": "warehouse-supply-chest",
+          "type": "trigger",
+          "x": 160,
+          "y": 320,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "warehouse_supply_chest"
+            },
+            {
+              "name": "interaction",
+              "type": "string",
+              "value": "INTERACT"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -1888,7 +1911,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 20,
+  "nextobjectid": 22,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",

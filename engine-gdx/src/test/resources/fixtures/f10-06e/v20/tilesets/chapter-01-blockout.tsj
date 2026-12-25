@@ -1,0 +1,15 @@
+{
+  "columns": 8,
+  "image": "chapter-01-blockout.png",
+  "imageheight": 64,
+  "imagewidth": 256,
+  "margin": 0,
+  "name": "chapter-01-blockout",
+  "spacing": 0,
+  "tilecount": 16,
+  "tileheight": 32,
+  "tilewidth": 32,
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.11.2"
+}

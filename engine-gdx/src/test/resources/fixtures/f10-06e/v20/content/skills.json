@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "skills": [
+    {
+      "id": "slash",
+      "name": "清风剑",
+      "mp": 3,
+      "effect": "DAMAGE",
+      "power": 7
+    },
+    {
+      "id": "wind",
+      "name": "流云剑",
+      "mp": 5,
+      "effect": "DAMAGE",
+      "power": 12
+    },
+    {
+      "id": "heal",
+      "name": "回春术",
+      "mp": 4,
+      "effect": "HEAL",
+      "power": 16
+    },
+    {
+      "id": "thrust",
+      "name": "破阵枪",
+      "mp": 3,
+      "effect": "DAMAGE",
+      "power": 6
+    }
+  ]
+}
