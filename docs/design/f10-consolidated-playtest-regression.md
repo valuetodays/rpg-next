@@ -85,3 +85,25 @@ Issues #118–134、#152 均核查为 open。用户明确认可对应实际体�
 F10.10A [PR #179](https://github.com/valuetodays/rpg-next/pull/179) / [PR CI #567](https://github.com/valuetodays/rpg-next/actions/runs/51780375904) / [main CI #568](https://github.com/valuetodays/rpg-next/actions/runs/51780872186) FULL SUCCESS；main `b246252d3518c1a5e20c5d9581a580286f736127`，两次实际 XML 558/558（264 core、294 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[实际证据](https://github.com/valuetodays/rpg-next/pull/179#issuecomment-8065345381)。本轮重新下载 Main #568 XML 与 audit，核对 checkout、FULL 和五阶段成功。
 
 原 Windows ZIP 证据只覆盖固定旧 SHA；本轮不要求用户单独试玩。新版调试房 #152 验收见 [F10.10B](f10-10b-debug-room-battle-participation.md)，入队后单人参战再全员参战，真实界面及玩家操作 NOT_TESTED，正式剧情接入 DEFERRED，不关闭 Issue。
+
+## 最新固定工程基线 · F10.10A/B 完成（2026-12-25）
+
+F10.10B [PR #180](https://github.com/valuetodays/rpg-next/pull/180) / [PR CI #570](https://github.com/valuetodays/rpg-next/actions/runs/51790074423) / [main CI #571](https://github.com/valuetodays/rpg-next/actions/runs/51790605675) FULL SUCCESS，工程 main `3886ff0fb7cc35bb18b2c774d28267fcad800a5d`，实际 XML 两次均561/561（265 core、296 gdx），0 failure/error/skip，RestrictedBattleScenarioTest 6/6、DebugRoomStationsTest 20/20、DebugRoomIsolationTest 4/4、ChapterOnePlaythroughTest 32/32。audit errors=[]、五阶段 success、desktop BLOCKED_ENVIRONMENT。[实际证据](https://github.com/valuetodays/rpg-next/pull/180#issuecomment-8067286470)。重新下载 Main #571 XML artifact 17850288072、audit artifact 17850882023 核对一致。
+
+正式内容 v20、独立调试包 debug-room-f10-10b（17站），原 Windows 实机冒烟 PASS 仅对应旧 SHA `75ee1144d54fe450d20ec830eca3e3e92bec3a83`，新工程 SHA 的本地工程、桌面实机及人工集中试玩仍 NOT_TESTED/DEFERRED。实际复查 #118–134/#152 共18个 Issue 均 open；不关闭。已授权 F10 批次工程完成，无须逐项人工门禁；不擅自实施仍待决的正式宝箱、F10.09B、#122、正式参战限制剧情接入、正式美术/音效、第二章、RC2 或第一章冻结。
+
+上文第1、2、2.1节为历史基线与实际证据，不得覆写或把旧 ZIP 视为本轮验收。待用户有时间时，改用此固定工程 SHA（而非直接随 main 漂移的文档提交）。Windows Git Bash，在源码根目录执行同一套脚本，预期561 JUnit（265 core、296 gdx），实际以 XML 为准；预计缓存约3–6分钟，冷缓存更长。新的 worktree 必须不存在，若已存在先核查，不强制删除：
+
+```bash
+pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(cygpath -u "$pwsh_home"):$PATH" && sha=3886ff0fb7cc35bb18b2c774d28267fcad800a5d && base=b246252d3518c1a5e20c5d9581a580286f736127 && wt="../rpg-next-verify-${sha:0:12}" && git fetch origin main && git worktree add --detach "$wt" "$sha" && (cd "$wt" && pwsh -NoProfile -File ./tools/verify-local-ci.ps1 -ExpectedCommit "$sha" -ScopeBase "$base")
+```
+
+同一 worktree 的调试小屋与正式第一章仍按第3、4节原操作，保留所有旧检查。新增 #152 隔离矩阵（正式剧情接入仍 DEFERRED）：
+
+| 测试 | 操作与观察 | 当前 |
+| --- | --- | --- |
+| #152 未入队拒绝 | R 重置，不入队直接在 (23,7) 面向按 E，提示拒绝、不消费事件、可继续操作 | NOT_TESTED |
+| #152 单场限制 | (23,1) 面向按 E 入队，(23,7) 单人参战；柳仍在队、只沈参战、不可选柳为战斗目标，胜利结算一次并显示尾段 | NOT_TESTED |
+| #152 恢复与重复 | (26,7) 全员参战，柳正常参与；存读档、再次交互、R 重置，检查实际界面与状态 | NOT_TESTED |
+
+此为工程证据归档及验收计划更新，不是新功能或玩家验收通过；不执行任何本地脚本，不改变正式内容、代码、测试或 CI。
