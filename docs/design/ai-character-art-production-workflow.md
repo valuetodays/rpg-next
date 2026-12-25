@@ -64,3 +64,23 @@ Create ONE original, highly detailed full-body character concept illustration of
 ```text
 Create a professional, non-production character turnaround reference sheet based on the attached original Liu Qinghe A01 full-body concept. EXACT SAME adult female face, hair with simple wooden pin, gray-green cross collar layered short outer clothing, ivory inner layer, dark trousers, wrapped forearms, brown belt and boots, crossbody brown healer pouch containing herbs and bandage. Preserve existing appearance and clothing, no redesign, no new accessories or weapons. Wide landscape horizontal composition, exactly THREE full-length figures side by side at identical scale, neutral standing pose with arms slightly away from torso to reveal garment construction, aligned head and soles: left panel directly FRONT view, middle panel true SIDE profile facing left (90 degrees), right panel directly BACK view (180 degrees). Keep strap routing physically consistent, pouch on same anatomical hip in all views, sash knot and clothing layers consistent, hair bun pin orientation consistent, one person same scale in three angles. Show complete shoes and all hair on all three; generous separation, no overlap. Fine grounded, semi-realistic Chinese wuxia character art, subdued warm gray studio background and uniform diffused neutral light. No text, no text placeholders, no borders, no collage or extra portraits. Max available native resolution. The design is a provisional model sheet to review continuity. No resolution claims.
 ```
+
+
+## 7. D26.02C · 服装与道具拆解及完整设定页（2026-12-26）
+
+用户授权先完成柳清禾服装/道具拆解，再制作完整人物设定图，保留原始母稿，暂不接入正式游戏资源。基线 main `79e820255269ac4c7173864c35c62e9cd817dc7c`，Main #598 DOCS SUCCESS。延续 A01 暂定认可，不改变人物身份；参考 A01 和 T01 原图，仅生成衣着和物件拆解，不制作其他角色或游戏 Sprite。
+
+| 作品 | 状态 | 实际原始或交付文件 | SHA-256 |
+| --- | --- | --- | --- |
+| A01-C01 拆解 | 原生概念草稿，待评审 | PNG 1536×1024，2454272 bytes | 6e35ed6b0594322ad87dbe75a2ef1c7464aa4005207eebfea83696f8e4ba89be |
+| A01-S01 完整组合页 | 8K 非正式设定母稿，待评审 | Liu-Qinghe-A01-S01-character-sheet-8K.png，7680×4320，14176344 bytes | 3bc546332eebcc3dc4648975bc2827762c5997ecbbd36b0dbde1589a32c31732 |
+
+A01-C01 使用 ChatGPT 图像生成（实际模型版本 UNKNOWN），输入仅 A01/T01 原始 PNG；输出灰青短外衫、深青交领内层/旧白袖、棕腰带/青灰腰封、分层衣摆、深色裤装、绑带靴、护腕、药囊/药草/绷带及木簪，未引入新武器和师门徽记。局部衣物裁片、褶皱、药囊结构及纹样仍属概念参考，不是可直接裁剪为游戏资产的严格工程图。
+
+S01 是排版合成，使用 A01、T01、C01 原始 PNG 放入 7680×4320 画布，文字由排版工具独立绘制（Inkscape SVG 布局导出 PNG），不重新生成角色，不裁掉任何原图内容。含主视觉、三视图、拆解、身份、视觉锚点、候选配色 HEX、构造清单、制作边界；源图因布局显示而缩放，不宣称原生 8K 人物细节。已检查 1920×1080 布局预览：标题、标签、三视图、构造列表均无可见裁切，未改原始 PNG。实际高分辨率组合页保存于用户文件库，源图分别由图像工具交付；不提交图片二进制到 Git 或正式内容包，不把组合页替代原始 PNG。当前母稿不代表头像/立绘/表情/动作/像素 Sprite 验收或正式制作授权。无 Java、内容、测试、CI、第二章、RC2、Issue 改动。
+
+### A01-C01 实际生成提示词
+
+```text
+Using the TWO supplied reference images of the same original RPG Next character Liu Qinghe A01 (front 3/4 master and front-side-back turnaround), create one professional LANDSCAPE costume and prop breakdown sheet. Keep the exact clothing construction, muted slate gray green, deep teal, worn ivory, dark charcoal and warm brown colors, realistic linen and leather texture; do not redesign or beautify clothing. On clean warm gray studio background show separately arranged isolated clothing pieces with plenty of breathing room, organized on an invisible grid: upper row a gray-green short open crossover outer jacket with overlapping elbow-length sleeves (match ref), dark teal inner cross-collar layer with ivory under-collar and long ivory sleeves, brown cloth waist sash and teal waist wrap; lower section asymmetrical layered gray green, ivory and teal skirt panels over dark loose trousers, pair of brown calf-high cloth/leather boots with diagonal ties, pair of dark wrapped forearm bands with brown ties. Right-side distinct close-up of the exact brown stitched crossbody medicinal pouch with its leaf embroidery, long brown strap, rolled off-white clean bandage and small bunch of dried herbs; next to it simple wooden hairpin. No new tools, weapon, jewelry, labels, glyphs, text, graphic ornaments or people, no mannequin head or bodies, no extra characters. Each piece is a separate clothing reference laid flat or invisibly supported, not a wardrobe of different designs; accurate references, neutral diffused light, high texture detail, elegant professional game concept art production sheet. Maximize native output resolution, no artificial enlargement. No text.
+```
