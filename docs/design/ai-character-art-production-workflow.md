@@ -145,3 +145,59 @@ rpg-next-art/
 | D26.08 | NPC、怪物、地图、道具等少量风格对照样板；验证人物与世界一致性 | 不批量生产，不提前启动第二章 |
 
 D26.03：以 §5 A01 原始 PNG 为身份参考，生成平静 NEUTRAL、微笑 SMILE、愤怒 ANGRY、悲伤 SAD、惊讶 SURPRISED、忧虑 WORRIED 六张独立头肩原始 PNG（不同情绪不得重新设计脸、发饰、衣装；克制且符合柳清禾沉稳气质）。先尝试固定头肩角度、眼位、背景及中性柔光，以平静图作为其他表情共用参考；每张独立生成以保留最大可用原生尺寸。原生输出不承诺特定分辨率；所有生成原始 PNG 保持独立，不做插值冒充原生高清。组合页以 7680×4320 为目标，用排版组合、不覆盖源图。检查表情可读性、五官与光线变化、服装及身份一致性；生成候选差异诚实记录，用户未来可微调。目录为 rpg-next-art/characters/char_b/expressions/，源图采用 char_b-A01-E01-NEUTRAL.png 等稳定 ID/版本命名，组合页 char_b-A01-E01-sheet-8K.png；实际交付记录另补。禁止把生成候选当成已验收游戏头像、立绘或 Sprite；保留正式 v22、既有 575/575 工程基线，不改 Java、测试、CI、Ruleset、Issue、正式游戏资源、第二章或 RC2。
+
+## 10. D26.03 · A01-E01 多表情非正式母稿交付（2026-12-26）
+
+分阶段计划 [PR #196](https://github.com/valuetodays/rpg-next/pull/196) 已合并，main `9822a220c170335e38c80756e623230c0444c008`，PR #603/Main #604 DOCS SUCCESS；两份 scope audit CRC 正常、errors=[]、build success、Windows full 按原策略 skipped。以下为本次已生成并归档的概念候选，不构成正式资源制作或导入授权。
+
+| 文件（相对 char_b/expressions/） | 原始/组合尺寸 | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| char_b-A01-E01-NEUTRAL.png | 1254×1254 | 2482232 | 191bb9965f16092b87d1847776afb1b3a0da1cda0302df1d4aeccf825c22cd30 |
+| char_b-A01-E01-SMILE.png | 1254×1254 | 2424234 | 21a0fab92b9f28fb2ff27c4bfbe03e2495923332349bbb6ce757372b4078a6ee |
+| char_b-A01-E01-ANGRY.png | 1254×1254 | 2398855 | 4ccc638fcaed5018fbbc80b6a33a69fa6aa5cc41984b62fb991c0cd520e95ae8 |
+| char_b-A01-E01-SAD.png | 1254×1254 | 2415232 | db4d8dba6b2b717fdfce2b086edaa2cf78f6e804c9bdd2aac2f354770b5eaed1 |
+| char_b-A01-E01-SURPRISED.png | 1254×1254 | 2455923 | 9d943106695093a07fee8ea749c9c42a238ede475324e3a4265d4d6b9c39928d |
+| char_b-A01-E01-WORRIED.png | 1254×1254 | 2356856 | 00bcffe49d0047bd68c8176123dde44b478a70c7445e76f82a03b1ba46969875 |
+| char_b-A01-E01-sheet-8K.png | 7680×4320 | 19362508 | 08480f46c49cff830517948eea6a0dd57889290cf2b44b5539863409d4618b7f |
+
+工具：ChatGPT 图像生成（模型具体版本 UNKNOWN）。NEUTRAL 直接参考 A01 原始 PNG，其他五张独立编辑 NEUTRAL 原图，非从组合图裁切。头肩身份、束发木簪、灰青/深青/旧白交领、肩带及背景光照基本一致；微笑、愤怒、惊讶较明显，悲伤下垂视线/忧虑上抬眉心，尚须在 D26.04 实际头像尺寸验证区分度。不宣称五官像素精确一致、表情最终批准或游戏内可读性通过。SHEET 采用 Inkscape SVG 排版（不重新生成角色或修改源 PNG），7680×4320，已观察 1920×1080 预览无明显裁切/重叠；不是原生 8K 人物细节。六份独立 1254×1254 原生文件及组合页保留，ZIP `rpg-next-art-char_b-A01-E01.zip`（33897350 bytes，SHA-256 `5b8eacf42c809dec7c4d4c3a97dcc804a62d1c44bc340900e5e88bd611386336`），7 个文件 CRC 正常、逐字节等同各源；组合页与 ZIP 已分别保存文件库，解压路径 rpg-next-art/characters/char_b/expressions/，不覆盖 A01 旧四图。未提交二进制到 Git。
+
+### 实际生成提示词与参考关系
+
+NEUTRAL（输入 A01 原稿）：
+
+```text
+Create ONE independent maximum-native-resolution head-and-shoulders portrait master of the exact same original adult Chinese wuxia healer Liu Qinghe (char_b A01) in the supplied A01 full-body original. This is expression master E01 NEUTRAL, not a new character design. Keep her exact face identity, realistic natural skin, brown eyes, black tied low hair bun with the same simple wooden hairpin visible at image left, loose strands, muted gray-green linen short outer jacket, deep teal cross-collar and worn ivory inner collar, brown strap on the same shoulder. Match A01's three-quarter near-front head angle, eyes toward viewer, quiet gray warm background and diffused neutral studio daylight from upper left; image fills square-like portrait area (entire hair and shoulders included, chest cropped well below collar), face centered, same natural proportions. Expression: serene composed attentiveness, relaxed eyebrows, soft closed lips, no smile, no sadness. Sophisticated semi-realistic grounded dark-wuxia illustration, subtle cloth texture. One single portrait only, no grid, no text, no border, no logos. Highest available native resolution, no upscaling claims. This portrait will be the shared composition/identity anchor for five further expression variants.
+```
+
+SMILE（输入 E01-NEUTRAL 原图）：
+
+```text
+Edit the supplied original neutral head-and-shoulders expression master of adult Liu Qinghe (RPG Next char_b A01 E01). Generate ONE independent native-resolution portrait. Keep exactly the SAME woman, face shape, nose, skin tone, eye color, hair strands, low black bun, wooden hairpin on image left, gray-green worn linen jacket, ivory inner collar, deep teal crossed collar and brown strap, exact near-front three-quarter head orientation, same framing and facial scale, identical warm gray background and neutral diffused light. DO NOT redesign, change pose, change camera, add accessories or makeup, or introduce a different character. Change facial expression only: a restrained warm closed-mouth smile, subtly lifted lip corners, gently softened eyes and relaxed eyebrows, natural genuine kindness, no teeth. Maintain refined grounded semi-realistic Chinese wuxia art and natural facial musculature. One image only, no grid, no text, no watermark. Highest available native resolution, no upscaling.
+```
+
+ANGRY（输入 E01-NEUTRAL 原图）：
+
+```text
+Edit the supplied original neutral head-and-shoulders expression master of adult Liu Qinghe (RPG Next char_b A01 E01). Generate ONE independent native-resolution portrait. Keep exactly the SAME woman, face shape, nose, skin tone, eye color, hair strands, low black bun, wooden hairpin on image left, gray-green worn linen jacket, ivory inner collar, deep teal crossed collar and brown strap, exact near-front three-quarter head orientation, same framing and facial scale, identical warm gray background and neutral diffused light. DO NOT redesign, change pose, change camera, add accessories or makeup, or introduce a different character. Change facial expression only: controlled anger, distinctly furrowed brows drawn down and inward, determined steady eyes, slightly compressed lips, no shouting or exaggerated scowl. Maintain refined grounded semi-realistic Chinese wuxia art and natural facial musculature. One image only, no grid, no text, no watermark. Highest available native resolution, no upscaling.
+```
+
+SAD（输入 E01-NEUTRAL 原图）：
+
+```text
+Edit the supplied original neutral head-and-shoulders expression master of adult Liu Qinghe (RPG Next char_b A01 E01). Generate ONE independent native-resolution portrait. Keep exactly the SAME woman, face shape, nose, skin tone, eye color, hair strands, low black bun, wooden hairpin on image left, gray-green worn linen jacket, ivory inner collar, deep teal crossed collar and brown strap, exact near-front three-quarter head orientation, same framing and facial scale, identical warm gray background and neutral diffused light. DO NOT redesign, change pose, change camera, add accessories or makeup, or introduce a different character. Change facial expression only: quiet sadness, subtly raised inner eyebrows and slightly lowered mouth corners, softly downcast sorrowful eyes without changing head tilt, no tears or exaggerated crying. Maintain refined grounded semi-realistic Chinese wuxia art and natural facial musculature. One image only, no grid, no text, no watermark. Highest available native resolution, no upscaling.
+```
+
+SURPRISED（输入 E01-NEUTRAL 原图）：
+
+```text
+Edit the supplied original neutral head-and-shoulders expression master of adult Liu Qinghe (RPG Next char_b A01 E01). Generate ONE independent native-resolution portrait. Keep exactly the SAME woman, face shape, nose, skin tone, eye color, hair strands, low black bun, wooden hairpin on image left, gray-green worn linen jacket, ivory inner collar, deep teal crossed collar and brown strap, exact near-front three-quarter head orientation, same framing and facial scale, identical warm gray background and neutral diffused light. DO NOT redesign, change pose, change camera, add accessories or makeup, or introduce a different character. Change facial expression only: mild but clearly readable surprise, gently raised brows, slightly widened eyes, lips parted a little, no screaming or cartoon exaggeration. Maintain refined grounded semi-realistic Chinese wuxia art and natural facial musculature. One image only, no grid, no text, no watermark. Highest available native resolution, no upscaling.
+```
+
+WORRIED（输入 E01-NEUTRAL 原图）：
+
+```text
+Edit the supplied original neutral head-and-shoulders expression master of adult Liu Qinghe (RPG Next char_b A01 E01). Generate ONE independent native-resolution portrait. Keep exactly the SAME woman, face shape, nose, skin tone, eye color, hair strands, low black bun, wooden hairpin on image left, gray-green worn linen jacket, ivory inner collar, deep teal crossed collar and brown strap, exact near-front three-quarter head orientation, same framing and facial scale, identical warm gray background and neutral diffused light. DO NOT redesign, change pose, change camera, add accessories or makeup, or introduce a different character. Change facial expression only: thoughtful concern, inner brows drawn together and slightly lifted, attentive anxious eyes, gently pressed lips; distinct from anger and sadness, no tears. Maintain refined grounded semi-realistic Chinese wuxia art and natural facial musculature. One image only, no grid, no text, no watermark. Highest available native resolution, no upscaling.
+```
+
+D26.03 非正式候选交付完成，D26.04 头像/立绘小尺寸样板为下一计划阶段，不在本轮执行。正式 v22 及 575/575 工程基线不变；未重跑全量 JUnit（本次纯文档），F10.11D 集中玩家实机仍待定，不关闭 Issue，不启动第二章或 RC2。
