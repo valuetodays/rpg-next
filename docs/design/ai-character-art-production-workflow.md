@@ -1,0 +1,48 @@
+# D26.02A — RPG Next AI 人物美术制作规范与柳清禾概念样板
+
+日期：2026-12-26（上海）。状态：**用户确认制作原则及开始柳清禾非正式概念图；具体长相、衣装及画风尚未确认，禁止接入正式游戏资源。** 基线 main `9b8f87f232a9b48bc68aacef2809f465b107710d`（Main #594 DOCS SUCCESS），工程 `59b11404ae0c8df5816fa3213a3552350dce9c5c`（Main #588 FULL 575/575），正式 v22。
+
+## 1. 美术风格与原创原则
+
+延续[项目人物创作原则](character-creation-principles.md)、[人物美术政策](character-art-production-policy.md)、[D26.01R](d26-01r-protagonist-visual-design.md)。用户希望 AI 图片尽可能精致，但人物置于同一游戏中必须协调；暗黑武侠是世界氛围、生活质感、剧情与光影，不等于每个人都暗淡。可有漂亮女子、英俊剑客、阳光与普通生活。推荐精致半写实国风人物、低饱和服饰和写实材质，同一场景光源与人物关系一致；地图表现采用精细像素风的候选仍待样板验证。用户提供的精致国风肖像及人物设定图只作为审美/结构参考，不复制其面容、服装、机械装饰、具体角色设计或第三方图片，不将来历不明的图直接作为游戏素材。全部人物、场景及道具应原创并与身份、情节、时代范围相符。
+
+## 2. 人物标准设定图（Character Design Sheet）
+
+重要人物建立独立的标准美术档案。设定图的最小结构：主视觉（脸、衣装、气质）、正面/侧面/背面（同姿态、同尺度、同光照）、服装分解（内外层、腰带、鞋靴）、武器/职业道具、头发/五官/材质细节、标准主辅色及必要文字身份信息。道具仅表达已知身份，不产生新玩法属性；年龄、身高等未确认事实不补写。表情与动作另页，避免在一张图中挤压分辨率。组合页是可读参考，不取代独立原大文件；文本标签使用独立排版或说明文件，避免生成错误文字。先确认主视觉，再基于同一参考图生成三视图；不同视角不是独立创造三个人。三视图尤其检查发髻、衣领、佩戴侧、道具位置、比例及背面衣物结构。
+
+## 3. 高分辨率母稿与游戏交付资源分离
+
+以下分辨率是目标规格（宽×高、像素），**不是任何模型保证的原生输出能力或本次交付承诺**。优先使用当前可用模型最高原生清晰度；如无法达到目标，保留真实原始文件与实际尺寸；必要时分图生成、人工/程序排版组合，或将放大版作为独立派生物标记。不能声称插值放大创造了原生细节。
+
+| 美术源资料 | 目标尺寸 |
+| --- | ---: |
+| 完整人物设定图（横向组合页） | 7680×4320（8K） |
+| 独立全身主视觉 | 4096×6144 |
+| 三视图组合页 | 6144×4096 |
+| 头肩特写 | 3072×3072 |
+| 服装及道具拆解 | 4096×4096 |
+| 多表情设定组合页 | 6144×4096 |
+
+优先保存无损 PNG/原始最高质量格式，不覆盖原稿、不反复有损压缩、不以截图替代原图。母稿是设计资料，不进入正式 manifest、不由运行时加载，也不受当前运行时图片上限约束。游戏导出仍遵循[既有尺寸规范](art-resource-size-v01.md)：头像 256×256、立绘 512×768、地图行走候选 32×64/帧（四方向三帧），高分辨率母稿不是直接缩到像素行走的成品；像素表现需专门设计与人工/视觉检查。后续可用同母稿制作宣传图、高清界面、其他导出规格，无需改变稳定角色 ID。
+
+## 4. AI 一致性工作流与档案管理
+
+1. 基于世界设定、人物档案和统一 Art Bible 定义身份、年龄感候选、配色、服饰和轮廓，不把图像反向改写成已有剧情。
+2. 仅以一人为试点，生成候选标准主视觉（本次柳清禾 char_b）。先评审长相、服装、配色、比例、艺术风格，批准后建立固定参考锚点，保留失败候选及原因。
+3. 将已确认的原图作为参考输入生成同尺度的正侧背、头肩及局部、服装与道具拆解，逐项核对一致性，不直接接受 AI 的多视图差异。需要修正时基于原图迭代，不破坏已批准的特征。
+4. 组合高清设定图（独立原图仍保留），用固定标准参考生成 NEUTRAL 与后续可选表情、全身立绘及独立地图像素样板、战斗/剧情动作；不同场景允许光影变化、情绪变化，不能导致人物身份变化。表情不是从文本推断。
+5. 将已确认且来源/使用分发权利核查的候选导出为隔离外置包；实际项目接入另需授权。自动检查 ID/透明/尺寸/边界/安装回退/存档及规则不变，真实 GPU/玩家检查 DPI/遮挡/动作/身份与可读性；通过后另行同意正式资源替换。
+
+建议源资料路径（规划、非本轮已创建目录）：`character-design/char_b/` 下 profile.md、reference/、turnaround/、costume/、expressions/、sheets/、exports/；另有 provenance.md 记录每张图的生成日期、模型/工具（实际可知值，未知则标 UNKNOWN）、完整提示词、输入参考及来源/权限、原生尺寸、文件校验、生成版本/派生关系、审核状态与修改缘由。可用独立美术库/资产存档，避免将巨幅母稿放入正式资源或无规则增加 Git 二进制体积。当前非正式图片交付于对话及保存文件，正式设计和提示词存 Git；不自动把图提交到仓库。正式分发前遵循 ASSET-LICENSES.md，保存生成与修改证据，不把生成结果自动等同于已确定的合法分发权利。后续更换模型时仍须以固定参考图对照检查；不保证仅靠相同文字就能保持同一长相。
+
+## 5. D26.02A 柳清禾第一个样板
+
+仅制作一张单独、全身、三分之四正面、中性柔光的主视觉 A01 供评审。此为候选，不是正式人像，不是已完成三视图、服装拆解或 8K 组合页。依据 D26.01R：青岚门弟子、医者、二十多岁成年感候选、独立清醒、束发、灰青短外衣、旧白内衫、斜挎药囊、便于行动的衣摆与鞋靴。不要高光仙侠、贵族礼服、现代旗袍、侍女化、医者柔弱刻板印象、复杂饰物，不新增武器或师门徽记。面容、具体发型及衣装均待评审。原生分辨率由生成工具实际输出决定；不承诺4096×6144。
+
+### A01 第一版生成提示词（英文，实际生成输入）
+
+```text
+Create ONE original, highly detailed full-body character concept illustration of Liu Qinghe (柳清禾), a young adult Chinese wuxia traveling healer and Qinglan sect disciple in an original fictional historical Chinese jianghu. This is a non-production concept A01 for RPG Next; no existing game character, celebrity or reference image likeness. Aim for the highest native resolution available, a tall portrait composition with entire hair, hands, boots and clothing hem visible, no cropping. A refined beautiful yet natural and composed adult face, intelligent observant eyes, calm independent expression, understated realistic features, dark hair neatly tied into a low practical knot with a small simple wooden pin and a few restrained loose strands. Balanced natural human proportions around seven heads tall, no exaggerated anatomy. A practical layered Chinese wuxia outfit, crossed collar, muted gray-green short outer jacket (#52756D), deep blue green accents (#344E4B), old ivory inner cloth (#D0C8B3), warm worn brown leather (#80654E), wrapped sleeves, layered shorter skirt panels over trousers, plain cloth boots, modest silhouette suitable for long walks and treating patients. A small crossbody herbal medicine pouch with simple fabric bandage tucked inside, no large jewelry, no ornate headpiece, no visible new sect insignia, weapon, glowing magic or modern clothing. Sophisticated semi-realistic Chinese digital character illustration, fine natural skin and fabric detail, restrained cinematic art direction, grounded and lived-in rather than glamorous fashion, dark wuxia through subdued tonal contrast and material texture, not horror or washed-out black. Soft diffuse neutral daylight from upper left, subtle shadows, plain warm gray studio backdrop, clear foot contact shadow, readable silhouette, three-quarter front standing pose, relaxed arms, face prominent enough to see, consistent natural lighting, no scenery, no typography, no text, no watermark, no collage, no multiple views. This is the first master appearance candidate; the character should look capable and elegant without becoming an ornamental court lady.
+```
+
+生成并交付后再确认长相和画风；后续 D26.02B 才进行三视图、服装拆解及设定图组合。暂不制作沈舟或其他角色，不制作正式素材/第二章/RC2，不改 Java、测试、CI、manifest、剧本、正式 v22 内容，不关闭 Issue。F10.11D 集中实机仍待用户方便。
