@@ -233,3 +233,7 @@ F10.06E 正式宝箱候选：用户同意先实现一只低价值、不影响主
 F10.06E [PR #184](https://github.com/valuetodays/rpg-next/pull/184) / [PR CI #578](https://github.com/valuetodays/rpg-next/actions/runs/51798535682) / [Main CI #579](https://github.com/valuetodays/rpg-next/actions/runs/51799074247) FULL SUCCESS；工程 main `6b0360497ced3300ee21e336248685b4cb9777d0`，base `8534147d29d7e1862e37033effef6c1c9880c7e8`。两次下载实际 XML artifact 17853554137 / 17854011186，均570/570（265 core、305 gdx），0 failure/error/skip；FormalChestContentTest 3/3、HistoricalV19Test 2/2、ChapterOnePlaythroughTest 32/32。两次 audit 17853647243 / 17854615194，精确 checkout、FULL、五阶段 success、errors=[]，desktop BLOCKED_ENVIRONMENT，delivery 非必需按原策略 skipped。[实际证据](https://github.com/valuetodays/rpg-next/pull/184#issuecomment-8068695489)。
 
 正式 v21，仅 M05 (5,5) 一个宝箱，普通金疮药1，无银两/钥匙；静态碰撞和剧情保持，保留旧 v20 原档用于回退，已开 v21 档不能反向恢复到 v20。独立18站不变；新工程 SHA 本地及玩家正式首箱体验 NOT_TESTED，#124 不关闭。其余宝箱分布/奖励、#122、正式参战剧情、正式美术、第二章、RC2 暂缓。旧 Windows 证据只适用旧 SHA。
+
+### F10.11A · #122 入队设计恢复（2026-12-25）
+
+F10.11A：用户同意恢复 #122 设计审查；v21 实际技术入队是 M03 next_day_visit 最后 COMMIT_FLAGS，M02 初进客栈的柳清禾是尚未加入的独立演员，旧 v9 截图无法确认 roster 或重复生成。推荐 A：保持技术入队时机，以已有相识、共同救许砚、回访履约与明确双向决定强化叙事和视觉边界；B 仓房战后/C 章末实际推迟会牵连战斗、Q02/Q03、领队、旧档，暂缓。仅设计文档，未确定正式改稿，不改正式 v21、代码、测试或 CI；#122/#75 保持开放。 [候选设计](f10-11a-party-recruitment-review.md)。
