@@ -335,7 +335,15 @@ class ChapterOnePlaythroughTest {
         p.expectEvent("kite_child_request");
         assertFalse(p.game.canSave());
         assertFalse(p.game.runtime().progress().flag("paper_kite_requested"));
-        p.drain();
+        var requestSpeakers = new ArrayList<String>();
+        p.drain(runtime -> {
+            if (runtime.dialogue() != null) {
+                assertFalse(runtime.dialogue().text().contains("梁平"));
+                requestSpeakers.add(runtime.dialogue().speaker());
+            }
+        });
+        assertEquals(List.of("爱玩的小孩子", "沈舟", "爱玩的小孩子", "沈舟",
+            "爱玩的小孩子", "沈舟", "爱玩的小孩子"), requestSpeakers);
         sideCheckpoint(p, "requested", "到东边旧仓房外找回纸鸢。", Set.of());
         p.repeatDialogue("kite_child", "npc_kite_child_waiting", "树");
         p.repeatDialogue("aunt", "npc_aunt_default", "屋檐");
@@ -363,7 +371,14 @@ class ChapterOnePlaythroughTest {
         p.expectEvent("kite_child_return");
         assertFalse(p.game.canSave());
         assertSide(p, TaskState.ACTIVE, "把旧纸鸢交还梁婶。", Set.of("paper_kite"));
-        p.drain();
+        var mentions = new ArrayList<String>();
+        p.drain(runtime -> {
+            if (runtime.dialogue() != null && runtime.dialogue().text().contains("梁平")) {
+                mentions.add(runtime.dialogue().speaker() + "：" + runtime.dialogue().text());
+            }
+        });
+        assertEquals(List.of("梁婶：下次先告诉我，别独自爬树。这只纸鸢，是我儿子梁平少年时给我糊的。",
+            "沈舟：梁平这些年有消息吗？"), mentions);
         assertEquals(silver + 5, p.game.silver());
         sideCheckpoint(p, "returned-kite", "听听梁婶还有什么事。", Set.of());
         assertEquals(silver + 5, p.game.silver());
@@ -1541,7 +1556,7 @@ class ChapterOnePlaythroughTest {
     @Test void installedV9CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
         Path home = directory.resolve("F09 安装内容");
         String revision = ContentInstallation.initialize(home);
-        assertEquals("chapter-01-classified-v13", revision);
+        assertEquals("chapter-01-classified-v14", revision);
         var p = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
         playToExit(p, true, true, true, false, trial -> {
             assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));
@@ -2854,6 +2869,9 @@ class ChapterOnePlaythroughTest {
                 expectEvent(event);
                 assertNotNull(game.runtime().dialogue());
                 assertTrue(game.runtime().dialogue().text().contains(expectedText));
+                if (actor.equals("kite_child")) {
+                    assertEquals("爱玩的小孩子", game.runtime().dialogue().speaker());
+                }
                 if (!game.runtime().progress().flag("urgent_report_received")) {
                     String line = game.runtime().dialogue().text();
                     assertFalse(line.contains("急信") || line.contains("急报") || line.contains("报信弟子")

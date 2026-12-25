@@ -21,6 +21,47 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ChapterOneStoryContentTest {
     @Test
+    void kiteChildDisplayNamesAndFirstLiangPingIntroductionMatchProductionResources() throws Exception {
+        var maps = ChapterOneTiledMaps.load();
+        var chapter = loadChapter(maps);
+        String childName = "爱玩的小孩子";
+        var child = maps.map("M01").objectLayers().values().stream().flatMap(List::stream)
+            .filter(object -> object.name().equals("kite_child")).toList();
+        assertEquals(1, child.size());
+        assertEquals(childName, child.getFirst().properties().get("displayName"));
+        assertEquals(childName, chapter.views().get("M01").npcNames().get("kite_child"));
+        assertEquals(maps.map("M01").actors().get("kite_child"),
+            chapter.catalog().map("M01").npcSpawns().get("kite_child"));
+
+        var expected = java.util.Map.of("kite_child_request", 4, "kite_child_return", 1,
+            "npc_kite_child_default", 1, "npc_kite_child_waiting", 1,
+            "npc_kite_child_found", 1, "npc_kite_child_returned", 1);
+        var actual = new java.util.HashMap<String, Integer>();
+        for (var location : chapter.catalog().maps().values()) {
+            for (var event : location.events()) {
+                for (var action : event.actions()) {
+                    if (action instanceof EventDefinition.Say say) {
+                        assertNotEquals("提及纸鸢的孩子", say.speaker());
+                        if (childName.equals(say.speaker())) {
+                            assertEquals("M01", location.id());
+                            actual.merge(event.id(), 1, Integer::sum);
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(expected, actual);
+        var delivery = chapter.catalog().map("M01").events().stream()
+            .filter(event -> event.id().equals("kite_child_return")).findFirst().orElseThrow();
+        var mentions = delivery.actions().stream().filter(EventDefinition.Say.class::isInstance)
+            .map(EventDefinition.Say.class::cast).filter(say -> say.text().contains("梁平")).toList();
+        assertEquals(2, mentions.size());
+        assertEquals("梁婶", mentions.getFirst().speaker());
+        assertEquals("下次先告诉我，别独自爬树。这只纸鸢，是我儿子梁平少年时给我糊的。", mentions.getFirst().text());
+        assertEquals("梁平这些年有消息吗？", mentions.getLast().text());
+    }
+
+    @Test
     void externalNpcRoutineIsStrictAndOnlyDeclaredActorsHaveProductionRoutines() throws Exception {
         var maps = ChapterOneTiledMaps.load();
         var original = loadChapter(maps);
