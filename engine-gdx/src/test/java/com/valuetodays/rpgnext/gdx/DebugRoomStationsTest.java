@@ -5,6 +5,10 @@ import com.valuetodays.rpgnext.core.MovementConfig;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.content.GameSession;
+import com.valuetodays.rpgnext.core.content.GameSave;
+import com.valuetodays.rpgnext.core.content.MapObjectCatalog;
+import com.valuetodays.rpgnext.core.item.Inventory;
+import java.nio.file.Files;
 import com.valuetodays.rpgnext.core.content.GameMessage;
 import com.valuetodays.rpgnext.core.content.ResourceFeedback;
 import com.valuetodays.rpgnext.core.content.SaveFile;
@@ -149,6 +153,133 @@ class DebugRoomStationsTest {
             trigger(game, "chest");
             receipts(game, ResourceFeedback.item("金疮药", 1));
         }
+    }
+
+    @Test void authoredObjectsFollowRealOnceLifecycleAndDiskRestore() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+            var game = run.session();
+            var initial = game.snapshot();
+            assertEquals(Set.of("gain_item", "chest", "batch_receipts"), objectIds(game));
+            for (var object : game.visibleMapObjects()) {
+                assertEquals("DEBUG_ROOM", object.mapId());
+                assertEquals(object.id(), object.eventId());
+                assertEquals(run.stations().get(object.id()).tile(), object.tile());
+                assertEquals(MapObjectCatalog.Collision.MAP, object.collision());
+                assertFalse(game.runtime().map().collision().isWalkable(object.tile()));
+            }
+            assertEquals(MapObjectCatalog.Kind.OBJECT, object(game, "gain_item").kind());
+            assertChest(game, "chest", false);
+            assertChest(game, "batch_receipts", false);
+            assertEquals(initial, game.snapshot());
+
+            trigger(game, "gain_item");
+            receipts(game, ResourceFeedback.item("金疮药", 1));
+            assertEquals(Set.of("chest", "batch_receipts"), objectIds(game));
+            trigger(game, "chest");
+            receipts(game, ResourceFeedback.item("金疮药", 1));
+            assertChest(game, "chest", true);
+            assertChest(game, "batch_receipts", false);
+            trigger(game, "batch_receipts");
+            receipts(game, ResourceFeedback.item("金疮药", 1),
+                ResourceFeedback.item("回气丹", 1), ResourceFeedback.money(5));
+            assertChest(game, "batch_receipts", true);
+            assertEquals(5, game.bag().count("herb"));
+            assertEquals(2, game.bag().count("tonic"));
+            assertEquals(5, game.silver());
+
+            var save = run.saveDirectory().resolve("manual.sav");
+            SaveFile.write(save, game.snapshot());
+            game.restore(SaveFile.read(save));
+            assertEquals(Set.of("chest", "batch_receipts"), objectIds(game));
+            assertChest(game, "chest", true);
+            assertChest(game, "batch_receipts", true);
+            for (String id : List.of("gain_item", "chest", "batch_receipts")) {
+                trigger(game, id);
+                receipts(game);
+                assertTrue(game.runtime().progress().completedOnce().contains(new EventKey("DEBUG_ROOM", id)));
+            }
+            assertEquals(5, game.bag().count("herb"));
+            assertEquals(2, game.bag().count("tonic"));
+            assertEquals(5, game.silver());
+            game = run.reset();
+            assertEquals(initial, game.snapshot());
+            assertFalse(Files.exists(save));
+            assertEquals(Set.of("gain_item", "chest", "batch_receipts"), objectIds(game));
+            assertChest(game, "chest", false);
+            assertChest(game, "batch_receipts", false);
+        }
+    }
+
+    @Test void isolatedObjectRearmPreservesOtherCompletionsAndRetriesAtomicFailure() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
+            var game = run.session();
+            assertFalse(interact(run, "gain_item").rebuilt());
+            receipts(game, ResourceFeedback.item("金疮药", 1));
+            assertFalse(interact(run, "chest").rebuilt());
+            receipts(game, ResourceFeedback.item("金疮药", 1));
+            assertFalse(interact(run, "batch_receipts").rebuilt());
+            receipts(game, ResourceFeedback.item("金疮药", 1),
+                ResourceFeedback.item("回气丹", 1), ResourceFeedback.money(5));
+
+            // Test-only capacity fault through the validated save contract; do not edit completion keys.
+            var before = game.snapshot();
+            var full = before.bag().add("herb", Inventory.LIMIT - before.bag().count("herb"));
+            game.restore(new GameSave(before.world(), before.characters(), full, before.silver(), before.leaderScopes()));
+            assertTrue(interact(run, "chest").rebuilt());
+            receipts(game);
+            assertChest(game, "chest", false);
+            assertChest(game, "batch_receipts", true);
+            assertFalse(objectIds(game).contains("gain_item"));
+            assertTrue(interact(run, "gain_item").rebuilt());
+            receipts(game);
+            assertTrue(objectIds(game).contains("gain_item"));
+            assertChest(game, "chest", false);
+            assertChest(game, "batch_receipts", true);
+            assertEquals(full, game.bag());
+            assertEquals(5, game.silver());
+
+            // Rearm the compound chest at capacity too: no partial tonic or money.
+            assertTrue(interact(run, "batch_receipts").rebuilt());
+            receipts(game);
+            assertChest(game, "batch_receipts", false);
+            assertEquals(full, game.bag());
+            assertEquals(5, game.silver());
+            for (String id : List.of("chest", "gain_item", "batch_receipts")) {
+                assertFalse(game.runtime().progress().completedOnce().contains(new EventKey("DEBUG_ROOM", id)));
+                interact(run, "take_item");
+                receipts(game, ResourceFeedback.item("金疮药", -1));
+                assertFalse(interact(run, id).rebuilt());
+                if (id.equals("batch_receipts")) {
+                    receipts(game, ResourceFeedback.item("金疮药", 1),
+                        ResourceFeedback.item("回气丹", 1), ResourceFeedback.money(5));
+                } else {
+                    receipts(game, ResourceFeedback.item("金疮药", 1));
+                }
+                assertEquals(Inventory.LIMIT, game.bag().count("herb"));
+                assertTrue(game.runtime().progress().completedOnce().contains(new EventKey("DEBUG_ROOM", id)));
+            }
+            assertFalse(objectIds(game).contains("gain_item"));
+            assertChest(game, "chest", true);
+            assertChest(game, "batch_receipts", true);
+            assertEquals(3, game.bag().count("tonic"));
+            assertEquals(10, game.silver());
+        }
+    }
+
+    private static Set<String> objectIds(GameSession game) {
+        return Set.copyOf(game.visibleMapObjects().stream().map(MapObjectCatalog.Definition::id).toList());
+    }
+
+    private static MapObjectCatalog.Definition object(GameSession game, String id) {
+        return game.visibleMapObjects().stream().filter(o -> o.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    private static void assertChest(GameSession game, String id, boolean opened) {
+        var chest = object(game, id);
+        assertEquals(MapObjectCatalog.Kind.CHEST, chest.kind());
+        assertEquals(opened, game.mapObjectOpened(chest));
+        assertEquals(!opened, game.lootMarkers().stream().anyMatch(m -> m.id().equals(id)));
+        assertFalse(game.runtime().map().collision().isWalkable(chest.tile()));
     }
 
     @Test void compoundLootProducesRealOrderedReceiptsForExistingPlaybackWithoutChangingTiming() throws Exception {
