@@ -33,7 +33,7 @@
 4. 组合高清设定图（独立原图仍保留），用固定标准参考生成 NEUTRAL 与后续可选表情、全身立绘及独立地图像素样板、战斗/剧情动作；不同场景允许光影变化、情绪变化，不能导致人物身份变化。表情不是从文本推断。
 5. 将已确认且来源/使用分发权利核查的候选导出为隔离外置包；实际项目接入另需授权。自动检查 ID/透明/尺寸/边界/安装回退/存档及规则不变，真实 GPU/玩家检查 DPI/遮挡/动作/身份与可读性；通过后另行同意正式资源替换。
 
-建议源资料路径（规划、非本轮已创建目录）：`character-design/char_b/` 下 profile.md、reference/、turnaround/、costume/、expressions/、sheets/、exports/；另有 provenance.md 记录每张图的生成日期、模型/工具（实际可知值，未知则标 UNKNOWN）、完整提示词、输入参考及来源/权限、原生尺寸、文件校验、生成版本/派生关系、审核状态与修改缘由。可用独立美术库/资产存档，避免将巨幅母稿放入正式资源或无规则增加 Git 二进制体积。当前非正式图片交付于对话及保存文件，正式设计和提示词存 Git；不自动把图提交到仓库。正式分发前遵循 ASSET-LICENSES.md，保存生成与修改证据，不把生成结果自动等同于已确定的合法分发权利。后续更换模型时仍须以固定参考图对照检查；不保证仅靠相同文字就能保持同一长相。
+源资料路径与母稿管理以本文件 §8 用户确认的 `rpg-next-art/` 独立工作区为准（替代早期 `character-design/` 目录提案）。可另建 profile.md、provenance.md、expressions/ 等按需档案，记录每张图的生成日期、模型/工具（实际可知值，未知则标 UNKNOWN）、完整提示词、输入参考及来源/权限、原生尺寸、文件校验、生成版本/派生关系、审核状态与修改缘由。避免将巨幅母稿放入正式资源或无规则增加 Git 二进制体积。当前非正式图片交付于对话及保存文件，正式设计和提示词存 Git；不自动把图提交到仓库。正式分发前遵循 ASSET-LICENSES.md，保存生成与修改证据，不把生成结果自动等同于已确定的合法分发权利。后续更换模型时仍须以固定参考图对照检查；不保证仅靠相同文字就能保持同一长相。
 
 ## 5. D26.02A 柳清禾第一个样板
 
@@ -84,3 +84,49 @@ S01 是排版合成，使用 A01、T01、C01 原始 PNG 放入 7680×4320 画布
 ```text
 Using the TWO supplied reference images of the same original RPG Next character Liu Qinghe A01 (front 3/4 master and front-side-back turnaround), create one professional LANDSCAPE costume and prop breakdown sheet. Keep the exact clothing construction, muted slate gray green, deep teal, worn ivory, dark charcoal and warm brown colors, realistic linen and leather texture; do not redesign or beautify clothing. On clean warm gray studio background show separately arranged isolated clothing pieces with plenty of breathing room, organized on an invisible grid: upper row a gray-green short open crossover outer jacket with overlapping elbow-length sleeves (match ref), dark teal inner cross-collar layer with ivory under-collar and long ivory sleeves, brown cloth waist sash and teal waist wrap; lower section asymmetrical layered gray green, ivory and teal skirt panels over dark loose trousers, pair of brown calf-high cloth/leather boots with diagonal ties, pair of dark wrapped forearm bands with brown ties. Right-side distinct close-up of the exact brown stitched crossbody medicinal pouch with its leaf embroidery, long brown strap, rolled off-white clean bandage and small bunch of dried herbs; next to it simple wooden hairpin. No new tools, weapon, jewelry, labels, glyphs, text, graphic ornaments or people, no mannequin head or bodies, no extra characters. Each piece is a separate clothing reference laid flat or invisibly supported, not a wardrobe of different designs; accurate references, neutral diffused light, high texture detail, elegant professional game concept art production sheet. Maximize native output resolution, no artificial enlargement. No text.
 ```
+
+## 8. D26.02D · 独立美术素材库与原稿交付规范（2026-12-26）
+
+用户确认游戏工程与美术素材库分开管理，并要求将现有柳清禾四张图按目录归档为 ZIP，保持原始分辨率。此规范适用于后续角色、环境、怪物、物品、特效与 UI 美术；不启动其他角色或正式美术生产。
+
+### 8.1 存放边界
+
+- GitHub 的 `rpg-next`：游戏工程、正式设计文档、生成提示词、版本/来源记录、资源契约。仅经确认且符合正式资源规范、分发权利要求的游戏导出物，才由后续独立授权接入运行时资源及 manifest。
+- 本地或 NAS 独立素材工作区 `rpg-next-art`：原始高清母稿、灵感参考、候选稿、三视图、服装道具拆解、组合设定页及将来的游戏导出文件；建议与游戏工程平级，如 `D:/ws/git_github/rpg-next-art/`。此路径为建议，不假定用户电脑上已创建。建议将原稿另行备份至 NAS 或其他独立存储；ChatGPT 文件库作为辅助备份，不替代本地保存。
+- 当前不创建新的 GitHub 美术仓库，不启用 Git LFS，不把母稿或 ZIP 提交到游戏 Git 仓库，不接入正式资源。以后美术库规模或协作需要增加时再决定独立私有仓库与 Git LFS 方案。
+
+### 8.2 目录结构（第一批交付）
+
+```text
+rpg-next-art/
+├── characters/
+│   └── char_b/
+│       ├── references/
+│       ├── concepts/
+│       │   └── char_b-A01.png
+│       ├── turnarounds/
+│       │   └── char_b-A01-T01.png
+│       ├── breakdowns/
+│       │   └── char_b-A01-C01.png
+│       ├── sheets/
+│       │   └── char_b-A01-S01-8K.png
+│       └── exports/
+├── environments/
+├── monsters/
+├── items/
+├── effects/
+└── ui/
+````
+
+人物目录及文件名使用稳定角色 ID（柳清禾 `char_b`），不依赖可变的显示姓名。空目录为后续预留。原始主视觉 A01 暂定，A02/A03 等为重大调整后的新主视觉锚点；T/C/S 表示同一锚点下的三视图、拆解、设定页，各自迭代独立编号；不覆盖旧版本。需要时增加 expressions/ 等目录，不预先强制实现复杂资产系统。
+
+### 8.3 首批原稿归档清单
+
+| 文件（相对 char_b/） | 尺寸（px） | 字节 | SHA-256 |
+| --- | ---: | ---: | --- |
+| concepts/char_b-A01.png | 1024×1536 | 2057500 | 7a9f9c397af75d905c5b80a0c5a75bf91365624dac18455c52227d4245c8b74b |
+| turnarounds/char_b-A01-T01.png | 1536×1024 | 2144619 | 7886f7562c2169b319e585f8a6327bac8a35bf35c02810d893f691476b8a4317 |
+| breakdowns/char_b-A01-C01.png | 1536×1024 | 2454272 | 6e35ed6b0594322ad87dbe75a2ef1c7464aa4005207eebfea83696f8e4ba89be |
+| sheets/char_b-A01-S01-8K.png | 7680×4320 | 14176344 | 3bc546332eebcc3dc4648975bc2827762c5997ecbbd36b0dbde1589a32c31732 |
+
+交付文件名 `rpg-next-art-char_b-A01.zip`，ZIP 根目录为 rpg-next-art/。仅复制和归档原 PNG 字节，改名不改内容；ZIP 无损存储，不截图、重采样、重新编码或提升源图分辨率。校验 ZIP CRC、4 个 PNG 的 SHA-256 与 §6/§7 记录一致，尺寸与清单一致。S01 是 8K 排版组合页，并非原生 8K 人物绘画；保留 A01/T01/C01 三份独立原生输出。后续需修图/放大/裁切/游戏导出时单独保存派生物，记录引用、实际尺寸及修改历史；没有正式接入授权不得替换现有游戏资源。正式 v22 和既有工程 575/575 基线不变，F10.11D 实机仍待用户方便；不关闭反馈 Issue，不启动第二章或 RC2。
