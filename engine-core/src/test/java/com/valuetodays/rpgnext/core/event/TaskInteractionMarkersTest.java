@@ -44,12 +44,15 @@ class TaskInteractionMarkersTest {
     @Test void invalidAutomaticAndShopHintsAreRejectedAndLegacyDefaultsToNone() {
         var action = List.<Action>of(new Say("NPC", "text"));
         var trigger = List.<Trigger>of(new ActorInteraction("npc"));
-        assertEquals(TaskHint.NONE, new EventDefinition("legacy", trigger, List.of(), action).taskHint());
-        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("automatic",
+        assertEquals(TaskHint.NONE, new EventDefinition("legacy", trigger, List.of(), action,
+            Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.ALL).taskHint());
+        var automatic = assertThrows(IllegalArgumentException.class, () -> new EventDefinition("automatic",
             List.of(new PositionTrigger(Transition.ENTER, "region")), List.of(), action,
             Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.ALL, TaskHint.MAIN));
-        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("shop",
+        assertTrue(automatic.getMessage().contains("Task hint requires a player interaction"));
+        var shop = assertThrows(IllegalArgumentException.class, () -> new EventDefinition("shop",
             List.of(new RegionInteraction("region")), List.of(), List.of(new OpenShop("shop")),
             Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.ALL, TaskHint.SIDE));
+        assertTrue(shop.getMessage().contains("Task hint requires a player interaction"));
     }
 }
