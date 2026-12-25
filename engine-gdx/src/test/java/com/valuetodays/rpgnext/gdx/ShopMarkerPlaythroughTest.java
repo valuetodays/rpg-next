@@ -21,7 +21,7 @@ class ShopMarkerPlaythroughTest {
         var root = directory.resolve("multi-target-a1");
         StoryContentBundle.exportBundled(root);
         var map = root.resolve("maps/chapter-01/m01-qingxi-village.tmj");
-        var source = Files.readString(map);
+        var source = Files.readString(map).replace("\r\n", "\n");
         String single = "\"name\": \"equipment-shop\",\n          \"type\": \"trigger\",\n"
             + "          \"x\": 992,\n          \"y\": 736,\n          \"width\": 32,";
         assertTrue(source.contains(single));
