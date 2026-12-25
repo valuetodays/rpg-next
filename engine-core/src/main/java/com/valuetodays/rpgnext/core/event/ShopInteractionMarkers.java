@@ -4,10 +4,13 @@ import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.MovementState;
 import com.valuetodays.rpgnext.core.TilePosition;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
@@ -16,9 +19,11 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 public final class ShopInteractionMarkers {
     private ShopInteractionMarkers() {}
 
-    public record Marker(String eventId, Set<TilePosition> tiles, TilePosition readyTile) {
+    /** Label is a geometric anchor, not a claim that this tile is currently eligible. */
+    public record Marker(String eventId, Set<TilePosition> tiles, TilePosition readyTile, TilePosition labelTile) {
         public Marker {
             tiles = Set.copyOf(tiles);
+            Objects.requireNonNull(labelTile);
         }
     }
 
@@ -80,10 +85,25 @@ public final class ShopInteractionMarkers {
                 }
             }
             if (!tiles.isEmpty()) {
-                result.add(new Marker(event.id(), tiles, ready));
+                result.add(new Marker(event.id(), tiles, ready, fixedLabelTile(map, targets)));
             }
         }
         return List.copyOf(result);
+    }
+
+    // Use authored geometry and static collision only. Dynamic occupants, facing, event priority
+    // and flags can change eligible tiles without moving the label.
+    private static TilePosition fixedLabelTile(EventMap map, Set<TilePosition> targets) {
+        var approachable = targets.stream().filter(target -> Arrays.stream(Direction.values())
+            .anyMatch(direction -> map.collision().isWalkable(front(target, direction)))).toList();
+        // At least one statically approachable target exists whenever eligible tiles are nonempty.
+        long centerX2 = (long) approachable.stream().mapToInt(TilePosition::x).min().orElseThrow()
+            + approachable.stream().mapToInt(TilePosition::x).max().orElseThrow();
+        long centerY2 = (long) approachable.stream().mapToInt(TilePosition::y).min().orElseThrow()
+            + approachable.stream().mapToInt(TilePosition::y).max().orElseThrow();
+        return approachable.stream().min(Comparator.comparingLong((TilePosition tile) ->
+            Math.abs(2L * tile.x() - centerX2) + Math.abs(2L * tile.y() - centerY2))
+            .thenComparingInt(TilePosition::x).thenComparingInt(TilePosition::y)).orElseThrow();
     }
 
     private static boolean isShopTarget(EventMap map, EventDefinition shop, TriggerFact.Interaction fact,

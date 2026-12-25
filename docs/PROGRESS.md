@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.05A1 商店固定标签
+
+F10.04C [PR #157](https://github.com/valuetodays/rpg-next/pull/157) / [PR CI #517](https://github.com/valuetodays/rpg-next/actions/runs/51699568189) / [main CI #518](https://github.com/valuetodays/rpg-next/actions/runs/51700124988) FULL SUCCESS，main `d73d9f8cf4d795b63afeb258ad6336fc37275919`；实际 XML 502/502（246 core、256 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。F10.05A1 候选将商店固定标签与动态合法目标、即时 E 交易分离；静态可接近目标中心及确定性平局规则，原 EventMatcher 资格/优先级不变。正式 v14、地图/剧情/价格不变，新增两项回归（预计504），待 FULL PR/main。A2 再迁移正前方单格交易及核查主支线；#120 未关闭，实际桌面待集中验收。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-05a1-fixed-shop-marker-anchor.md)。
+
 ## 最新交接 · F10.04C 人物称谓与关系可读性
 
 F10.04B [PR #156](https://github.com/valuetodays/rpg-next/pull/156) / [PR CI #515](https://github.com/valuetodays/rpg-next/actions/runs/51698127838) / [main CI #516](https://github.com/valuetodays/rpg-next/actions/runs/51698634751) FULL SUCCESS，main `55d3f236d3b385eecc3cb38f2e233ce979443447`；实际 XML 两次均501/501（246 core、255 gdx），零 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。C 正式 v14 候选：#119 纸鸢孩子展示名和九处说话人统一「爱玩的小孩子」，同步地图元数据；#134 首次提及梁平原句加入「我儿子」，保留人物、后续台词、任务守卫/物品/银两/存档，零生产 Java。保留501旧测试，新增一项资源一致性回归（预计502），加强真实 Q01 逐帧对白断言。待 FULL PR/main；实际玩家集中验收、#119/#134 不关闭；F10.09B、F10.10、#122、正式美术、第二章、RC2 继续暂缓。 [设计](design/f10-04c-character-readability.md)。
