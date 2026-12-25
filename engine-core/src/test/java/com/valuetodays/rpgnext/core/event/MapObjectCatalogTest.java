@@ -73,6 +73,57 @@ class MapObjectCatalogTest {
         assertTrue(r.map().collision().isWalkable(DECOR));
     }
 
+    @Test void chestKeepsClosedOnFailureAndOpenedAfterSuccessfulOnceEvenIfGuardChanges() {
+        var loot = new EventDefinition("loot", List.of(new RegionInteraction("target")),
+            List.of(new FlagCondition("known", true)), List.of(new GrantLoot(Map.of("herb", 1), 5)),
+            Eligibility.PLAYER, Repeat.ONCE, 0, LockScope.ALL);
+        var collision = new CollisionMap(new TileMap(5, 5, 32), Set.of(TARGET));
+        var a = new EventMap("a", collision, SPAWN, Map.of(),
+            Map.of("target", GridRegion.tile("target", TARGET)), List.of(loot));
+        var b = new EventMap("b", collision, SPAWN, Map.of(), Map.of(), List.of());
+        var catalog = new EventCatalog(Map.of("a", a, "b", b));
+        var chest = new Definition("a", "chest", TARGET, "closed", "loot", List.of(), MAP,
+            MapObjectCatalog.Kind.CHEST, "opened");
+        var objects = new MapObjectCatalog(List.of(chest));
+        objects.validateCatalog(catalog);
+        var r = new RuntimeCoordinator(catalog, "a");
+        assertTrue(objects.visible(r, EMPTY).isEmpty());
+        r.progress().setFlag("known", true);
+        assertEquals(List.of(chest), objects.visible(r, EMPTY));
+        assertFalse(MapObjectCatalog.isOpened(r, chest));
+        assertEquals("closed", chest.imageFor(false));
+        r.advanceFrame(0, E);
+        assertInstanceOf(GrantLoot.class, r.sessionRequest());
+        r.completeSessionAction(false);
+        assertFalse(MapObjectCatalog.isOpened(r, chest));
+        assertEquals(List.of(chest), objects.visible(r, EMPTY));
+        r.advanceFrame(0, RuntimeCoordinator.Input.NONE);
+        r.advanceFrame(0, E);
+        assertInstanceOf(GrantLoot.class, r.sessionRequest());
+        r.completeSessionAction(true);
+        assertTrue(MapObjectCatalog.isOpened(r, chest));
+        assertEquals("opened", chest.imageFor(true));
+        r.progress().setFlag("known", false);
+        assertEquals(List.of(chest), objects.visible(r, EMPTY));
+        assertFalse(r.map().collision().isWalkable(TARGET));
+        r.resetMap("b", SPAWN);
+        assertTrue(objects.visible(r, EMPTY).isEmpty());
+        assertFalse(MapObjectCatalog.isOpened(r, chest));
+        r.resetMap("a", SPAWN);
+        assertEquals(List.of(chest), objects.visible(r, EMPTY));
+        assertTrue(MapObjectCatalog.isOpened(r, chest));
+    }
+
+    @Test void chestRequiresLootAndOnlyChestCanSpecifyOpenedImage() {
+        assertThrows(IllegalArgumentException.class, () -> new Definition("a", "chest", TARGET, null,
+            null, List.of(), MAP, MapObjectCatalog.Kind.CHEST, null));
+        assertThrows(IllegalArgumentException.class, () -> new Definition("a", "decoration", DECOR, null,
+            null, List.of(), MAP, MapObjectCatalog.Kind.OBJECT, "opened"));
+        var invalid = new Definition("a", "chest", TARGET, null, "collect", List.of(), MAP,
+            MapObjectCatalog.Kind.CHEST, null);
+        assertThrows(IllegalArgumentException.class, () -> new MapObjectCatalog(List.of(invalid)).validateCatalog(catalog()));
+    }
+
     @Test void invalidObjectsCannotEnterCatalog() {
         var catalog = catalog();
         var valid = object("collectible", TARGET, "collect", List.of());

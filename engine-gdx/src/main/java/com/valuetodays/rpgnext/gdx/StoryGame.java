@@ -1107,8 +1107,18 @@ public final class StoryGame extends ApplicationAdapter {
         float size = grid.tileSize();
         for (var object : objects) {
             var anchor = GroundAnchor.atTile(grid, object.tile().x(), object.tile().y());
-            if (object.imageId() != null) {
-                staticImageArt.anchored(batch, object.imageId(), anchor.x(), anchor.y());
+            boolean opened = session.mapObjectOpened(object);
+            String image = object.imageFor(opened);
+            if (image != null) {
+                staticImageArt.anchored(batch, image, anchor.x(), anchor.y());
+            } else if (object.kind() == MapObjectCatalog.Kind.CHEST) {
+                float x = object.tile().x() * size;
+                float y = object.tile().y() * size;
+                if (opened) {
+                    art.drawOpenedChest(batch, x, y, size);
+                } else {
+                    art.drawChest(batch, x, y, size);
+                }
             } else {
                 // Neutral, deliberately temporary world-object silhouette (not a task HUD or a chest).
                 rect(anchor.x() - size * .24f, anchor.y(), size * .48f, size * .45f, Color.valueOf("35454a"));
@@ -1594,7 +1604,12 @@ public final class StoryGame extends ApplicationAdapter {
             for (var pos : marker.tiles()) {
                 float x = pos.x() * size;
                 float y = pos.y() * size;
-                art.drawChest(batch, x, y, size);
+                // Authored chests already draw their world image; the old marker still supplies the label.
+                boolean authored = mapObjects.stream().anyMatch(object -> object.kind() == MapObjectCatalog.Kind.CHEST
+                    && marker.id().equals(object.eventId()) && pos.equals(object.tile()));
+                if (!authored) {
+                    art.drawChest(batch, x, y, size);
+                }
                 text(marker.name(), x - 60, y + size * 1.2f, 160, Align.center, Color.WHITE);
             }
         }

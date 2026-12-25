@@ -228,6 +228,9 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
             if (object.imageId() != null) {
                 staticImages.require(object.imageId());
             }
+            if (object.openedImageId() != null) {
+                staticImages.require(object.openedImageId());
+            }
         }
         validateReferences(base, chapter);
         for (var rule : chapter.environment().rules()) {
