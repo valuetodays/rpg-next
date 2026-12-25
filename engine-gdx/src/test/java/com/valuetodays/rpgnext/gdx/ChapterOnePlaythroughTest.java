@@ -1311,7 +1311,7 @@ class ChapterOnePlaythroughTest {
         run(new Playthrough(), dock, pharmacy, checkpoints);
     }
 
-    private void run(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints) throws Exception {
+    void run(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints) throws Exception {
         run(p, dock, pharmacy, checkpoints, false);
     }
 
