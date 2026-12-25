@@ -25,6 +25,7 @@ class NaturalBoundaryCandidateTest {
     private static final String V17_FIXTURE = "/fixtures/f10-07a3/v17/";
     private static final String V17 = "chapter-01-classified-v17";
     private static final String V18 = "chapter-01-classified-v18";
+    private static final String V19 = "chapter-01-classified-v19";
     private static final int WATER = 3;
     private static final int ROAD = 2;
     private static final int TRUNK = 13;
@@ -40,7 +41,7 @@ class NaturalBoundaryCandidateTest {
         Path root = directory.resolve(name);
         StoryContentBundle.exportBundled(root);
         var manifest = StoryContentBundle.load(root).manifest();
-        assertEquals(V18, manifest.revision());
+        assertEquals(V19, manifest.revision());
         for (String id : List.of("M01", "M04")) {
             Path target = root.resolve(manifest.maps().get(id));
             try (var input = java.util.Objects.requireNonNull(getClass().getResourceAsStream(
@@ -50,7 +51,7 @@ class NaturalBoundaryCandidateTest {
         }
         Path manifestFile = root.resolve(StoryContentBundle.MANIFEST);
         Files.writeString(manifestFile, Files.readString(manifestFile)
-            .replace("revision=" + V18, "revision=" + revision));
+            .replace("revision=" + V19, "revision=" + revision));
         for (String file : manifest.files()) {
             if (file.equals(StoryContentBundle.MANIFEST) || file.equals(manifest.maps().get("M01"))
                 || file.equals(manifest.maps().get("M04"))) {
@@ -68,6 +69,14 @@ class NaturalBoundaryCandidateTest {
 
     private Path legacyRoot() throws Exception {
         return exportVariant("legacy-v17", V17_FIXTURE, V17);
+    }
+
+    private Path activateHistoricalV18(Path home) throws Exception {
+        assertEquals(V19, ContentInstallation.initialize(home));
+        var source = exportVariant("historical-v18", FIXTURE, V18);
+        assertEquals(V18, ContentInstallation.install(home, source));
+        ContentInstallation.activate(home, V18);
+        return ContentInstallation.resolve(home);
     }
 
     private StoryContentBundle candidate() throws Exception {
@@ -298,8 +307,7 @@ class NaturalBoundaryCandidateTest {
 
     @Test void installedFormalV18UsesExactApprovedCandidateAndKeepsV17Geometry() throws Exception {
         Path home = directory.resolve("formal-v18");
-        assertEquals(V18, ContentInstallation.initialize(home));
-        Path installed = ContentInstallation.resolve(home);
+        Path installed = activateHistoricalV18(home);
         var formal = StoryContentBundle.load(installed);
         var legacy = StoryContentBundle.load(legacyRoot());
         assertEquals(V18, formal.manifest().revision());
@@ -321,8 +329,7 @@ class NaturalBoundaryCandidateTest {
 
     @Test void actualInstalledV18UsesGuardedRouteAndCanRollBackAndReactivateV17Save() throws Exception {
         Path home = directory.resolve("migration-home");
-        assertEquals(V18, ContentInstallation.initialize(home));
-        Path newInstallation = ContentInstallation.resolve(home);
+        Path newInstallation = activateHistoricalV18(home);
         var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(newInstallation));
         verifyGuardedRoute(p);
         var before = p.game.snapshot();

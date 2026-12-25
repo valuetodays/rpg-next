@@ -68,7 +68,7 @@ class ContentInstallationTest {
         StoryContentBundle.exportBundled(classified);
         var bundle = StoryContentBundle.load(classified);
         String revision = ContentInstallation.install(home, classified);
-        assertEquals("chapter-01-classified-v18", revision);
+        assertEquals("chapter-01-classified-v19", revision);
         assertEquals(previous, ContentInstallation.resolve(home));
         ContentInstallation.activate(home, revision);
         var installed = ContentInstallation.resolve(home);
