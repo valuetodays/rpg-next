@@ -1,6 +1,10 @@
 # F10.06C · 通用地图宝箱开启生命周期（隔离样板）
 
-日期：2026-12-25。状态：工程候选，待 FULL PR/main；关联 #124。
+日期：2026-12-25。状态：工程完成，桌面验收待定；关联 #124。
+
+## 工程验收
+
+F10.06C [PR #164](https://github.com/valuetodays/rpg-next/pull/164) / [PR CI #535](https://github.com/valuetodays/rpg-next/actions/runs/51718855075) / [main CI #536](https://github.com/valuetodays/rpg-next/actions/runs/51719308535) FULL SUCCESS，main `c00b1c4fd814383783eb53aaba4365dd7241dad2`；实际 XML 两次均 523/523（255 core、268 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/164#issuecomment-8055115066)。
 
 ## 1. 基线与审计
 

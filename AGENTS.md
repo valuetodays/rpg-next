@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.06D debug-room map objects (2026-12-25)
+
+F10.06C [PR #164](https://github.com/valuetodays/rpg-next/pull/164) / [PR CI #535](https://github.com/valuetodays/rpg-next/actions/runs/51718855075) / [main CI #536](https://github.com/valuetodays/rpg-next/actions/runs/51719308535) FULL SUCCESS，main `c00b1c4fd814383783eb53aaba4365dd7241dad2`；实际 XML 两次均 523/523（255 core、268 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/164#issuecomment-8055115066)。 D 候选：调试包 revision debug-room-f10-06d，原 12 站点中 gain_item 普通物件、chest/batch_receipts CHEST，保持原地图、奖励和隔离重触发；真实 ONCE、磁盘存读档、容量失败与重试、正式隔离回归，保留523项并新增2项（预计525）。零生产 Java/资源改动，正式 v17 不变；待 FULL PR/main 和集中桌面视觉验收。#123/#124/#132 仍开放，正式宝箱位置/数量/奖励待决；随后 F10.07A 先空间审计与规划。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](docs/design/f10-06d-debug-room-map-objects.md)。
+
 ## Current handoff · F10.06C isolated chest lifecycle (2026-12-25)
 
 F10.06B [PR #163](https://github.com/valuetodays/rpg-next/pull/163) / [PR CI #533](https://github.com/valuetodays/rpg-next/actions/runs/51713981182) / [main CI #534](https://github.com/valuetodays/rpg-next/actions/runs/51714490239) FULL SUCCESS，main `1123d4d3d0fe20d3b435d63f4328960f78cf2337`；实际 XML 两次均 518/518（253 core、265 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/163#issuecomment-8054310546)。C 候选：通用物件 kind=CHEST、可选 openedImage，绑定唯一单格 ONCE LOOT，成功后保留空箱外观，复用 completedOnce、奖励原子事务和已有提示；无独立存档字段。旧 LOOT/药草语义不变，正式 v17 零资源改动；新增5项（预计523），待 FULL PR/main。#124 正式宝箱位置/数量/奖励待决，#123/#124 仍开放；D 调试小屋后续，F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [Design](docs/design/f10-06c-chest-object-lifecycle.md).
