@@ -16,6 +16,7 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.GroundAnchor;
+import com.valuetodays.rpgnext.core.content.MapObjectCatalog;
 import com.valuetodays.rpgnext.core.content.SceneEnvironment;
 import com.valuetodays.rpgnext.core.TileMap;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
@@ -1102,12 +1103,29 @@ public final class StoryGame extends ApplicationAdapter {
         };
     }
 
-    private void drawTaskMarkers(List<TaskInteractionMarkers.Marker> markers, float size) {
+    private void drawMapObjects(List<MapObjectCatalog.Definition> objects, com.valuetodays.rpgnext.core.TileMap grid) {
+        float size = grid.tileSize();
+        for (var object : objects) {
+            var anchor = GroundAnchor.atTile(grid, object.tile().x(), object.tile().y());
+            if (object.imageId() != null) {
+                staticImageArt.anchored(batch, object.imageId(), anchor.x(), anchor.y());
+            } else {
+                // Neutral, deliberately temporary world-object silhouette (not a task HUD or a chest).
+                rect(anchor.x() - size * .24f, anchor.y(), size * .48f, size * .45f, Color.valueOf("35454a"));
+                rect(anchor.x() - size * .19f, anchor.y() + size * .05f, size * .38f, size * .35f, Color.valueOf("b2c4bf"));
+            }
+        }
+    }
+
+    private void drawTaskMarkers(List<TaskInteractionMarkers.Marker> markers,
+                                 List<MapObjectCatalog.Definition> objects, float size) {
         for (var marker : markers) {
             var tile = marker.anchor();
             float x = (tile.x() + .5f) * size;
             // Above the NPC name, or centered on the single real region target above foreground art.
-            float y = (tile.y() + (marker.actorAnchor() ? 2.7f : .5f)) * size;
+            boolean objectAnchor = objects.stream().anyMatch(object -> tile.equals(object.tile())
+                && marker.eventId().equals(object.eventId()));
+            float y = (tile.y() + (marker.actorAnchor() ? 2.7f : objectAnchor ? 1.35f : .5f)) * size;
             drawTaskSymbol(marker.kind(), x, y, size * .65f);
         }
     }
@@ -1546,6 +1564,8 @@ public final class StoryGame extends ApplicationAdapter {
             drawIsolatedStationBases(size);
         }
 
+        var mapObjects = session.visibleMapObjects();
+        drawMapObjects(mapObjects, grid);
         boolean explicitHints = session.hasTaskHints();
         var taskMarkers = session.taskMarkers();
         if (!explicitHints) {
@@ -1608,7 +1628,7 @@ public final class StoryGame extends ApplicationAdapter {
         drawTiledLayers(tiledMap, grid, Set.of("Foreground"));
 
         // A shop outline is drawn above counter/foreground art, just like actual portal activation tiles.
-        drawTaskMarkers(taskMarkers, size);
+        drawTaskMarkers(taskMarkers, mapObjects, size);
         drawShopMarkers(size);
         if (isolatedRun != null) {
             drawIsolatedStations(size);

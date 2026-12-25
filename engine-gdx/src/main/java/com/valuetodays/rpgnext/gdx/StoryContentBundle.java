@@ -224,6 +224,11 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         var audioAssets = StoryAudioAssets.load(art.audioPlan(), manifest, source);
         var battleActors = BattleActorAssets.load(art.battleActors(), manifest, source);
         var staticImages = StaticImageAssets.load(art.staticImages(), manifest, source);
+        for (var object : chapter.objects().definitions()) {
+            if (object.imageId() != null) {
+                staticImages.require(object.imageId());
+            }
+        }
         validateReferences(base, chapter);
         for (var rule : chapter.environment().rules()) {
             validateEnvironmentAudio(art.audioPlan(), rule.music(), rule.ambience());

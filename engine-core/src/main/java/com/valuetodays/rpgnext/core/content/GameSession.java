@@ -707,6 +707,14 @@ public final class GameSession {
             .anyMatch(event -> event.taskHint() != TaskHint.NONE);
     }
 
+    /** Visible world objects are not HUD hints and persist through active map dialogue. */
+    public List<MapObjectCatalog.Definition> visibleMapObjects() {
+        if (runtime == null || chapterMapContent == null) {
+            return List.of();
+        }
+        return chapterMapContent.objects().visible(runtime, resources());
+    }
+
     /** Shop presentation follows actual event eligibility without mutating the runtime. */
     public List<ShopInteractionMarkers.Marker> shopMarkers() {
         if (mode != Mode.EXPLORING || runtime == null) {

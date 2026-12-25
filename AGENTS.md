@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.06A map object lifecycle (2026-12-25)
+
+F10.05B2 [PR #161](https://github.com/valuetodays/rpg-next/pull/161) / [PR CI #528](https://github.com/valuetodays/rpg-next/actions/runs/51708830927) / [main CI #529](https://github.com/valuetodays/rpg-next/actions/runs/51709220279) FULL SUCCESS，main `be2d89c7b011d314b23933e7c97051c31e0e0a94`；实际 XML 两次均 513/513（251 core、262 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/161#issuecomment-8053473904)。F10.06A 候选：外置地图物件、地图局部 ID/固定锚点/可选静态图像、MAP 碰撞策略；复用 ONCE REGION 事件非空间资格及成功完成状态，纯装饰可用旗标；不另建存档状态，不改正式 v16、剧情、奖励。保留513旧测试，新增4项（预计517），待 FULL PR/main。B 接入正式白沿草，C 隔离宝箱，D 调试小屋；#123/#124 保留，正式奖励待决。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [Design](docs/design/f10-06a-map-object-lifecycle.md).
+
 ## Current handoff · F10.05B2 formal task markers (2026-12-25)
 
 F10.05B1 [PR #160](https://github.com/valuetodays/rpg-next/pull/160) / [PR CI #525](https://github.com/valuetodays/rpg-next/actions/runs/51705965160) / [main CI #526](https://github.com/valuetodays/rpg-next/actions/runs/51706523930) FULL SUCCESS，main `6c594c5290273722e05db82b418b39516b642adf`；实际 XML 两次均509/509（249 core、260 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[合并后证据](https://github.com/valuetodays/rpg-next/pull/160#issuecomment-8052999038)。B2 正式 v16 候选：事件可选 taskHint（MAIN/SIDE/DISCOVERY），39 个显式标记，复用 B1 真实资格、单个固定合法锚点、独立 E 准备状态；HUD 菱形/三角/圆点及图例，保留六芒星与交易、旧资源无标识时保留旧调查 UI。原剧情/地图/存档不改；保留509旧测试，新增4项（预计513），加强 Q02 真实回归，待 FULL PR/main。#120/#126 保留实机集中验收；F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [Design](docs/design/f10-05b2-formal-task-markers.md).

@@ -182,10 +182,12 @@ public final class ContentLoader {
 
         var maps = new HashMap<String, EventMap>();
         var views = new HashMap<String, ContentPack.MapView>();
+        var objects = new ArrayList<MapObjectCatalog.Definition>();
         for (String id : mapIds) {
             String prefix = "map." + id + ".";
             MapSpatialData spatial = spatialCatalog.map(id);
             String name = take(prefix + "name");
+            objects.addAll(mapObjects(id, prefix));
             var npcs = new HashMap<String, TilePosition>();
             var names = new HashMap<String, String>();
             for (String npc : ids(prefix + "actors")) {
@@ -259,7 +261,34 @@ public final class ContentLoader {
                 }
             }
         }
-        return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal, environment);
+        return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal, environment,
+            com.valuetodays.rpgnext.core.event.SceneActorIdentities.empty(), new MapObjectCatalog(objects));
+    }
+
+    private List<MapObjectCatalog.Definition> mapObjects(String mapId, String prefix) {
+        if (!data.containsKey(prefix + "objects")) {
+            return List.of();
+        }
+        var objects = new ArrayList<MapObjectCatalog.Definition>();
+        for (String id : ids(prefix + "objects")) {
+            String key = prefix + "object." + id + ".";
+            var conditions = new ArrayList<FlagCondition>();
+            String raw = data.remove(key + "conditions");
+            if (raw != null) {
+                for (String value : list(raw, ";")) {
+                    var pair = parts(value, ":", 2);
+                    conditions.add(switch (pair[0]) {
+                        case "FLAG_TRUE" -> new FlagCondition(pair[1], true);
+                        case "FLAG_FALSE" -> new FlagCondition(pair[1], false);
+                        default -> throw new IllegalArgumentException("Invalid map object presence condition: " + value);
+                    });
+                }
+            }
+            objects.add(new MapObjectCatalog.Definition(mapId, id, tile(take(key + "tile")),
+                data.remove(key + "image"), data.remove(key + "event"), conditions,
+                MapObjectCatalog.Collision.valueOf(take(key + "collision"))));
+        }
+        return List.copyOf(objects);
     }
 
     private Map<String, com.valuetodays.rpgnext.core.event.WorldNpc.Slot> worldNpcs(String prefix, Set<String> actors) {
