@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.04B · 老人实际归家后私下对白
+
+F10.04A2c [PR #155](https://github.com/valuetodays/rpg-next/pull/155) / [PR CI #513](https://github.com/valuetodays/rpg-next/actions/runs/51622529497) / [main CI #514](https://github.com/valuetodays/rpg-next/actions/runs/51623079647) FULL SUCCESS，main `0349740e9813400cee5ec5ef3cccebd3b9f34cdd`；本轮重新下载实际 XML 两次各 500/500（246 core、254 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。B 正式 v13 候选：Q03 原三步走到 M01(10,10) 后先安全跨图进入 M08(1,3)，再播放原私下对白及清理，保留身份 char_g、台词、朝向、任务守卫、银两、存档结构；保留全部旧测试，新增一项非法尾段与当前版本存档重试（预计 501），待 FULL PR/main。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓，不关闭反馈。 [设计](design/f10-04b-elder-return-before-private-dialogue.md)。
+
 ## 最新交接 · F10.04A2c 妇人正式跨图续演
 
 F10.04A2b [PR #154](https://github.com/valuetodays/rpg-next/pull/154) / [PR CI #510](https://github.com/valuetodays/rpg-next/actions/runs/51618879479) / [main CI #511](https://github.com/valuetodays/rpg-next/actions/runs/51619600019) FULL SUCCESS，main `ae6ccafd3daa2453361b0eecb9be551a125e7ade`，实际 XML 各 500/500（246 core、254 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。A2c 正式内容 v12：妇人 char_h 绑定 M01 HOME/M03 VISIT、两端独立 passage，先实际离场再私下对白，领队作用域、既有任务守卫、原文及经济不变。保留 500 项测试（A2a 终末跨图变体单独测试，A2b 正式副本直接回归），更新原正式交付时点与门审计契约，待 FULL PR/main。F10.04B 再处理老人；F10.10、F10.09B、#122、正式美术、第二章、RC2 暂缓，不关闭反馈。 [设计](design/f10-04a2c-production-pharmacy-lifecycle.md)。

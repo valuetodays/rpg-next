@@ -70,8 +70,18 @@ class ElderHomeLifecycleCandidateTest {
             var route = new ArrayList<TilePosition>();
             trial.drain(runtime -> {
                 assertEquals("M01", runtime.map().id());
-                assertFalse(runtime.progress().flag("q03_delivered"));
-                assertTrue(hasLetter(trial));
+                boolean crossed = runtime.progress().flag("q03_delivered");
+                assertEquals(crossed, runtime.progress().flag("q03_completed"));
+                assertEquals(!crossed, hasLetter(trial));
+                assertFalse(runtime.progress().completedOnce().contains(new EventKey("M01", "q03_deliver")));
+                assertFalse(trial.game.canSave());
+                if (crossed) {
+                    assertFalse(runtime.movement().positions().containsKey("elder"));
+                }
+                if (runtime.dialogue() != null && runtime.dialogue().text().equals("若是他日后知道了，怪你多事呢？")) {
+                    assertTrue(crossed);
+                    assertTrue(runtime.locked("player"));
+                }
                 if (runtime.dialogue() != null && runtime.dialogue().text().startsWith("老人家，我们遇见了")) {
                     assertEquals(new TilePosition(10, 6), runtime.movement().position("player"));
                     assertEquals(new TilePosition(11, 6), runtime.movement().position("liuqinghe"));
@@ -82,7 +92,9 @@ class ElderHomeLifecycleCandidateTest {
                     route.add(at);
                 }
             });
-            assertEquals(List.of(WAITING, VILLAGE_ARRIVAL, new TilePosition(10, 9), VILLAGE_DEPARTURE), route);
+            assertEquals(List.of(WAITING, VILLAGE_ARRIVAL, new TilePosition(10, 9)), route.subList(0, 3));
+            assertTrue(route.size() == 3 || route.equals(List.of(WAITING, VILLAGE_ARRIVAL,
+                new TilePosition(10, 9), VILLAGE_DEPARTURE)));
             delivered(trial);
             assertEquals(scopes, trial.game.snapshot().leaderScopes());
             assertEquals(silver, trial.game.silver());
@@ -142,6 +154,58 @@ class ElderHomeLifecycleCandidateTest {
                 retry.talkActor("elder", "q03_deliver");
                 delivered(retry);
             }
+        }
+    }
+
+    @Test void invalidPrivateTailCannotReturnElderOrReleaseLetterAndCorrectedPackCanRetry() throws Exception {
+        var valid = fixture(directory.resolve("tail-valid"), "");
+        for (String reject : List.of("bad-face", "bad-cleanup")) {
+            var p = new ChapterOnePlaythroughTest.Playthrough(fixture(directory.resolve(reject), reject));
+            openInvestigation(p);
+            enterHome(p);
+            start(p);
+            leaveHome(p);
+            settle(p, WAITING);
+            accept(p);
+            var before = p.game.snapshot();
+            // An outer leader scope must survive both failure and successful retry.
+            var scopes = new ArrayList<com.valuetodays.rpgnext.core.content.GameSave.LeaderScope>();
+            scopes.add(new com.valuetodays.rpgnext.core.content.GameSave.LeaderScope("fixture.chapter", "char_b"));
+            scopes.addAll(before.leaderScopes());
+            p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(before.world(),
+                before.characters(), before.bag(), before.silver(), scopes));
+            p.speed();
+            p.interactActor("elder");
+            p.expectEvent("q03_deliver");
+            p.drain(runtime -> {
+                assertFalse(runtime.progress().flag("q03_delivered"));
+                assertFalse(runtime.progress().flag("q03_completed"));
+                assertTrue(hasLetter(p));
+                assertTrue(runtime.dialogue() == null
+                    || !runtime.dialogue().text().equals("若是他日后知道了，怪你多事呢？"));
+            });
+            assertTrue(p.game.runtime().history().stream().anyMatch(trace ->
+                "NPC_CROSS_COMMIT".equals(trace.actionType())
+                    && trace.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.FAILED));
+            local(p, VILLAGE_DEPARTURE);
+            assertTrue(hasLetter(p));
+            assertEquals(TaskState.ACTIVE, task(p));
+            assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "q03_deliver")));
+            assertEquals(scopes, p.game.snapshot().leaderScopes());
+            assertEquals(before.bag(), p.game.bag());
+            assertEquals(before.silver(), p.game.silver());
+            assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
+            p.roundTrip(directory.resolve(reject + ".sav"));
+            var retry = new ChapterOnePlaythroughTest.Playthrough(valid);
+            retry.game.restore(p.game.snapshot());
+            retry.speed();
+            settle(retry, WAITING);
+            retry.talkActor("elder", "q03_deliver");
+            delivered(retry);
+            assertEquals(List.of(scopes.getFirst()), retry.game.snapshot().leaderScopes());
+            assertEquals("char_b", retry.game.mapLeaderIdentity().orElseThrow());
+            assertEquals(before.silver(), retry.game.silver());
+            assertEquals(before.bag(), retry.game.bag());
         }
     }
 
@@ -242,7 +306,7 @@ class ElderHomeLifecycleCandidateTest {
         }
         var actual = Set.copyOf(data.lines().toList());
         for (String line : overlay.lines().filter(value -> !value.isBlank() && !value.startsWith("#")).toList()) {
-            // Only these three exact F08 passage values are superseded by the verified A2b geometry.
+            // F10.03 supersedes the three passage values; F10.04B reorders only Q03 delivery.
             String expected = switch (line) {
                 case "map.M08.event.q03_start.action.22.targets=1,2" ->
                     "map.M08.event.q03_start.action.22.targets=1,3";
@@ -252,16 +316,38 @@ class ElderHomeLifecycleCandidateTest {
                     "map.M01.event.q03_deliver.action.35.route=M01/10,10/M08/1,3/RIGHT";
                 default -> line;
             };
+            String delivery = "map.M01.event.q03_deliver.action.";
+            if (expected.startsWith(delivery)) {
+                int end = expected.indexOf('.', delivery.length());
+                int action = Integer.parseInt(expected.substring(delivery.length(), end));
+                if (action >= 18) {
+                    int reordered = action == 35 ? 18 : action + 1;
+                    expected = delivery + reordered + expected.substring(end);
+                }
+            }
             assertTrue(actual.contains(expected), "Production must preserve verified candidate key: " + expected);
         }
+        assertTrue(actual.contains("map.M01.event.q03_deliver.action.18.dialogueTail=true"));
+        assertTrue(actual.contains("map.M01.event.q03_deliver.action.18.sceneTail=true"));
         if (reject.equals("start")) {
             String guard = "map.M08.event.q03_start.action.24.expected=investigation_open:true";
             assertTrue(data.contains(guard));
             data = data.replace(guard, guard.replace(":true", ":false"));
         } else if (reject.equals("deliver")) {
-            String guard = "map.M01.event.q03_deliver.action.35.expected=investigation_open:true";
+            String guard = "map.M01.event.q03_deliver.action.18.expected=investigation_open:true";
             assertTrue(data.contains(guard));
             data = data.replace(guard, guard.replace(":true", ":false"));
+        }
+        if (reject.equals("bad-face")) {
+            String face = "map.M01.event.q03_deliver.action.19.actor=liuqinghe";
+            assertTrue(data.contains(face));
+            data = data.replace(face, "map.M01.event.q03_deliver.action.19.actor=elder");
+        } else if (reject.equals("bad-cleanup")) {
+            String despawn = "map.M01.event.q03_deliver.action.33.type=DESPAWN_ACTOR";
+            assertTrue(data.contains(despawn));
+            data = data.replace(despawn, "map.M01.event.q03_deliver.action.33.type=WAIT");
+            data = data.replace("map.M01.event.q03_deliver.action.33.actor=liuqinghe",
+                "map.M01.event.q03_deliver.action.33.seconds=0");
         }
         Files.writeString(chapter, data);
         return StoryContentBundle.load(root);

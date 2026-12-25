@@ -203,8 +203,8 @@ class ElderHomeDirectedDoorCandidateTest {
             data = replace(data, "map.M08.event.q03_start.action.24.expected=investigation_open:true",
                 "map.M08.event.q03_start.action.24.expected=investigation_open:false");
         } else if (reject.equals("deliver")) {
-            data = replace(data, "map.M01.event.q03_deliver.action.35.expected=investigation_open:true",
-                "map.M01.event.q03_deliver.action.35.expected=investigation_open:false");
+            data = replace(data, "map.M01.event.q03_deliver.action.18.expected=investigation_open:true",
+                "map.M01.event.q03_deliver.action.18.expected=investigation_open:false");
         }
         if (!reject.isEmpty()) {
             Files.writeString(chapter, data);

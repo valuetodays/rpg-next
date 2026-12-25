@@ -56,7 +56,7 @@ class ClassifiedRuleFilesTest {
         }
         var loaded = StoryContentBundle.load(root);
         assertTrue(legacy.manifest().rules().isEmpty());
-        assertEquals("chapter-01-classified-v12", loaded.manifest().revision());
+        assertEquals("chapter-01-classified-v13", loaded.manifest().revision());
         assertEquals(293, old.size());
         assertEquals(4, loaded.manifest().rules().size());
         var classified = new LinkedHashMap<>(ClassifiedRuleFiles.load(loaded.manifest().rules(), StoryContentBundle.directory(root)));
