@@ -207,7 +207,7 @@ class EquipmentShopInteriorCandidateTest {
         // This is an isolated candidate, not a migration or a promise of cross-revision save compatibility.
     }
 
-    private static final String MIGRATION = """
+    static final String MIGRATION = """
         save.staticNpcRelocations=equipment
         save.staticNpcRelocation.equipment.fromMap=M01
         save.staticNpcRelocation.equipment.actor=equipment_vendor
@@ -223,6 +223,82 @@ class EquipmentShopInteriorCandidateTest {
         var chapter = root.resolve(CHAPTER);
         Files.writeString(chapter, Files.readString(chapter) + "\n" + rule);
         return root;
+    }
+
+    @Test void installedFormalV20MigratesV19VillageAndPreservesOriginalSaveForRollback() throws Exception {
+        Path home = directory.resolve("formal-home");
+        assertEquals(V19, HistoricalV19.installAndActivate(home, directory.resolve("frozen-v19-source")));
+        var old = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        old.door("pharmacy_door", "M03", "player");
+        old.interactRegion("pharmacy_shop");
+        old.game.trade("herb", false, 1);
+        old.game.closeShop();
+        old.door("exit_to_m01", "M01", "from_pharmacy");
+        var original = old.game.snapshot();
+        Path save = directory.resolve("original-v19.sav");
+        SaveFile.write(save, original);
+        byte[] bytes = Files.readAllBytes(save);
+        Path root = directory.resolve("formal-export");
+        StoryContentBundle.exportBundled(root);
+        String revision = ContentInstallation.install(home, root);
+        assertEquals("chapter-01-classified-v20", revision);
+        assertEquals(V19, ContentInstallation.resolve(home).getFileName().toString());
+        ContentInstallation.activate(home, revision);
+        var migrated = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        migrated.game.restore(SaveFile.read(save));
+        migrated.speed();
+        var positions = new java.util.HashMap<>(original.world().positions());
+        var facing = new java.util.HashMap<>(original.world().facing());
+        assertEquals(new TilePosition(31, 13), positions.remove("equipment_vendor"));
+        assertNotNull(facing.remove("equipment_vendor"));
+        assertEquals(changedOccupancy(original, positions, facing), migrated.game.snapshot());
+        migrated.roundTrip(directory.resolve("formal-v20-village.sav"));
+        migrated.door("equipment_shop_door", "M09", "player");
+        assertEquals(Direction.RIGHT, migrated.game.runtime().facing("player"));
+        migrated.interactRegion("equipment_shop");
+        migrated.game.trade("sword", false, 1);
+        migrated.game.trade("shoes", true, 1);
+        migrated.game.closeShop();
+        assertEquals(1, migrated.game.silver());
+        assertEquals(1, migrated.game.bag().count("shoes"));
+        Path newSave = directory.resolve("formal-v20-shop.sav");
+        migrated.roundTrip(newSave);
+        migrated.door("exit_equipment_shop", "M01", "from_equipment_shop");
+        assertEquals(Direction.LEFT, migrated.game.runtime().facing("player"));
+        assertTrue(migrated.game.shopMarkers().isEmpty());
+        assertArrayEquals(bytes, Files.readAllBytes(save));
+
+        ContentInstallation.activate(home, V19);
+        var rollback = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        rollback.game.restore(SaveFile.read(save));
+        assertEquals(original, rollback.game.snapshot());
+        assertThrows(IllegalArgumentException.class, () -> rollback.game.restore(SaveFile.read(newSave)));
+        assertEquals(original, rollback.game.snapshot());
+        assertArrayEquals(bytes, Files.readAllBytes(save));
+        ContentInstallation.activate(home, revision);
+        var again = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        again.game.restore(SaveFile.read(newSave));
+        assertEquals(SaveFile.read(newSave), again.game.snapshot());
+    }
+
+    @Test void formalV20RetainsUnchangedMapSaveAndStrictRelocationRejection() throws Exception {
+        var old = new ChapterOnePlaythroughTest.Playthrough(HistoricalV19.load());
+        old.door("pharmacy_door", "M03", "player");
+        var pharmacy = old.game.snapshot();
+        Path save = directory.resolve("v19-pharmacy.sav");
+        SaveFile.write(save, pharmacy);
+        var current = new ChapterOnePlaythroughTest.Playthrough();
+        current.game.restore(SaveFile.read(save));
+        assertEquals(pharmacy, current.game.snapshot());
+        current.roundTrip(directory.resolve("v20-pharmacy.sav"));
+        old.door("exit_to_m01", "M01", "from_pharmacy");
+        var original = old.game.snapshot();
+        var positions = new java.util.HashMap<>(original.world().positions());
+        var facing = new java.util.HashMap<>(original.world().facing());
+        positions.put("equipment_vendor", new TilePosition(34, 8));
+        var before = current.game.snapshot();
+        assertThrows(IllegalArgumentException.class, () -> current.game.restore(changedOccupancy(original, positions, facing)));
+        assertEquals(before, current.game.snapshot());
     }
 
     private static GameSave changedOccupancy(GameSave save, Map<String, TilePosition> positions,

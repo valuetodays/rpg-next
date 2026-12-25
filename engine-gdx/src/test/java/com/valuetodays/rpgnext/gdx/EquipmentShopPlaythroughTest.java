@@ -25,11 +25,13 @@ class EquipmentShopPlaythroughTest {
         assertEquals(1, inventory.drops("ambush").get("coat"));
     }
 
-    @Test void realVillageCounterAndPharmacyTradeWithoutPlotAndRoundTrip() throws Exception {
+    @Test void realIndoorCounterAndPharmacyTradeWithoutPlotAndRoundTrip() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough();
         var flags = Map.copyOf(p.game.runtime().progress().flags());
         var once = Set.copyOf(p.game.runtime().progress().completedOnce());
         var tasks = p.game.storyTasks();
+        assertTrue(p.game.shopMarkers().isEmpty());
+        p.door("equipment_shop_door", "M09", "player");
         var markers = p.game.shopMarkers();
         assertEquals(1, markers.size());
         assertEquals("equipment_shop", markers.getFirst().eventId());
@@ -55,6 +57,7 @@ class EquipmentShopPlaythroughTest {
         assertEquals(tasks, p.game.storyTasks());
         p.roundTrip(directory.resolve("equipment-sale.sav"));
 
+        p.door("exit_equipment_shop", "M01", "from_equipment_shop");
         p.door("pharmacy_door", "M03", "player");
         p.interactRegion("pharmacy_shop");
         assertEquals("青溪药铺", p.game.shop().name());
@@ -66,6 +69,8 @@ class EquipmentShopPlaythroughTest {
         assertEquals(11, p.game.silver());
         p.game.closeShop();
         p.door("exit_to_m01", "M01", "from_pharmacy");
+        assertTrue(p.game.shopMarkers().isEmpty());
+        p.door("equipment_shop_door", "M09", "player");
 
         p.interactRegion("equipment_shop");
         p.game.trade("shoes", true, 1);

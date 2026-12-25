@@ -19,7 +19,7 @@ class ElderHomePortalContentTest {
         Path root = directory.resolve("doors");
         fixture(root);
         var bundle = StoryContentBundle.load(root);
-        assertEquals(7, bundle.manifest().maps().size());
+        assertEquals(8, bundle.manifest().maps().size());
         var home = bundle.maps().spatialCatalog().map("M08");
         assertFalse(home.collision().isWalkable(WALL_DOOR));
         assertTrue(home.collision().isWalkable(new TilePosition(1, 2)));

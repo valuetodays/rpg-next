@@ -49,7 +49,8 @@ class ElderHomePrototypeTest {
 
     @Test
     void fixtureMapsMatchProductionSpatialCatalogWithDeclaredCompanionAnchor() throws Exception {
-        var bundle = StoryContentBundle.load((Path) null);
+        // F08 spatial comparison is against the frozen pre-shop-relocation pack.
+        var bundle = HistoricalV19.load();
         assertTrue(bundle.manifest().maps().containsKey("M08"));
         assertEquals(WAITING, bundle.maps().map("M01").actors().get("elder"));
         assertTrue(bundle.maps().map("M01").regions().containsKey("elder_home_door"));

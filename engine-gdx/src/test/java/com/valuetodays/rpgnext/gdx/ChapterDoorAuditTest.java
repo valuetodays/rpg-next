@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F10.03B2: verify all twelve promoted physical directions and independent NPC passages. */
+/** F10.03B2: verify all fourteen promoted physical directions and independent NPC passages. */
 class ChapterDoorAuditTest {
     @TempDir Path directory;
 
@@ -45,7 +45,9 @@ class ChapterDoorAuditTest {
         door("M02", "exit_to_kitchen", "M07", "player", 19, 14, 9, 2, true, Direction.UP),
         door("M07", "exit_to_inn", "M02", "from_kitchen", 9, 1, 20, 14, true, Direction.RIGHT),
         door("M01", "elder_home_door", "M08", "player", 10, 9, 2, 2, true, Direction.RIGHT),
-        door("M08", "exit_elder_home", "M01", "from_elder_home", 1, 2, 9, 9, true, Direction.LEFT));
+        door("M08", "exit_elder_home", "M01", "from_elder_home", 1, 2, 9, 9, true, Direction.LEFT),
+        door("M01", "equipment_shop_door", "M09", "player", 34, 8, 2, 3, true, Direction.RIGHT),
+        door("M09", "exit_equipment_shop", "M01", "from_equipment_shop", 1, 3, 33, 8, true, Direction.LEFT));
 
     private StoryContentBundle installed() throws Exception {
         var root = directory.resolve("pack");
@@ -55,7 +57,7 @@ class ChapterDoorAuditTest {
 
     @Test void accountsForEveryPhysicalTransferAndSeparatesScriptedTransfersAndEnding() throws Exception {
         var bundle = installed();
-        assertEquals(7, bundle.manifest().maps().size());
+        assertEquals(8, bundle.manifest().maps().size());
         var spatial = bundle.maps().spatialCatalog();
         var actual = new HashSet<String>();
         int scripted = 0;
@@ -101,10 +103,10 @@ class ChapterDoorAuditTest {
                 }
             }
         }
-        assertEquals(12, actual.size());
-        assertEquals(12, DOORS.stream().filter(Door::touch).count());
+        assertEquals(14, actual.size());
+        assertEquals(14, DOORS.stream().filter(Door::touch).count());
         assertEquals(3, scripted);
-        assertEquals(13, bundle.portals().values().stream().mapToInt(List::size).sum());
+        assertEquals(15, bundle.portals().values().stream().mapToInt(List::size).sum());
         assertEquals(1, bundle.portals().values().stream().flatMap(List::stream)
             .filter(ChapterPortals.Marker::ending).count());
 
@@ -166,7 +168,7 @@ class ChapterDoorAuditTest {
             || p.toMap().equals("M08") && p.arrival().equals(floor)).count());
     }
 
-    @Test void allSixPairsUseRealInputAndSaveRestoreWithoutImmediateReverseTransfer() throws Exception {
+    @Test void allSevenPairsUseRealInputAndSaveRestoreWithoutImmediateReverseTransfer() throws Exception {
         var bundle = installed();
         var p = new ChapterOnePlaythroughTest.Playthrough(bundle);
         var exercised = new HashSet<String>();
@@ -178,6 +180,8 @@ class ChapterDoorAuditTest {
         cross(p, "exit_to_m01", exercised);
         cross(p, "elder_home_door", exercised);
         cross(p, "exit_elder_home", exercised);
+        cross(p, "equipment_shop_door", exercised);
+        cross(p, "exit_equipment_shop", exercised);
 
         // Unlock the two gated outdoor routes through the existing real main-story path, not seeded flags.
         p = new ChapterOnePlaythroughTest.Playthrough(bundle);

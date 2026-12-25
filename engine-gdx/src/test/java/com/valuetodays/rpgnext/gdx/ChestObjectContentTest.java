@@ -195,7 +195,7 @@ class ChestObjectContentTest {
             assertThrows(IOException.class, () -> StoryContentBundle.load(fixture.root()));
         }
         var formal = StoryContentBundle.load((Path) null);
-        assertEquals("chapter-01-classified-v19", formal.manifest().revision());
+        assertEquals("chapter-01-classified-v20", formal.manifest().revision());
         assertEquals(List.of("q02_herb"), formal.chapter().objects().definitions().stream().map(MapObjectCatalog.Definition::id).toList());
     }
 }

@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.07B2b2 装备铺正式迁移
+
+F10.07B2b1 [PR #173](https://github.com/valuetodays/rpg-next/pull/173) / [PR CI #554](https://github.com/valuetodays/rpg-next/actions/runs/51755029665) / [main CI #555](https://github.com/valuetodays/rpg-next/actions/runs/51756442647) FULL SUCCESS，main `fb6930d4893dcdb73b205da91acf248566cd81a4`，实际 XML 两次均544/544（255 core、289 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[PR 证据](https://github.com/valuetodays/rpg-next/pull/173#issuecomment-8061192018)。B2b2 正式 v20 候选：原样采用 B1 的 M01/M09/art，manifest revision v20，章配置仅在 B1 上追加 B2a 迁移规则；M01 露天柜台退役，M09 室内独立交易、门与朝向不变，原台词/价格/任务保留。历史 v19 快照不变，现行地图、门、商店、整章回归更新，保留544旧测试并新增2项（预计546，255 core/291 gdx），真实安装/旧档正向迁移/新档重读/原档回退/不相关地图兼容/错误锚点拒绝。生产 Java、CI、Ruleset 不变；待 FULL PR/main，不保证 v20 新档反向读取 v19，保留更新前存档；实际桌面待集中验收，#121 等不关闭。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-07b2b2-formal-equipment-shop.md)。
+
 ## 最新交接 · F10.07B2b1 冻结 v19 回归包
 
 F10.07B2a [PR #172](https://github.com/valuetodays/rpg-next/pull/172) / [PR CI #552](https://github.com/valuetodays/rpg-next/actions/runs/51752051625) / [main CI #553](https://github.com/valuetodays/rpg-next/actions/runs/51753795062) FULL SUCCESS，main `db88f9646a324bba2525ca05c69db9faa3fe7402`，两次实际 XML 均542/542（255 core、287 gdx），0 failure/error/skip；EquipmentShopInteriorCandidateTest 6/6，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/172#issuecomment-8060905449)。B2b1 候选冻结正式 v19 完整19个 manifest 文件的原 Git blob（包括图块/人物占位 PNG），只在 gdx 测试资源中；HistoricalV19 不回退当前资源，历史 B1/B2a、A2/A3/A4/A4b、规则/旧安装回归改用固定包，原断言保留。新增2项（预计544，core255/gdx289），检查全部 blob 指纹、真实安装及当前 v19 字节同一性。不改生产资源、生产 Java、CI；FULL PR/main 通过后 B2b2 才升级正式 v20、调整受影响的现行商店/门/地图/整章测试并增加 v20 回归。仍待真实桌面验收，#121 等不关闭；F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-07b2b1-frozen-v19-regression-pack.md)。

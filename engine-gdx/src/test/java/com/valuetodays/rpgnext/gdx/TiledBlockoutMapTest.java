@@ -33,7 +33,7 @@ class TiledBlockoutMapTest {
     }
 
     @Test
-    void allSevenChapterMapsLoadWithExpectedDimensionsAndLayers() throws Exception {
+    void allEightChapterMapsLoadWithExpectedDimensionsAndLayers() throws Exception {
         var cases = new Object[][] {
             {"m01-qingxi-village.tmj", "M01", 48, 36},
             {"m02-linxi-inn.tmj", "M02", 22, 16},
@@ -41,7 +41,8 @@ class TiledBlockoutMapTest {
             {"m04-east-bank.tmj", "M04", 44, 28},
             {"m05-old-warehouse.tmj", "M05", 22, 16},
             {"m07-inn-kitchen.tmj", "M07", 12, 10},
-            {"m08-elder-home.tmj", "M08", 8, 7}
+            {"m08-elder-home.tmj", "M08", 8, 7},
+            {"m09-equipment-shop.tmj", "M09", 10, 8}
         };
         for (var entry : cases) {
             var map = load((String) entry[0]);
@@ -154,7 +155,7 @@ class TiledBlockoutMapTest {
         var maps = ChapterOneTiledMaps.load(TiledBlockoutMapTest.class.getClassLoader());
         MapSpatialCatalog catalog = maps.spatialCatalog();
 
-        assertEquals(Set.of("M01", "M02", "M03", "M04", "M05", "M07", "M08"), catalog.maps().keySet());
+        assertEquals(Set.of("M01", "M02", "M03", "M04", "M05", "M07", "M08", "M09"), catalog.maps().keySet());
         assertEquals(new TilePosition(9, 17), catalog.map("M01").defaultSpawn());
         assertEquals(new TilePosition(33, 19), catalog.map("M01").spawnPoint("from_inn"));
         assertEquals(new TilePosition(18, 19), catalog.map("M01").spawnPoint("from_pharmacy"));
@@ -178,6 +179,8 @@ class TiledBlockoutMapTest {
         assertTrigger(catalog.map("M05"), "warehouse-exit", MapSpatialData.TriggerMode.POSITION, "M04");
         assertTrigger(catalog.map("M01"), "elder-home-door", MapSpatialData.TriggerMode.POSITION, "M08");
         assertTrigger(catalog.map("M08"), "elder-home-exit", MapSpatialData.TriggerMode.POSITION, "M01");
+        assertTrigger(catalog.map("M01"), "equipment-shop-door", MapSpatialData.TriggerMode.POSITION, "M09");
+        assertTrigger(catalog.map("M09"), "equipment-shop-exit", MapSpatialData.TriggerMode.POSITION, "M01");
         assertTrigger(catalog.map("M01"), "chapter-exit", MapSpatialData.TriggerMode.POSITION, null);
         for (var map : catalog.maps().values()) {
             var marked = new HashSet<TilePosition>();
