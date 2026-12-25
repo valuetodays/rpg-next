@@ -27,12 +27,15 @@ class MapObjectContentTest {
         var tile = baseline.chapter().catalog().map("M04").regions().get("q02_herb").tiles().iterator().next();
         var chapter = root.resolve(baseline.manifest().chapter());
         var prefix = "map.M04.object.test_collect.";
-        String legacy = Files.readString(chapter).replace("""
+        // Bundled resources may retain CRLF on Windows; match configuration lines independent of checkout EOL.
+        String current = Files.readString(chapter).replace("\r\n", "\n");
+        String legacy = current.replace("""
             map.M04.objects=q02_herb
             map.M04.object.q02_herb.tile=17,8
             map.M04.object.q02_herb.collision=MAP
             map.M04.object.q02_herb.event=q02_collect
             """, "");
+        assertNotEquals(current, legacy, "Formal object declaration must be removed in this isolated fixture");
         Files.writeString(chapter, legacy);
         assertTrue(StoryContentBundle.load(root).chapter().objects().definitions().isEmpty());
         String config = legacy + "\nmap.M04.objects=test_collect,test_decor\n"
