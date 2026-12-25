@@ -269,3 +269,94 @@ ZIP 根目录 rpg-next-art/characters/char_b/，新增 illustrations/ 独立 I01
 沿用既有 960×540 逻辑画布，候选预览 1280×720；使用当前用户实机地图证据作静态背景，人物立绘向对白框上方延伸、眉眼不被对话框遮挡，保留地图上下文。单人置左侧（给地图留空间）；双人左右；三人左/中/右，尽量不遮挡彼此面部。底部文本、说话者姓名及继续提示始终清晰，普通对白没有半身立绘仍使用既有小头像或无头像。当前发言者 RGB 亮度 100%，其他候选 45%，alpha 不变，姓名色/发言标识可辅助区分；亮度在渲染时控制，不重复导出亮暗资源。过渡 0.15–0.25 秒为未来候选，不在静态图声称已实现。人物中途进入/退出及表情切换为后续能力，不改变事件、剧情条件、选择与存档。静态验收包括：构图、脸部可见、层级、亮暗区分及文本对比度。其他人物仅匿名临时视觉占位，避免提前确定沈舟或许砚正式造型；示例对白非正式剧本。
 
 后续 F10.12 多人立绘对白演出机制仅作为待规划候选（需授权后复核与现有 SAY/portraitActor/expression 及外置 presentation 的复用方式），不预设新脚本语言或变更存档，不改变普通对白，不在本轮加入引擎。实际窗口、GPU、切换过渡、剧情控制及正式美术验收全都待验证。
+
+## 13. D26.04B · 半身表情与对白静态候选交付（2026-12-26）
+
+§12 方案 [PR #199](https://github.com/valuetodays/rpg-next/pull/199) 已合并；main `177da8691ccdb383c2bda148e96c67724290b976`，PR CI #609 / Main CI #610 DOCS SUCCESS，实际 audit ZIP CRC 正常、errors=[]、required build success，Windows FULL 按既有 DOCS 策略未运行。先正式记录方案再生成样板。
+
+### 13.1 实际生成与预览
+
+以 §8 A01 和 §10 E01-NEUTRAL 为原始参考先生成 H01-NEUTRAL；其余五份使用该 H01 与各 E01 同情绪图（SMILE→HAPPY）逐份编辑生成。原生六份 PNG 均 1024×1536 RGBA；保留原始字节，未达到 4096×6144 原生目标、不插值冒充。每张单独等比缩放 512×768 RGBA。A01/E01/I01 不覆盖。两份匿名成人江湖人物甲/乙均独立生成透明占位，不属于任何正式角色。实际表情与衣装、发饰、构图比较一致但并非像素相同；愤怒和忧虑均有皱眉，未来仍需检查快切辨识与边缘 alpha。最大 alpha 实测至少 245/255，非宣称完全不透明；PNG 解码、尺寸及包含零 alpha 校验通过。
+
+以 §11.2 同一用户既有 exploration.png（SHA-256 `223a6b25ad665b4877adea0f522b42f2e572f7312c57102c41b233cb04519da9`）作为底图，Inkscape 静态排版，1280×720、人物区域 390×585，面部均在对白框上方；单人左；双人左右；三人左中右，额外三人切换对照，只有当前发言者 100% RGB，其他 45% RGB（alpha 不变），固定位置。发言/聆听标识仅为辅助候选而非强制 UI，45% 对深色服装偏暗待实机微调。示例文本/临时人物非正式剧本或沈舟、许砚造型。底图使用暂时地图美术，HUD 在静态预览部分被标签覆盖，非正式 UI 规定。3840×2160 对照页是组合排版、非原生4K单图。实际人工检查四张预览与对照页，文字可读、头部可见、状态明确；未测试真实 GPU、DPI、动态过渡、事件功能、低分辨率及 UI 性能。
+
+### 13.2 归档清单
+
+根目录 `rpg-next-art/characters/char_b/`；H01 原稿 `half-body/`，派生物及预览 `exports/D26.04B/`（匿名两图在 preview-only/）。共 19 PNG + README.txt + manifest.json，ZIP CRC 正常、逐项字节一致、源图哈希校验通过。
+
+| 相对 char_b/ 路径 | 像素 | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| exports/D26.04B/char_b-A01-H01-ANGRY-512x768.png | 512×768 | 447284 | 42c0408526d45b032562d052c99b8f20078f2b3076c65a1b4925bae2cf3eb259 |
+| exports/D26.04B/char_b-A01-H01-HAPPY-512x768.png | 512×768 | 445846 | c918f809f49624a85f7762148386f14a873cd0e4abca7655927ad5b9e07630a5 |
+| exports/D26.04B/char_b-A01-H01-NEUTRAL-512x768.png | 512×768 | 440272 | 7438e54a5d1ab9759a2666e193d141acf9f798d6f9f7b65a1926a9da316015d4 |
+| exports/D26.04B/char_b-A01-H01-SAD-512x768.png | 512×768 | 443321 | f46f57113af84a7360e6e595aa5cd95cb70e480d129035402b72c29a5506e0ac |
+| exports/D26.04B/char_b-A01-H01-SURPRISED-512x768.png | 512×768 | 445195 | 33d2460cec932264faed06744283c37abd982b8e4f676e17e54f24bd171517d1 |
+| exports/D26.04B/char_b-A01-H01-WORRIED-512x768.png | 512×768 | 440902 | 8845930630a3024e15fc87385b96a802284847c8431126c55e7a316c354cc7f6 |
+| exports/D26.04B/char_b-A01-H01-expression-board-3840x2160.png | 3840×2160 | 3531610 | 3e482ec75d4e2f30fed8c8632f5923ac9a275408ccc7013a89d93ea6ec494798 |
+| exports/D26.04B/char_b-A01-dialogue-dual-1280x720.png | 1280×720 | 545063 | ae6fea01b27ca791a00a179f35092ca020fa30234745c1d3c7c363ac5d351933 |
+| exports/D26.04B/char_b-A01-dialogue-single-1280x720.png | 1280×720 | 400422 | 9354f75a86c7adebb4ff54f209b7d350b52d662e576c96af6ee15f1effaff3e3 |
+| exports/D26.04B/char_b-A01-dialogue-triple-1280x720.png | 1280×720 | 684429 | f88fe89a0d5fa85c7baeaeafe0a60b453da1403e70d2e7b3ad755cb6dc42903b |
+| exports/D26.04B/char_b-A01-dialogue-triple-switch-1280x720.png | 1280×720 | 684468 | 14f47b2628040445062e8fd6908d4f2e82c2dbd37f5a44018f0c6cfc34514966 |
+| exports/D26.04B/preview-only/P1-placeholder.png | 1024×1536 | 2286235 | fe6558831343ca2c0adb92cb46e03cf823f019f8cc57ae889adcc2288b17011a |
+| exports/D26.04B/preview-only/P2-placeholder.png | 1024×1536 | 2591073 | 3c0f4f11e2fe96b7d63b77a64b724b6366dffc7822023e13bff3011d223eadc3 |
+| half-body/char_b-A01-H01-ANGRY-master.png | 1024×1536 | 2443248 | 29b2f58edd4959f41b8620a1e38f310ca3ee1ecf517e597fc1427d29783e5024 |
+| half-body/char_b-A01-H01-HAPPY-master.png | 1024×1536 | 2468415 | 9985af83682821832b4258c7a45dc2d1f0c5a191890ec93f393e4c14a37b3345 |
+| half-body/char_b-A01-H01-NEUTRAL-master.png | 1024×1536 | 2477361 | ec94881e7510cd0ab315bc7d52c3650bce5347de98c60cf7a4dba047455b5eee |
+| half-body/char_b-A01-H01-SAD-master.png | 1024×1536 | 2475887 | d7534c6e281f74754983b586376e35a851734a4cce5cd6f33a1d94a0e7042df6 |
+| half-body/char_b-A01-H01-SURPRISED-master.png | 1024×1536 | 2445753 | 029f19e3a08826b229f6f242dbfae39d0dc52af74111764222c5680b306d3aad |
+| half-body/char_b-A01-H01-WORRIED-master.png | 1024×1536 | 2425942 | 238013777cf18b90d03f02a6344040133cc1b20d33212bcc78f4448c23727928 |
+
+ZIP `rpg-next-art-char_b-A01-D26.04B.zip`（27961138 bytes，SHA-256 `73092037c3cd12ca10a80a333b18d4203e527cf5d254273d074655c005471dcb`）及五张预览均已保存用户文件库；PNG 原图也独立生成。无需将 ZIP/PNG 提交至游戏仓库。
+
+### 13.3 实际生成提示词
+
+#### NEUTRAL
+
+```text
+Create an ORIGINAL RPG Next dark wuxia dialogue character cutout, Liu Qinghe (adult woman), using first reference for exactly her established character design, hair, muted gray-green linen layered robe, deep teal/old ivory cross collar, brown herbal pouch strap, second reference for face. Neutral calm expression. A single waist-up / upper-body illustration from top of head down through hips, both shoulders and arms fully inside frame, relaxed arms, facing slightly toward viewer's right, face visible 3/4 nearly frontal. 2:3 vertical composition, head at 10% of frame, ample 6% side margins, bottom cut at hips. Natural painterly semi-realistic game illustration, muted colors, subtle directional soft light, dark wuxia not glamour, no modern fashion, no halo, no text, no border, no props beyond established robe and pouch. Transparent background actual alpha. No other characters. Keep identity and clothing consistent with references. Highest native resolution available.
+```
+
+#### HAPPY
+
+```text
+Edit the FIRST reference (neutral upper-body cutout for RPG Next, Liu Qinghe). Change only facial expression to gentle restrained smile, soft attentive eyes, lips slightly upturned, as in SECOND facial reference. Preserve exact identity, angle, hair bun and wooden pin, garment construction, weathered gray-green linen, ivory and deep teal layers, brown belt/strap and herb bag, identical relaxed arms, placement, crop, scale and lighting. Keep top of head and side margins and waist-to-hip crop consistent with FIRST reference, 2:3 vertical. Actual transparent alpha background, clean silhouette. Do not add stage, background, text, framing, extra character, glamour, new accessories. Original game asset candidate at highest native resolution.
+```
+
+#### ANGRY
+
+```text
+Edit the FIRST reference (neutral upper-body cutout for RPG Next, Liu Qinghe). Change only facial expression to controlled anger, furrowed brow, firm lips, focused stare, not shouting, as in SECOND facial reference. Preserve exact identity, angle, hair bun and wooden pin, garment construction, weathered gray-green linen, ivory and deep teal layers, brown belt/strap and herb bag, identical relaxed arms, placement, crop, scale and lighting. Keep top of head and side margins and waist-to-hip crop consistent with FIRST reference, 2:3 vertical. Actual transparent alpha background, clean silhouette. Do not add stage, background, text, framing, extra character, glamour, new accessories. Original game asset candidate at highest native resolution.
+```
+
+#### SAD
+
+```text
+Edit the FIRST reference (neutral upper-body cutout for RPG Next, Liu Qinghe). Change only facial expression to quiet sorrow, slight downward gaze, sorrowful eyes, restrained lips, no tears, as in SECOND facial reference. Preserve exact identity, angle, hair bun and wooden pin, garment construction, weathered gray-green linen, ivory and deep teal layers, brown belt/strap and herb bag, identical relaxed arms, placement, crop, scale and lighting. Keep top of head and side margins and waist-to-hip crop consistent with FIRST reference, 2:3 vertical. Actual transparent alpha background, clean silhouette. Do not add stage, background, text, framing, extra character, glamour, new accessories. Original game asset candidate at highest native resolution.
+```
+
+#### SURPRISED
+
+```text
+Edit the FIRST reference (neutral upper-body cutout for RPG Next, Liu Qinghe). Change only facial expression to quiet surprise, slightly widened eyes, lifted brows and barely parted lips, as in SECOND facial reference. Preserve exact identity, angle, hair bun and wooden pin, garment construction, weathered gray-green linen, ivory and deep teal layers, brown belt/strap and herb bag, identical relaxed arms, placement, crop, scale and lighting. Keep top of head and side margins and waist-to-hip crop consistent with FIRST reference, 2:3 vertical. Actual transparent alpha background, clean silhouette. Do not add stage, background, text, framing, extra character, glamour, new accessories. Original game asset candidate at highest native resolution.
+```
+
+#### WORRIED
+
+```text
+Edit the FIRST reference (neutral upper-body cutout for RPG Next, Liu Qinghe). Change only facial expression to thoughtful worry, slightly knitted brow and concerned eyes, subtle tension, as in SECOND facial reference. Preserve exact identity, angle, hair bun and wooden pin, garment construction, weathered gray-green linen, ivory and deep teal layers, brown belt/strap and herb bag, identical relaxed arms, placement, crop, scale and lighting. Keep top of head and side margins and waist-to-hip crop consistent with FIRST reference, 2:3 vertical. Actual transparent alpha background, clean silhouette. Do not add stage, background, text, framing, extra character, glamour, new accessories. Original game asset candidate at highest native resolution.
+```
+
+#### P1
+
+```text
+Anonymous adult male dark wuxia traveler, roughly 30, tied-up black hair, simple dark brown and slate hemp robe, angled towards viewer left, nondescript face, reserved expression. Original generic TEMPORARY visual placeholder, no named identity, not a final character design. Semi-realistic muted painterly dark wuxia game cutout. One upper-body figure from head down to hips, both shoulders visible, arms relaxed, 2:3 vertical full-bleed transparent alpha background, no scene, no text, no weapon, no border, natural low-key lighting, clean silhouette. Highest native resolution available.
+```
+
+#### P2
+
+```text
+Anonymous adult male older dark wuxia villager, roughly 60, gray beard, dark earth-toned cloth cap and worn olive-brown robe, facing slightly left, nondescript face, serious expression. Original generic TEMPORARY visual placeholder, no named identity, not a final character design. Semi-realistic muted painterly dark wuxia game cutout. One upper-body figure from head down to hips, both shoulders visible, arms relaxed, 2:3 vertical full-bleed transparent alpha background, no scene, no text, no weapon, no border, natural low-key lighting, clean silhouette. Highest native resolution available.
+```
+
+
+仅文档交付，无 Java、运行时资源/manifest、正式剧情、存档、测试、CI/Ruleset、Issue 修改；正式 v22 与最近 FULL 575/575 基线不变，本轮 DOCS 不重跑 XML。D26.04B 美术样板已交付待评审；D26.05 行走候选下一步待用户授权，F10.12 引擎机制、F10.11D 玩家实机、正式美术、第二章及 RC2 仍未启动。
