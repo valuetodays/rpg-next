@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 
@@ -27,6 +29,51 @@ public final class EventMatcher {
             .sorted(Comparator.comparingInt(EventDefinition::priority).reversed()
                 .thenComparing(EventDefinition::id))
             .toList();
+    }
+
+    // Admission and read-only discovery share actor branch selection and repeat policy.
+    static boolean targetsActor(EventDefinition event, TriggerFact.Interaction fact) {
+        return event.triggers().stream().anyMatch(trigger ->
+            trigger instanceof ActorInteraction actor && actor.actorId().equals(fact.targetActorId()));
+    }
+
+    static List<EventDefinition> actorBranches(List<EventDefinition> candidates, TriggerFact.Interaction fact) {
+        return fact.targetActorId() == null ? List.of()
+            : candidates.stream().filter(event -> targetsActor(event, fact)).toList();
+    }
+
+    static boolean repeatable(EventMap map, EventDefinition event, GameProgress progress, Set<String> perLoad) {
+        return switch (event.repeat()) {
+            case REPEATABLE -> true;
+            case ONCE_PER_MAP_LOAD -> !perLoad.contains(event.id());
+            case ONCE -> !progress.completed(new GameProgress.EventKey(map.id(), event.id()));
+        };
+    }
+
+    static Stream<EventDefinition> currentlyEligible(EventMap map, List<EventDefinition> candidates,
+                                                       TriggerFact fact, Map<String, TilePosition> positions,
+                                                       Map<String, Boolean> flags, Resources resources,
+                                                       Predicate<EventDefinition> repeatable) {
+        return candidates.stream().filter(repeatable).filter(event ->
+            conditionsHold(map, event, fact.actorId(), positions, flags, resources));
+    }
+
+    /**
+     * Snapshot preview only. Actor interaction selects its first eligible branch (even if none);
+     * region interaction may have multiple eligible candidates. The scheduler still queues region
+     * candidates before checking conditions at execution time; this does not change that policy.
+     */
+    static List<EventDefinition> previewInteraction(EventMap map, TriggerFact.Interaction fact,
+                                                     Map<String, TilePosition> positions,
+                                                     Map<String, Boolean> flags, Resources resources,
+                                                     Predicate<EventDefinition> repeatable) {
+        var candidates = candidates(map, fact);
+        var actorBranches = actorBranches(candidates, fact);
+        if (!actorBranches.isEmpty()) {
+            return currentlyEligible(map, actorBranches, fact, positions, flags, resources, repeatable)
+                .limit(1).toList();
+        }
+        return currentlyEligible(map, candidates, fact, positions, flags, resources, repeatable).toList();
     }
 
     private static boolean matches(EventMap map, Trigger trigger, TriggerFact fact) {

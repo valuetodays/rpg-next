@@ -8,6 +8,7 @@ import com.valuetodays.rpgnext.core.event.EventDefinition.*;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventMatcher;
+import com.valuetodays.rpgnext.core.event.InteractionTargets;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.event.SceneActorIdentities;
 import com.valuetodays.rpgnext.core.event.ShopInteractionMarkers;
@@ -680,6 +681,15 @@ public final class GameSession {
             }
         }
         return List.copyOf(result);
+    }
+
+    /** Explicitly selected event IDs on the current map; no implicit story disclosure. */
+    public List<InteractionTargets.Marker> eventInteractionTargets(Set<String> eventIds) {
+        var selected = Set.copyOf(eventIds);
+        if (mode != Mode.EXPLORING || runtime == null || selected.isEmpty()) {
+            return List.of();
+        }
+        return InteractionTargets.collect(runtime, resources(), event -> selected.contains(event.id()));
     }
 
     /** Shop presentation follows actual event eligibility without mutating the runtime. */
