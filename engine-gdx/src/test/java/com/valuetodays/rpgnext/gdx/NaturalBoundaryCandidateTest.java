@@ -39,7 +39,7 @@ class NaturalBoundaryCandidateTest {
 
     private Path exportVariant(String name, String prefix, String revision) throws Exception {
         Path root = directory.resolve(name);
-        StoryContentBundle.exportBundled(root);
+        HistoricalV19.export(root);
         var manifest = StoryContentBundle.load(root).manifest();
         assertEquals(V19, manifest.revision());
         for (String id : List.of("M01", "M04")) {
@@ -57,7 +57,7 @@ class NaturalBoundaryCandidateTest {
                 || file.equals(manifest.maps().get("M04"))) {
                 continue;
             }
-            try (var original = StoryContentBundle.bundled(getClass().getClassLoader()).open(file)) {
+            try (var original = HistoricalV19.source().open(file)) {
                 assertArrayEquals(original.readAllBytes(), Files.readAllBytes(root.resolve(file)), file);
             }
         }
@@ -72,7 +72,7 @@ class NaturalBoundaryCandidateTest {
     }
 
     private Path activateHistoricalV18(Path home) throws Exception {
-        assertEquals(V19, ContentInstallation.initialize(home));
+        assertEquals(V19, HistoricalV19.installAndActivate(home, directory.resolve("frozen-v19-source")));
         var source = exportVariant("historical-v18", FIXTURE, V18);
         assertEquals(V18, ContentInstallation.install(home, source));
         ContentInstallation.activate(home, V18);

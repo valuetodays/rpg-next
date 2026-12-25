@@ -24,7 +24,7 @@ class VillageLivingSpaceMigrationTest {
 
     private Path historicalV18() throws Exception {
         Path root = directory.resolve("historical-v18");
-        StoryContentBundle.exportBundled(root);
+        HistoricalV19.export(root);
         var manifest = StoryContentBundle.load(root).manifest();
         assertEquals(V19, manifest.revision());
         for (String id : List.of("M01", "M04")) {
@@ -64,7 +64,7 @@ class VillageLivingSpaceMigrationTest {
 
     @Test void formalV19ChangesOnlyThirtyTwoExistingBlockedExteriorTiles() throws Exception {
         Path home = directory.resolve("install");
-        assertEquals(V19, ContentInstallation.initialize(home));
+        assertEquals(V19, HistoricalV19.installAndActivate(home, directory.resolve("frozen-v19-source")));
         Path current = ContentInstallation.resolve(home);
         Path old = historicalV18();
         var before = StoryContentBundle.load(old);
@@ -108,7 +108,7 @@ class VillageLivingSpaceMigrationTest {
 
     @Test void allTwelveFormerCandidateFootprintRealV18SavesLoadV19AndRollback() throws Exception {
         Path home = directory.resolve("save-migration");
-        assertEquals(V19, ContentInstallation.initialize(home));
+        assertEquals(V19, HistoricalV19.installAndActivate(home, directory.resolve("frozen-v19-source")));
         Path current = ContentInstallation.resolve(home);
         assertEquals(V18, ContentInstallation.install(home, historicalV18()));
         ContentInstallation.activate(home, V18);

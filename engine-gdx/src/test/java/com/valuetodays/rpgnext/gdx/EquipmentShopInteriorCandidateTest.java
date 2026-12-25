@@ -31,7 +31,8 @@ class EquipmentShopInteriorCandidateTest {
 
     private Path candidateRoot() throws Exception {
         Path root = directory.resolve("candidate");
-        StoryContentBundle.exportBundled(root);
+        var bundledBefore = StoryContentBundle.load((Path) null).manifest();
+        HistoricalV19.export(root);
         var original = StoryContentBundle.load(root).manifest();
         assertEquals(V19, original.revision());
         Map<String, String> replacements = Map.of(
@@ -48,7 +49,7 @@ class EquipmentShopInteriorCandidateTest {
             if (replacements.containsKey(file)) {
                 continue;
             }
-            try (var input = StoryContentBundle.bundled(getClass().getClassLoader()).open(file)) {
+            try (var input = HistoricalV19.source().open(file)) {
                 assertArrayEquals(input.readAllBytes(), Files.readAllBytes(root.resolve(file)), file);
             }
         }
@@ -57,7 +58,7 @@ class EquipmentShopInteriorCandidateTest {
         var expected = new HashSet<>(original.files());
         expected.add(M09);
         assertEquals(expected, new HashSet<>(loaded.manifest().files()));
-        assertEquals(V19, StoryContentBundle.load((Path) null).manifest().revision());
+        assertEquals(bundledBefore, StoryContentBundle.load((Path) null).manifest());
         return root;
     }
 
@@ -71,7 +72,7 @@ class EquipmentShopInteriorCandidateTest {
     }
 
     @Test void externalShopReusesFootprintAndExistingEconomyWithOneMerchantAndTwoPortals() throws Exception {
-        var old = StoryContentBundle.load((Path) null);
+        var old = HistoricalV19.load();
         var pack = candidate();
         var village = pack.maps().map("M01");
         var before = old.maps().map("M01");
@@ -180,7 +181,7 @@ class EquipmentShopInteriorCandidateTest {
 
     @Test void oldV19VillageSaveIsRejectedAtomicallyAndReadableAfterRollback() throws Exception {
         Path home = directory.resolve("content-home");
-        assertEquals(V19, ContentInstallation.initialize(home));
+        assertEquals(V19, HistoricalV19.installAndActivate(home, directory.resolve("frozen-v19-source")));
         var old = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
         var oldState = old.game.snapshot();
         assertTrue(oldState.world().positions().containsKey("equipment_vendor"));
@@ -234,7 +235,7 @@ class EquipmentShopInteriorCandidateTest {
 
     @Test void declaredRelocationMigratesOldVillageSaveWithoutChangingOtherState() throws Exception {
         Path home = directory.resolve("migration-home");
-        assertEquals(V19, ContentInstallation.initialize(home));
+        assertEquals(V19, HistoricalV19.installAndActivate(home, directory.resolve("frozen-v19-source")));
         var old = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
         old.door("pharmacy_door", "M03", "player");
         old.interactRegion("pharmacy_shop");
@@ -269,7 +270,7 @@ class EquipmentShopInteriorCandidateTest {
     }
 
     @Test void declaredRelocationStillRejectsWrongAnchorCollisionFormerCounterAndOtherActor() throws Exception {
-        var old = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load((Path) null));
+        var old = new ChapterOnePlaythroughTest.Playthrough(HistoricalV19.load());
         var original = old.game.snapshot();
         var migrated = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(migrationRoot(MIGRATION)));
         var initial = migrated.game.snapshot();

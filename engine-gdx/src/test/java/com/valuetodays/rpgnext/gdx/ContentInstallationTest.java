@@ -65,7 +65,7 @@ class ContentInstallationTest {
         byte[] original = Files.readAllBytes(previous.resolve("content/prologue.properties"));
 
         Path classified = directory.resolve("classified");
-        StoryContentBundle.exportBundled(classified);
+        HistoricalV19.export(classified);
         var bundle = StoryContentBundle.load(classified);
         String revision = ContentInstallation.install(home, classified);
         assertEquals("chapter-01-classified-v19", revision);
@@ -86,7 +86,7 @@ class ContentInstallationTest {
         assertArrayEquals(original, Files.readAllBytes(previous.resolve("content/prologue.properties")));
 
         Path bad = directory.resolve("missing-rule");
-        StoryContentBundle.exportBundled(bad);
+        HistoricalV19.export(bad);
         Path manifest = bad.resolve(StoryContentBundle.MANIFEST);
         Files.writeString(manifest, Files.readString(manifest).replace("revision=" + revision, "revision=missing-rule"));
         Files.delete(bad.resolve(bundle.manifest().rules().get("skills")));
