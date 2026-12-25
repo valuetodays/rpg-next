@@ -201,3 +201,52 @@ Edit the supplied original neutral head-and-shoulders expression master of adult
 ```
 
 D26.03 非正式候选交付完成，D26.04 头像/立绘小尺寸样板为下一计划阶段，不在本轮执行。正式 v22 及 575/575 工程基线不变；未重跑全量 JUnit（本次纯文档），F10.11D 集中玩家实机仍待定，不关闭 Issue，不启动第二章或 RC2。
+
+## 11. D26.04 · 柳清禾游戏头像、立绘及静态 UI 尺寸样板（2026-12-26）
+
+用户授权本阶段仅制作非正式候选：6 张头像、1 张立绘、静态对话预览并保留高清母稿，不接入正式游戏。基线 main `2b4531562a31718fde9804ee909cbff77aceede3`（Main #606 DOCS SUCCESS）；正式 v22 和 575/575 工程基线不变。
+
+### 11.1 现有契约及转换规范
+
+核查 [尺寸规范](art-resource-size-v01.md) 和 [E01B.02](obj-01-e01b-02-character-portraits.md) 及当前 StoryGame、StaticImageArt：逻辑视口 960×540，SAY 显式 portraitActor/expression，已知稳定角色 ID char_b；未指定或缺表情回退 NEUTRAL，未绑定保持原 UI。头像 256×256 PNG，实际 contain(44,45,64,64) 逻辑区域；有头像文字左边 x124，宽792，底板 rect(24,16,912,113+extra)，色 #172c30。独立人物立绘页 contain(368,104,224,336)，P/Esc 返回，不在对白直接绘制全身。运行时静态图片采样可由配置选 LINEAR/NEAREST，插画推荐后续对照 LINEAR；本轮未改配置或运行 GPU。1280×720 物理视口的头像约85.33×85.33，立绘约298.67×448；实际 DPI、字体与过滤待实机。
+
+头像直接以 §10 六张独立 1254×1254 原始 PNG 等比 Lanczos 缩放为 256×256 8-bit RGBA，无裁切、无重新生成、保留统一中性底色（alpha 全255，头像是有意带底的方形候选，而非透明 cutout）。未将 UI 边框、文字或状态烘焙；透明头像另行评估，当前保持视觉一致性。源图 SMILE 对应已确认标准 ID HAPPY，文件名为 HAPPY，源图不改名或覆盖。其余 NEUTRAL/ANGRY/SAD/SURPRISED/WORRIED 同名；任何正式外置绑定另行授权，不由对白文本推断表情。ImageMagick 示例：
+
+```bash
+magick input.png -filter Lanczos -resize 256x256 -alpha set -define png:color-type=6 output.png
+```
+
+全身立绘：ChatGPT 图像生成（具体模型版本 UNKNOWN）以 A01 原始 PNG 参考编辑生成 I01 透明候选，独立保存原生 1024×1536 RGBA；不是逐像素抠图，有小幅细节变化，不替换原 A01。原图保留实际 alpha (0–254)。以 ImageMagick Lanczos 等比缩至496×744再居中扩展为512×768透明画布，预留边缘，导出 alpha 实测0–255，非零 alpha bbox (142,12,357,751)（右下为开区间），四周有透明边界，无裁切身体或拉伸。原稿与导出路径分开：
+
+```bash
+magick input.png -filter Lanczos -resize 496x744 -gravity center -background none -extent 512x768 -define png:color-type=6 output.png
+```
+
+实际生成提示词（仅 A01 原图输入，transparent_background=true）：
+
+```text
+Remove only the studio background and foot-contact shadow from the supplied original full-body A01 concept of Liu Qinghe (RPG Next char_b), producing ONE isolated full-length transparent PNG cutout, 2:3 vertical composition at the highest available native resolution. Preserve the exact original character identity, three-quarter pose, natural face, eye direction, practical dark hair low bun and simple wood hairpin, gray-green linen jacket, deep teal/ivory cross-collar, layered skirt, trousers, brown tied boots, brown crossbody healer pouch with herbs and bandage, both hands and all feet. Do not redesign or beautify; keep the same neutral diffuse illumination and material colors. No new weapons, accessories, effects, ground, shadow, frame, typography or checkerboard baked in. Preserve complete hair and shoes within safe transparent margins, actual alpha transparency around the silhouette and between arms/legs where visible. This is an isolated non-production candidate cutout derived from the A01 reference; do not claim it is pixel-identical. No other figures.
+```
+
+### 11.2 静态预览方法与后续验收
+
+以用户提供的既有 Windows 桌面证据 `rpg-next-75ee1144d54f-20261225T101129684Z.zip` 中 launcher-desktop/build/desktop-evidence/desktop-spaces/exploration.png（1280×720；SHA-256 `223a6b25ad665b4877adea0f522b42f2e572f7312c57102c41b233cb04519da9`）作为原地图背景，Inkscape SVG 排版模拟上述实际底板/头像/文本位置及颜色，示例“别急，先让我看看伤势。”只用于样板，不属于正式剧本；另在1920×1210对照板展示独立立绘区域裁切示意和6个128px/64px头像。标注静态预览而非本次实机截图，不承诺与 GPU/字体/实际材质取样逐像素一致。实际对照板检查：人物身份辨识、发饰/配色一致，立绘头脚完整、透明区域与深底整体协调；64px 的悲伤和忧虑比较接近，细微情绪可读性需后续实际 GPU 及100%/200% DPI检查。绘制尺寸/布局/采样和头像是否改为透明均暂不冻结。背景为用户现有游戏截图，地图仍是旧临时美术，不是新地图或正式场景验收。正式资源分发授权和 ASSET-LICENSES.md 另核查。
+
+### 11.3 文件清单与归档
+
+ZIP 根目录 rpg-next-art/characters/char_b/，新增 illustrations/ 独立 I01 原始 cutout PNG 及 exports/D26.04/{portraits,illustrations,previews}/。D26.02 A01 源图和 D26.03 六份高清母稿仍独立保存，核对 SHA-256 与 §6/§10 一致，不重复打包、不覆盖。实际十份文件如下：
+
+| 相对 char_b/ 路径 | 像素 | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| exports/D26.04/illustrations/char_b-A01-I01-512x768.png | 512×768 | 274870 | 4d1dec3edd629f54bbabe12d1e662c6a979fdb22daa31307336f24ba811e8840 |
+| exports/D26.04/portraits/char_b-A01-E01-ANGRY-256.png | 256×256 | 100095 | b14a5a94be1de2612cf8aff20f63cdb97af8ab3fb0264570f0d51d5d3527e89d |
+| exports/D26.04/portraits/char_b-A01-E01-HAPPY-256.png | 256×256 | 99718 | 1acb644057ffa1eddeb28598f247f084e3cb6eb9ae10778a308afdb5bb53765b |
+| exports/D26.04/portraits/char_b-A01-E01-NEUTRAL-256.png | 256×256 | 100780 | 725e61a86a0c09a1f375adf583c91ee0bf7f44080839a36e3816d5bad597e2e1 |
+| exports/D26.04/portraits/char_b-A01-E01-SAD-256.png | 256×256 | 99451 | 8c9fe9d4cf823199b0f6181dce99054a99668b1f86792ebc9dcd378fbc14c018 |
+| exports/D26.04/portraits/char_b-A01-E01-SURPRISED-256.png | 256×256 | 100747 | da3957498d21ffa88d7f5184f173b52fb9f6619a20db992672464f025325e92a |
+| exports/D26.04/portraits/char_b-A01-E01-WORRIED-256.png | 256×256 | 98597 | 30ce62a9e4378160ba6813c18242f5330ac512202a7b19c9d372b47f26805cca |
+| exports/D26.04/previews/char_b-A01-D26.04-preview.png | 1920×1210 | 587563 | 699ca8043f2e37dadf57152f45d1fc7a59d5c9ec878869d59ca01beb835fad60 |
+| exports/D26.04/previews/char_b-A01-dialogue-1280x720.png | 1280×720 | 138594 | 3c316e9eb8cc6abc2aef6df5fc7a50546dd3f76ac2f7072b2ded3fc33cad4a55 |
+| illustrations/char_b-A01-I01-cutout-master.png | 1024×1536 | 1802187 | 0125228f176b11a682f74af53e2bd1cc486785a6658a0b34848e27fbe55df668 |
+
+归档 `rpg-next-art-char_b-A01-D26.04.zip`（3405072 bytes，SHA-256 `7d0a9672f038f57470010f1196843e28f52cfa2c77b0eeced0a2fd00425c66db`），10 PNG 全部实际解码为 RGBA，ZIP CRC 正常，逐项数据与归档源字节一致；两张预览及 ZIP 已保存文件库。原始 A01 与 E01 不变；本轮未把任何 PNG/ZIP 提交 Git、未新增/替换正式 presentation.json、剧本、游戏资源或 Java/测试/CI/Ruleset。仅纯文档 CI 验证，原575/575工程基线未重跑。D26.04 非正式尺寸样板完成；下一计划 D26.05 四方向行走样板（待授权）；正式资源、F10.11D 玩家实机验收、第二章、RC2、反馈 Issue 保持原边界。
