@@ -164,3 +164,12 @@ pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(c
 F10.11C：用户同意把已通过的 A 候选迁入正式资源 v22，仅 M03 next_day_visit 末尾与 manifest revision 变化；20文件完整冻结 v21 的原 Git blob。原任务、战斗、成长、旗标/完成键/存档格式、静态地图、调试18站及生产 Java 不改。保留 F10.11B 独立候选和 V20→V21 历史宝箱回归，现行全章与主支线回归迁至 v22；新增2项（预计575：265 core、310 gdx），验证正式资源字节差异、实际安装下 v21 入队前后档和 v22 新档回退 v21。待 FULL PR/main XML/audit；实际画面及玩家验收仍 NOT_TESTED，#122/#75/#124 不关闭。正式参战剧情、正式美术、第二章、RC2、最终冻结暂缓。
 
 实机仍按固定最新工程 SHA 的正常新游戏：S02 药铺相识后队伍菜单只有沈；初入 M02 客栈，柳为独立剧情角色，仍未入队；S03 救许砚、次日问询后自动返药铺，回访末尾看见柳走近沈、相向对话，结束后菜单新增 char_b、地图不重复出现柳；进入旧仓房后仍是原两人队伍及战斗。回访前后分别存档、读档，不重复播放已完成回访；检查 Q01/Q02/Q03 与章尾正常。全部 NOT_TESTED，集中试玩时核查，不单独要求用户介入。更新前保留原档；本次 v21↔v22 具体档互读由自动化验证，不保证任意历史 revision 互读。具体设计见 [F10.11C](f10-11c-formal-recruitment.md)。
+
+
+## F10.11C 工程完成证据（2026-12-25）
+
+F10.11C [PR #188](https://github.com/valuetodays/rpg-next/pull/188) / [PR CI #587](https://github.com/valuetodays/rpg-next/actions/runs/51809640077) / [Main CI #588](https://github.com/valuetodays/rpg-next/actions/runs/51810180684) FULL SUCCESS；工程 main `59b11404ae0c8df5816fa3213a3552350dce9c5c`，PR head `a258357d888edcc7509f8329737f29d357742b8a`，base `84851e53e1da0940ee96709c91f2856eb8ad2bdc`，preview `27004f2247713e47fabff0ac199f9f95170b02bd`。两次下载实际 XML artifact 17857747167 / 17858905149，CRC 正常，均575/575（265 core、310 gdx），0 failure/error/skip；FormalRecruitmentContentTest 2/2、RecruitmentCandidateTest 3/3、FormalChestContentTest 3/3、ChapterOnePlaythroughTest 32/32。两次 audit artifact 17857593105 / 17856924884，精确 checkout/head/base、FULL、五阶段 success、errors=[]、desktop BLOCKED_ENVIRONMENT，delivery 按原策略 skipped，required build success。Git tree 验证20/20历史 v21 blob 相同且仅两处生产文件变化；Protect main active、no bypass。 [实际证据](https://github.com/valuetodays/rpg-next/pull/188#issuecomment-8070478366)。
+
+正式 v22，M03 回访后双方相向对白，原技术入队时点不变；真实安装、v21 前/后入队磁盘档升级、v22 新档重读及回退 v21 均通过，保留原档字节，不保证任意历史 revision 互读。独立18站不变；当前 SHA 的实际本地 Windows/GPU/人类玩家体验 NOT_TESTED，旧 Windows 证据只对应旧 SHA。#122/#75/#124 刚核查均 open；既有其他反馈不关闭。F10.11D 集中实机待用户有时间，不要求单独验收；正式参战剧情、进一步宝箱分布、正式美术、第二章、RC2、最终冻结不启动。
+
+后续集中实机优先固定工程 SHA `59b11404ae0c8df5816fa3213a3552350dce9c5c`，使用现有 worktree/本地 CI 与18站/正式新游戏矩阵；不得将旧 Windows 结果移植到该 SHA。纯证据文档提交不改变工程基线。当前不要求用户立即执行。
