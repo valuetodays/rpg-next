@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.05B2 formal task markers (2026-12-25)
+
+F10.05B1 [PR #160](https://github.com/valuetodays/rpg-next/pull/160) / [PR CI #525](https://github.com/valuetodays/rpg-next/actions/runs/51705965160) / [main CI #526](https://github.com/valuetodays/rpg-next/actions/runs/51706523930) FULL SUCCESS，main `6c594c5290273722e05db82b418b39516b642adf`；实际 XML 两次均509/509（249 core、260 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[合并后证据](https://github.com/valuetodays/rpg-next/pull/160#issuecomment-8052999038)。B2 正式 v16 候选：事件可选 taskHint（MAIN/SIDE/DISCOVERY），39 个显式标记，复用 B1 真实资格、单个固定合法锚点、独立 E 准备状态；HUD 菱形/三角/圆点及图例，保留六芒星与交易、旧资源无标识时保留旧调查 UI。原剧情/地图/存档不改；保留509旧测试，新增4项（预计513），加强 Q02 真实回归，待 FULL PR/main。#120/#126 保留实机集中验收；F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [Design](docs/design/f10-05b2-formal-task-markers.md).
+
 ## Current handoff · F10.05B1 interaction target projection (2026-12-25)
 
 F10.05A2 [PR #159](https://github.com/valuetodays/rpg-next/pull/159) / [PR CI #523](https://github.com/valuetodays/rpg-next/actions/runs/51703959822) / [main CI #524](https://github.com/valuetodays/rpg-next/actions/runs/51704373308) FULL SUCCESS，main `41fcda74aad5d7a98948a09fb1ba80ffa15084a4`；实际 XML 两次均 506/506（247 core、259 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。B1 候选：统一商店和显式任务事件的只读交互目标投影，真实 NPC 优先级、重复/资源/空间守卫、当前面向、动态占用；保持调度区域队列语义，保留旧 HUD 和调查 API、正式 v15 不变。新增3项回归（预计509），待 FULL PR/main；B2 再接入正式主支线与传送图标。#120/#126 不关闭；F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [Design](docs/design/f10-05b1-interaction-target-projection.md).
