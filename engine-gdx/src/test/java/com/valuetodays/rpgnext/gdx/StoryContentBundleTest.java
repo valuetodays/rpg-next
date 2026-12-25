@@ -11,6 +11,28 @@ import static org.junit.jupiter.api.Assertions.*;
 class StoryContentBundleTest {
     @TempDir Path directory;
 
+    @Test void externalDialogueIconTagsLoadAndRejectUnknownWithoutChangingBundledContent() throws Exception {
+        Path root = directory.resolve("inline-dialogue-icons");
+        StoryContentBundle.exportBundled(root);
+        Path file = root.resolve(StoryContentBundle.load(root).manifest().chapter());
+        String original = Files.readString(file);
+        var lines = original.lines().toList();
+        String authored = lines.stream().filter(line -> line.startsWith("map.") && line.contains(".text="))
+            .findFirst().orElseThrow();
+        String changed = original.replace(authored, authored + "<icon:coin><g><icon:medicine></g>");
+        assertNotEquals(original, changed);
+        Files.writeString(file, changed);
+        assertDoesNotThrow(() -> StoryContentBundle.load(root));
+        for (String invalid : java.util.List.of("<icon:unknown>", "<icon:coin", "</icon:coin>")) {
+            Files.writeString(file, original.replace(authored, authored + invalid));
+            assertThrows(IOException.class, () -> StoryContentBundle.load(root), invalid);
+        }
+        assertFalse(StoryContentBundle.load((Path) null).chapter().catalog().maps().values().stream()
+            .flatMap(map -> map.events().stream()).flatMap(event -> event.actions().stream())
+            .anyMatch(action -> action instanceof com.valuetodays.rpgnext.core.event.EventDefinition.Say say
+                && UiRichText.dialogue(say.text()).spans().stream().anyMatch(span -> span.icon() != null)));
+    }
+
     @Test void exportedContentCanChangeWithoutRecompilingAndDoesNotChangeBundledContent() throws Exception {
         var original = StoryContentBundle.load((Path) null);
         Path root = directory.resolve("外置 content");

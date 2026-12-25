@@ -97,7 +97,9 @@ final class StoryFont {
             }
         }
         var required = new StringBuilder();
-        chars.forEach(required::append);
+        var icons = java.util.Arrays.stream(DialogueIcon.values())
+            .filter(icon -> chars.contains(icon.glyph())).toList();
+        chars.stream().filter(ch -> DialogueIcon.forGlyph(ch) == null).forEach(required::append);
         String windows = System.getenv("WINDIR");
         if (windows == null || windows.isBlank()) {
             throw new IllegalStateException("Windows font directory unavailable");
@@ -120,12 +122,13 @@ final class StoryFont {
                 font = generator.generateFont(params);
                 boolean complete = true;
                 for (char ch : chars) {
-                    if (!Character.isWhitespace(ch) && font.getData().getGlyph(ch) == null) {
+                    if (DialogueIcon.forGlyph(ch) == null && !Character.isWhitespace(ch) && font.getData().getGlyph(ch) == null) {
                         complete = false;
                         break;
                     }
                 }
                 if (complete) {
+                    DialogueIconAtlas.attach(font, icons);
                     font.getData().setScale(1f / scale);
                     retained = true;
                     return font;
@@ -148,6 +151,11 @@ final class StoryFont {
         if (action instanceof Say line) {
             add(chars, line.speaker());
             add(chars, line.text());
+            for (var span : UiRichText.dialogue(line.text()).spans()) {
+                if (span.icon() != null) {
+                    chars.add(span.icon().glyph());
+                }
+            }
         } else if (action instanceof ShowProp prop) {
             add(chars, prop.title());
             add(chars, prop.text());

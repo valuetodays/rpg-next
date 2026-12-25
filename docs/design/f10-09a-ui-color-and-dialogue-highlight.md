@@ -25,3 +25,8 @@
 ## 用户决定 · F10.09B 暂缓（2026-12-24）
 
 F10.09A1 PR #146 / PR CI #492 / [main CI #493](https://github.com/valuetodays/rpg-next/actions/runs/51592172382) FULL SUCCESS，main `67522b6219f2bd337f84009c5223451f1020e20c`，实际 XML 各 483/483（238 core、245 gdx），零 failure/error/skip，audit errors=[]，桌面 BLOCKED_ENVIRONMENT。箭头实机仍待集中验证。用户明确暂缓 F10.09B 对白行内图标，保留独立后续待办，不实施；恢复 F10.03A2b。
+
+
+## 2026-12-25 恢复 F10.09B
+
+用户同意恢复独立行内图标研发，原颜色验收不变。见 [F10.09B](f10-09b-inline-dialogue-icons.md)。

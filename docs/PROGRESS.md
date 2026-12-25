@@ -2,6 +2,12 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.09B 对白行内图标候选
+
+当前工程基线 `3886ff0fb7cc35bb18b2c774d28267fcad800a5d`，PR #180 / Main CI #571 FULL SUCCESS，实际 561/561（265 core、296 gdx），0 failure/error/skip；文档 main `e97f0000ad51e865bb471e2855b8fdfd934bffc3`，CI #572/#573 DOCS SUCCESS。用户本轮明确同意继续此前暂缓的 F10.09B。
+
+F10.09B 候选仅 SAY 正文支持 `<icon:coin>`、`<icon:medicine>`、`<icon:quest>`，三种程序生成的独立纹理占位，沿用 GlyphLayout 同一排版和已有颜色，未知/不完整/内部保留字符拒绝；不依赖 emoji 或正式美术。仅需要图标时增加 StoryFont owning texture page，DPI 重建及退出随 font 释放；调试包增加(26,1)对白图标站，原17站不动，正式 v20 与剧情/存档不变。保留561项，新增6项预计567（265 core、302 gdx），待 FULL PR/main，实际桌面待集中验收；其它暂缓范围不改，反馈 Issue 不关闭。 [设计](design/f10-09b-inline-dialogue-icons.md)。
+
 ## 最新交接 · F10.10A/B 工程完成，集中试玩延后
 
 F10.10B [PR #180](https://github.com/valuetodays/rpg-next/pull/180) / [PR CI #570](https://github.com/valuetodays/rpg-next/actions/runs/51790074423) / [main CI #571](https://github.com/valuetodays/rpg-next/actions/runs/51790605675) FULL SUCCESS，工程 main `3886ff0fb7cc35bb18b2c774d28267fcad800a5d`，实际 XML 两次均561/561（265 core、296 gdx），0 failure/error/skip，RestrictedBattleScenarioTest 6/6、DebugRoomStationsTest 20/20、DebugRoomIsolationTest 4/4、ChapterOnePlaythroughTest 32/32。audit errors=[]、五阶段 success、desktop BLOCKED_ENVIRONMENT。[实际证据](https://github.com/valuetodays/rpg-next/pull/180#issuecomment-8067286470)。重新下载 Main #571 XML artifact 17850288072、audit artifact 17850882023 核对一致。

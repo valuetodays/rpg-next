@@ -20,7 +20,11 @@ record UiRichText(List<Span> spans) {
         }
     }
 
-    record Span(String text, Tone tone) {
+    record Span(String text, Tone tone, DialogueIcon icon) {
+        Span(String text, Tone tone) {
+            this(text, tone, null);
+        }
+
         Span {
             Objects.requireNonNull(text);
             Objects.requireNonNull(tone);
@@ -52,7 +56,11 @@ record UiRichText(List<Span> spans) {
             if (span.tone().hex != null) {
                 result.append("[#").append(span.tone().hex).append(']');
             }
-            result.append(span.text().replace("[", "[["));
+            if (span.icon() == null) {
+                result.append(span.text().replace("[", "[["));
+            } else {
+                result.append(span.icon().glyph());
+            }
             if (span.tone().hex != null) {
                 result.append("[]");
             }
@@ -63,10 +71,27 @@ record UiRichText(List<Span> spans) {
     /** Four paired tags from the reference formatter; nested recognized tags restore the parent color. */
     static UiRichText dialogue(String text) {
         Objects.requireNonNull(text);
+        if (text.chars().anyMatch(ch -> DialogueIcon.forGlyph(ch) != null)) {
+            throw new IllegalArgumentException("Reserved dialogue icon glyph in authored text");
+        }
         var stack = new ArrayDeque<Character>();
         var result = new ArrayList<Span>();
         int start = 0;
         for (int i = 0; i < text.length();) {
+            if (text.startsWith("<icon", i) || text.startsWith("</icon", i)) {
+                int end = text.indexOf('>', i);
+                if (end < 0 || !text.startsWith("<icon:", i)) {
+                    throw new IllegalArgumentException("Malformed dialogue icon tag");
+                }
+                var icon = DialogueIcon.byId(text.substring(i + 6, end));
+                if (i > start) {
+                    result.add(new Span(text.substring(start, i), stack.isEmpty() ? Tone.PLAIN : tone(stack.peek())));
+                }
+                result.add(new Span("[" + icon.label() + "]", stack.isEmpty() ? icon.tone() : tone(stack.peek()), icon));
+                i = end + 1;
+                start = i;
+                continue;
+            }
             boolean closing = text.startsWith("</", i);
             int length = closing ? 4 : 3;
             int letter = i + (closing ? 2 : 1);

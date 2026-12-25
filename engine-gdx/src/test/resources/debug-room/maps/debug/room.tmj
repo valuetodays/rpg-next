@@ -1597,6 +1597,24 @@
               "value": "true"
             }
           ]
+        },
+        {
+          "id": 55,
+          "name": "debug-dialogue_icons-counter",
+          "type": "collision",
+          "x": 832,
+          "y": 256,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
+              "type": "string",
+              "value": "true"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -2090,6 +2108,34 @@
               "value": "全员参战"
             }
           ]
+        },
+        {
+          "id": 56,
+          "name": "debug-dialogue_icons",
+          "type": "trigger",
+          "x": 832,
+          "y": 256,
+          "width": 32,
+          "height": 32,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "regionId",
+              "type": "string",
+              "value": "dialogue_icons"
+            },
+            {
+              "name": "interaction",
+              "type": "string",
+              "value": "INTERACT"
+            },
+            {
+              "name": "debugLabel",
+              "type": "string",
+              "value": "对白图标"
+            }
+          ]
         }
       ],
       "opacity": 1,
@@ -2140,7 +2186,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 55,
+  "nextobjectid": 57,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.11.2",
@@ -2169,7 +2215,7 @@
     {
       "name": "blockoutVersion",
       "type": "string",
-      "value": "F10.10B"
+      "value": "F10.09B"
     }
   ]
 }
