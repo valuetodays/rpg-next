@@ -34,7 +34,7 @@ class RestrictedBattleScenarioTest {
         return source.replace(KEY, KEY + "\nmap.trail.event.ambush.action.1.excluded=" + ids);
     }
 
-    private static GameSession prepared(String source, boolean joined, boolean heroDown) {
+    private static GameSession prepared(String source, boolean joined, boolean heroDown) throws Exception {
         var content = ContentLoader.load(new StringReader(source));
         var game = new GameSession(content, n -> 0);
         game.newGame();
