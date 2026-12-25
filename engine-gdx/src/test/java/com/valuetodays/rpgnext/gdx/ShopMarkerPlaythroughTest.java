@@ -17,9 +17,9 @@ class ShopMarkerPlaythroughTest {
     @TempDir Path directory;
 
     @Test void actualEquipmentShopLabelDoesNotFollowDifferentReadyTiles() throws Exception {
-        // Preserve the A1 real multi-target regression in an isolated external copy, not the v15 shop.
+        // Preserve the A1 real multi-target regression in an isolated external copy, not the current indoor shop.
         var root = directory.resolve("multi-target-a1");
-        StoryContentBundle.exportBundled(root);
+        HistoricalV19.export(root);
         var map = root.resolve("maps/chapter-01/m01-qingxi-village.tmj");
         var source = Files.readString(map).replace("\r\n", "\n");
         String single = "\"name\": \"equipment-shop\",\n          \"type\": \"trigger\",\n"
@@ -47,15 +47,17 @@ class ShopMarkerPlaythroughTest {
         assertEquals(anchor, p.game.shopMarkers().getFirst().labelTile());
     }
 
-    @Test void actualEquipmentSingleCounterRejectsFormerSideTargets() throws Exception {
+    @Test void actualEquipmentSingleCounterRejectsIndoorSideTargets() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough();
-        var target = new TilePosition(31, 12);
+        assertTrue(p.game.shopMarkers().isEmpty());
+        p.door("equipment_shop_door", "M09", "player");
+        var target = new TilePosition(6, 4);
         var initial = p.game.shopMarkers().getFirst();
         assertEquals(Set.of(target), p.game.runtime().map().regions().get("equipment_shop").tiles());
         assertEquals(Set.of(target), initial.tiles());
         assertEquals(target, initial.labelTile());
-        assertEquals(new TilePosition(31, 13), p.game.runtime().movement().position("equipment_vendor"));
-        for (var side : List.of(new TilePosition(30, 12), new TilePosition(32, 12))) {
+        assertEquals(new TilePosition(6, 5), p.game.runtime().movement().position("equipment_vendor"));
+        for (var side : List.of(new TilePosition(5, 4), new TilePosition(7, 4))) {
             p.approachInteractionTiles(Set.of(side));
             var marker = p.game.shopMarkers().getFirst();
             assertEquals(target, marker.labelTile());
@@ -66,7 +68,7 @@ class ShopMarkerPlaythroughTest {
             assertNull(p.game.runtime().activeEvent());
         }
         p.approachInteractionTiles(Set.of(target));
-        assertEquals(new TilePosition(31, 11), p.player());
+        assertEquals(new TilePosition(6, 3), p.player());
         assertEquals(Direction.UP, p.game.runtime().facing("player"));
         assertEquals(target, p.game.shopMarkers().getFirst().readyTile());
         interact(p);
@@ -129,7 +131,7 @@ class ShopMarkerPlaythroughTest {
 
     @Test void actualPharmacyMarkersFollowDialogueTradeAndSaveReload() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough();
-        assertEquals(List.of("equipment_shop"), p.game.shopMarkers().stream().map(m -> m.eventId()).toList());
+        assertTrue(p.game.shopMarkers().isEmpty());
         p.door("pharmacy_door", "M03", "player");
         var targets = p.game.runtime().map().regions().get("pharmacy_shop").tiles();
         var initial = p.game.shopMarkers().getFirst();
@@ -168,7 +170,10 @@ class ShopMarkerPlaythroughTest {
         p.game.closeShop();
         assertEquals(before, p.game.shopMarkers().getFirst());
         p.door("exit_to_m01", "M01", "from_pharmacy");
+        assertTrue(p.game.shopMarkers().isEmpty());
+        p.door("equipment_shop_door", "M09", "player");
         assertEquals(List.of("equipment_shop"), p.game.shopMarkers().stream().map(m -> m.eventId()).toList());
+        p.door("exit_equipment_shop", "M01", "from_equipment_shop");
         p.door("pharmacy_door", "M03", "player");
         assertEquals(initial.tiles(), p.game.shopMarkers().getFirst().tiles());
         assertEquals(initial.labelTile(), p.game.shopMarkers().getFirst().labelTile());

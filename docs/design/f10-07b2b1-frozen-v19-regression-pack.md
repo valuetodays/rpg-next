@@ -1,6 +1,6 @@
 # F10.07B2b1 · 冻结 v19 完整历史回归包
 
-日期：2026-12-25。状态：测试候选，待 FULL PR/main，正式 v19 不变。
+日期：2026-12-25。状态：已合并，PR/main FULL SUCCESS；正式 v19 在 B2b1 不变。
 
 ## 基线与范围
 
@@ -44,5 +44,7 @@ F10.07B2a [PR #172](https://github.com/valuetodays/rpg-next/pull/172) / [PR CI #
 - 现行正式交易、传送、主线及地图审计测试未改动。本阶段仍以 v19 为正式内容。
 
 ## B2b2 后续门禁
+
+B2b1 已通过 [PR CI #554](https://github.com/valuetodays/rpg-next/actions/runs/51755029665) 和 [main CI #555](https://github.com/valuetodays/rpg-next/actions/runs/51756442647)，实际 XML 各544/544（255 core、289 gdx），0 failure/error/skip、audit errors=[]；main `fb6930d4893dcdb73b205da91acf248566cd81a4`，desktop BLOCKED_ENVIRONMENT。B2b2 见[正式迁移](f10-07b2b2-formal-equipment-shop.md)。以下为历史门禁原文。
 
 待本 PR 与 main FULL，实际 XML 预计544（255 core / 289 gdx），再复制 B1 已验过的四个变更文件及 M09、加入 B2a 迁移规则、提升 revision v20。注意现行商店及整章测试要使用新门/室内交易，旧内容版本断言要明确历史/现行归属；所有旧测试须保留，新增正式 v20 正反向存档/安装/交易/门回归。新档反向读取 v19 不保证兼容，更新前保留原档。真实桌面仍待集中验收，未关闭反馈，不引入正式美术或第二章、RC2。

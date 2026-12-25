@@ -134,7 +134,8 @@ class ExternalMapLeaderContentTest {
 
     private StoryContentBundle fixture() throws Exception {
         Path source = directory.resolve("external-leader");
-        StoryContentBundle.exportBundled(source);
+        // This external event fixture addresses the historical M01 shopkeeper.
+        HistoricalV19.export(source);
         var manifest = StoryContentBundle.load(source).manifest();
         Path growth = source.resolve(manifest.rules().get("growth"));
         String json = Files.readString(growth);

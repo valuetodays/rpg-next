@@ -74,12 +74,39 @@ class HistoricalV19Test {
         assertEquals(pack.manifest(), StoryContentBundle.load(installed).manifest());
     }
 
-    @Test void currentV19MatchesFrozenPackByteForByteBeforeFormalPromotion() throws Exception {
+    @Test void currentV20ContainsOnlyTheApprovedShopPromotion() throws Exception {
         var current = StoryContentBundle.bundled(getClass().getClassLoader());
-        assertEquals(HistoricalV19.load().manifest(), StoryContentBundle.load(current).manifest());
-        for (String path : BLOBS.keySet()) {
-            try (var old = HistoricalV19.source().open(path); var live = current.open(path)) {
-                assertArrayEquals(old.readAllBytes(), live.readAllBytes(), path);
+        var manifest = StoryContentBundle.load(current).manifest();
+        assertEquals("chapter-01-classified-v20", manifest.revision());
+        var expected = new HashSet<>(BLOBS.keySet());
+        expected.add("maps/chapter-01/m09-equipment-shop.tmj");
+        assertEquals(expected, new HashSet<>(manifest.files()));
+        assertEquals(20, manifest.files().size());
+        var changed = Map.of(
+            "content-pack.properties", "content-pack.properties",
+            "maps/chapter-01/m01-qingxi-village.tmj", "m01-qingxi-village.tmj",
+            "maps/chapter-01/m09-equipment-shop.tmj", "m09-equipment-shop.tmj",
+            "content/chapter-01-map-content.properties", "chapter-01-map-content.properties",
+            "content/chapter-01-story-art.properties", "chapter-01-story-art.properties");
+        for (String path : expected) {
+            try (var live = current.open(path)) {
+                byte[] actual = live.readAllBytes();
+                if (!changed.containsKey(path)) {
+                    try (var old = HistoricalV19.source().open(path)) {
+                        assertArrayEquals(old.readAllBytes(), actual, path);
+                    }
+                } else {
+                    try (var input = getClass().getResourceAsStream("/fixtures/f10-07b1/" + changed.get(path))) {
+                        assertNotNull(input, path);
+                        String reference = new String(input.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
+                        if (path.equals("content-pack.properties")) {
+                            reference = reference.replace("revision=fixture-f10-07b1", "revision=chapter-01-classified-v20");
+                        } else if (path.equals("content/chapter-01-map-content.properties")) {
+                            reference += "\n" + EquipmentShopInteriorCandidateTest.MIGRATION;
+                        }
+                        assertEquals(reference, new String(actual, StandardCharsets.UTF_8).replace("\r\n", "\n"), path);
+                    }
+                }
             }
         }
     }

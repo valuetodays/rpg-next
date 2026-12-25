@@ -9,21 +9,21 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChapterPortalsTest {
-    @Test void markersMatchAllTwelveTransfersAndTheSeparateEndingEvent() throws Exception {
+    @Test void markersMatchAllFourteenTransfersAndTheSeparateEndingEvent() throws Exception {
         var maps = ChapterOneTiledMaps.load();
         try (var input = ChapterPortalsTest.class.getResourceAsStream("/content/chapter-01-map-content.properties")) {
             assertNotNull(input);
             var chapter = ContentLoader.loadChapterMaps(new InputStreamReader(input, StandardCharsets.UTF_8),
                 maps.spatialCatalog());
-            // Real content contains scripted transfers as well as twelve physical portals.
+            // Real content contains scripted transfers as well as fourteen physical portals.
             // The former must never be interpreted as floor markers or require ENTER triggers.
             var transfers = chapter.catalog().maps().values().stream()
                 .flatMap(map -> map.events().stream()).flatMap(event -> event.actions().stream())
                 .filter(TransferMap.class::isInstance).map(TransferMap.class::cast).toList();
-            assertEquals(12, transfers.stream().filter(action -> action.nextEvent() == null).count());
+            assertEquals(14, transfers.stream().filter(action -> action.nextEvent() == null).count());
             assertTrue(transfers.stream().anyMatch(action -> "next_day_visit".equals(action.nextEvent())));
             var markers = ChapterPortals.collect(chapter, maps.spatialCatalog(), "story_finished");
-            assertEquals(13, markers.values().stream().mapToInt(java.util.List::size).sum());
+            assertEquals(15, markers.values().stream().mapToInt(java.util.List::size).sum());
             var village = markers.get("M01");
             var ending = village.stream().filter(ChapterPortals.Marker::ending).findFirst().orElseThrow();
             assertEquals(new TilePosition(44, 14), ending.tile());
@@ -40,6 +40,10 @@ class ChapterPortalsTest {
                 new TilePosition(10, 9), "青溪村·老人小屋", false)));
             assertTrue(markers.get("M08").contains(new ChapterPortals.Marker("exit_elder_home",
                 new TilePosition(1, 2), "青溪村", false)));
+            assertTrue(village.contains(new ChapterPortals.Marker("equipment_shop_door",
+                new TilePosition(34, 8), "青溪装备铺", false)));
+            assertTrue(markers.get("M09").contains(new ChapterPortals.Marker("exit_equipment_shop",
+                new TilePosition(1, 3), "青溪村", false)));
             assertEquals(1, markers.values().stream().flatMap(java.util.List::stream)
                 .filter(ChapterPortals.Marker::ending).count());
         }

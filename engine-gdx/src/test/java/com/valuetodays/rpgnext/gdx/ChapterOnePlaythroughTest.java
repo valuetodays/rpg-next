@@ -610,7 +610,7 @@ class ChapterOnePlaythroughTest {
 
     @Test void externalRosterSupportsMoreThanTwoCompanionsAndRetainsDepartedState() throws Exception {
         Path source = directory.resolve("roster-fixture");
-        StoryContentBundle.exportBundled(source);
+        HistoricalV19.export(source);
         var manifest = StoryContentBundle.load(source).manifest();
         Path growth = source.resolve(manifest.rules().get("growth"));
         String json = Files.readString(growth);
@@ -684,7 +684,7 @@ class ChapterOnePlaythroughTest {
         var bundle = StoryContentBundle.load(source);
         assertEquals(6, bundle.base().battle().companions().size());
         var p = new Playthrough(bundle);
-        var old = new Playthrough();
+        var old = new Playthrough(HistoricalV19.load());
         p.game.restore(old.game.snapshot());
         p.speed();
         assertEquals(old.game.snapshot(), p.game.snapshot());
@@ -801,7 +801,7 @@ class ChapterOnePlaythroughTest {
         Path manifestFile = source.resolve(StoryContentBundle.MANIFEST);
         String fixtureMapPath = "maps/chapter-01/m06-test-fixture.tmj";
         editFixture(manifestFile, "revision=" + first, "revision=engine-readiness-fixture");
-        editFixture(manifestFile, "maps=M01,M02,M03,M04,M05,M07,M08", "maps=M01,M02,M03,M04,M05,M07,M08,M06");
+        editFixture(manifestFile, "maps=M01,M02,M03,M04,M05,M07,M08,M09", "maps=M01,M02,M03,M04,M05,M07,M08,M09,M06");
         Files.writeString(manifestFile, Files.readString(manifestFile) + "\nmap.M06=" + fixtureMapPath + "\n");
 
         // Test-only extra map. Retarget the existing inn door only in this isolated fixture.
@@ -819,7 +819,7 @@ class ChapterOnePlaythroughTest {
         Files.writeString(source.resolve(fixtureMapPath), room);
 
         Path chapter = source.resolve(manifest.chapter());
-        editFixture(chapter, "maps=M01,M02,M03,M04,M05,M07,M08", "maps=M01,M02,M03,M04,M05,M07,M08,M06");
+        editFixture(chapter, "maps=M01,M02,M03,M04,M05,M07,M08,M09", "maps=M01,M02,M03,M04,M05,M07,M08,M09,M06");
         editFixture(chapter, "map.M01.event.enter_inn.action.1.map=M02",
             "map.M01.event.enter_inn.action.1.map=M06");
         editFixture(chapter, "animations=collapse,medical_care,offer", "animations=collapse,medical_care,offer,fixture_offer");
@@ -1058,7 +1058,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(first, ContentInstallation.resolve(home).getFileName().toString());
         ContentInstallation.activate(home, "engine-readiness-fixture");
         var bundle = StoryContentBundle.load(ContentInstallation.resolve(home));
-        assertEquals(8, bundle.maps().maps().size());
+        assertEquals(9, bundle.maps().maps().size());
         assertEquals(StoryArtPlan.Role.MERCHANT, bundle.art().role("fixture_keeper"));
         assertTrue(bundle.base().battle().heroGrowth().skills(0).stream()
             .anyMatch(skill -> skill.id().equals("fixture_skill")));
@@ -1270,7 +1270,7 @@ class ChapterOnePlaythroughTest {
         var old = new Playthrough(oldBundle);
         old.game.restore(SaveFile.read(baselineSave));
         assertEquals(initial, old.game.snapshot());
-        assertEquals(7, oldBundle.maps().maps().size());
+        assertEquals(8, oldBundle.maps().maps().size());
         assertFalse(oldBundle.base().inventory().items().containsKey("fixture_herb"));
         assertFalse(oldBundle.base().battle().heroGrowth().skills(0).stream()
             .anyMatch(skill -> skill.id().equals("fixture_skill")));
@@ -1552,11 +1552,11 @@ class ChapterOnePlaythroughTest {
         }
     }
 
-    /** F09: all six playtest fixes coexist in one installed v9 journey, with real input and disk saves. */
-    @Test void installedV9CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
+    /** F09: all six playtest fixes coexist in one installed current journey, with real input and disk saves. */
+    @Test void installedV20CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
         Path home = directory.resolve("F09 安装内容");
         String revision = ContentInstallation.initialize(home);
-        assertEquals("chapter-01-classified-v19", revision);
+        assertEquals("chapter-01-classified-v20", revision);
         var p = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
         playToExit(p, true, true, true, false, trial -> {
             assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));
@@ -1611,6 +1611,8 @@ class ChapterOnePlaythroughTest {
             assertEquals(List.of(ResourceFeedback.money(2)), trial.game.drainResourceFeedback());
             trial.game.closeShop();
             trial.door("exit_to_m01", "M01", "from_pharmacy");
+            assertTrue(trial.game.shopMarkers().isEmpty());
+            trial.door("equipment_shop_door", "M09", "player");
             assertEquals(List.of("equipment_shop"), trial.game.shopMarkers().stream().map(m -> m.eventId()).toList());
             trial.interactRegion("equipment_shop");
             assertEquals("青溪装备铺", trial.game.shop().name());
@@ -1623,6 +1625,7 @@ class ChapterOnePlaythroughTest {
             assertEquals(List.of(ResourceFeedback.money(-10)), trial.game.drainResourceFeedback());
             assertEquals(1, trial.game.silver());
             trial.game.closeShop();
+            trial.door("exit_equipment_shop", "M01", "from_equipment_shop");
 
             trial.door("pharmacy_door", "M03", "player");
             assertDoesNotThrow(() -> f09LeftCounter(trial, false, "q02_confirm"));
@@ -1690,7 +1693,7 @@ class ChapterOnePlaythroughTest {
         assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
         assertEquals(4, p.game.silver());
         assertMainAndSideItems(p, Set.of(), "copper_token", "letter");
-        finishChapter(p, true, Set.of("M01", "M02", "M03", "M04", "M05", "M07", "M08"));
+        finishChapter(p, true, Set.of("M01", "M02", "M03", "M04", "M05", "M07", "M08", "M09"));
         p.roundTrip(directory.resolve("f09-ending.sav"));
         assertEquals(GameSession.Mode.ENDING, p.game.mode());
         assertTrue(p.game.completed());
