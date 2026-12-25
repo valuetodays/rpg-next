@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.05A2 single-cell formal shop counters (2026-12-25)
+
+F10.05A1 [PR #158](https://github.com/valuetodays/rpg-next/pull/158) / [PR CI #520](https://github.com/valuetodays/rpg-next/actions/runs/51701672872) / [main CI #521](https://github.com/valuetodays/rpg-next/actions/runs/51702100046) FULL SUCCESS，main `1df848f4a7e222fab2c1012b3138e6c125258d05`；实际 XML 两次均504/504（247 core、257 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。A2 正式 v15 候选，M01 (31,12) 与 M03 (14,9) 单格交易；M03 顾客侧前排中心开凹位 (14,8)，经营者原坐标 (14,10) 不变。主线左列、右列加原右端列，6 格不减；Q02 两个区域及实际接近路径原样，事件/台词/价格/守卫不改，零生产 Java。保留504旧测试（A1 多格用隔离实包），新增2项真实回归（预计506），待 FULL PR/main。#120 实机仍待集中验收，不关闭。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [Design](docs/design/f10-05a2-single-cell-shop-counters.md).
+
 ## Current handoff · F10.05A1 fixed shop marker anchor (2026-12-25)
 
 F10.04C [PR #157](https://github.com/valuetodays/rpg-next/pull/157) / [PR CI #517](https://github.com/valuetodays/rpg-next/actions/runs/51699568189) / [main CI #518](https://github.com/valuetodays/rpg-next/actions/runs/51700124988) FULL SUCCESS，main `d73d9f8cf4d795b63afeb258ad6336fc37275919`；实际 XML 502/502（246 core、256 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。F10.05A1 候选将商店固定标签与动态合法目标、即时 E 交易分离；静态可接近目标中心及确定性平局规则，原 EventMatcher 资格/优先级不变。正式 v14、地图/剧情/价格不变，新增两项回归（预计504），待 FULL PR/main。A2 再迁移正前方单格交易及核查主支线；#120 未关闭，实际桌面待集中验收。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [Design](docs/design/f10-05a1-fixed-shop-marker-anchor.md).

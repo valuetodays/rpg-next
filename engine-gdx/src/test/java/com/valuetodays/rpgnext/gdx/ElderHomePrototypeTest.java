@@ -3,6 +3,7 @@ package com.valuetodays.rpgnext.gdx;
 import com.valuetodays.rpgnext.core.MapSpatialCatalog;
 import com.valuetodays.rpgnext.core.MapSpatialData;
 import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.event.GridRegion;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -91,12 +92,16 @@ class ElderHomePrototypeTest {
         assertEquals(7, catalog.maps().size());
         var formalVillage = bundle.maps().map("M01");
         var formalHome = bundle.maps().map("M08");
-        // Preserve the immutable F08 layout; F10.03B1 changes only the unrelated east-bank return spawn.
+        // Preserve the immutable F08 layout; account for only the explicitly promoted unrelated changes:
+        // F10.03B1 east-bank return spawn and F10.05A2 single-cell equipment counter.
         var priorVillage = village.spatialData();
         var updatedSpawns = new HashMap<>(priorVillage.spawnPoints());
         assertEquals(tile(42, 17), updatedSpawns.put("from_m04", tile(43, 17)));
+        var updatedRegions = new HashMap<>(priorVillage.regions());
+        assertEquals(new GridRegion("equipment_shop", Set.of(tile(30, 12), tile(31, 12), tile(32, 12))),
+            updatedRegions.put("equipment_shop", GridRegion.tile("equipment_shop", tile(31, 12))));
         assertEquals(new MapSpatialData(priorVillage.id(), priorVillage.collision(), updatedSpawns,
-            priorVillage.actorAnchors(), priorVillage.regions(), priorVillage.triggers()), formalVillage.spatialData());
+            priorVillage.actorAnchors(), updatedRegions, priorVillage.triggers()), formalVillage.spatialData());
         assertEquals(home.collision(), formalHome.collision());
         var updatedHomeSpawns = new HashMap<>(home.spawns());
         assertEquals(INDOOR_SPAWN, updatedHomeSpawns.put("player", tile(2, 2)));
