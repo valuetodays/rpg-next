@@ -1,6 +1,10 @@
 # F10.06D · 调试小屋地图物件接入
 
-日期：2026-12-25。状态：工程候选，待 FULL PR/main；桌面体验待集中验收。
+日期：2026-12-25。状态：工程完成；桌面体验待集中验收。
+
+## 工程验收
+
+F10.06D [PR #165](https://github.com/valuetodays/rpg-next/pull/165) / [PR CI #537](https://github.com/valuetodays/rpg-next/actions/runs/51722812855) / [main CI #538](https://github.com/valuetodays/rpg-next/actions/runs/51726704016) FULL SUCCESS，main `54069170a1cdd407b78a58888bf5e58ea619d66c`；实际 XML 两次均 525/525（255 core、270 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/165#issuecomment-8056340002)。
 
 ## 1. 基线与范围
 

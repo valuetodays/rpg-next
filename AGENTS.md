@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.07A1 spatial audit (2026-12-25)
+
+F10.06D [PR #165](https://github.com/valuetodays/rpg-next/pull/165) / [PR CI #537](https://github.com/valuetodays/rpg-next/actions/runs/51722812855) / [main CI #538](https://github.com/valuetodays/rpg-next/actions/runs/51726704016) FULL SUCCESS，main `54069170a1cdd407b78a58888bf5e58ea619d66c`；实际 XML 两次均 525/525（255 core、270 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/165#issuecomment-8056340002)。 F10.07A1 纯文档：正式7图静态碰撞/可达/边界审计，M01/M04 150/105 个边界阻挡格仅有基础地面；地理接缝候选 M04 原点 (48,3)，单格门守卫保留；常住/经营/来客空间规划及 A2/A3/A4/B 分批。[设计](docs/design/f10-07a1-map-spatial-audit.md)。零生产资源/Java/测试变化，待 DOCS PR/main；A2 才隔离资源+自动化，正式 v17 仍不变。#125/#133/#121 与 #123/#124/#132 保持开放；F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。
+
 ## Current handoff · F10.06D debug-room map objects (2026-12-25)
 
 F10.06C [PR #164](https://github.com/valuetodays/rpg-next/pull/164) / [PR CI #535](https://github.com/valuetodays/rpg-next/actions/runs/51718855075) / [main CI #536](https://github.com/valuetodays/rpg-next/actions/runs/51719308535) FULL SUCCESS，main `c00b1c4fd814383783eb53aaba4365dd7241dad2`；实际 XML 两次均 523/523（255 core、268 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/164#issuecomment-8055115066)。 D 候选：调试包 revision debug-room-f10-06d，原 12 站点中 gain_item 普通物件、chest/batch_receipts CHEST，保持原地图、奖励和隔离重触发；真实 ONCE、磁盘存读档、容量失败与重试、正式隔离回归，保留523项并新增2项（预计525）。零生产 Java/资源改动，正式 v17 不变；待 FULL PR/main 和集中桌面视觉验收。#123/#124/#132 仍开放，正式宝箱位置/数量/奖励待决；随后 F10.07A 先空间审计与规划。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](docs/design/f10-06d-debug-room-map-objects.md)。
