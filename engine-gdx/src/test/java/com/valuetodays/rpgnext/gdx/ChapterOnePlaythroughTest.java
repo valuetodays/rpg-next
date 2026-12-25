@@ -566,8 +566,8 @@ class ChapterOnePlaythroughTest {
         String to = "map.M03.event.next_day_visit.";
         data = replaceFixture(data, from + "actions=41", from + "actions=43");
         data = data.replace(from + "action.41.", from + "action.43.");
-        data = replaceFixture(data, to + "actions=15", to + "actions=16");
-        for (int n = 15; n >= 3; n--) {
+        data = replaceFixture(data, to + "actions=20", to + "actions=21");
+        for (int n = 20; n >= 3; n--) {
             data = data.replace(to + "action." + n + ".", to + "action." + (n + 1) + ".");
         }
         data += "\n" + from + "action.41.type=SET_ENVIRONMENT\n"
@@ -1553,10 +1553,10 @@ class ChapterOnePlaythroughTest {
     }
 
     /** F09: all six playtest fixes coexist in one installed current journey, with real input and disk saves. */
-    @Test void installedV21CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
+    @Test void installedV22CompletesConsolidatedPlaytestRouteAndEnding() throws Exception {
         Path home = directory.resolve("F09 安装内容");
         String revision = ContentInstallation.initialize(home);
-        assertEquals("chapter-01-classified-v21", revision);
+        assertEquals("chapter-01-classified-v22", revision);
         var p = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
         playToExit(p, true, true, true, false, trial -> {
             assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));

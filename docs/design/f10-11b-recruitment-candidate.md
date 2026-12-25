@@ -17,3 +17,9 @@
 - 预期 573 项（core 265、gdx 308），实际须审核 PR/main FULL XML 和 audit。实际 GPU/玩家验收未执行。正式升级 F10.11C 另行按原计划冻结完整 v21 和迁移回退验证；#122/#75 保持开放。
 
 关联：[F10.11A](f10-11a-party-recruitment-review.md)；[F10 总计划](f10-playtest-feedback-and-implementation-plan.md)。
+
+## 工程完成证据
+
+F10.11B [PR #187](https://github.com/valuetodays/rpg-next/pull/187) / [PR CI #585](https://github.com/valuetodays/rpg-next/actions/runs/51806779824) / [Main CI #586](https://github.com/valuetodays/rpg-next/actions/runs/51807233905) FULL SUCCESS，工程 main `84851e53e1da0940ee96709c91f2856eb8ad2bdc`；实际 XML artifact 17856662014 / 17857765093 均573/573（265 core、308 gdx），0 failure/error/skip；audit 17857365881 / 17857571068 精确 checkout、FULL、五阶段 success、errors=[]，desktop BLOCKED_ENVIRONMENT，delivery 按策略 skipped。首轮 #584 单个重试断言误判同步传送，已修复并全量验证。[证据](https://github.com/valuetodays/rpg-next/pull/187#issuecomment-8070006522)。
+
+F10.11C 保留独立候选测试，历史 v21 从完整冻结资源加载；参见 [正式迁移](f10-11c-formal-recruitment.md)。

@@ -58,12 +58,12 @@ class FormalChestContentTest {
 
     @Test void frozenV20AndV21OnlyChangeThreeManifestFilesAndOneMapTile() throws Exception {
         var old = HistoricalV20.load();
-        var current = StoryContentBundle.load((Path) null);
+        var current = HistoricalV21.load();
         assertEquals("chapter-01-classified-v20", old.manifest().revision());
         assertEquals("chapter-01-classified-v21", current.manifest().revision());
         assertEquals(V20_BLOBS.keySet(), new HashSet<>(old.manifest().files()));
         assertEquals(V20_BLOBS.keySet(), new HashSet<>(current.manifest().files()));
-        var source = StoryContentBundle.bundled(getClass().getClassLoader());
+        var source = HistoricalV21.source();
         for (var entry : V20_BLOBS.entrySet()) {
             try (var before = HistoricalV20.source().open(entry.getKey()); var after = source.open(entry.getKey())) {
                 byte[] raw = before.readAllBytes();
@@ -141,7 +141,7 @@ class FormalChestContentTest {
         SaveFile.write(originalPath, original);
         byte[] originalBytes = Files.readAllBytes(originalPath);
         Path root = directory.resolve("source-v21");
-        StoryContentBundle.exportBundled(root);
+        HistoricalV21.export(root);
         String revision = ContentInstallation.install(home, root);
         assertEquals("chapter-01-classified-v21", revision);
         ContentInstallation.activate(home, revision);
