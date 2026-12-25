@@ -74,3 +74,7 @@ pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(c
 | #152 | 剧情限制参战 | DEFERRED |
 
 Issues #118–134、#152 均核查为 open。用户明确认可对应实际体验后再讨论关闭；反馈失败记录地图、操作、截图、存档（如适用），不要公开上传本地路径/隐私内容。仍未确认的项目保持 NOT_TESTED。F10.09B、F10.10、#122、正式美术、第二章、RC2 和最终第一章冻结均暂缓。此文档与 [F10 计划](f10-playtest-feedback-and-implementation-plan.md)、[F09 回归](f09-consolidated-playtest-regression.md)、[F10.08B](f10-08b-debug-room-dialogue-choices.md) 一起作为验收依据。
+
+## 2026-12-25 用户决定 · 实际试玩延后
+
+用户目前没有时间试玩，要求先记录并继续一批功能；本地已验证 SHA 与工程/冒烟 PASS 原样保留，人工矩阵仍为 NOT_TESTED/DEFERRED。后续独立候选不改变该证据，也不得冒充新 SHA 的本地实际桌面验收。待用户有时间后，在确认最新工程基线与独立调试小屋功能范围后集中验收。所有反馈 Issue 不关闭。

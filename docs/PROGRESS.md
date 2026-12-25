@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.10A 候选、人工试玩延后
+
+2026-12-25 用户表示目前没有时间试玩，要求先记录并继续一批功能。F10 工程验收仍 PASS（固定 `75ee1144d54fe450d20ec830eca3e3e92bec3a83`、553/553、35 policy、真实桌面冒烟 PASS；[PR #178](https://github.com/valuetodays/rpg-next/pull/178) / CI #564/#565 DOCS SUCCESS），人工矩阵保持 NOT_TESTED/DEFERRED，反馈 Issue 不关闭。新批次优先 F10.10A 单场参战资格隔离引擎候选：BATTLE 可选 excluded，限定非主角在队永久 ID；只影响该次战斗快照，未参战无 XP/HP/MP/装备/持久状态变化；胜利、逃跑和拒绝不引入跨场标记，原 defeat 仍返回标题。正式 v20、存档格式、剧情、美术、第二章、RC2 不改；F10.09B 与 #122 暂缓。预计新增5项 JUnit（558：264 core、294 gdx），待 FULL PR/main，B 后续独立调试房。 [设计](design/f10-10-story-battle-participation.md)。
+
 ## 最新交接 · F10 Windows 本地工程验收通过
 
 F10 Windows 本地完整工程验收 PASS（精确工程 SHA `75ee1144d54fe450d20ec830eca3e3e92bec3a83`）：2026-12-25 18:11:29–18:13:27 +08:00，117.382s，实际 JUnit 553/553（259 core、294 gdx），0 failure/error/skip，35 policy PASS，全部七阶段 exit 0，FULL scope/docs errors=[]，真实 Windows 桌面 PASS（空格/中文路径、8 张 1280×720 PNG、RTX 3070、OpenAL ASSETS_READY、合成输入、隔离存档往返），内容/native/E05 更新及回退 PASS。本人实际试玩、音频听感、功能 UI 细节仍未验收；下一步同一 worktree 先调试小屋再正式第一章。#118–134/#152 保持开放；F10.09B、F10.10、#122、正式美术、第二章、RC2、冻结暂缓。 [证据及试玩矩阵](design/f10-consolidated-playtest-regression.md)。

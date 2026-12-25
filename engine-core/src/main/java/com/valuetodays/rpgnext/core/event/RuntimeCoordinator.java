@@ -890,6 +890,12 @@ public final class RuntimeCoordinator {
         current.scheduler.completeBattle(victory);
         current.reconcileNpcPresence();
     }
+    public void rejectBattle() {
+        current.scheduler.rejectBattle();
+        current.buffered = null;
+        current.suppressArrows = true;
+        current.reconcileNpcPresence();
+    }
     public void escapeBattle() {
         current.scheduler.escapeBattle();
         current.buffered = null;

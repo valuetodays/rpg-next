@@ -463,9 +463,19 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         return plainChoicePresentation(action) || action instanceof SetFlag;
     }
 
-    public record StartBattle(String encounterId) implements Action {
+    /** Exclusions apply only to this battle request, never to party membership. */
+    public record StartBattle(String encounterId, List<String> excluded) implements Action {
+        public StartBattle(String encounterId) {
+            this(encounterId, List.of());
+        }
+
         public StartBattle {
             requireId(encounterId);
+            excluded = List.copyOf(excluded);
+            excluded.forEach(EventDefinition::requireId);
+            if (excluded.stream().distinct().count() != excluded.size()) {
+                throw new IllegalArgumentException("Duplicate excluded battle member");
+            }
         }
     }
 

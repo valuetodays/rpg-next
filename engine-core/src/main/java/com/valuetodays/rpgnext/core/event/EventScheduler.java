@@ -299,6 +299,20 @@ public final class EventScheduler {
         }
     }
 
+    /** Invalid participant configuration fails the event without victory or defeat. */
+    public void rejectBattle() {
+        if (battleRequest() == null) {
+            throw new IllegalStateException("No battle waiting");
+        }
+        fail(new IllegalStateException("Battle participants unavailable"));
+        while (!queue.isEmpty()) {
+            var e = queue.removeFirst();
+            e.state = State.CANCELLED;
+            log(e, null, "battle rejected");
+            occupiedIds.remove(e.definition.id());
+        }
+    }
+
     /** Escape is cancellation, not defeat: retain current map and one-shot eligibility. */
     public void escapeBattle() {
         if (battleRequest() == null) {

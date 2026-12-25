@@ -125,6 +125,7 @@ public final class GameSession {
     private BattleCommandSelection selection;
     private Mode inventoryReturn = Mode.EXPLORING;
     private BattleEngine battle;
+    private List<CharacterState> battleParticipants = List.of();
     private BattleContent.Encounter encounter;
     private BattleEngine.RoundResult lastRound;
     private long silver;
@@ -1066,10 +1067,20 @@ public final class GameSession {
                 return;
             }
             if (runtime.battleRequest() != null) {
-                encounterId = runtime.battleRequest().encounterId();
+                var request = runtime.battleRequest();
+                var participants = party().stream()
+                    .filter(member -> !request.excluded().contains(member.growth().id())).toList();
+                if (!request.excluded().isEmpty()
+                    && (!roster.activeParty.containsAll(request.excluded())
+                        || participants.stream().noneMatch(member -> member.hp() > 0))) {
+                    runtime.rejectBattle();
+                    warn("无法开始战斗：参战队员不符合要求");
+                    return;
+                }
+                encounterId = request.encounterId();
                 encounter = content.battle().encounter(encounterId);
                 var entries = new ArrayList<Entry>();
-                party().stream().map(CharacterState::battleEntry).forEach(entries::add);
+                participants.stream().map(CharacterState::battleEntry).forEach(entries::add);
                 entries.addAll(encounter.enemies());
                 var medicines = new LinkedHashMap<String, Medicine>();
                 for (var item : content.inventory().items().values()) {
@@ -1079,6 +1090,7 @@ public final class GameSession {
                     }
                 }
                 battle = new BattleEngine(entries, choice, bag, medicines, encounter.escapeChance());
+                battleParticipants = participants;
                 selection = new BattleCommandSelection(battle);
                 lastRound = null;
                 mode = Mode.BATTLE;
@@ -1107,7 +1119,7 @@ public final class GameSession {
             long nextSilver = Math.addExact(silver, encounter.silver());
             var nextBag = victoryBag();
             var updated = new LinkedHashMap<String, CharacterState>();
-            for (var member : party()) {
+            for (var member : battleParticipants) {
                 var view = battle.combatant(member.growth().id());
                 // All participating party members receive full XP, including fallen allies.
                 updated.put(member.growth().id(), member.afterBattle(view).gainExperience(encounter.experience()));
@@ -1120,7 +1132,7 @@ public final class GameSession {
             mode = Mode.EXPLORING;
         } else if (battle.result() == BattleEngine.Result.ESCAPED) {
             var updated = new LinkedHashMap<String, CharacterState>();
-            for (var member : party()) {
+            for (var member : battleParticipants) {
                 updated.put(member.growth().id(), member.afterBattle(battle.combatant(member.growth().id())));
             }
             runtime.escapeBattle();
@@ -1146,6 +1158,7 @@ public final class GameSession {
 
     private void clearBattle() {
         battle = null;
+        battleParticipants = List.of();
         selection = null;
         encounter = null;
         encounterId = null;

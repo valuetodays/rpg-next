@@ -171,6 +171,20 @@ public record ContentPack(String title, String playerName, String initialMap,
                     }
                 }
                 for (var action : event.actions()) {
+                    if (action instanceof StartBattle start && !start.excluded().isEmpty()) {
+                        if (!targets.containsAll(start.excluded())
+                            || start.excluded().contains(battle.heroGrowth().id())) {
+                            throw new IllegalArgumentException("Battle exclusion requires known companion IDs: " + event.id());
+                        }
+                        // Reject before any authored action can commit side effects.
+                        if (event.actions().getFirst() != action
+                            || event.eligibility() != com.valuetodays.rpgnext.core.event.EventDefinition.Eligibility.PLAYER
+                            || event.triggers().size() != 1
+                            || !(event.triggers().getFirst() instanceof PositionTrigger trigger)
+                            || trigger.transition() != Transition.ENTER) {
+                            throw new IllegalArgumentException("Restricted encounter requires a fresh player ENTER starting with BATTLE: " + event.id());
+                        }
+                    }
                     if (action instanceof StartBattle start && battle.encounter(start.encounterId()).escapeChance() > 0
                         && (event.actions().getFirst() != action
                             || event.triggers().size() != 1

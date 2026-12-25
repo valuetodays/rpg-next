@@ -724,7 +724,17 @@ public final class ContentLoader {
                     yield new DialogueChoice(prompt, options);
                 }
                 case "CONFIRM" -> new ConfirmChoice(take(key + "prompt"));
-                case "BATTLE" -> new StartBattle(take(key + "encounter"));
+                case "BATTLE" -> {
+                    String encounter = take(key + "encounter");
+                    if (!data.containsKey(key + "excluded")) {
+                        yield new StartBattle(encounter);
+                    }
+                    var excluded = ids(key + "excluded");
+                    if (excluded.isEmpty()) {
+                        throw new IllegalArgumentException("Empty battle exclusion list: " + key);
+                    }
+                    yield new StartBattle(encounter, excluded);
+                }
                 case "SHOP" -> new OpenShop(take(key + "shop"));
                 case "REST" -> new RestParty(Long.parseLong(take(key + "price")));
                 case "SET_MAP_LEADER" -> new SetMapLeader(take(key + "scope"), take(key + "target"));
