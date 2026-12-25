@@ -8,7 +8,13 @@ import java.util.Objects;
 /** Map/event portion of a chapter content pack, before battle and inventory composition. */
 public record ChapterOneMapContent(String title, String playerName, String initialMap,
                                    EventCatalog catalog, Map<String, ContentPack.MapView> views, StoryJournal journal,
-                                   SceneEnvironment environment, SceneActorIdentities actorIdentities) {
+                                   SceneEnvironment environment, SceneActorIdentities actorIdentities,
+                                   MapObjectCatalog objects) {
+    public ChapterOneMapContent(String title, String playerName, String initialMap,
+                               EventCatalog catalog, Map<String, ContentPack.MapView> views,
+                               StoryJournal journal, SceneEnvironment environment, SceneActorIdentities actorIdentities) {
+        this(title, playerName, initialMap, catalog, views, journal, environment, actorIdentities, MapObjectCatalog.empty());
+    }
     public ChapterOneMapContent(String title, String playerName, String initialMap,
                                EventCatalog catalog, Map<String, ContentPack.MapView> views) {
         this(title, playerName, initialMap, catalog, views, StoryJournal.empty(), SceneEnvironment.empty());
@@ -27,7 +33,7 @@ public record ChapterOneMapContent(String title, String playerName, String initi
 
     public ChapterOneMapContent withActorIdentities(Map<String, String> bindings) {
         return new ChapterOneMapContent(title, playerName, initialMap, catalog, views, journal,
-            environment, new SceneActorIdentities(bindings));
+            environment, new SceneActorIdentities(bindings), objects);
     }
 
     public ChapterOneMapContent {
@@ -38,6 +44,7 @@ public record ChapterOneMapContent(String title, String playerName, String initi
         Objects.requireNonNull(journal);
         Objects.requireNonNull(environment);
         Objects.requireNonNull(actorIdentities).validateCatalog(catalog);
+        Objects.requireNonNull(objects).validateCatalog(catalog);
         views = Map.copyOf(views);
         catalog.map(initialMap);
         journal.route().validateCatalog(catalog);
