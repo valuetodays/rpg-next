@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.07B1 装备铺隔离候选
+
+F10.07A4b [PR #170](https://github.com/valuetodays/rpg-next/pull/170) / [PR CI #547](https://github.com/valuetodays/rpg-next/actions/runs/51733397598) / [main CI #548](https://github.com/valuetodays/rpg-next/actions/runs/51733941125) FULL SUCCESS，main `aaa3353c68e448c5b6a4a52eafd0d6e8adc50d4e`，实际 XML 两次均536/536（255 core、281 gdx），0 failure/error/skip；VillageLivingSpaceMigrationTest 2/2，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/170#issuecomment-8058408188)。 B1 隔离候选：M01 东南既有建筑西侧单格门 (34,8)、回村 (33,8) LEFT，M09 10×8 独立室内入口 (1,3)、落点 (2,3) RIGHT。原露天3格柜台移除，不新增室外阻挡；同一 equipment_vendor、equipment_shop 与原台词/价格迁至室内，柜台 (5..7,4)、唯一交易 (6,4)、掌柜 (6,5)；墙侧三处剑/刀/甲陈列占位无交互。正式 v19 完全不动，零生产 Java/CI 变更，保留536旧测试、预计新增3项（539），含旧 M01 存档角色不匹配安全拒绝与原版本回退；正式迁移前须决定/验证旧档策略，不放宽校验。待 FULL PR/main；不把占位当真实武器图、不关闭反馈。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-07b1-equipment-shop-interior.md)。
+
 ## 最新交接 · F10.07A4b 村落零新增碰撞正式迁移
 
 F10.07A4 [PR #169](https://github.com/valuetodays/rpg-next/pull/169) / [PR CI #545](https://github.com/valuetodays/rpg-next/actions/runs/51732084065) / [main CI #546](https://github.com/valuetodays/rpg-next/actions/runs/51732644418) FULL SUCCESS，main `40eb2c40c08da36730e41726a84a0f07f404f470`，两次实际 XML 均534/534（255 core、279 gdx），0 failure/error/skip，VillageLivingSpaceCandidateTest 3/3，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[合并后证据](https://github.com/valuetodays/rpg-next/pull/169#issuecomment-8057327229)。 A4b 正式 v19 候选：不采用 A4 新增12阻挡格方案，改利用西南原民居东侧 (7,6..9) 及四处既有外墙，32个 Entities 格（均原阻挡），零新增阻挡/零可达变化、所有对象层及其他资源/事件/朝向/经济不变。保留 A4 fixture、v17/v18 历史资源及全部534旧测试，新增2项（预计536）验证正式包逐格、原12格的真实 v18 磁盘存档逐个加载 v19、回退及再激活，不放宽恢复校验。周师傅站位不动，归属仍为作者外观规划，未实现可进室内或玩家可识别房主标识，实际视觉待集中验收。零生产 Java/CI 改动。待 FULL PR/main 后 F10.07B；#133/#125/#121/#123/#124/#132 不关闭，F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-07a4b-formal-living-space.md)。
