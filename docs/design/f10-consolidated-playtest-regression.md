@@ -173,3 +173,14 @@ F10.11C [PR #188](https://github.com/valuetodays/rpg-next/pull/188) / [PR CI #58
 正式 v22，M03 回访后双方相向对白，原技术入队时点不变；真实安装、v21 前/后入队磁盘档升级、v22 新档重读及回退 v21 均通过，保留原档字节，不保证任意历史 revision 互读。独立18站不变；当前 SHA 的实际本地 Windows/GPU/人类玩家体验 NOT_TESTED，旧 Windows 证据只对应旧 SHA。#122/#75/#124 刚核查均 open；既有其他反馈不关闭。F10.11D 集中实机待用户有时间，不要求单独验收；正式参战剧情、进一步宝箱分布、正式美术、第二章、RC2、最终冻结不启动。
 
 后续集中实机优先固定工程 SHA `59b11404ae0c8df5816fa3213a3552350dce9c5c`，使用现有 worktree/本地 CI 与18站/正式新游戏矩阵；不得将旧 Windows 结果移植到该 SHA。纯证据文档提交不改变工程基线。当前不要求用户立即执行。
+
+
+## 2026-12-26 · v22 当前唯一推荐验收入口
+
+工程基线仍为 Main #588 FULL 575/575；后续纯文档不产生新 JUnit。详见[剩余反馈与资源技术审查](chapter-01-v22-readiness-audit.md)。Windows Git Bash 在源码根目录执行下列单行命令（预计缓存3–6分钟、冷缓存更长；实际以脚本报告为准；若目录已存在先核查，勿强删）。前文旧命令仅供历史复现：
+
+```bash
+pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(cygpath -u "$pwsh_home"):$PATH" && sha=59b11404ae0c8df5816fa3213a3552350dce9c5c && base=84851e53e1da0940ee96709c91f2856eb8ad2bdc && wt="../rpg-next-verify-${sha:0:12}" && git fetch origin main && git worktree add --detach "$wt" "$sha" && (cd "$wt" && pwsh -NoProfile -File ./tools/verify-local-ci.ps1 -ExpectedCommit "$sha" -ScopeBase "$base")
+```
+
+预期575 JUnit（265 core、310 gdx），以实际 XML、audit、真实桌面证据为准。同一固定 worktree 用原 debugRoom 与正式 launcher 入口；先备份原档，保留上述18站和正式矩阵。最新覆盖优先级：#124 M05 首箱、#122/#75 M02–M03 回访入队、#152 调试限制参战、F10.09B 图标与实际渲染。补查 #2 章尾急信/出口提示、#13 敌方目标、#76 先接药铺支线再问主线、#77 两店商品和交互、#78 老人小屋、#79 扣银。#1 仍属暂缓问题，仅记录新复现；其余全部按现行矩阵，不把工程成功当玩家通过。此处不要求用户立即执行。
