@@ -3,6 +3,7 @@ package com.valuetodays.rpgnext.gdx;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.GameSession;
+import com.valuetodays.rpgnext.core.content.GameSave;
 import com.valuetodays.rpgnext.core.content.ResourceFeedback;
 import com.valuetodays.rpgnext.core.content.SaveFile;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
@@ -203,5 +204,114 @@ class EquipmentShopInteriorCandidateTest {
             restored.game.restore(SaveFile.read(directory.resolve("new-shop.sav"))));
         assertEquals(oldState, restored.game.snapshot());
         // This is an isolated candidate, not a migration or a promise of cross-revision save compatibility.
+    }
+
+    private static final String MIGRATION = """
+        save.staticNpcRelocations=equipment
+        save.staticNpcRelocation.equipment.fromMap=M01
+        save.staticNpcRelocation.equipment.actor=equipment_vendor
+        save.staticNpcRelocation.equipment.fromTile=31,13
+        save.staticNpcRelocation.equipment.toMap=M09
+        save.staticNpcRelocation.equipment.formerBlocked=30,12;31,12;32,12
+        """;
+
+    private Path migrationRoot(String rule) throws Exception {
+        var root = candidateRoot();
+        var manifest = root.resolve(StoryContentBundle.MANIFEST);
+        Files.writeString(manifest, Files.readString(manifest).replace(REVISION, "fixture-f10-07b2a"));
+        var chapter = root.resolve(CHAPTER);
+        Files.writeString(chapter, Files.readString(chapter) + "\n" + rule);
+        return root;
+    }
+
+    private static GameSave changedOccupancy(GameSave save, Map<String, TilePosition> positions,
+                                             Map<String, Direction> facing) {
+        var w = save.world();
+        return new GameSave(new RuntimeCoordinator.Snapshot(w.mapId(), positions, facing, w.flags(),
+            w.completedOnce(), w.completedPerLoad(), w.worldNpcs(), w.localRoutines()),
+            save.characters(), save.bag(), save.silver(), save.leaderScopes());
+    }
+
+    @Test void declaredRelocationMigratesOldVillageSaveWithoutChangingOtherState() throws Exception {
+        Path home = directory.resolve("migration-home");
+        assertEquals(V19, ContentInstallation.initialize(home));
+        var old = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        old.door("pharmacy_door", "M03", "player");
+        old.interactRegion("pharmacy_shop");
+        old.game.trade("herb", false, 1);
+        old.game.closeShop();
+        old.door("exit_to_m01", "M01", "from_pharmacy");
+        var original = old.game.snapshot();
+        assertEquals(2, original.silver());
+        assertEquals(new TilePosition(31, 13), original.world().positions().get("equipment_vendor"));
+        Path save = directory.resolve("before-relocation.sav");
+        SaveFile.write(save, original);
+        byte[] bytes = Files.readAllBytes(save);
+        assertEquals("fixture-f10-07b2a", ContentInstallation.install(home, migrationRoot(MIGRATION)));
+        ContentInstallation.activate(home, "fixture-f10-07b2a");
+        var migrated = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        migrated.game.restore(SaveFile.read(save));
+        var positions = new java.util.HashMap<>(original.world().positions());
+        var facing = new java.util.HashMap<>(original.world().facing());
+        positions.remove("equipment_vendor");
+        facing.remove("equipment_vendor");
+        assertEquals(changedOccupancy(original, positions, facing), migrated.game.snapshot());
+        assertArrayEquals(bytes, Files.readAllBytes(save));
+        migrated.roundTrip(directory.resolve("migrated-village.sav"));
+        migrated.door("equipment_shop_door", "M09", "player");
+        assertEquals(new TilePosition(6, 5), migrated.game.runtime().movement().position("equipment_vendor"));
+        assertEquals(2, migrated.game.silver());
+        migrated.roundTrip(directory.resolve("migrated-shop.sav"));
+        ContentInstallation.activate(home, V19);
+        var rollback = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        rollback.game.restore(SaveFile.read(save));
+        assertEquals(original, rollback.game.snapshot());
+    }
+
+    @Test void declaredRelocationStillRejectsWrongAnchorCollisionFormerCounterAndOtherActor() throws Exception {
+        var old = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load((Path) null));
+        var original = old.game.snapshot();
+        var migrated = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(migrationRoot(MIGRATION)));
+        var initial = migrated.game.snapshot();
+        var positions = new java.util.HashMap<>(original.world().positions());
+        var facing = new java.util.HashMap<>(original.world().facing());
+        positions.put("equipment_vendor", new TilePosition(34, 8));
+        assertThrows(IllegalArgumentException.class, () -> migrated.game.restore(changedOccupancy(original, positions, facing)));
+        positions.put("equipment_vendor", new TilePosition(31, 13));
+        positions.put("player", new TilePosition(31, 13));
+        assertThrows(IllegalArgumentException.class, () -> migrated.game.restore(changedOccupancy(original, positions, facing)));
+        positions.put("player", new TilePosition(30, 12));
+        assertThrows(IllegalArgumentException.class, () -> migrated.game.restore(changedOccupancy(original, positions, facing)));
+        positions.put("player", original.world().positions().get("player"));
+        positions.put("unexpected_actor", new TilePosition(34, 8));
+        facing.put("unexpected_actor", Direction.UP);
+        assertThrows(IllegalArgumentException.class, () -> migrated.game.restore(changedOccupancy(original, positions, facing)));
+        positions.remove("unexpected_actor");
+        facing.remove("unexpected_actor");
+        facing.remove("equipment_vendor");
+        assertThrows(IllegalArgumentException.class, () -> migrated.game.restore(changedOccupancy(original, positions, facing)));
+        facing.put("equipment_vendor", original.world().facing().get("equipment_vendor"));
+        String missing = positions.keySet().stream().filter(id -> !id.equals("player") && !id.equals("equipment_vendor"))
+            .findFirst().orElseThrow();
+        positions.remove(missing);
+        facing.remove(missing);
+        assertThrows(IllegalArgumentException.class, () -> migrated.game.restore(changedOccupancy(original, positions, facing)));
+        assertEquals(initial, migrated.game.snapshot());
+    }
+
+    @Test void malformedRelocationConfigurationFailsBeforeRuntime() throws Exception {
+        Path root = migrationRoot(MIGRATION.replace("toMap=M09", "toMap=M03"));
+        assertInvalidRelocation(root);
+        var chapter = root.resolve(CHAPTER);
+        Files.writeString(chapter, Files.readString(chapter).replace("toMap=M03", "toMap=M09")
+            .replace("fromTile=31,13", "fromTile=35,8"));
+        assertInvalidRelocation(root);
+    }
+
+    private static void assertInvalidRelocation(Path root) {
+        var failure = assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(root));
+        assertTrue(failure.getMessage().startsWith("Invalid content pack at "));
+        var cause = assertInstanceOf(IllegalArgumentException.class, failure.getCause());
+        assertEquals("Invalid static NPC relocation target: equipment_vendor", cause.getMessage());
     }
 }
