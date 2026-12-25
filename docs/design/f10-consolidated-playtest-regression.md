@@ -1,6 +1,6 @@
 # F10 · 第二轮实机反馈集中验收
 
-日期：2026-12-25。状态：工程基线待用户本地验证与集中实际试玩，不是产品冻结或发布。此文档不改变引擎、正式 v20、调试包、CI、Ruleset 或测试。
+日期：2026-12-25。状态：本地完整工程及真实桌面冒烟验证 PASS，集中实际试玩待验收，不是产品冻结或发布。此文档不改变引擎、正式 v20、调试包、CI、Ruleset 或测试。
 
 ## 1. 固定工程基线
 
@@ -17,6 +17,28 @@ pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(c
 ```
 
 上传最终输出的 `EVIDENCE_ZIP`（%TEMP%\\rpg-next\\）及可选 ZIP_SHA256。逐项核查精确 SHA、ZIP CRC、实际 JUnit XML 553/553（259 core、294 gdx；0 failure/error/skip）、五工程阶段、policy 与 scope plan、桌面实际 PASS/截图、内容与 native 回退。记录任何失败，绝不以托管 SUCCESS 代替本地桌面。先核查 ZIP，再集中试玩。
+
+### 2.1 实际本地证据（2026-12-25）
+
+- 用户提供 ZIP：`rpg-next-75ee1144d54f-20261225T101129684Z.zip`；SHA-256 `3e943bae4d22609db3ba85ccf09b555f4dec228a2bc2ce6c4420d676ce7517b5`；ZIP CRC 全部正常（207 条目），已解析真实 XML、日志并检查 8 张截图。仅记录证据元数据与摘要，不向 GitHub 上传原始 ZIP、截图或本地路径。
+- expected_commit 与 actual_commit 均为 `75ee1144d54fe450d20ec830eca3e3e92bec3a83`；scope_base `5c3bc93ab55f8b6faaf6b6d869040254925942f5`；FULL，docs errors=[]。Windows x64，Temurin 25.0.5.1、PowerShell 7.6.6。
+- 实际开始 18:11:29.684、结束 18:13:27.071（+08:00），总耗时 117.382s，summary RESULT PASS。
+- 实际 JUnit XML 553/553（259 core、294 gdx），0 failure/error/skip；ChapterOnePlaythroughTest 32/32、DebugRoomStationsTest 18/18、DebugRoomIsolationTest 4/4。35 项独立 policy tests OK。
+
+| 阶段 | exit | 秒 |
+| --- | ---: | ---: |
+| 01-build-test | 0 | 61.989 |
+| 02-install-dist | 0 | 0.896 |
+| 03-content-update | 0 | 5.847 |
+| 04-native-e05 | 0 | 19.688 |
+| 05-desktop | 0 | 7.160 |
+| 06-policy-tests | 0 | 16.992 |
+| 07-scope-plan | 0 | 3.758 |
+
+- CONTENT_UPDATE_ROLLBACK_PASS、NATIVE_CONTENT_UPDATE_ROLLBACK_PASS、E05_FROZEN_ENGINE_PASS；JAR 59 条、native engine 62 条、Java 111 条前后清单字节相同；E05 live/restart/upgrade/rollback、invalid opener rejection PASS；正式 revision chapter-01-classified-v20。
+- desktop-spaces、unicode-self-check、desktop-unicode 三项 PASS；8 张 PNG 均可解码，实际查看标题、探索、菜单、恢复画面。1280×720，RTX 3070，OpenAL ASSETS_READY，合成输入、isolated-roundtrip-cleaned。GPU 与图形窗口冒烟 PASS；未证明人工按键体验、音频听感、完整剧情或新增选项 UI 的实机可读性。
+- Gradle 弃用、LWJGL Unsupported JNI、Unsafe 弃用警告仍存在；本次均未引起失败，不代表未来版本兼容性已确认。
+- 结论：本地完整工程验证及真实桌面冒烟 PASS，补足托管 #560/#561 的 BLOCKED_ENVIRONMENT；非替代 required build。下列个人试玩矩阵仍为 NOT_TESTED/DEFERRED，不关闭任何反馈 Issue。
 
 ## 3. 独立调试小屋（不进入正式包）
 

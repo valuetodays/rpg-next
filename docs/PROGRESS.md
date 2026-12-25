@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10 Windows 本地工程验收通过
+
+F10 Windows 本地完整工程验收 PASS（精确工程 SHA `75ee1144d54fe450d20ec830eca3e3e92bec3a83`）：2026-12-25 18:11:29–18:13:27 +08:00，117.382s，实际 JUnit 553/553（259 core、294 gdx），0 failure/error/skip，35 policy PASS，全部七阶段 exit 0，FULL scope/docs errors=[]，真实 Windows 桌面 PASS（空格/中文路径、8 张 1280×720 PNG、RTX 3070、OpenAL ASSETS_READY、合成输入、隔离存档往返），内容/native/E05 更新及回退 PASS。本人实际试玩、音频听感、功能 UI 细节仍未验收；下一步同一 worktree 先调试小屋再正式第一章。#118–134/#152 保持开放；F10.09B、F10.10、#122、正式美术、第二章、RC2、冻结暂缓。 [证据及试玩矩阵](design/f10-consolidated-playtest-regression.md)。
+
 ## 最新交接 · F10 集中验收
 
 F10.08B [PR #176](https://github.com/valuetodays/rpg-next/pull/176) / [PR CI #560](https://github.com/valuetodays/rpg-next/actions/runs/51763042918) / [main CI #561](https://github.com/valuetodays/rpg-next/actions/runs/51764117138) FULL SUCCESS，main `75ee1144d54fe450d20ec830eca3e3e92bec3a83`，实际 XML 两次均553/553（259 core、294 gdx），0 failure/error/skip，ChapterOnePlaythroughTest 32/32、DebugRoomStationsTest 18/18、DebugRoomIsolationTest 4/4，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/176#issuecomment-8062537749)。F10.08A/B 工程完成，正式 v20 不变。 下一步按 F10 正式计划集中本地工程验证、独立调试小屋和正式第一章实机验收，所有 #118–134/#152 仍 open。正式宝箱方案、F10.09B、F10.10、#122、正式美术、第二章、RC2 和最终冻结暂缓。 [验收计划](design/f10-consolidated-playtest-regression.md)。
