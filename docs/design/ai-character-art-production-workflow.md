@@ -46,3 +46,21 @@ Create ONE original, highly detailed full-body character concept illustration of
 ```
 
 生成并交付后再确认长相和画风；后续 D26.02B 才进行三视图、服装拆解及设定图组合。暂不制作沈舟或其他角色，不制作正式素材/第二章/RC2，不改 Java、测试、CI、manifest、剧本、正式 v22 内容，不关闭 Issue。F10.11D 集中实机仍待用户方便。
+
+
+## 6. D26.02B · A01 暂定认可及首轮三视图（2026-12-26）
+
+用户确认「可以，我还可以先这样，后续按需要微调」。因此将 A01 作为当前暂定参考，非不可变最终造型；以后可按需要改进面容、衣装、色彩，但变更须记录版本，避免不经意地改变同一人物身份。基于 main `d85d4c1e36b9874c477abe0bf40fd466f4e25f02`（Main #596 DOCS SUCCESS），正式 v22 不变。
+
+| 作品 | 状态 | 实际原始文件 | SHA-256 |
+| --- | --- | --- | --- |
+| A01 主视觉 | 暂定参考，允许后续微调 | PNG 1024×1536，2057500 bytes | 7a9f9c397af75d905c5b80a0c5a75bf91365624dac18455c52227d4245c8b74b |
+| A01-T01 三视图 | 非正式首轮构造参考，未验收 | PNG 1536×1024，2144619 bytes | 7886f7562c2169b319e585f8a6327bac8a35bf35c02810d893f691476b8a4317 |
+
+生成工具：ChatGPT 图像生成（具体模型版本 UNKNOWN）。T01 直接引用 A01 原始 PNG；无第三方图像输入。两图独立在对话交付，原始输出保留；不上传正式 Git 游戏资源。T01 正侧背全身、同尺度、无文字；药囊佩戴侧及灰青/旧白衣层整体一致，仍有脸部、发饰方向、衣物细节等细小生成差异；侧面实际朝向与提示相反但作为非正式构造参考可用。实际尺寸未达到 6144×4096 母稿目标，没有放大冒充原生。未声明三视图完全一致，不批准后续游戏导出。下阶段可按需要制作头肩或衣物拆解，统一人物后组合设定页。暂不做正式美术、第二章、RC2，不关闭反馈。
+
+### A01-T01 实际生成提示词
+
+```text
+Create a professional, non-production character turnaround reference sheet based on the attached original Liu Qinghe A01 full-body concept. EXACT SAME adult female face, hair with simple wooden pin, gray-green cross collar layered short outer clothing, ivory inner layer, dark trousers, wrapped forearms, brown belt and boots, crossbody brown healer pouch containing herbs and bandage. Preserve existing appearance and clothing, no redesign, no new accessories or weapons. Wide landscape horizontal composition, exactly THREE full-length figures side by side at identical scale, neutral standing pose with arms slightly away from torso to reveal garment construction, aligned head and soles: left panel directly FRONT view, middle panel true SIDE profile facing left (90 degrees), right panel directly BACK view (180 degrees). Keep strap routing physically consistent, pouch on same anatomical hip in all views, sash knot and clothing layers consistent, hair bun pin orientation consistent, one person same scale in three angles. Show complete shoes and all hair on all three; generous separation, no overlap. Fine grounded, semi-realistic Chinese wuxia character art, subdued warm gray studio background and uniform diffused neutral light. No text, no text placeholders, no borders, no collage or extra portraits. Max available native resolution. The design is a provisional model sheet to review continuity. No resolution claims.
+```
