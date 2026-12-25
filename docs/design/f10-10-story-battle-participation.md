@@ -47,3 +47,10 @@
 - 仍执行准确 FULL PR/main、审核 XML 及 required build，不降低既有测试，不关闭 #152 或其他问题。
 
 CI #566 初次失败于新测试辅助方法未声明 ContentLoader.load 的 IOException；仅补充异常声明，五项测试原断言保留，重新 FULL 验证。
+
+
+## F10.10A 工程结果与 B 扩展
+
+F10.10A [PR #179](https://github.com/valuetodays/rpg-next/pull/179) / [PR CI #567](https://github.com/valuetodays/rpg-next/actions/runs/51780375904) / [main CI #568](https://github.com/valuetodays/rpg-next/actions/runs/51780872186) FULL SUCCESS；main `b246252d3518c1a5e20c5d9581a580286f736127`，两次实际 XML 558/558（264 core、294 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[实际证据](https://github.com/valuetodays/rpg-next/pull/179#issuecomment-8065345381)。本轮重新下载 Main #568 XML 与 audit，核对 checkout、FULL 和五阶段成功。
+
+B 扩展至非逃跑单一 REGION 交互（PLAYER、BATTLE 首动作），保留所有逃跑 ENTER 校验；细节见 [独立调试房](f10-10b-debug-room-battle-participation.md)。A 的原自动化与实际证据不变。

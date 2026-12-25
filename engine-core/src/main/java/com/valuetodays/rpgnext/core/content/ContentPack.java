@@ -13,6 +13,7 @@ import com.valuetodays.rpgnext.core.event.EventDefinition.FlagCondition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.SetFlag;
 import com.valuetodays.rpgnext.core.event.EventDefinition.StartBattle;
 import com.valuetodays.rpgnext.core.event.EventDefinition.PositionTrigger;
+import com.valuetodays.rpgnext.core.event.EventDefinition.RegionInteraction;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ActorInRegion;
 import com.valuetodays.rpgnext.core.event.EventDefinition.Transition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.Repeat;
@@ -180,9 +181,10 @@ public record ContentPack(String title, String playerName, String initialMap,
                         if (event.actions().getFirst() != action
                             || event.eligibility() != com.valuetodays.rpgnext.core.event.EventDefinition.Eligibility.PLAYER
                             || event.triggers().size() != 1
-                            || !(event.triggers().getFirst() instanceof PositionTrigger trigger)
-                            || trigger.transition() != Transition.ENTER) {
-                            throw new IllegalArgumentException("Restricted encounter requires a fresh player ENTER starting with BATTLE: " + event.id());
+                            || !(event.triggers().getFirst() instanceof RegionInteraction
+                                || event.triggers().getFirst() instanceof PositionTrigger trigger
+                                    && trigger.transition() == Transition.ENTER)) {
+                            throw new IllegalArgumentException("Restricted encounter requires a fresh player ENTER or REGION starting with BATTLE: " + event.id());
                         }
                     }
                     if (action instanceof StartBattle start && battle.encounter(start.encounterId()).escapeChance() > 0

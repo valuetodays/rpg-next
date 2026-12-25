@@ -21,13 +21,16 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DebugRoomStationsTest {
-    @Test void allFourteenAuthoredStationsHaveDistinctSingleTileLabelsAndReachableApproaches() throws Exception {
+    @Test void allSeventeenAuthoredStationsHaveDistinctSingleTileLabelsAndReachableApproaches() throws Exception {
         try (var run = new IsolatedStoryRun(DebugRoomLauncher.content())) {
             assertEquals(Set.of("probe", "gain_money", "spend_money", "gain_item", "take_item",
                 "chest", "batch_receipts", "shop", "battle", "gain_large", "balance_one", "equipment_shop",
-                "choice_two", "choice_four"), run.stations().keySet());
+                "choice_two", "choice_four", "party_setup", "battle_restricted", "battle_full"), run.stations().keySet());
             var map = run.session().runtime().map();
-            assertEquals(23, map.collision().grid().columns());
+            assertEquals(29, map.collision().grid().columns());
+            assertEquals(new TilePosition(23, 1), run.stations().get("party_setup").tile());
+            assertEquals(new TilePosition(23, 7), run.stations().get("battle_restricted").tile());
+            assertEquals(new TilePosition(26, 7), run.stations().get("battle_full").tile());
             assertEquals(new TilePosition(20, 1), run.stations().get("choice_two").tile());
             assertEquals(new TilePosition(20, 7), run.stations().get("choice_four").tile());
             for (int i = 0; i < 6; i++) {
@@ -37,7 +40,7 @@ class DebugRoomStationsTest {
                     List.of("chest", "batch_receipts", "shop", "equipment_shop", "battle", "take_item").get(i)).tile());
             }
             assertEquals(10, map.collision().grid().rows());
-            assertEquals(14, run.stations().values().stream().map(IsolatedStoryRun.Station::label).distinct().count());
+            assertEquals(17, run.stations().values().stream().map(IsolatedStoryRun.Station::label).distinct().count());
             for (var entry : run.stations().entrySet()) {
                 TilePosition tile = entry.getValue().tile();
                 assertEquals(Set.of(tile), map.regions().get(entry.getKey()).tiles());
@@ -687,6 +690,114 @@ class DebugRoomStationsTest {
                 assertFalse(Files.exists(slot));
             }
         }
+    }
+
+
+    @Test void restrictedBattleStationRetainsCompanionAndNextFullBattleAfterDiskRestore() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content(), bound -> 0)) {
+            var game = run.session();
+            var initial = game.snapshot();
+            assertEquals(List.of("char_a"), partyIds(game));
+            joinCompanion(run);
+            var before = game.snapshot();
+            var companion = before.characters().get("char_b");
+            interact(run, "battle_restricted");
+            assertEquals(GameSession.Mode.BATTLE, game.mode());
+            assertEquals(List.of("char_a", "char_b"), partyIds(game));
+            assertEquals(List.of("char_a"), game.battle().awaitingCommands());
+            assertThrows(IllegalArgumentException.class, () -> game.battle().combatant("char_b"));
+            assertThrows(IllegalArgumentException.class, () -> game.resolveRound(
+                List.of(BattleEngine.Command.item("char_a", "char_b", "herb"))));
+            assertEquals(0, game.battle().round());
+            assertFalse(game.canSave());
+            winAmbush(run, "柳清禾仍在队伍，下一场可正常参战。");
+            assertEquals(companion, game.snapshot().characters().get("char_b"));
+            assertEquals(before.silver() + 12, game.silver());
+            assertEquals(before.bag().count("herb") + 1, game.bag().count("herb"));
+            assertEquals(before.bag().count("coat") + 1, game.bag().count("coat"));
+            assertTrue(game.runtime().progress().completedOnce().contains(new EventKey("DEBUG_ROOM", "battle_restricted")));
+            var saved = game.snapshot();
+            var slot = run.saveDirectory().resolve("manual.sav");
+            SaveFile.write(slot, saved);
+            game.restore(SaveFile.read(slot));
+            assertEquals(saved, game.snapshot());
+            interact(run, "battle_full");
+            assertEquals(GameSession.Mode.BATTLE, game.mode());
+            assertEquals(Set.of("char_a", "char_b"), Set.copyOf(game.battle().awaitingCommands()));
+            assertEquals(companion.hp(), game.battle().combatant("char_b").hp());
+            assertEquals(companion.mp(), game.battle().combatant("char_b").mp());
+            winAmbush(run, "全员参战对照结束。");
+            assertEquals(saved.silver() + 12, game.silver());
+            assertEquals(saved.bag().count("herb") + 1, game.bag().count("herb"));
+            assertEquals(companion.experience() + 20, game.snapshot().characters().get("char_b").experience());
+            assertTrue(game.runtime().progress().completedOnce().contains(new EventKey("DEBUG_ROOM", "battle_full")));
+            assertEquals(saved, SaveFile.read(slot));
+            assertEquals(initial, run.reset().snapshot());
+            assertFalse(Files.exists(slot));
+        }
+    }
+
+    @Test void restrictedStationRejectsMissingCompanionAndRearmsOnlyAfterVictory() throws Exception {
+        try (var run = new IsolatedStoryRun(DebugRoomLauncher.content(), bound -> 0)) {
+            var game = run.session();
+            var before = game.snapshot();
+            interact(run, "battle_full");
+            assertEquals(GameSession.Mode.EXPLORING, game.mode());
+            var key = new EventKey("DEBUG_ROOM", "battle_restricted");
+            interact(run, "battle_restricted");
+            assertEquals(GameSession.Mode.EXPLORING, game.mode());
+            assertNull(game.battle());
+            assertEquals("无法开始战斗：参战队员不符合要求", game.notice());
+            assertEquals(before.characters(), game.snapshot().characters());
+            assertEquals(before.bag(), game.bag());
+            assertEquals(before.silver(), game.silver());
+            assertFalse(game.runtime().progress().completedOnce().contains(key));
+            assertTrue(game.canSave());
+            joinCompanion(run);
+            assertFalse(interact(run, "battle_restricted").rebuilt());
+            winAmbush(run, "柳清禾仍在队伍，下一场可正常参战。");
+            var companion = game.snapshot().characters().get("char_b");
+            assertTrue(game.runtime().progress().completedOnce().contains(key));
+            assertTrue(interact(run, "battle_restricted").rebuilt());
+            assertEquals(GameSession.Mode.BATTLE, game.mode());
+            assertFalse(game.runtime().progress().completedOnce().contains(key));
+            assertEquals(List.of("char_a"), game.battle().awaitingCommands());
+            assertEquals(List.of("char_a", "char_b"), partyIds(game));
+            winAmbush(run, "柳清禾仍在队伍，下一场可正常参战。");
+            assertEquals(companion, game.snapshot().characters().get("char_b"));
+            assertEquals(24, game.silver());
+            assertTrue(game.runtime().progress().completedOnce().contains(key));
+        }
+    }
+
+    private static List<String> partyIds(GameSession game) {
+        return game.party().stream().map(member -> member.growth().id()).toList();
+    }
+
+    private static void joinCompanion(IsolatedStoryRun run) {
+        interact(run, "party_setup");
+        var game = run.session();
+        assertEquals("柳清禾已入队。先测试单人参战，再测试全员参战。", game.runtime().dialogue().text());
+        confirmChoiceFrame(run);
+        assertTrue(game.canSave());
+        assertEquals(List.of("char_a", "char_b"), partyIds(game));
+    }
+
+    private static void winAmbush(IsolatedStoryRun run, String expectedDialogue) {
+        var game = run.session();
+        assertEquals(GameSession.Mode.BATTLE, game.mode());
+        for (int i = 0; i < 20 && game.battle().result() == BattleEngine.Result.ONGOING; i++) {
+            var battle = game.battle();
+            game.resolveRound(battle.awaitingCommands().stream().map(id ->
+                id.equals("char_a") && battle.combatant(id).mp() >= 3
+                    ? BattleEngine.Command.skill(id, "bandit", "slash")
+                    : BattleEngine.Command.attack(id, "bandit")).toList());
+        }
+        assertEquals(BattleEngine.Result.VICTORY, game.battle().result());
+        game.acknowledgeBattle();
+        assertEquals(expectedDialogue, game.runtime().dialogue().text());
+        confirmChoiceFrame(run);
+        assertTrue(game.canSave());
     }
 
     private static IsolatedStoryRun.FrameResult openChoice(IsolatedStoryRun run, String station, boolean prefix) {

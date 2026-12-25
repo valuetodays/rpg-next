@@ -171,6 +171,24 @@ class RestrictedBattleScenarioTest {
         assertEquals(List.of("char_a"), game.party().stream().map(m -> m.growth().id()).toList());
     }
 
+    @Test void regionInteractionRequiresFirstBattleAndKeepsEscapableEnterGuard() throws Exception {
+        var original = restricted(source(), "char_b");
+        var region = original.replace("triggers=ENTER:ambush", "triggers=REGION:ambush");
+        assertNotEquals(original, region);
+        assertDoesNotThrow(() -> ContentLoader.load(new StringReader(region)));
+        var escapable = region.replace("encounter.ambush.silver=12",
+            "encounter.ambush.silver=12\nencounter.ambush.escapeChance=100");
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(escapable)));
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(
+            original.replace("triggers=ENTER:ambush", "triggers=LEAVE:ambush"))));
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(
+            original.replace("triggers=ENTER:ambush", "triggers=ENTER:ambush;REGION:ambush"))));
+        var delayed = region.replace("map.trail.event.ambush.action.1.", "map.trail.event.ambush.action.tmp.")
+            .replace("map.trail.event.ambush.action.2.", "map.trail.event.ambush.action.1.")
+            .replace("map.trail.event.ambush.action.tmp.", "map.trail.event.ambush.action.2.");
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(delayed)));
+    }
+
     @Test void configurationDefaultsUnrestrictedAndRejectsUnknownHeroDuplicateAndEmptyIds() throws Exception {
         assertEquals(List.of(), new StartBattle("ambush").excluded());
         assertThrows(IllegalArgumentException.class, () -> new StartBattle("ambush", List.of("char_b", "char_b")));

@@ -1,0 +1,22 @@
+# F10.10B · 独立调试小屋参战资格样板
+
+日期：2026-12-25。关联 #152。状态：工程候选，待 FULL PR/main；玩家验收延后。
+
+F10.10A [PR #179](https://github.com/valuetodays/rpg-next/pull/179) / [PR CI #567](https://github.com/valuetodays/rpg-next/actions/runs/51780375904) / [main CI #568](https://github.com/valuetodays/rpg-next/actions/runs/51780872186) FULL SUCCESS；main `b246252d3518c1a5e20c5d9581a580286f736127`，两次实际 XML 558/558（264 core、294 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[实际证据](https://github.com/valuetodays/rpg-next/pull/179#issuecomment-8065345381)。本轮重新下载 Main #568 XML 与 audit，核对 checkout、FULL 和五阶段成功。
+
+## 资源与规则
+
+- 独立 DEBUG_ROOM 从 23×10 向东扩为 29×10，原14站坐标、脚本、出生及其余资源不动，东墙移至 x=28；仅测试包 revision debug-room-f10-10b。现有滚动相机与单格实体交互。
+- (23,1) 柳清禾入队：E 用真实 SET_FLAG healer_joined，保留原名册人物 ID，不改初始队伍。R 全部重置才恢复单人初始状态。
+- (23,7) 单人参战：真实 REGION、ONCE、ALL、首 BATTLE ambush/excluded=char_b；未入队直接 E 由引擎安全拒绝，不消费事件。已入队仅 char_a 出战；确认胜利与后续对白后 char_b 仍在队、人物状态保持无变化。
+- (26,7) 全员参战：真实 REGION、ONCE、ALL、PARTY_HAS:char_b，同一个 ambush，不指定 excluded。在前场后两人正常参战。两个战斗站均复用原 ONCE rearm：完成后再次 E 重开，不改生产存档语义。
+- 为支持原交互方式，通用验证增加单一 REGION PLAYER、首动作 BATTLE 的非逃跑情形；既有逃跑必须单一 ENTER 且 BATTLE 首动作，禁止 LEAVE、多触发、先执行动作再战斗。没有新脚本语言或角色状态字段。其余 A 契约不变。
+- 不修改正式 v20 资源、第一章剧本、正式存档 schema、CI、Ruleset、#122、F10.09B、正式美术、第二章及 RC2。
+
+## 自动化
+
+保留558旧用例，增加3项（预计561：265 core、296 gdx）。核心验证 REGION 合法、逃跑仍拒绝、LEAVE/多触发/前置动作拒绝；GDX 真实移动与 E、缺人拒绝不消耗、加入后重试与 rearm，单人战斗目标限制、状态/经验、奖励只结算一次、真实磁盘存读档与下一次正常战斗、R 清理。原布局固定14站断言保留并扩为17站；正式包无调试站、无 excluded，正式导出与正常新游戏隔离。
+
+## 待实际玩家验收
+
+后续统一在最新确认的工程 SHA 上运行 `./gradlew :engine-gdx:debugRoom`（缓存约10–30秒，首次1–3分钟）。先去房间东侧 E 入队，再 E 单人参战，观察队员仍在队却不出战，战斗结束后 E 全员参战，确认柳清禾恢复参与及真实图形/目标/战后对白。另用 R 验证重置、未入队的单人参战拒绝。当前用户无时间试玩；实际图形、交互体验 NOT_TESTED，#152 不关闭，正式剧情接入仍 DEFERRED。

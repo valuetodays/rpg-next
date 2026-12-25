@@ -23,7 +23,7 @@ class DebugRoomIsolationTest {
         assertEquals("DEBUG_ROOM", debug.chapter().initialMap());
         assertEquals(Set.of("M01", "M02", "M03", "M04", "M05", "M07", "M08", "M09"), normal.manifest().maps().keySet());
         assertEquals("M01", normal.chapter().initialMap());
-        assertEquals("debug-room-f10-08b", debug.manifest().revision());
+        assertEquals("debug-room-f10-10b", debug.manifest().revision());
         assertEquals("chapter-01-classified-v20", normal.manifest().revision());
         assertEquals(Set.of("gain_item", "chest", "batch_receipts"), Set.copyOf(debug.chapter().objects()
             .definitions().stream().map(o -> o.id()).toList()));
@@ -45,6 +45,17 @@ class DebugRoomIsolationTest {
             .anyMatch(event -> event.id().equals("choice_two")));
         assertTrue(debug.chapter().catalog().map("DEBUG_ROOM").events().stream()
             .anyMatch(event -> event.id().equals("choice_four")));
+        assertFalse(normal.chapter().catalog().maps().values().stream()
+            .flatMap(map -> map.events().stream())
+            .anyMatch(event -> Set.of("party_setup", "battle_restricted", "battle_full").contains(event.id())
+                || event.actions().stream().anyMatch(action ->
+                    action instanceof com.valuetodays.rpgnext.core.event.EventDefinition.StartBattle start
+                    && !start.excluded().isEmpty())));
+        assertTrue(debug.chapter().catalog().map("DEBUG_ROOM").events().stream()
+            .filter(event -> event.id().equals("battle_restricted"))
+            .flatMap(event -> event.actions().stream())
+            .anyMatch(action -> action instanceof com.valuetodays.rpgnext.core.event.EventDefinition.StartBattle start
+                && start.excluded().equals(List.of("char_b"))));
     }
 
     @Test void realInteractionRepeatsAndResetReplacesSessionAndDeletesBothIsolatedSlots() throws Exception {
