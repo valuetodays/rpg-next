@@ -1,5 +1,9 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.11B isolated recruitment candidate
+
+F10.11B：按 A 实施隔离回访候选，正式 v21 完全不变；M03 次日回访末尾新增相向走位、明确双方决定，原 COMMIT_FLAGS、原 flag/任务/成长/战斗/存档格式不变。测试候选覆盖真实输入、守卫失败及既有 retry、磁盘互读与四线索组合原章末；保留570旧项，新增3项预计573（265 core、308 gdx），待 FULL PR/main XML 与 audit；玩家验收暂缓，#122/#75 不关闭。 [设计](docs/design/f10-11b-recruitment-candidate.md)。
+
 ## Current handoff · F10.11A recruitment design review
 
 F10.11A：用户同意恢复 #122 设计审查；v21 实际技术入队是 M03 next_day_visit 最后 COMMIT_FLAGS，M02 初进客栈的柳清禾是尚未加入的独立演员，旧 v9 截图无法确认 roster 或重复生成。推荐 A：保持技术入队时机，以已有相识、共同救许砚、回访履约与明确双向决定强化叙事和视觉边界；B 仓房战后/C 章末实际推迟会牵连战斗、Q02/Q03、领队、旧档，暂缓。仅设计文档，未确定正式改稿，不改正式 v21、代码、测试或 CI；#122/#75 保持开放。 [候选设计](docs/design/f10-11a-party-recruitment-review.md)。
