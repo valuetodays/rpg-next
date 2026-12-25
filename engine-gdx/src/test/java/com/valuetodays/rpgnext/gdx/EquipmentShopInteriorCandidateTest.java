@@ -301,10 +301,17 @@ class EquipmentShopInteriorCandidateTest {
 
     @Test void malformedRelocationConfigurationFailsBeforeRuntime() throws Exception {
         Path root = migrationRoot(MIGRATION.replace("toMap=M09", "toMap=M03"));
-        assertThrows(IllegalArgumentException.class, () -> StoryContentBundle.load(root));
+        assertInvalidRelocation(root);
         var chapter = root.resolve(CHAPTER);
         Files.writeString(chapter, Files.readString(chapter).replace("toMap=M03", "toMap=M09")
             .replace("fromTile=31,13", "fromTile=35,8"));
-        assertThrows(IllegalArgumentException.class, () -> StoryContentBundle.load(root));
+        assertInvalidRelocation(root);
+    }
+
+    private static void assertInvalidRelocation(Path root) {
+        var failure = assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(root));
+        assertTrue(failure.getMessage().startsWith("Invalid content pack at "));
+        var cause = assertInstanceOf(IllegalArgumentException.class, failure.getCause());
+        assertEquals("Invalid static NPC relocation target: equipment_vendor", cause.getMessage());
     }
 }

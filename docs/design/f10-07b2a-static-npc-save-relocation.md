@@ -37,3 +37,7 @@ save.staticNpcRelocation.equipment.formerBlocked=30,12;31,12;32,12
 3. 不存在目标角色或旧锚点落墙的非法规则在加载阶段拒绝。
 
 引擎只新增一个独立迁移模型，接入章内容加载及 GameSession 旧档预处理；不改 RuntimeCoordinator、SaveFile、CI 或生产资源。后续含新配置的 v20 需使用具备本能力的引擎，不能承诺旧引擎可读取新配置。B2b 将先冻结 v19 与 B1 隔离测试基线，正式配置提升到 v20 并验证安装、存读档及回退；本候选不冒充正式迁移或实际桌面验收。
+
+## CI #551 失败与修复
+
+[PR CI #551](https://github.com/valuetodays/rpg-next/actions/runs/51748882871) FULL FAILURE。实际 XML 542 个、541 通过、1 failure、0 error/skip（core 255/255，gdx 286/287），原 B1 三项、迁移成功与原子拒绝测试全部通过。唯一失败为非法规则测试外层异常类型断言：正式 StoryContentBundle.load(Path) 将底层 IllegalArgumentException 包装为 IOException，实际 cause 为 `Invalid static NPC relocation target: equipment_vendor`。修正测试同时精确校验 IOException、内容包错误前缀、底层 IllegalArgumentException 及完整拒绝信息；两类非法规则仍均须拒绝，生产代码、其他断言及 CI 不改、不跳过、不降门禁。修复后重新 FULL，实际 XML 核验前不合并。
