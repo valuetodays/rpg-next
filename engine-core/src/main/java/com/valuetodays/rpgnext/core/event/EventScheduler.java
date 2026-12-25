@@ -339,15 +339,10 @@ public final class EventScheduler {
         // Talking to an NPC chooses one branch from the state at admission.
         // Never queue the other branches: their conditions may change during this conversation.
         if (fact instanceof TriggerFact.Interaction interaction && interaction.targetActorId() != null) {
-            var actorBranches = candidates.stream().filter(event -> targetsActor(event, interaction)).toList();
+            var actorBranches = EventMatcher.actorBranches(candidates, interaction);
             if (!actorBranches.isEmpty()) {
-                for (var branch : actorBranches) {
-                    if (eligibleRepeat(branch) && EventMatcher.conditionsHold(map, branch, fact.actorId(),
-                        context.positions(), progress.flags(), context.resources())) {
-                        enqueue(branch, fact);
-                        return;
-                    }
-                }
+                EventMatcher.currentlyEligible(map, actorBranches, fact, context.positions(), progress.flags(),
+                    context.resources(), this::eligibleRepeat).findFirst().ifPresent(branch -> enqueue(branch, fact));
                 return;
             }
         }
@@ -394,14 +389,9 @@ public final class EventScheduler {
         log(execution, null, "queued");
     }
 
-    private static boolean targetsActor(EventDefinition event, TriggerFact.Interaction fact) {
-        return event.triggers().stream().anyMatch(trigger ->
-            trigger instanceof ActorInteraction actor && actor.actorId().equals(fact.targetActorId()));
-    }
-
     private TriggerFact scopedFact(EventDefinition event, TriggerFact fact) {
         if (fact instanceof TriggerFact.Interaction i && i.targetActorId() != null) {
-            if (!targetsActor(event, i)) {
+            if (!EventMatcher.targetsActor(event, i)) {
                 return new TriggerFact.Interaction(i.mapLoadId(), i.actorId(), i.origin(), i.target(), null);
             }
         }
@@ -409,11 +399,7 @@ public final class EventScheduler {
     }
 
     private boolean eligibleRepeat(EventDefinition event) {
-        return switch (event.repeat()) {
-            case REPEATABLE -> true;
-            case ONCE_PER_MAP_LOAD -> !completedPerLoad.contains(event.id());
-            case ONCE -> !progress.completed(new GameProgress.EventKey(map.id(), event.id()));
-        };
+        return EventMatcher.repeatable(map, event, progress, completedPerLoad);
     }
 
     private boolean actorEligible(Execution e) {
