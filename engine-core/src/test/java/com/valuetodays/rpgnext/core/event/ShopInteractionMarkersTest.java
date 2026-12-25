@@ -48,7 +48,7 @@ class ShopInteractionMarkersTest {
             new EventMatcher.Resources(1, Map.of("token", 1), Set.of("char_a", "char_b"))).isEmpty());
         var before = r.snapshot();
         var history = r.history();
-        assertEquals(List.of(new ShopInteractionMarkers.Marker("vendor", Set.of(COUNTER), COUNTER)),
+        assertEquals(List.of(new ShopInteractionMarkers.Marker("vendor", Set.of(COUNTER), COUNTER, COUNTER)),
             ShopInteractionMarkers.collect(r, eligible));
         assertEquals(before, r.snapshot());
         assertEquals(history, r.history());
@@ -69,6 +69,42 @@ class ShopInteractionMarkersTest {
         var marker = ShopInteractionMarkers.collect(r, EMPTY).getFirst();
         assertEquals(Set.of(COUNTER), marker.tiles());
         assertNull(marker.readyTile());
+        assertEquals(COUNTER, marker.labelTile());
+    }
+
+    @Test void regionLabelStaysFixedAcrossFacingAndChangingEligibleTiles() {
+        var left = new TilePosition(1, 2);
+        var right = new TilePosition(3, 2);
+        var targets = Set.of(left, COUNTER, right);
+        var competing = new EventDefinition("plot", List.of(new RegionInteraction("center")),
+            List.of(new FlagCondition("plot", true)), List.of(new Say("Merchant", "Plot")),
+            Eligibility.PLAYER, Repeat.REPEATABLE, 10, LockScope.ALL);
+        var map = new EventMap("test", new CollisionMap(new TileMap(5, 5, 32), targets),
+            ORIGIN, Map.of(), Map.of("counter", new GridRegion("counter", targets),
+                "center", GridRegion.tile("center", COUNTER)),
+            List.of(shop(new RegionInteraction("counter"), Repeat.REPEATABLE, List.of()), competing));
+        var r = new RuntimeCoordinator(new EventCatalog(Map.of("test", map)), "test");
+        var initial = ShopInteractionMarkers.collect(r, EMPTY).getFirst();
+        assertEquals(targets, initial.tiles());
+        assertEquals(COUNTER, initial.readyTile());
+        assertEquals(COUNTER, initial.labelTile());
+
+        r.progress().setFlag("plot", true);
+        var restricted = ShopInteractionMarkers.collect(r, EMPTY).getFirst();
+        assertEquals(Set.of(left, right), restricted.tiles());
+        assertNull(restricted.readyTile());
+        assertEquals(COUNTER, restricted.labelTile());
+
+        r.resetMap("test", new TilePosition(1, 3));
+        var approaching = ShopInteractionMarkers.collect(r, EMPTY).getFirst();
+        assertEquals(Set.of(left, right), approaching.tiles());
+        assertEquals(left, approaching.readyTile());
+        assertEquals(COUNTER, approaching.labelTile());
+        r.advanceFrame(0, E);
+        assertEquals(new OpenShop("goods"), r.sessionRequest());
+        assertTrue(ShopInteractionMarkers.collect(r, EMPTY).isEmpty());
+        r.completeSessionAction(true);
+        assertEquals(approaching, ShopInteractionMarkers.collect(r, EMPTY).getFirst());
     }
 
     @Test void onceAndPerLoadConsumptionDoNotAdvertiseExhaustedShops() {

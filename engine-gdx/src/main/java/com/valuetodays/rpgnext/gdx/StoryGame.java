@@ -18,7 +18,6 @@ import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.GroundAnchor;
 import com.valuetodays.rpgnext.core.content.SceneEnvironment;
 import com.valuetodays.rpgnext.core.TileMap;
-import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 import com.valuetodays.rpgnext.core.content.BattleCommandSelection;
@@ -1097,7 +1096,6 @@ public final class StoryGame extends ApplicationAdapter {
         if (markers.isEmpty()) {
             return;
         }
-        var player = session.runtime().movement().position("player");
         for (var marker : markers) {
             for (var tile : marker.tiles()) {
                 float x = tile.x() * size;
@@ -1109,11 +1107,7 @@ public final class StoryGame extends ApplicationAdapter {
                 rect(x + edge, y + edge, edge, size - 2 * edge, color);
                 rect(x + size - 2 * edge, y + edge, edge, size - 2 * edge, color);
             }
-            var labelTile = marker.readyTile() != null ? marker.readyTile() : marker.tiles().stream()
-                .min(Comparator.comparingLong((TilePosition tile) ->
-                    Math.abs((long) tile.x() - player.x()) + Math.abs((long) tile.y() - player.y()))
-                    .thenComparingInt(TilePosition::x)
-                    .thenComparingInt(com.valuetodays.rpgnext.core.TilePosition::y)).orElseThrow();
+            var labelTile = marker.labelTile();
             float center = (labelTile.x() + .5f) * size;
             float y = (labelTile.y() + 1) * size;
             String label = marker.readyTile() == null ? "商店" : "E 交易";
