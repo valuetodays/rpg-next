@@ -427,13 +427,19 @@ class FamilyLetterQuestContentTest {
             p.interactActorFrom("elder", facing);
             p.expectEvent("q03_deliver");
             p.drain(runtime -> {
-                assertNotDone(p, "M01", "q03_deliver", "q03_delivered");
-                assertFalse(runtime.progress().flag("q03_completed"));
-                assertTrue(hasLetter(p));
+                boolean crossed = runtime.progress().flag("q03_delivered");
+                assertEquals(crossed, runtime.progress().flag("q03_completed"));
+                assertEquals(!crossed, hasLetter(p));
+                assertFalse(runtime.progress().completedOnce().contains(new EventKey("M01", "q03_deliver")));
                 assertFalse(p.game.canSave());
-                TilePosition elder = runtime.movement().position("elder");
-                if (route.isEmpty() || !route.getLast().equals(elder)) {
-                    route.add(elder);
+                TilePosition elder = runtime.movement().positions().get("elder");
+                if (crossed) {
+                    assertNull(elder);
+                } else {
+                    assertNotNull(elder);
+                    if (route.isEmpty() || !route.getLast().equals(elder)) {
+                        route.add(elder);
+                    }
                 }
                 var active = runtime.activeEvent();
                 if (active != null && active.phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.TIMED_WAIT) {
@@ -448,13 +454,25 @@ class FamilyLetterQuestContentTest {
                     assertEquals(new TilePosition(10, 6), p.player());
                     assertEquals(new TilePosition(11, 6), runtime.movement().position("liuqinghe"));
                     if (lines.size() <= 5) {
+                        assertFalse(crossed);
                         assertEquals(new TilePosition(10, 7), elder);
                         assertEquals(Direction.UP, runtime.facing("player"));
                         assertEquals(Direction.LEFT, runtime.facing("liuqinghe"));
                         assertEquals(Direction.DOWN, runtime.facing("elder"));
                     } else {
-                        assertEquals(new TilePosition(10, 10), elder);
-                        assertEquals(Direction.UP, runtime.facing("elder"));
+                        assertTrue(crossed);
+                        assertNull(elder);
+                        assertTrue(runtime.locked("player"));
+                        if (lines.size() == 6) {
+                            assertTrue(runtime.history().stream().anyMatch(trace ->
+                                trace.eventId().equals("q03_deliver") && trace.actionIndex() == 16
+                                    && "MOVE".equals(trace.actionType())
+                                    && trace.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.SUCCESS));
+                            assertTrue(runtime.history().stream().anyMatch(trace ->
+                                trace.eventId().equals("q03_deliver") && trace.actionIndex() == 17
+                                    && "NPC_CROSS_COMMIT".equals(trace.actionType())
+                                    && trace.outcome() == com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.SUCCESS));
+                        }
                         assertEquals(lines.size() >= 10 ? Direction.RIGHT : Direction.UP, runtime.facing("player"));
                         assertEquals(lines.size() <= 7 || lines.size() == 11 ? Direction.LEFT : Direction.UP,
                             runtime.facing("liuqinghe"));
@@ -467,13 +485,21 @@ class FamilyLetterQuestContentTest {
                 "若是他日后知道了，怪你多事呢？", "那便让他怪吧。",
                 "他大概是想等攒够了银子，再风风光光地回来吧。", "还债是得攒够银子。",
                 "可回家，哪用得着那么多银子？", "也是。"), lines);
+            // The final passage tile may be committed and crossed in the same scheduler update;
+            // the successful third MOVE and crossing traces above prove that the exact exit was reached.
             assertEquals(List.of(new TilePosition(10, 7), new TilePosition(10, 8),
-                new TilePosition(10, 9), new TilePosition(10, 10)), route);
+                new TilePosition(10, 9)), route.subList(0, 3));
+            assertTrue(route.size() == 3 || route.equals(List.of(new TilePosition(10, 7),
+                new TilePosition(10, 8), new TilePosition(10, 9), new TilePosition(10, 10))));
             // Playthrough updates in 0.01-second logical frames; allow a few boundary frames.
-            assertTrue(pauseFrames[19] >= 45 && pauseFrames[19] <= 52);
-            assertTrue(pauseFrames[22] >= 25 && pauseFrames[22] <= 32);
-            assertTrue(pauseFrames[26] >= 25 && pauseFrames[26] <= 32);
-            assertTrue(pauseFrames[29] >= 45 && pauseFrames[29] <= 52);
+            assertTrue(pauseFrames[20] >= 45 && pauseFrames[20] <= 52);
+            assertTrue(pauseFrames[23] >= 25 && pauseFrames[23] <= 32);
+            assertTrue(pauseFrames[27] >= 25 && pauseFrames[27] <= 32);
+            assertTrue(pauseFrames[30] >= 45 && pauseFrames[30] <= 52);
+            var returned = p.game.snapshot().world().worldNpcs().get("char_g");
+            assertEquals("M08", returned.mapId());
+            assertEquals(new TilePosition(1, 3), returned.tile());
+            assertEquals(Direction.RIGHT, returned.facing());
             assertDelivered(p);
             assertEquals(previous, p.game.snapshot().leaderScopes());
             assertEquals("char_b", p.game.mapLeaderIdentity().orElseThrow());
@@ -546,14 +572,16 @@ class FamilyLetterQuestContentTest {
             String data = Files.readString(chapter);
             String prefix = "map.M01.event.q03_deliver.";
             if (cancel) {
-                // Only in this test copy: cancel after scope cleanup, before atomic commit.
-                data = data.replace(prefix + "actions=35", prefix + "actions=36")
-                    .replace(prefix + "action.35.", prefix + "action.36.")
-                    .replace(prefix + "action.36.type=NPC_CROSS_COMMIT",
-                        prefix + "action.35.type=CONFIRM\n" + prefix + "action.35.prompt=测试取消？\n"
-                            + prefix + "action.36.type=NPC_CROSS_COMMIT");
+                // Only in this test copy: cancel after walking, before atomic commit and private dialogue.
+                data = data.replace(prefix + "actions=35", prefix + "actions=36");
+                for (int action = 35; action >= 18; action--) {
+                    data = data.replace(prefix + "action." + action + ".", prefix + "action." + (action + 1) + ".");
+                }
+                data = data.replace(prefix + "action.19.type=NPC_CROSS_COMMIT",
+                    prefix + "action.18.type=CONFIRM\n" + prefix + "action.18.prompt=测试取消？\n"
+                        + prefix + "action.19.type=NPC_CROSS_COMMIT");
             } else {
-                String guard = prefix + "action.35.expected=investigation_open:true";
+                String guard = prefix + "action.18.expected=investigation_open:true";
                 assertTrue(data.contains(guard));
                 data = data.replace(guard, guard.replace(":true", ":false"));
             }
