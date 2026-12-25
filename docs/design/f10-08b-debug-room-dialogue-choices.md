@@ -1,6 +1,6 @@
 # F10.08B · 独立调试小屋对话选择样板
 
-日期：2026-12-25。关联 #131、#132。状态：候选，待 FULL PR/main；未实机验收。
+日期：2026-12-25。关联 #131、#132。状态：工程完成，FULL PR/main 已核验；未实机验收。
 
 F10.08A [PR #175](https://github.com/valuetodays/rpg-next/pull/175) / [PR CI #558](https://github.com/valuetodays/rpg-next/actions/runs/51761008447) / [main CI #559](https://github.com/valuetodays/rpg-next/actions/runs/51762211259) FULL SUCCESS，main `5c3bc93ab55f8b6faaf6b6d869040254925942f5`，实际 XML 两次均551/551（259 core、292 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/175#issuecomment-8062221128)。
 
@@ -19,3 +19,7 @@ F10.08A [PR #175](https://github.com/valuetodays/rpg-next/pull/175) / [PR CI #55
 ## 实机验收计划（仅门禁完成后）
 
 Windows Git Bash 在源码根目录执行 `git pull --ff-only && ./gradlew :engine-gdx:debugRoom`（缓存约10–30秒，首次约1–3分钟，不含窗口停留）。向右移动至新增两站，面向实体格按 E。两项/四项各选择不同路径，核查高亮、输入互斥、对白可见与尾段、Esc 取消后再交互、已完成再触发及 R 重置。检查滚动相机与四项面板实际像素、字形、标签无遮挡。真实桌面证据 pending，不将自动化冒充视觉验收；#131/#132 继续开放。F10.09B、F10.10、#122、正式美术、第二章、RC2 均暂缓。
+
+## 合并后工程证据
+
+F10.08B [PR #176](https://github.com/valuetodays/rpg-next/pull/176) / [PR CI #560](https://github.com/valuetodays/rpg-next/actions/runs/51763042918) / [main CI #561](https://github.com/valuetodays/rpg-next/actions/runs/51764117138) FULL SUCCESS，main `75ee1144d54fe450d20ec830eca3e3e92bec3a83`，实际 XML 两次均553/553（259 core、294 gdx），0 failure/error/skip，ChapterOnePlaythroughTest 32/32、DebugRoomStationsTest 18/18、DebugRoomIsolationTest 4/4，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/176#issuecomment-8062537749)。F10.08A/B 工程完成，正式 v20 不变。 参见 [集中验收](f10-consolidated-playtest-regression.md)。

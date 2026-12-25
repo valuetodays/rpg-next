@@ -189,4 +189,6 @@ F10.05B 分两批： [B1 通用交互资格投影](f10-05b1-interaction-target-p
 
 每个代码/内容/测试 PR 走 FULL；纯可信 Markdown 才 DOCS。按 Protect main Ruleset、准确 base/head/merge preview、plan/audit/build 成功且无错误才合并，立即核验 main；不可绕过保护。托管阻断则 PR 保持开放；本地验证是补充而非冒充 required build。最终同一确切工程 SHA 的 Windows Git Bash 全套脚本报告存在 %TEMP%\\rpg-next，提供单行命令和预计耗时、核验实际 XML/日志/桌面 evidence。复查 #118–134 各自状态、关键反馈截图与 F09 原矩阵的未验证项；结果逐项 PASS/FAIL/NOT_TESTED，#122 DEFERRED；只有用户认可才关闭对应体验 issue。F10.09 仍不是第一章最终产品冻结或发布。
 
-**当前停止点：F10.00 文档规划；下一步须用户明确授权 F10.01A，不执行任何功能研发。**
+**当前停止点（2026-12-25）：F10.08B 工程完成，进入 F10 集中验收。**
+
+F10.08B [PR #176](https://github.com/valuetodays/rpg-next/pull/176) / [PR CI #560](https://github.com/valuetodays/rpg-next/actions/runs/51763042918) / [main CI #561](https://github.com/valuetodays/rpg-next/actions/runs/51764117138) FULL SUCCESS，main `75ee1144d54fe450d20ec830eca3e3e92bec3a83`，实际 XML 两次均553/553（259 core、294 gdx），0 failure/error/skip，ChapterOnePlaythroughTest 32/32、DebugRoomStationsTest 18/18、DebugRoomIsolationTest 4/4，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/176#issuecomment-8062537749)。F10.08A/B 工程完成，正式 v20 不变。 下一步按 F10 正式计划集中本地工程验证、独立调试小屋和正式第一章实机验收，所有 #118–134/#152 仍 open。正式宝箱方案、F10.09B、F10.10、#122、正式美术、第二章、RC2 和最终冻结暂缓。 [集中验收矩阵与 Windows 命令](f10-consolidated-playtest-regression.md)。

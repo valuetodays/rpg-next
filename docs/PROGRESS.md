@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10 集中验收
+
+F10.08B [PR #176](https://github.com/valuetodays/rpg-next/pull/176) / [PR CI #560](https://github.com/valuetodays/rpg-next/actions/runs/51763042918) / [main CI #561](https://github.com/valuetodays/rpg-next/actions/runs/51764117138) FULL SUCCESS，main `75ee1144d54fe450d20ec830eca3e3e92bec3a83`，实际 XML 两次均553/553（259 core、294 gdx），0 failure/error/skip，ChapterOnePlaythroughTest 32/32、DebugRoomStationsTest 18/18、DebugRoomIsolationTest 4/4，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/176#issuecomment-8062537749)。F10.08A/B 工程完成，正式 v20 不变。 下一步按 F10 正式计划集中本地工程验证、独立调试小屋和正式第一章实机验收，所有 #118–134/#152 仍 open。正式宝箱方案、F10.09B、F10.10、#122、正式美术、第二章、RC2 和最终冻结暂缓。 [验收计划](design/f10-consolidated-playtest-regression.md)。
+
 ## 最新交接 · F10.08B 调试小屋选择样板
 
 F10.08A [PR #175](https://github.com/valuetodays/rpg-next/pull/175) / [PR CI #558](https://github.com/valuetodays/rpg-next/actions/runs/51761008447) / [main CI #559](https://github.com/valuetodays/rpg-next/actions/runs/51762211259) FULL SUCCESS，main `5c3bc93ab55f8b6faaf6b6d869040254925942f5`，实际 XML 两次均551/551（259 core、292 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/175#issuecomment-8062221128)。 B 候选：test-only DEBUG_ROOM 独立 revision debug-room-f10-08b，20×10→23×10，原12站坐标/规则保留，(20,1) 两项猜物（先普通对白）、(20,7) 四项选择，两者 ONCE/ALL，真实输入与分支/共同尾段、Esc不消费、重复 rearm、真实磁盘读档/回档与整会话 R 重置；旗标只属调试包，正式 v20/生产 Java/CI/Ruleset 不改。保留551项并新增2项（预计553：259 core、294 gdx），原站点及隔离回归加强；待 FULL PR/main。实际桌面、#131/#132 等仍待集中实机验收，不关 Issue；F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-08b-debug-room-dialogue-choices.md)。
