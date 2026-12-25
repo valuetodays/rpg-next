@@ -27,7 +27,7 @@ class RecruitmentCandidateTest {
 
     private StoryContentBundle candidate(String name, boolean rejectCommit) throws Exception {
         Path root = directory.resolve(name);
-        StoryContentBundle.exportBundled(root);
+        HistoricalV21.export(root);
         var official = StoryContentBundle.load(root).manifest();
         assertEquals(V21, official.revision());
         Path file = root.resolve(official.chapter());
@@ -56,21 +56,21 @@ class RecruitmentCandidateTest {
         Files.writeString(manifest, Files.readString(manifest).replace("revision=" + V21, "revision=" + CANDIDATE));
         var result = StoryContentBundle.load(root);
         assertEquals(CANDIDATE, result.manifest().revision());
-        assertEquals(V21, StoryContentBundle.load((Path) null).manifest().revision());
+        assertEquals("chapter-01-classified-v22", StoryContentBundle.load((Path) null).manifest().revision());
         return result;
     }
 
-    private static List<String> party(ChapterOnePlaythroughTest.Playthrough p) {
+    static List<String> party(ChapterOnePlaythroughTest.Playthrough p) {
         return p.game.party().stream().map(c -> c.growth().id()).toList();
     }
 
-    private static void unjoined(ChapterOnePlaythroughTest.Playthrough p) {
+    static void unjoined(ChapterOnePlaythroughTest.Playthrough p) {
         assertEquals(List.of("char_a"), party(p));
         assertFalse(p.game.runtime().progress().flag("healer_joined"));
         assertFalse(p.game.runtime().progress().flag("investigation_open"));
     }
 
-    private static void joined(ChapterOnePlaythroughTest.Playthrough p) {
+    static void joined(ChapterOnePlaythroughTest.Playthrough p) {
         assertEquals(List.of("char_a", "char_b"), party(p));
         assertTrue(p.game.runtime().progress().flag("healer_joined"));
         assertTrue(p.game.runtime().progress().flag("investigation_open"));
@@ -81,7 +81,7 @@ class RecruitmentCandidateTest {
         assertTrue(p.game.canSave());
     }
 
-    private static void beforeInterview(ChapterOnePlaythroughTest.Playthrough p) {
+    static void beforeInterview(ChapterOnePlaythroughTest.Playthrough p) {
         unjoined(p);
         p.door("pharmacy_door", "M03", "player");
         unjoined(p);
@@ -96,7 +96,7 @@ class RecruitmentCandidateTest {
         assertTrue(p.game.canSave());
     }
 
-    private static void read(ChapterOnePlaythroughTest.Playthrough p, Path file) throws Exception {
+    static void read(ChapterOnePlaythroughTest.Playthrough p, Path file) throws Exception {
         GameSave saved = SaveFile.read(file);
         p.game.restore(saved);
         p.speed();
@@ -125,7 +125,7 @@ class RecruitmentCandidateTest {
         });
         assertEquals(List.of(LIU, SHEN), lines);
         joined(p);
-        var baseline = new ChapterOnePlaythroughTest.Playthrough();
+        var baseline = new ChapterOnePlaythroughTest.Playthrough(HistoricalV21.load());
         baseline.openInvestigation();
         var before = baseline.game.snapshot();
         var after = p.game.snapshot();
@@ -148,7 +148,7 @@ class RecruitmentCandidateTest {
         joined(p);
     }
 
-    private static void retryViaFamily(ChapterOnePlaythroughTest.Playthrough p) {
+    static void retryViaFamily(ChapterOnePlaythroughTest.Playthrough p) {
         p.interactActor("child_family");
         // SCENE_TRANSFER completes the retry event synchronously; the new map owns a queued continuation.
         assertEquals("M03", p.map());
@@ -166,7 +166,7 @@ class RecruitmentCandidateTest {
     }
 
     @Test void rejectedGuardLeavesSoloSaveAndRealRetryJoinsWithoutConsumingOnceEarly() throws Exception {
-        var official = new ChapterOnePlaythroughTest.Playthrough();
+        var official = new ChapterOnePlaythroughTest.Playthrough(HistoricalV21.load());
         beforeInterview(official);
         Path old = directory.resolve("before.sav");
         SaveFile.write(old, official.game.snapshot());
@@ -198,6 +198,11 @@ class RecruitmentCandidateTest {
         joined(official);
         assertEquals(official.game.snapshot().characters(), retry.game.snapshot().characters());
         assertEquals(official.game.snapshot().world().flags(), retry.game.snapshot().world().flags());
+        var production = new ChapterOnePlaythroughTest.Playthrough();
+        read(production, failed);
+        retryViaFamily(production);
+        joined(production);
+        assertEquals(retry.game.snapshot(), production.game.snapshot());
     }
 
     @Test void allFourInvestigationRoutesReachExistingEndingInCandidate() throws Exception {

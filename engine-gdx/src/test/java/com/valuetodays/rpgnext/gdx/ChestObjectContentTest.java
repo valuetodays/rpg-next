@@ -195,7 +195,7 @@ class ChestObjectContentTest {
             assertThrows(IOException.class, () -> StoryContentBundle.load(fixture.root()));
         }
         var formal = StoryContentBundle.load((Path) null);
-        assertEquals("chapter-01-classified-v21", formal.manifest().revision());
+        assertEquals("chapter-01-classified-v22", formal.manifest().revision());
         assertEquals(java.util.Set.of("q02_herb", "warehouse_supply_chest"), java.util.Set.copyOf(formal.chapter().objects().definitions().stream().map(MapObjectCatalog.Definition::id).toList()));
     }
 }

@@ -1,5 +1,11 @@
 # RPG Next — AI Engineering Instructions
 
+## Current handoff · F10.11C formal recruitment
+
+F10.11B [PR #187](https://github.com/valuetodays/rpg-next/pull/187) / [PR CI #585](https://github.com/valuetodays/rpg-next/actions/runs/51806779824) / [Main CI #586](https://github.com/valuetodays/rpg-next/actions/runs/51807233905) FULL SUCCESS，工程 main `84851e53e1da0940ee96709c91f2856eb8ad2bdc`；实际 XML artifact 17856662014 / 17857765093 均573/573（265 core、308 gdx），0 failure/error/skip；audit 17857365881 / 17857571068 精确 checkout、FULL、五阶段 success、errors=[]，desktop BLOCKED_ENVIRONMENT，delivery 按策略 skipped。首轮 #584 单个重试断言误判同步传送，已修复并全量验证。[证据](https://github.com/valuetodays/rpg-next/pull/187#issuecomment-8070006522)。
+
+F10.11C：用户同意把已通过的 A 候选迁入正式资源 v22，仅 M03 next_day_visit 末尾与 manifest revision 变化；20文件完整冻结 v21 的原 Git blob。原任务、战斗、成长、旗标/完成键/存档格式、静态地图、调试18站及生产 Java 不改。保留 F10.11B 独立候选和 V20→V21 历史宝箱回归，现行全章与主支线回归迁至 v22；新增2项（预计575：265 core、310 gdx），验证正式资源字节差异、实际安装下 v21 入队前后档和 v22 新档回退 v21。待 FULL PR/main XML/audit；实际画面及玩家验收仍 NOT_TESTED，#122/#75/#124 不关闭。正式参战剧情、正式美术、第二章、RC2、最终冻结暂缓。 [设计](docs/design/f10-11c-formal-recruitment.md)。
+
 ## Current handoff · F10.11B isolated recruitment candidate
 
 F10.11B：按 A 实施隔离回访候选，正式 v21 完全不变；M03 次日回访末尾新增相向走位、明确双方决定，原 COMMIT_FLAGS、原 flag/任务/成长/战斗/存档格式不变。测试候选覆盖真实输入、守卫失败及既有 retry、磁盘互读与四线索组合原章末；保留570旧项，新增3项预计573（265 core、308 gdx），待 FULL PR/main XML 与 audit；玩家验收暂缓，#122/#75 不关闭。 [设计](docs/design/f10-11b-recruitment-candidate.md)。
