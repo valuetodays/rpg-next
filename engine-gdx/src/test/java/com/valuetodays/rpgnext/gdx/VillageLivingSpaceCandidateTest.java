@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** F10.07A4: isolated geometry and actual gameplay, not a production map migration. */
 class VillageLivingSpaceCandidateTest {
-    private static final String V18 = "chapter-01-classified-v18";
+    private static final String V19 = "chapter-01-classified-v19";
     private static final String FIXTURE = "fixture-f10-07a4";
     @TempDir Path directory;
 
@@ -26,7 +26,7 @@ class VillageLivingSpaceCandidateTest {
         Path root = directory.resolve("candidate");
         StoryContentBundle.exportBundled(root);
         var manifest = StoryContentBundle.load(root).manifest();
-        assertEquals(V18, manifest.revision());
+        assertEquals(V19, manifest.revision());
         String mapFile = manifest.maps().get("M01");
         try (var input = java.util.Objects.requireNonNull(getClass().getResourceAsStream(
             "/fixtures/f10-07a4/m01-qingxi-village.tmj"))) {
@@ -34,7 +34,7 @@ class VillageLivingSpaceCandidateTest {
         }
         Path manifestFile = root.resolve(StoryContentBundle.MANIFEST);
         Files.writeString(manifestFile, Files.readString(manifestFile)
-            .replace("revision=" + V18, "revision=" + FIXTURE));
+            .replace("revision=" + V19, "revision=" + FIXTURE));
         for (String file : manifest.files()) {
             if (file.equals(StoryContentBundle.MANIFEST) || file.equals(mapFile)) {
                 continue;
@@ -46,7 +46,7 @@ class VillageLivingSpaceCandidateTest {
         var result = StoryContentBundle.load(root);
         assertEquals(FIXTURE, result.manifest().revision());
         assertEquals(manifest.files(), result.manifest().files());
-        assertEquals(V18, StoryContentBundle.load((Path) null).manifest().revision());
+        assertEquals(V19, StoryContentBundle.load((Path) null).manifest().revision());
         return result;
     }
 
@@ -95,7 +95,12 @@ class VillageLivingSpaceCandidateTest {
     }
 
     @Test void isolatedHomeAndFacadesChangeOnlyDeclaredTilesAndNoExistingRouteIsDisconnected() throws Exception {
-        var formal = StoryContentBundle.load((Path) null).maps().map("M01");
+        // A4 was authored against v18, whose map is the immutable approved A2 fixture.
+        TiledBlockoutMap formal;
+        try (var original = java.util.Objects.requireNonNull(getClass().getResourceAsStream(
+            "/fixtures/f10-07a2/m01-qingxi-village.tmj"))) {
+            formal = TiledBlockoutMap.load(original);
+        }
         var map = candidate().maps().map("M01");
         assertEquals(48, map.width());
         assertEquals(36, map.height());
