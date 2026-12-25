@@ -78,3 +78,10 @@ Issues #118–134、#152 均核查为 open。用户明确认可对应实际体�
 ## 2026-12-25 用户决定 · 实际试玩延后
 
 用户目前没有时间试玩，要求先记录并继续一批功能；本地已验证 SHA 与工程/冒烟 PASS 原样保留，人工矩阵仍为 NOT_TESTED/DEFERRED。后续独立候选不改变该证据，也不得冒充新 SHA 的本地实际桌面验收。待用户有时间后，在确认最新工程基线与独立调试小屋功能范围后集中验收。所有反馈 Issue 不关闭。
+
+
+## 后续批次 · F10.10B 待集中验收
+
+F10.10A [PR #179](https://github.com/valuetodays/rpg-next/pull/179) / [PR CI #567](https://github.com/valuetodays/rpg-next/actions/runs/51780375904) / [main CI #568](https://github.com/valuetodays/rpg-next/actions/runs/51780872186) FULL SUCCESS；main `b246252d3518c1a5e20c5d9581a580286f736127`，两次实际 XML 558/558（264 core、294 gdx），0 failure/error/skip，audit errors=[]、desktop BLOCKED_ENVIRONMENT。[实际证据](https://github.com/valuetodays/rpg-next/pull/179#issuecomment-8065345381)。本轮重新下载 Main #568 XML 与 audit，核对 checkout、FULL 和五阶段成功。
+
+原 Windows ZIP 证据只覆盖固定旧 SHA；本轮不要求用户单独试玩。新版调试房 #152 验收见 [F10.10B](f10-10b-debug-room-battle-participation.md)，入队后单人参战再全员参战，真实界面及玩家操作 NOT_TESTED，正式剧情接入 DEFERRED，不关闭 Issue。

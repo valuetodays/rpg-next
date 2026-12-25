@@ -3,6 +3,9 @@ package com.valuetodays.rpgnext.core.content;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.event.EventDefinition.StartBattle;
+import com.valuetodays.rpgnext.core.event.EventDefinition;
+import com.valuetodays.rpgnext.core.event.EventCatalog;
+import com.valuetodays.rpgnext.core.event.EventMap;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import org.junit.jupiter.api.Test;
@@ -169,6 +172,42 @@ class RestrictedBattleScenarioTest {
         assertFalse(runtime.progress().flag("ambush_won"));
         game.newGame();
         assertEquals(List.of("char_a"), game.party().stream().map(m -> m.growth().id()).toList());
+    }
+
+    @Test void regionInteractionRequiresFirstBattleAndKeepsEscapableEnterGuard() throws Exception {
+        var original = restricted(source(), "char_b");
+        var content = ContentLoader.load(new StringReader(original));
+        var map = content.catalog().map("trail");
+        var event = map.events().stream().filter(e -> e.id().equals("ambush")).findFirst().orElseThrow();
+        var region = new EventDefinition.RegionInteraction("ambush");
+        var enter = new EventDefinition.PositionTrigger(EventDefinition.Transition.ENTER, "ambush");
+        assertDoesNotThrow(() -> validateRestrictedEvent(content, event, List.of(region), event.actions()));
+        // The legacy base scenario still requires guarded, walkable ENTER; only the chapter
+        // resource validator supports interaction encounters (exercised by the real debug bundle).
+        assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(
+            original.replace("triggers=ENTER:ambush", "triggers=REGION:ambush"))));
+        var escapable = ContentLoader.load(new StringReader(original.replace("encounter.ambush.silver=12",
+            "encounter.ambush.silver=12\nencounter.ambush.escapeChance=100")));
+        assertThrows(IllegalArgumentException.class, () ->
+            validateRestrictedEvent(escapable, event, List.of(region), event.actions()));
+        assertThrows(IllegalArgumentException.class, () -> validateRestrictedEvent(content, event,
+            List.of(new EventDefinition.PositionTrigger(EventDefinition.Transition.LEAVE, "ambush")), event.actions()));
+        assertThrows(IllegalArgumentException.class, () ->
+            validateRestrictedEvent(content, event, List.of(enter, region), event.actions()));
+        assertThrows(IllegalArgumentException.class, () ->
+            validateRestrictedEvent(content, event, List.of(region), event.actions().reversed()));
+    }
+
+    private static void validateRestrictedEvent(ContentPack content, EventDefinition event,
+                                                List<EventDefinition.Trigger> triggers,
+                                                List<EventDefinition.Action> actions) {
+        var map = content.catalog().map("trail");
+        var candidate = new EventDefinition(event.id(), triggers, event.conditions(), actions,
+            event.eligibility(), event.repeat(), event.priority(), event.lockScope());
+        var fixture = new EventMap(map.id(), map.collision(), map.defaultSpawn(),
+            Map.of(), map.regions(), List.of(candidate));
+        ContentPack.validateResourceReferences(new EventCatalog(Map.of(fixture.id(), fixture)),
+            content.battle(), content.inventory());
     }
 
     @Test void configurationDefaultsUnrestrictedAndRejectsUnknownHeroDuplicateAndEmptyIds() throws Exception {
