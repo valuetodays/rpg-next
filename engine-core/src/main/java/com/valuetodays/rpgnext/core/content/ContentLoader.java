@@ -284,9 +284,12 @@ public final class ContentLoader {
                     });
                 }
             }
+            String kind = data.remove(key + "kind");
             objects.add(new MapObjectCatalog.Definition(mapId, id, tile(take(key + "tile")),
                 data.remove(key + "image"), data.remove(key + "event"), conditions,
-                MapObjectCatalog.Collision.valueOf(take(key + "collision"))));
+                MapObjectCatalog.Collision.valueOf(take(key + "collision")),
+                kind == null ? MapObjectCatalog.Kind.OBJECT : MapObjectCatalog.Kind.valueOf(kind),
+                data.remove(key + "openedImage")));
         }
         return List.copyOf(objects);
     }

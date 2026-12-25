@@ -18,6 +18,7 @@ final class StoryArt implements AutoCloseable {
     private final Map<SpriteKey, Texture> sprites = new HashMap<>();
     private final Map<PropStyle, Texture> props = new EnumMap<>(PropStyle.class);
     private Texture chest;
+    private Texture openedChest;
     private Texture portal;
 
     StoryArt() {
@@ -42,6 +43,7 @@ final class StoryArt implements AutoCloseable {
                 props.put(style, create(64, 64, p -> paintProp(p, style)));
             }
             chest = create(32, 32, StoryArt::chest);
+            openedChest = create(32, 32, StoryArt::openedChest);
             portal = create(64, 64, StoryArt::portal);
         } catch (RuntimeException failure) {
             close();
@@ -192,6 +194,18 @@ final class StoryArt implements AutoCloseable {
         fill(p, 0xe3bb69ff, 14, 16, 4, 6);
     }
 
+    // Deliberately temporary empty-box silhouette, distinct from a closed lid.
+    private static void openedChest(Pixmap p) {
+        fill(p, 0x392c25ff, 3, 4, 26, 26);
+        fill(p, 0xa97747ff, 4, 5, 24, 8);
+        fill(p, 0x60452fff, 6, 7, 20, 5);
+        fill(p, 0xc69a61ff, 4, 13, 24, 4);
+        fill(p, 0x241f1aff, 6, 15, 20, 6);
+        fill(p, 0xa97747ff, 4, 21, 24, 8);
+        fill(p, 0xe3bb69ff, 7, 21, 3, 8);
+        fill(p, 0xe3bb69ff, 22, 21, 3, 8);
+    }
+
     private static void portal(Pixmap p) {
         // Two equilateral triangle outlines, with a dark edge for ground contrast.
         for (int[] triangle : new int[][] {{32, 5, 8, 46, 56, 46}, {32, 59, 8, 18, 56, 18}}) {
@@ -295,6 +309,10 @@ final class StoryArt implements AutoCloseable {
         batch.draw(chest, x, y, size, size);
     }
 
+    void drawOpenedChest(SpriteBatch batch, float x, float y, float size) {
+        batch.draw(openedChest, x, y, size, size);
+    }
+
     void drawPortal(SpriteBatch batch, float x, float y, float size, float angle, boolean ending) {
         batch.setColor(ending ? 1f : .50f, ending ? .79f : .95f, ending ? .28f : 1f, 1f);
         batch.draw(portal, x, y, size / 2, size / 2, size, size, 1f, 1f, angle,
@@ -318,6 +336,10 @@ final class StoryArt implements AutoCloseable {
         if (chest != null) {
             chest.dispose();
             chest = null;
+        }
+        if (openedChest != null) {
+            openedChest.dispose();
+            openedChest = null;
         }
         if (portal != null) {
             portal.dispose();

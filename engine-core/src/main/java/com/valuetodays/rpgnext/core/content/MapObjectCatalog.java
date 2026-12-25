@@ -18,15 +18,32 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 public record MapObjectCatalog(List<Definition> definitions) {
     /** Static map collision remains authoritative; objects contribute no dynamic blockage. */
     public enum Collision { MAP }
+    public enum Kind { OBJECT, CHEST }
 
     /** Null imageId uses the temporary generic placeholder. Null eventId denotes decoration. */
     public record Definition(String mapId, String id, TilePosition tile, String imageId,
-                             String eventId, List<FlagCondition> conditions, Collision collision) {
+                             String eventId, List<FlagCondition> conditions, Collision collision,
+                             Kind kind, String openedImageId) {
+        public Definition(String mapId, String id, TilePosition tile, String imageId,
+                          String eventId, List<FlagCondition> conditions, Collision collision) {
+            this(mapId, id, tile, imageId, eventId, conditions, collision, Kind.OBJECT, null);
+        }
+
         public Definition {
             requireId(mapId);
             requireId(id);
             Objects.requireNonNull(tile);
             Objects.requireNonNull(collision);
+            Objects.requireNonNull(kind);
+            if (kind == Kind.CHEST && eventId == null) {
+                throw new IllegalArgumentException("Chest requires a linked LOOT event: " + id);
+            }
+            if (openedImageId != null) {
+                requireId(openedImageId);
+                if (kind != Kind.CHEST) {
+                    throw new IllegalArgumentException("Opened image requires a chest: " + id);
+                }
+            }
             conditions = List.copyOf(conditions);
             if (imageId != null) {
                 requireId(imageId);
@@ -40,6 +57,10 @@ public record MapObjectCatalog(List<Definition> definitions) {
             if (conditions.stream().map(FlagCondition::flagId).distinct().count() != conditions.size()) {
                 throw new IllegalArgumentException("Duplicate map object flag guard: " + id);
             }
+        }
+
+        public String imageFor(boolean opened) {
+            return opened && kind == Kind.CHEST ? openedImageId : imageId;
         }
     }
 
@@ -83,6 +104,10 @@ public record MapObjectCatalog(List<Definition> definitions) {
                 || !map.regions().get(region.regionId()).tiles().equals(Set.of(tile))) {
                 throw new IllegalArgumentException("Linked map object requires a matching single-tile ONCE player REGION: " + object.id());
             }
+            if (object.kind() == Kind.CHEST && (event.actions().size() != 1
+                || !(event.actions().getFirst() instanceof GrantLoot))) {
+                throw new IllegalArgumentException("Chest must link a single LOOT action: " + object.id());
+            }
             if (List.of(new TilePosition(tile.x() - 1, tile.y()), new TilePosition(tile.x() + 1, tile.y()),
                 new TilePosition(tile.x(), tile.y() - 1), new TilePosition(tile.x(), tile.y() + 1))
                 .stream().noneMatch(map.collision()::isWalkable)) {
@@ -107,7 +132,7 @@ public record MapObjectCatalog(List<Definition> definitions) {
                     flags.getOrDefault(condition.flagId(), false) == condition.expected());
             }
             if (completed.contains(new EventKey(map.id(), object.eventId()))) {
-                return false;
+                return object.kind() == Kind.CHEST;
             }
             // Keep a started interaction's object visible through its dialogue/action sequence.
             if (active != null && object.eventId().equals(active.eventId())) {
@@ -115,6 +140,12 @@ public record MapObjectCatalog(List<Definition> definitions) {
             }
             return EventMatcher.nonSpatialConditionsHold(linkedEvent(map, object.eventId()), flags, resources);
         }).toList();
+    }
+
+    /** The existing successful ONCE key is the only persistent opened-state authority. */
+    public static boolean isOpened(RuntimeCoordinator runtime, Definition object) {
+        return runtime != null && object.kind() == Kind.CHEST && runtime.map().id().equals(object.mapId())
+            && runtime.progress().completedOnce().contains(new EventKey(object.mapId(), object.eventId()));
     }
 
     private static EventDefinition linkedEvent(EventMap map, String eventId) {

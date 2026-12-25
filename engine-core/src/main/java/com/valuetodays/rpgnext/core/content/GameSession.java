@@ -715,6 +715,11 @@ public final class GameSession {
         return chapterMapContent.objects().visible(runtime, resources());
     }
 
+    /** Pure projection of the persisted successful chest event; never creates a new save field. */
+    public boolean mapObjectOpened(MapObjectCatalog.Definition object) {
+        return MapObjectCatalog.isOpened(runtime, object);
+    }
+
     /** Shop presentation follows actual event eligibility without mutating the runtime. */
     public List<ShopInteractionMarkers.Marker> shopMarkers() {
         if (mode != Mode.EXPLORING || runtime == null) {

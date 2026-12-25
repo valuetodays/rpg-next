@@ -2,6 +2,10 @@
 
 Updated: 2026-12-25
 
+## 最新交接 · F10.06C 隔离宝箱生命周期
+
+F10.06B [PR #163](https://github.com/valuetodays/rpg-next/pull/163) / [PR CI #533](https://github.com/valuetodays/rpg-next/actions/runs/51713981182) / [main CI #534](https://github.com/valuetodays/rpg-next/actions/runs/51714490239) FULL SUCCESS，main `1123d4d3d0fe20d3b435d63f4328960f78cf2337`；实际 XML 两次均 518/518（253 core、265 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/163#issuecomment-8054310546)。C 候选：通用物件 kind=CHEST、可选 openedImage，绑定唯一单格 ONCE LOOT，成功后保留空箱外观，复用 completedOnce、奖励原子事务和已有提示；无独立存档字段。旧 LOOT/药草语义不变，正式 v17 零资源改动；新增5项（预计523），待 FULL PR/main。#124 正式宝箱位置/数量/奖励待决，#123/#124 仍开放；D 调试小屋后续，F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-06c-chest-object-lifecycle.md)。
+
 ## 最新交接 · F10.06B 正式白沿草地图物件
 
 F10.06A [PR #162](https://github.com/valuetodays/rpg-next/pull/162) / [PR CI #530](https://github.com/valuetodays/rpg-next/actions/runs/51711148739) / [main CI #531](https://github.com/valuetodays/rpg-next/actions/runs/51711601916) FULL SUCCESS，main `30f595162e4bf2c0ceaace80fd318006edf8ee95`；实际 XML 两次均 517/517（253 core、264 gdx），0 failure/error/skip，audit errors=[]，desktop BLOCKED_ENVIRONMENT。[证据](https://github.com/valuetodays/rpg-next/pull/162#issuecomment-8053868498)。F10.06B 正式 v17 候选：M04 (17,8) 白沿草物件绑定现有 q02_collect，复用原任务、队伍、完成与保存状态，显示单格物件及既有 SIDE 标记，采集成功立即消失；占位样式、不制作正式草药图。零生产 Java、零地图/剧情事件改动，保留517旧测试，再新增1项（预计518）并增强缺队员及旧无物件配置回归。待 FULL PR/main。#123 保留实机验收，#124 C 隔离宝箱，D 调试小屋；正式奖励待决。F10.09B、F10.10、#122、正式美术、第二章、RC2 暂缓。 [设计](design/f10-06b-formal-herb-object.md)。

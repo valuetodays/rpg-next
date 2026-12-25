@@ -1,6 +1,6 @@
 # F10.06B · Q02 正式白沿草地图物件
 
-日期：2026-12-25。状态：正式配置候选，待 FULL PR/main。关联 #123，依赖 [F10.06A](f10-06a-map-object-lifecycle.md)。
+日期：2026-12-25。状态：工程完成（PR #163、PR #533/main #534 FULL SUCCESS，实际 518/518，零 failure/error/skip；[证据](https://github.com/valuetodays/rpg-next/pull/163#issuecomment-8054310546)），真实桌面待集中验收。关联 #123，依赖 [F10.06A](f10-06a-map-object-lifecycle.md)。
 
 ## 1. 基线与配置
 
