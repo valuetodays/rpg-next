@@ -148,6 +148,23 @@ class RecruitmentCandidateTest {
         joined(p);
     }
 
+    private static void retryViaFamily(ChapterOnePlaythroughTest.Playthrough p) {
+        p.interactActor("child_family");
+        // SCENE_TRANSFER completes the retry event synchronously; the new map owns a queued continuation.
+        assertEquals("M03", p.map());
+        assertEquals(new TilePosition(8, 2), p.player());
+        assertNull(p.game.runtime().activeEvent());
+        assertEquals(List.of("next_day_visit"), p.game.runtime().pendingEvents().stream()
+            .map(e -> e.eventId()).toList());
+        assertFalse(p.game.canSave());
+        unjoined(p);
+        p.drain(runtime -> {
+            unjoined(p);
+            assertFalse(runtime.progress().completedOnce().contains(VISIT));
+            assertFalse(p.game.canSave());
+        });
+    }
+
     @Test void rejectedGuardLeavesSoloSaveAndRealRetryJoinsWithoutConsumingOnceEarly() throws Exception {
         var official = new ChapterOnePlaythroughTest.Playthrough();
         beforeInterview(official);
@@ -172,12 +189,12 @@ class RecruitmentCandidateTest {
         var retry = new ChapterOnePlaythroughTest.Playthrough(candidate("retry", false));
         read(retry, failed);
         unjoined(retry);
-        retry.talkActor("child_family", "next_day_visit_retry");
+        retryViaFamily(retry);
         joined(retry);
         retry.roundTrip(directory.resolve("retried.sav"));
         joined(retry);
         read(official, failed);
-        official.talkActor("child_family", "next_day_visit_retry");
+        retryViaFamily(official);
         joined(official);
         assertEquals(official.game.snapshot().characters(), retry.game.snapshot().characters());
         assertEquals(official.game.snapshot().world().flags(), retry.game.snapshot().world().flags());
