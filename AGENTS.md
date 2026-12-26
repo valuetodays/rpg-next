@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 A player acceptance 5/5 PASS with followups (2026-12-26)
+## Current handoff · D26.09C3 B0 map continuity plan (2026-12-26)
+
+用户同意继续 B 批次规划，B0 完成实际 main 源审：现有 ExplorationCamera clamp 当前逻辑范围，StoryGame 仅当前 map 静态图层，M01/M04 真实接缝道路/河道 row 偏移5，原出口/门禁和锚点不动；M03 下排4家具与原交互 region 有重叠，C3-12 既有 linked map object 仅缺明确 imageId。B1 双向静态视觉投影样板优先（可选配置、最大半视口、无邻区交互），B2 门/家具、B3 西侧边界、B4 白沿草，B5 集中回归。B0 文档-only，不宣称功能已实现；真实视效待独立候选。A 五项实际 PASS、原工程585/585、正式 v22/B3 不变，C/D/E、C3-01a/18/19、C3-07、第二章、RC2 暂缓。 [Plan](docs/design/d26-09c3-b-map-continuity-plan.md). Historical A handoff follows.
+
+## Historical handoff · D26.09C3 A player acceptance 5/5 PASS with followups (2026-12-26)
 
 用户最终明确「全部验收了」：A 批次原定五项 5/5 玩家复验 PASS（A_ENGINEERING_AND_PLAYER_PASS_WITH_FOLLOWUPS）；C3-01 通过的是原目标柳清禾诊脉/治疗，许砚客栈姿态残留独立记录 C3-01a，不宣称所有姿态通过。新增 C3-18（装备适用人物提前暴露陆衡）、C3-19（属性与装备部位图标，很低优先级）。三项均待处理，不合并到已验收五项、不关 Issue、不擅自修复；不视为 C3 全反馈、F10 18站、22项美术矩阵、所有 DPI/四分支/存读档等全部通过。B/C/D/E、C3-07、正式美术迁移、第二章、RC2 继续暂缓，等待下一轮明确授权。
 
