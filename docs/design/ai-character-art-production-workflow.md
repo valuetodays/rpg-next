@@ -500,3 +500,67 @@ Create an original game battle-animation master sheet for the EXACT same adult f
 ```
 
 仅 D26.06 样板交付，正式 v22/575/575 基线不变（DOCS 不重跑 FULL）。未改 Java、运行时资源、剧情、存档、CI/Ruleset、Issue，不提交 PNG/GIF/ZIP。后续 D26.07 沈舟设计与双主角风格对照，D26.08 其他美术风格协调；下一阶段待授权，F10.12/F10.11D/第二章/RC2 原边界保持。
+
+## 16. D26.07 沈舟 A01 与双主角视觉协调样板（2026-12-26）
+
+本批基于 D26.01R 候选 A 与 §9 的 D26.07 范围，目标为身份及跨表现形式对照，并非沈舟正式美术或全量动画生产。实际起点 main `798ccdd3a70259ec6c3da5bc2e22956fa690856a`；Main CI #616（run 51888926169）DOCS SUCCESS；重新下载 audit 17888138598，CRC 正常、errors=[]、success=true、DOCS、checkout/head 精确匹配。工程 v22、575/575 基线不变，DOCS 不重跑 FULL。
+
+### 16.1 人物与实际制作
+
+- `char_a`（沈舟）A01 原生 1024×1536，朴素青年剑客：黑发高束、窄袖、靛灰短肩层与炭灰衣、米灰内襟、深棕腰带、右腰小袋、左腰普通佩剑、绑腿靴；与 char_b 灰绿行医装、低髻木簪、斜挎药囊形成非仅配色的识别。两位采用同样的粗布、皮革、自然肤色、低饱和度、近真实比例。颜色为视觉候选而非精确 RGB 量测；同尺度排版非确定人物身高、年龄、人物关系、武器特性或战斗机制。
+- 原生 T01 1536×1024 正/右向侧/背三视图；同源 E01 1536×1024 三表情板（NEUTRAL/WORRIED/ANGRY），按每 512px 列上方 512×512 裁切缩放生成 3 张 256×256 不透明 RGBA 头像。表情板并非三张独立母稿，不当成已完成独立透明半身立绘或六表情。
+- 原生 W01 1774×887 透明四方向站姿参考（实际由左到右 DOWN/RIGHT/LEFT/UP，按观察校正而非照提示词盲排）；4 张 32×64 RGBA 站姿和 32×256 单列图集（DOWN/LEFT/RIGHT/UP），非完整三帧行走图集、不构造伪动画。与 char_b W02 同一像素尺度、约 60px 身高，真实旧地图截图上 43×85 静态复合示意（保留截图中原有角色、不是新游戏运行）。
+- 原生 B01 2172×724 透明三姿态：READY、STRIKE（剑尖前伸）、RECOVER，向右展示，非技能配置、非完整战斗 clip。64×96 RGBA 三帧及 192×96 图集；剑身宽度是缩放限制，为不裁剑且维持帧间近似同尺度，三个角色分别高 55/54/56px、较柳清禾 B01 站姿约 73–78px 明显缩小；同时独立试算 96×96 单元的 288×96 宽画布研究图集，三姿态高 74/73/75px，非正式更改既有规格。未来可对独立武器叠层/宽画布/动作构图择优评估，不改引擎，不决定装备或技能实现。
+- 像素源以 alpha 45% 阈值隔离，按 crop-plan.tsv 实际区域裁切/trim，box 缩小再二值 alpha、透明画布居中、共同落脚基线；地图 bbox x[6,26]、底 y63，战斗 x[2,61]、底 y94（右/下 exclusive）；不是实际游戏锚点或合法动画序列。预览 4×/5× nearest；原生源保留不覆盖。
+- 8 张独立预览：双人全身、三视图、头像风格（两图 framing 不同）、三表情、四向地图像素、旧地图比例、64×96 战斗对照、96×96 宽画布。全身/三视图同缩放对照，不据此推断人物真实身高。静态比较中，主角基本可辨，沈舟衣服偏暗、细节缩小后较弱，侧面剑鞘/腰袋不同角度略有差异、像素头身比例有简化；剑招姿态收式和镜像非对称配件仍待专门制作与实机。D26.07 只完成设计与双人对照，沈舟完整行走/战斗动画、透明全身/半身立绘、独立六表情及衣物道具拆解仍未制作，不冒充柳清禾全规格资源对等。
+
+### 16.2 生成记录及参考
+
+风格参考为现有原稿 `char_b-A01.png` SHA-256 `7a9f9c397af75d905c5b80a0c5a75bf91365624dac18455c52227d4245c8b74b`，T01 `7886f7562c2169b319e585f8a6327bac8a35bf35c02810d893f691476b8a4317`，W02 atlas `6643b38dab6e5b7b60986d984a485d67d7cf4f743f83d78f11844a4107ff1738`，B01 atlas `8eebbcfd341cf3d30afb9bbb0e4940cfd183f9001c84529391b460e84009e878`；生成像素样板使用对应原生 W02/B01 master 作参考。生成 A01 概念使用 char_b A01 作为风格参考而非复制造型；T01/E01/W01/B01 均引用同一 char_a-A01，后两者再引用 char_b 原生像素样板。源图片未覆盖。
+
+A01 提示词（原文）：
+
+```text
+Create an ORIGINAL full-length character concept master for Shen Zhou (RPG Next char_a), a young adult Chinese wandering swordsman, in the same grounded dark-wuxia semi-realistic hand-painted/photoreal fabric style as the supplied original Liu Qinghe A01 character concept (style reference only; do NOT reproduce her appearance or outfit). Singly posed male character only, full head and boots visible, natural approximately seven-head proportion, a little taller-looking and straighter shoulders than Liu, lean and wiry, not muscular superhero. Mid-twenties appearance, focused calm eyes, straight brows, clear jaw, natural face with no scar, no beard, black hair in practical short tied-back topknot with a few swept side strands, no ornate headpiece. Worn indigo/slate-gray narrow outer coat (#394B5A approximate), short shoulder layer on both sides, charcoal cross-collar, faded beige inner collar, bound dark sleeves, simple dark brown sash, compact waist pouch, layered hem above knee to walk, charcoal trousers, worn brown wrapped boots. Ordinary plain sheathed traveling sword at anatomical LEFT hip, modest unobtrusive practical wood/leather sheath, no unique motif/legend. He is standing naturally at slight three-quarter front angle facing a little to screen right, arms relaxed, hands visible, no fighting pose. Natural neutral daylight, quiet rustic textured warm gray seamless studio background, matched Liu A01 photographic composition, grounded humble traveler not wealthy ornate hero, no floating fabric, no fantasy magic/armor, no calligraphy or logos, no text. Single full-body composition, high native resolution, portrait aspect 2:3.
+```
+
+后续提示词要点（非逐字记录）：T01 正、右向侧、严格背面全身同高同姿服装配件；E01 同人同角度、同发型及衣服，左平静/中忧虑/右克制愤怒，暖灰底无文字；W01 四方向独立站姿、32×64 细像素风格、透明、足线一致；B01 三向右侧 3/4 姿态，剑低持/向前伸剑/收式，64×96 像素风格、不裁剑、不加特效或背景。图像生成输出为原生尺寸，未宣称 8K 绘画。
+
+### 16.3 校验及归档
+
+7 独立像素 PNG 透明边界、RGBA、alpha 仅 0/255、尺寸、bbox 与 atlas 切片逐字节相等；宽画布逐格 alpha/边界/落点通过；3 头像尺寸/模式/opaque alpha 检查通过；全部 PNG 可解码，ZIP CRC、29 个文件逐项 SHA-256 一致。无真实运行、GPU/DPI、动作连续性或玩家验收；不将静态样板称为正式通过的素材。ZIP `rpg-next-art-char_a-A01-D26.07.zip`，12196442 bytes，SHA-256 `df7893b4b5d19f576893b693fb6d00f46b15ecc1b93862dbd44c40f2ddca63b4`，根目录 rpg-next-art/characters/char_a/；文件库归档 ZIP 与八张预览，解压至 rpg-next-art 父目录，不放入游戏仓库。
+
+| 相对 char_a/ 路径 | 尺寸/格式 | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| battle/char_a-A01-B01-master.png | 2172×724 | 964387 | 1d78ec46012c8dab0cff0f856c66f4a5890ce4ad2149c0b2283ba6e70b02b0fb |
+| concepts/char_a-A01.png | 1024×1536 | 1964188 | 5338e756721d90436cf789bc0f08773aeeac34c98995b9df5dbd7c840fa21c6b |
+| exports/D26.07/README.txt | TXT | 1148 | cc7a2fd6fb03fb8d60186d84455c17bafcebae14d652ee42faf8110cd5ca87f7 |
+| exports/D26.07/char_a-A01-B01-192x96.png | 192×96 | 9966 | 6052614a38cabdac1b850d2da130535800d6c7ba2f3b9618498a46ea1c57d420 |
+| exports/D26.07/char_a-A01-B01-wide-study-288x96.png | 288×96 | 16756 | 880708a0a1df3d3e8287dcf0551662f9322f57817404be0e511e8ca3a712a3a9 |
+| exports/D26.07/char_a-A01-E01-ANGRY-256x256.png | 256×256 | 102065 | 6c883cfe406079b9418121b57289fc01cddbf178d88e1f58effadc79844a6b95 |
+| exports/D26.07/char_a-A01-E01-NEUTRAL-256x256.png | 256×256 | 102126 | 3eeda7eee516ee7fad7da33e92246fa51bc18b256eab9821beffdec5a2e94dce |
+| exports/D26.07/char_a-A01-E01-WORRIED-256x256.png | 256×256 | 101621 | 583884913a8691ba309d91261fabb843719d6d8287457beb07a34941b9083f0a |
+| exports/D26.07/char_a-A01-W01-32x256.png | 32×256 | 9554 | f20d6b5a2bf868de627115483bf91aabb048401fb697ce76edcb89d00faddade |
+| exports/D26.07/crop-plan.tsv | TSV | 484 | 169882f0c8a388527ca34649e93f32e815005820e17ba37d5d68c3193e864346 |
+| exports/D26.07/frames/char_a-A01-B01-READY.png | 64×96 | 3693 | 7b6c9dfa614eef0d642e15c56ba47c62f769559ca095407dad2ef02c2431a22a |
+| exports/D26.07/frames/char_a-A01-B01-RECOVER.png | 64×96 | 3375 | ec1dd731bc7183db9a5bdc5985522ff28aabf544117e043d72a6f3d4d8dfde4c |
+| exports/D26.07/frames/char_a-A01-B01-STRIKE.png | 64×96 | 3732 | c2feb67e528cd652ef10372d4a2c86fc575793a5c96c54edc8535e779d7edde8 |
+| exports/D26.07/frames/char_a-A01-W01-DOWN-0.png | 32×64 | 3028 | 6dffd25abaab2b10f297393be0e081b58a2d6fe058e6a2c41c26ccded9da788c |
+| exports/D26.07/frames/char_a-A01-W01-LEFT-0.png | 32×64 | 2374 | 64d5c34ff3f73261f0f5900c7175329ff8d50861c4339fec59df148cc3a101c7 |
+| exports/D26.07/frames/char_a-A01-W01-RIGHT-0.png | 32×64 | 2379 | c452b72cf92974a0421c736c0acf0987e6a14bd95ebb98a5098e691845b0f191 |
+| exports/D26.07/frames/char_a-A01-W01-UP-0.png | 32×64 | 2938 | d3712899966d6aead084201da3930c034404f9ab998617c0e46fcf08ec01118f |
+| exports/D26.07/manifest.json | JSON | 7119 | cb9946398a349271817d8c54c760b522ae183769a8dafb426e46cd892cd6ac9a |
+| exports/D26.07/previews/char_a-A01-battle-wide-study.png | 1200×450 | 33773 | e519a77772566dfe1895278f8f0c10800514a9844387bceaf16f1e06ec772ab8 |
+| exports/D26.07/previews/char_a-A01-expressions.png | 800×312 | 306567 | dfb651bbd14365afca63e43d2c315b69319c2d0271d625cebb239348a921e835 |
+| exports/D26.07/previews/char_a-char_b-A01-battle.png | 880×848 | 53682 | 7c73d12ee3de18dc99a2e2bcf09657bc294829cce1008f79aceaef94fe1f901a |
+| exports/D26.07/previews/char_a-char_b-A01-concepts.png | 1280×800 | 884863 | 41aa70f8f232c844e12ff19aeb11d6ed4b589acb3432d05bd05c9abcdbd374ff |
+| exports/D26.07/previews/char_a-char_b-A01-map-1280x720.png | 1280×720 | 170166 | 88c0255dbf6186f6cb3bab193cb71132402250098e8ca5e87494309e5369b8d3 |
+| exports/D26.07/previews/char_a-char_b-A01-map-sprites.png | 780×750 | 39727 | d940a46afadbf37548d459c4bb6656ca1b0ed743624502f4b9425f73fe5fd707 |
+| exports/D26.07/previews/char_a-char_b-A01-portraits.png | 840×640 | 632891 | 4223d8850f2b62c1ce9af5937f2f02844c9619cb31110e8ac557f8b77f7e3ca4 |
+| exports/D26.07/previews/char_a-char_b-A01-turnarounds.png | 1024×1360 | 1654089 | b740ab415a758e851cdc012c83800af306a3dc99d99de7cc71fa841815ceae6e |
+| portraits/char_a-A01-E01-master.png | 1536×1024 | 2681467 | d78628bf7b8de1f5c0cc157c28bd155893f68714442b4ea974507d59a03a371b |
+| turnarounds/char_a-A01-T01.png | 1536×1024 | 2055560 | d9f15e4e8002ac162d9765363063029ad4143ccc69f945a3d3f46fc4b13cc29a |
+| walk/char_a-A01-W01-direction-master.png | 1774×887 | 908558 | ca9493e5a8d9c42a86ae5b27e569bf97913ddb0b8870945506ecfbd93948cf91 |
+
+
+D26.07 非正式样板交付；D26.08 为 NPC/怪物/地图/道具一致性对照，待授权。未改 Java、资源、正式剧情、存档、CI、Ruleset、Issue；F10.12、F10.11D、第二章、RC2 原边界不变。
