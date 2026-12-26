@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 B1a engineering PASS (2026-12-26)
+## Current handoff · Future village pilot, design only (2026-12-26)
+
+用户确认后续章节选一个村庄试点同一张室外大地图。A、B 两个明示传送点之间的道路永久仅供观景，禁止玩家进入，跨区只走传送。候选技术方案与规模待验证。本轮只记录，不启动试点、第二章或第一章迁移，B1b 暂停。B1a 工程基线仍为 #648 FULL 591/591，原 B3 与正式 v22 保持不变。 [设计记录](docs/design/regional-map-village-pilot.md)。
+
+## Historical handoff · D26.09C3 B1a engineering PASS (2026-12-26)
 
 B1a ENGINEERING_PASS，B1b 未完成：可选互逆横向静态邻图投影、最大半视口上限、接缝 look-ahead，旧地图与序章不变。正式 v22、原 B3、碰撞/传送/剧情、CI/Ruleset 无改动，不关 Issue、不启动 B2 或其它批次。下一步独立 B1b 候选，用户暂不需操作。
 
