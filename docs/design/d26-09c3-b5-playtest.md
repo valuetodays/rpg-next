@@ -4,21 +4,19 @@
 
 B4 [#227](https://github.com/valuetodays/rpg-next/pull/227) 的 [PR #665](https://github.com/valuetodays/rpg-next/actions/runs/51963301403)、[Main #666](https://github.com/valuetodays/rpg-next/actions/runs/51963809706) 各 FULL 610/610，审计无错误。B5 新增累计候选流程，实际 XML 和范围审计见关联 PR。工程回归与玩家实机反馈分开记录。
 
-## 独立包
+## B5a 修正及启动
 
-保留下载原件 `rpg-next-D26.09C3-B5.zip`（2,868,264 字节），SHA-256 `15acbfbac998cc0cbd94590a1c799290d0336b43a58a0c4ed48b05b47adea8fc`。基于 B3-west，保留全部八张地图。原 70 项中 67 项按字节不变，更新 manifest、美术配置与章节的图片绑定，新增 objects/white-edge.png，共 71 项。独立目录 `chapter-01-art-d26-09c3-b5/content-pack`。不覆盖原始美术 B3、其他候选、正式 v22 和真实存档。
+原 B5 在玩家 Windows 启动时报错 `Legacy and independent presentation keys cannot be mixed`。此前 #668 通过的是 v22 布局夹具，没有启用外置 presentation.json，不能证明原包加载成功。停用原 B5。B5a 恢复 B3-west 的角色配置，将白沿草加入独立 JSON 的 staticImages，保留原 32 个定义。相对 B5 仅修改上述两份配置和修订号，所有地图、PNG、剧情不变。
 
-## Windows Git Bash
-
-JDK 25（JAVA_HOME 指向安装目录）、PowerShell 7。把 ZIP 保留在用户 Downloads，更新 main 后从仓库根目录执行一次。
+手动解压 `rpg-next-D26.09C3-B5a.zip` 至 integration-candidates。SHA-256 为 `1fbdd4cd526e2ca3b256b28678faadb5b0c0d5f71ef8bc4ecee37fdf1d900979`。从 Git Bash 启动，已更新至 877a9e9 的引擎可直接使用。
 
 ```bash
-pwsh -NoProfile -File tools/play-b5.ps1
+cd /d/ws/git-github/rpg-next && ./gradlew :engine-gdx:debugWalk --args="D:/ws/git-github/rpg-next-art/integration-candidates/chapter-01-art-d26-09c3-b5a/content-pack"
 ```
 
-其他路径可追加 `-Zip "D:/路径/rpg-next-D26.09C3-B5.zip"`。只做自动检查可加 `-CheckOnly`。脚本校验原包摘要、独立解压，指定 RPG_NEXT_B5_PACK 强制在该外置包上运行完整路线并核对版本回执，然后验证文件清单、桌面启动器自检，最后用测试类路径的 DebugWalkLauncher 启动。每次启动使用新临时存档目录，需在同一进程内测试读档。普通启动器无左 Shift 加速。
+左 Shift 临时加速，独立临时存档，请在同一进程内测试读档。可选的自动检查使用更新后的 main 和 PowerShell 7，指定 JAVA_HOME 为 JDK 25。执行 `pwsh -NoProfile -File tools/play-b5.ps1 -Zip "D:/ws/git-github/rpg-next-art/integration-candidates/rpg-next-D26.09C3-B5a.zip" -CheckOnly`，仅此流程会额外解压到临时目录。
 
-CI 默认使用累计布局夹具和同一张白沿草成品，不依赖私有 ZIP。原安装 v22 路线保留，另跑候选路线。两者覆盖八图、商店、三条支线、旧仓房、结局及读档，柜台交付按各自碰撞布局走位。托管环境图形受限，不能据此判定外置 ZIP 已通过本地实机验收。
+CI 使用 B5a 实际 manifest、角色与展示配置和白沿草成品，其余外置图片使用同尺寸占位，保留旧格式专项及正式 v22 路线。重新混入旧键必须报错。CI 不代表完整 ZIP 已在玩家机器上完成渲染。
 
 ## 建议一次走完
 

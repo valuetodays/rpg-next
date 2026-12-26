@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 B5 集中试玩
+## Current handoff · D26.09C3 B5a 外置包修正
+
+[手动解压与启动](docs/design/d26-09c3-b5-playtest.md)。原 B5 在 Windows 报错，旧夹具未覆盖独立展示文件。B5a 保留原加载器校验，白沿草只在 presentation.json 注册。测试用候选配置回放八图，非草图美术使用同尺寸占位。实机待复验，原 B5 停用，正式内容不变。
+
+## Historical handoff · D26.09C3 B5 集中试玩
 
 [B5 累计候选及验收路线](docs/design/d26-09c3-b5-playtest.md) 包含东桥、室内门槛、药铺、村西和白沿草。B4 #227 / Main #666 FULL 610/610。B5 新增累计候选八图至结局回归，工程证据见关联 PR。玩家集中试玩待反馈，左 Shift 仅调试。保留 v22 和历史候选，不关反馈，不启动后续批次。
 
