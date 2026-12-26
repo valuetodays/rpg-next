@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 A2 equipment panel candidate (2026-12-26)
+## Current handoff · D26.09C3 A3 actor treatment and opening gait (2026-12-26)
+
+A2 C3-02/03 engineering PASS: PR #213 / PR CI #637 / Main CI #638 FULL SUCCESS; main `c7b5afe4bdc95463a3354867a2d56ea150cd1a78`; actual XML both 582/582 (265 core/317 gdx), zero failures/errors/skips; audit errors=[], desktop BLOCKED_ENVIRONMENT. [Evidence](https://github.com/valuetodays/rpg-next/pull/213#issuecomment-8089584680). A3 C3-01 then C3-04: treatment without an authored special frame falls back to identical upright standing art/foot anchor (procedural and atlas), explicit poses and other transforms intact; opening gait progresses per travelled tile rather than once per shot, preserving original 12s timeline and coordinates/sound/skip/ordinary movement. Three new tests expected 585 (265 core/320 gdx), then FULL PR/main actual XML/audit and A integrated evidence/acceptance record. No changes to formal v22/B3/raw art/ZIP, event logic, save, CI/Ruleset or feedback Issue. No B/C/D/E, C3-07, Chapter 02, RC2, or formal migration. Actual GPU/player checks after A only; [A matrix](docs/design/d26-09c3-a-fixes.md).
+
+## Historical A2 candidate · D26.09C3 A2 equipment panel candidate (2026-12-26)
 
 A1 C3-14 engineering PASS: PR #212, PR CI #635 and Main #636 FULL SUCCESS; main `bf539967782749723fa5347115a906111456991b`; both actual XML 578/578 (265 core, 313 gdx), zero failures/errors/skips, audit errors=[], desktop BLOCKED_ENVIRONMENT. [Evidence](https://github.com/valuetodays/rpg-next/pull/212#issuecomment-8089356038). A2 C3-02 then C3-03: one equipment choice panel uses actual wrapped glyph heights and adaptive 1–3 visible rows, explicit effects heading, preserves all rules, colors, removal and keyboard access, local font scale restored. Four new tests expected 582 (265 core, 317 gdx). Await FULL PR/main exact XML/audit before C3-01/04; v22, original B3/master art, all feedback, CI/Ruleset unchanged. Real GPU/player acceptance deferred to A batch. B/C/D/E, C3-07, Chapter 02, RC2, formal art migration remain deferred. [A record](docs/design/d26-09c3-a-fixes.md).
 

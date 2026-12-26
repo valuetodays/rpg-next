@@ -170,14 +170,19 @@ final class ActorSpriteAssets {
 
     Map<String, Image> images() { return images; }
 
-    /** A missing optional pose uses the same actor's standing image and legacy pose transform. */
+    /** Treatment without an authored pose stays upright; rotating the whole standing sprite is not treatment. */
+    static Pose fallbackTransform(Pose pose) {
+        return pose == Pose.TREATING ? Pose.STANDING : pose;
+    }
+
+    /** A missing optional pose uses the same actor's standing image and the visual fallback policy. */
     Frame frame(String actor, StoryArtPlan.Role role, Direction direction, int index, Pose pose) {
         String id = plan.sprite(actor, role);
         if (id == null) {
             return null;
         }
         var definition = plan.definitions().get(id);
-        Pose transform = definition.poses().containsKey(pose) ? Pose.STANDING : pose;
+        Pose transform = definition.poses().containsKey(pose) ? Pose.STANDING : fallbackTransform(pose);
         return new Frame(definition.image(), definition.grid(pose).frame(direction, index), transform);
     }
 }

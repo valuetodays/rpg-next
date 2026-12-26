@@ -38,6 +38,28 @@ class ActorSpriteAssetsTest {
         assertEquals(0, png.getRGB(0, 0) >>> 24);
     }
 
+    @Test void unprovidedTreatmentPoseKeepsTheSameUprightActorFrameInEveryDirection() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var sprites = bundle.actorSprites();
+        assertEquals("char_b", bundle.art().identityForActor("liuqinghe"));
+        for (var direction : Direction.values()) {
+            for (int index = 0; index < 3; index++) {
+                for (String actor : java.util.List.of("liuqinghe", "char_b")) {
+                    var standing = sprites.frame(actor, bundle.art().role(actor), direction, index, Pose.STANDING);
+                    var treatment = sprites.frame(actor, bundle.art().role(actor), direction, index, Pose.TREATING);
+                    assertEquals(standing, treatment);
+                    assertEquals(Pose.STANDING, treatment.transform());
+                    assertEquals(32, treatment.rect().width());
+                    assertEquals(64, treatment.rect().height());
+                }
+            }
+        }
+        // The procedural fallback shares this policy; unrelated poses are not normalized away.
+        for (var pose : Pose.values()) {
+            assertEquals(pose == Pose.TREATING ? Pose.STANDING : pose, ActorSpriteAssets.fallbackTransform(pose));
+        }
+    }
+
     @Test void externalActorCanReplaceOneTemplateUserAndProvideOwnPoseFrames() throws Exception {
         Path root = directory.resolve("content");
         StoryContentBundle.exportBundled(root);

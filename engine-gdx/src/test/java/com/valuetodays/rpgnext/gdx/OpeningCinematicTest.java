@@ -67,6 +67,52 @@ class OpeningCinematicTest {
         assertTrue(opening.completed());
     }
 
+    @Test void rainyApproachCyclesEachTravelledTileWithoutChangingShotMotion() throws Exception {
+        var opening = opening();
+        double previous = 0;
+        double[] distances = { .125, .375, .625, .875, 1.125, 2.625, 4.875 };
+        int[] expected = { 1, 0, 2, 0, 1, 2, 0 };
+        for (int i = 0; i < distances.length; i++) {
+            double time = distances[i] * 4.2 / 5.5;
+            opening.advance(time - previous, false);
+            previous = time;
+            var frame = opening.frame();
+            assertEquals("rainy_approach", frame.shot());
+            assertEquals((39.5 - distances[i]) * 32, frame.heroX(), .001);
+            assertEquals(20.5 * 32, frame.heroY(), .001);
+            assertEquals(expected[i], StoryArtPlan.walkFrame(frame.walking(), frame.walkProgress()));
+        }
+        opening.advance(4.2 - previous + .00001, false);
+        var stopped = opening.frame();
+        assertEquals("lightning_shadow", stopped.shot());
+        assertFalse(stopped.walking());
+        assertEquals(0f, stopped.walkProgress());
+        assertEquals(0, StoryArtPlan.walkFrame(stopped.walking(), stopped.walkProgress()));
+    }
+
+    @Test void innGaitRemainsDistanceBasedAndIndependentOfFrameSize() throws Exception {
+        var oneDelta = opening();
+        var manyDeltas = opening();
+        double elapsed = 4.2 + 2.3 + 3.2 * 1.625 / 1.8;
+        oneDelta.advance(elapsed, false);
+        double remaining = elapsed;
+        while (remaining > .017) {
+            manyDeltas.advance(.017, false);
+            remaining -= .017;
+        }
+        manyDeltas.advance(remaining, false);
+        var first = oneDelta.frame();
+        var second = manyDeltas.frame();
+        assertEquals("inn_entry", first.shot());
+        assertEquals(first.shot(), second.shot());
+        assertEquals((1.5 + 1.625) * 32, first.heroY(), .001);
+        assertEquals(first.heroY(), second.heroY(), .001);
+        assertEquals(.625, first.walkProgress(), .0001);
+        assertEquals(first.walkProgress(), second.walkProgress(), .0001);
+        assertEquals(2, StoryArtPlan.walkFrame(first.walking(), first.walkProgress()));
+        assertEquals(2, StoryArtPlan.walkFrame(second.walking(), second.walkProgress()));
+    }
+
     @Test void thunderIsEmittedExactlyOnceAndSkipDoesNotEmitIt() throws Exception {
         var opening = opening();
         assertEquals(java.util.List.of(StoryAudioPlan.Cue.THUNDER), opening.advance(4.45, false).cues());
