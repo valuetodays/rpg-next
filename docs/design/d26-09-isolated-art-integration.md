@@ -354,3 +354,8 @@ Edit the supplied ORIGINAL RPG Next Shen Zhou char_a A01 full-length concept. Re
 | `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-16-portal.png` | 32×32 | 2465 | `9a102db08e846b2516db89663d032569dcea40f33a30d172ef674e3749ab5992` |
 
 下一步 D26.09B3：余下第一章地图、NPC、敌方与物件的必要资源按缺项矩阵进行隔离候选，不擅自改地图逻辑、正式 v22/Java/CI/Ruleset/Issue；D26.09C 集中验收、正式迁移另行门禁。F10.12、第二章、RC2 不开发。
+
+
+## 8. D26.09B3 · 余下地图、关键人物、敌人及图标（2026-12-26）
+
+用户授权继续，完成5角色60行走帧、3角色27战斗帧、陆衡全身/头像、新增13图标及4技能三帧表现、剩余6张地图同B2图集；完整70内容文件、B2 37/46不变，9配置变化和24新 PNG。详细真实身份、差异门禁、原生母稿、裁剪比例、逐项 SHA-256、70候选/193美术文件清单及 ZIP 校验：见 [D26.09B3 实施记录](d26-09b3-chapter-art.md)。先使用累计 B3，B0/B1/B2 保留。占位角色与材质边界仍保留、陆衡/棍棒战斗相对比例偏矮；本轮不猜测身份、不改正式 v22/Java/规则/存档/CI/Ruleset/Issue、F10.12/第二章/RC2 暂缓。Java25 loader/Windows/GPU/玩家 NOT_TESTED；下一步 D26.09C 集中隔离验收，正式迁移另行授权。
