@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 A 补充批次
+## Current handoff · D26.09C3 C 批次
+
+[C3-16、C3-17 与 A 补充集中试玩](docs/design/d26-09c3-c-handoff.md)。A 补充 #233 / Main #678 FULL 616/616。使用独立 C 外置包，正式 v22、B5a 保持原样。待玩家复验。
+
+## Historical handoff · D26.09C3 A 补充批次
 
 [C3-01a、C3-18](docs/design/d26-09c3-playtest-feedback.md) 处理缺少受伤帧的倾斜回退与装备名单剧透。前基线 #674 FULL 614/614。下一步 C3-16、17，完成后一起试玩。正式 v22 与原 B5a 保留。
 
