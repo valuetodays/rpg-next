@@ -425,3 +425,78 @@ Edit the supplied 12-frame transparent pixel-art master of Liu Qinghe. Keep the 
 ```
 
 仅本次 D26.05 非正式候选交付；不改引擎、正式资源、剧情、存档、CI/Ruleset 或 Issue，不提交 PNG/GIF/ZIP；最近 FULL 575/575 基线未重跑。D26.06 战斗姿态样板下一阶段待授权，本轮不启动；D26.07/08、F10.12、F10.11D、第二章和 RC2 维持原边界。
+
+## 15. D26.06 · 柳清禾战斗姿态及动作候选 B01（2026-12-26）
+
+用户授权继续完成单人物战斗动作样板，不接入正式游戏。核查 main `b0ac763b5107f969f46c66e8a487a5a3ed3e6feb`（PR #201，Main CI #614 DOCS SUCCESS）；正式 v22、最近 FULL 575/575 不变。实际核对 A01 概念与 W02 原始 PNG SHA-256 分别为 `7a9f9c397af75d905c5b80a0c5a75bf91365624dac18455c52227d4245c8b74b`、`91abc754e53939b2201eda3b49aeacfb5da03939126cc99120d6b51a7486ab45`，与旧记录一致。
+
+### 15.1 现有契约、样板规格与范围
+
+复核 BattleActorAssets/BattleActorArt、BattlePresentationPlan、StoryGame 战斗面板、BattleActorAssetsTest。现有独立 battleActors 以永久 ID char_b 绑定；支持 IDLE/ATTACK/CAST/HIT/GUARD/DOWN/ITEM/ESCAPE，1–64 帧/clip，1–5000ms/帧，drawSize 各边 1–512、anchor 从右向素材左下角量度，PNG 必须有 alpha 且正式接入时在 manifest.assets 声明；NEAREST 采样，非循环最后帧保持，缺失动作使用现有地图表现回退。状态由已结算结果与播放阶段决定，图像不参与命中/伤害/回合；左向使用 flipX 和 anchorX=drawWidth-anchorX。
+
+B01 保持柳清禾 A01/W02 角色身份、衣装、发髻、木簪、药囊；统一右向 3/4 侧面。仅制作 5 类最小样板，不画武器、武学光效、受伤血迹、治疗特效或额外人物；普通攻击单掌为通用无武器占位，不确定正式武器、技能或装备表现。CAST 双掌为通用施术姿态，而非回春术专用效果。GUARD、ITEM、ESCAPE 不在本批，仍非完整战斗正式资源。使用当前默认 windup 320ms/recovery 400ms 作预览时序参考；特殊技能 profile 不作修改，实际动画可能被截断/末帧保持，后续独立接入实验需验证。
+
+| 动作 | 资源帧 | 时长候选（ms） | 循环 | 形态 |
+| --- | ---: | --- | --- | --- |
+| IDLE | 2 | 360,360 | true | 轻微待机 |
+| ATTACK | 3 | 320,120,280 | false | 蓄势、单掌推出、收式 |
+| CAST | 3 | 320,160,240 | false | 聚手、双掌推出、收式 |
+| HIT | 2 | 160,240 | false | 后仰、恢复 |
+| DOWN | 1 | 1000（末帧保持） | false | 侧卧蜷缩 |
+
+原生 B01 1086×1448 RGBA PNG 单独保留；未承诺原生 8K，不插值冒充。实际 ImageMagick alpha 40% 阈值连通组件（8 邻域）识别 11 个主体，逐个裁切，所有帧共同缩放 60/260=23.076923%（Lanczos 后 alpha 45% 二值化），不拉伸。站立帧以底部约24原始像素的脚部 alpha 左右边界中心估算 ground-support midpoint，统一落位于 x32；倒地按身体中心 x32，所有最底部 bbox y=94（开区间），留两行透明。具体 crop-plan.tsv 记录原始 bbox 与输出 x 偏移；脚锚为近似值，不表示真实步态或严格骨骼控制。11 独立 64×96 RGBA，图集 192×384，下图最后一格空白：
+
+```text
+IDLE-0    IDLE-1    ATTACK-0
+ATTACK-1  ATTACK-2  CAST-0
+CAST-1    CAST-2    HIT-0
+HIT-1     DOWN-0    EMPTY
+```
+
+建议仍先保留 64×96 源帧；实际当前 StoryGame 面板 390×67，输入脚点 x+31+lunge/y-42，文本 x+61，lunge 可达 ±12。为不让 64×96 逻辑角色覆盖相邻面板或文字，本批提出保守 drawSize [36,54]、anchor [18,1]（源图约 [32,2]；底左坐标），右向和左向翻转静态比例示意 1280×720，采用原有面板色和逻辑尺寸但独立构图，非实际运行截图。与现有占位角色相比新图精细但显示偏小，未来调整战斗演出布局再评估更大尺寸；不在 D26.06 改 UI。presentation-candidate.json 为 format=1 / battleActors 的非接入示例，路径 actors/char_b-A01-B01-192x384.png 仅假定候选包内路径，不是实际游戏路径；未来需注册 manifest.assets 并执行真实包加载/GPU/旧档实验，无须修改当前资源。
+
+### 15.2 实际验证与限制
+
+- 11 PNG 独立帧均 64×96 RGBA，alpha min=0/max=255，四边透明，bbox x 范围 [2,62] 以内（个别更窄），顶 y16–21（站姿）、y66（倒地），底 y94；空白格全透明，11 图字节互异， atlas 切片逐像素等于独立帧；示例 clip 坐标、尺寸、时长和 loop 与现有契约逐项检查，未调用 Java loader。
+- 5 GIF 以原帧 4× nearest 放大，单动作额外 IDLE 收尾仅供预览；DOWN 静态姿态在总览最后展示。总览 GIF 11 帧依序展示 5 类动作，不表示真实战斗指令序列，实际 GIF 时长均解码核查；所有 GIF 的底色仅预览用。
+- 视觉静态检查：单/双掌动作、受击后仰及倒地轮廓可区分，身份与 W02 基本一致；待机变化偏小，攻击在小面板中细节减少，手形及收式仍待实机；左向镜像会翻转非对称药囊/衣装，未另做左向原图，若后续实机显著违和再单独规划，不声称完全一致。
+- PNG/GIF 解码、尺寸、透明度、独立帧切片、候选 clip 参数、ZIP CRC 与逐项字节一致均通过。未接入正式包或实际运行引擎，GPU/DPI/战斗回放连贯性、时序表现、玩家体验未验收；武器装备覆盖、技能专属动作、武学特效、角色最终造型待后续。
+
+### 15.3 归档清单
+
+根目录 `rpg-next-art/characters/char_b/`；原稿 battle/；其余 exports/D26.06/。24 文件：1 原稿、11 独立帧、1 图集、5 GIF、2 PNG 预览、README、crop-plan、候选 JSON、manifest。ZIP `rpg-next-art-char_b-A01-D26.06.zip`，1710265 bytes，SHA-256 `d2e3ace39d2190dacd6ebe183bb08fc4f0e0299891a28e6d8ebd105f885d6c4c`，已保存用户文件库（动作总览 GIF、图集放大及面板比例预览另存）；CRC 正常、24 文件逐项与源字节一致。
+
+| 相对 char_b/ 路径 | 尺寸/格式 | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| battle/char_b-A01-B01-master.png | 1086×1448 | 1130063 | c150a4ace4b725171d49782d30af90ce21e113025ddd0d557770c49f989c276d |
+| exports/D26.06/README.txt | TXT | 1540 | 92e9438f3ddfed7449536f4f2588e5b8dc8db046285baefc290fa4eeae930c09 |
+| exports/D26.06/char_b-A01-B01-192x384.png | 192×384 | 56031 | 8eebbcfd341cf3d30afb9bbb0e4940cfd183f9001c84529391b460e84009e878 |
+| exports/D26.06/crop-plan.tsv | TSV | 285 | 7b295bb8fb8b41fbf47dc309ce383b50e64488d6babe912dac2a8dbf4482cc5d |
+| exports/D26.06/frames/char_b-A01-B01-ATTACK-0.png | 64×96 | 5812 | 35d67afdaf475cb4bd331632bb2a703cd460241264a4b95bb2d645b32e3f3df5 |
+| exports/D26.06/frames/char_b-A01-B01-ATTACK-1.png | 64×96 | 5815 | 0295cb6adf4efef37defb2a10722f9ff24f9ae825421de3e1321d43e7c238c43 |
+| exports/D26.06/frames/char_b-A01-B01-ATTACK-2.png | 64×96 | 5612 | fc0423ee0b6631ea00e08966e9f83bbf1f4ecbd411bf317b1e9c107542f38dfb |
+| exports/D26.06/frames/char_b-A01-B01-CAST-0.png | 64×96 | 5231 | d14d8a2dd9cc386d90df34bf05875244a4f97c87137b019c5325714975c4f74c |
+| exports/D26.06/frames/char_b-A01-B01-CAST-1.png | 64×96 | 5510 | 59558e3dc811a31294c9c44c3a5591766de1133db4c43f799aae76a9199ec55b |
+| exports/D26.06/frames/char_b-A01-B01-CAST-2.png | 64×96 | 5574 | 353f948b2542a700caf75653d7c54b4c0da3bf2e1c7ec6e702ad183ea761b3da |
+| exports/D26.06/frames/char_b-A01-B01-DOWN-0.png | 64×96 | 3963 | e3b94b6292af4b74b5dec82ebdc2e357617e6837173dc84795e754cb112d62b1 |
+| exports/D26.06/frames/char_b-A01-B01-HIT-0.png | 64×96 | 5583 | 04f53b833074051ff5b09a5bc1c3839c69b930f27e3e76c045ff074512f49dc4 |
+| exports/D26.06/frames/char_b-A01-B01-HIT-1.png | 64×96 | 5854 | 71c9a3dc067475c7d8150d3ea06879657ebf1ebb6a85e5a3a93e239185ea03c2 |
+| exports/D26.06/frames/char_b-A01-B01-IDLE-0.png | 64×96 | 5469 | 9a8bb02e869581b45484a020552f6094d7d17d81ab8591f30de802d62564f760 |
+| exports/D26.06/frames/char_b-A01-B01-IDLE-1.png | 64×96 | 5449 | 8a43873a8e5e36c7dff5f31ebb679ae0acd395f3125745b06fc4e1e5a35db3fc |
+| exports/D26.06/presentation-candidate.json | JSON | 2751 | a0b79706bb8ed984eb1c98d20cdb3e1caf2784065653de088e635911105b0418 |
+| exports/D26.06/previews/char_b-A01-B01-ATTACK.gif | 256×384 / 4 帧 | 54078 | 025987dc411f588c0f27a9d71f0018f27899f9ecac3d5973585929202fb77eb7 |
+| exports/D26.06/previews/char_b-A01-B01-CAST.gif | 256×384 / 4 帧 | 52347 | 381a373546fc98c5b391466e336482182c7b4730810f17cf013022ab9d6f39b6 |
+| exports/D26.06/previews/char_b-A01-B01-HIT.gif | 256×384 / 3 帧 | 40125 | 371a3e84bff56155e80df86889f4da2363a20f455021e1bcee618757a1b1a622 |
+| exports/D26.06/previews/char_b-A01-B01-IDLE.gif | 256×384 / 2 帧 | 26512 | 9d9b1ed47b1fb07c18d93c61b746de03433ac362da86b6ca3348da0ca0753fe5 |
+| exports/D26.06/previews/char_b-A01-B01-actions.gif | 256×384 / 11 帧 | 143007 | cd96ab7ace9dde86894f2a6341f929e939c8895ba13d97234f0cec6ac0460ed5 |
+| exports/D26.06/previews/char_b-A01-B01-atlas-4x.png | 768×1536 | 80901 | 2c5a618d953b35aa4374046a97c4a3a7a60e33505bc8e91a78d82dc65388761d |
+| exports/D26.06/previews/char_b-A01-B01-panel-1280x720.png | 1280×720 | 129307 | ccba8fba28927babe3b270e1bf4aaf75fa605f77903eadfdde77cd5cd4330227 |
+| exports/D26.06/manifest.json | JSON | 6095 | 5096e4c44751c11007ffb2ef145ff175f4e38bc1e339edc90fec8362be8c5226 |
+
+### 15.4 实际生成提示词（A01/W02 为参考）
+
+```text
+Create an original game battle-animation master sheet for the EXACT same adult female Chinese wuxia healer Liu Qinghe char_b A01, based on supplied concept and W02 walk sprite master, not redesign. Same refined grounded 16-bit detailed pixel cluster art, low black bun wooden hairpin, gray-green short robe, ivory/deep teal cross collar, layered skirt, charcoal trousers, brown wrapped boots, crossbody herbal satchel on anatomical right hip. View all standing poses facing SCREEN RIGHT in consistent 3/4 side view, face readable. No weapon, no effects, no magic, no light or motion trails, no text or labels, no ground/shadow, authentic alpha transparent background. Exactly 11 complete figures, 3 columns × 4 rows evenly spaced grid, no overlapping or touching, final bottom-right cell entirely empty. Maintain same head size, garment color and body proportions; same foot-plane within each row, generously separated. Row 1: IDLE ready stance with hands relaxed slightly raised; IDLE subtle breathing ready stance; ATTACK anticipation, weight back with near open palm pulled back. Row 2: ATTACK strike, decisive forward open-palm thrust toward screen right (no violent contact); ATTACK recovery, retract hand and regain composure; CAST gather, both palms near chest. Row 3: CAST release, both palms extended forward in controlled healing gesture, clearly different from one-hand attack; CAST recovery, hands lowering; HIT initial recoil, weight back torso leaning and forearms drawn in. Row 4: HIT recovery, bent knee hand near upper body but alert; DOWN collapsed on ground in compact curled side-lying pose, head and boots and satchel visible, no blood, no injury details; EMPTY. Each figure completely isolated and enough space to crop independently. Keep standing figure height and ground contact uniform, down actually low, shorter due to pose rather than scaling. In the attack and cast use controlled small silhouette, not long flying kicks or stretched limbs. Native high-resolution master, intended for 64x96 sprite export; no UI.
+```
+
+仅 D26.06 样板交付，正式 v22/575/575 基线不变（DOCS 不重跑 FULL）。未改 Java、运行时资源、剧情、存档、CI/Ruleset、Issue，不提交 PNG/GIF/ZIP。后续 D26.07 沈舟设计与双主角风格对照，D26.08 其他美术风格协调；下一阶段待授权，F10.12/F10.11D/第二章/RC2 原边界保持。
