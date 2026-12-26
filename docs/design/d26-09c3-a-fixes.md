@@ -24,7 +24,7 @@
 - 新增3项 JUnit：柳清禾/char_b 所有四方向×3帧的治疗回退及其他姿态不变；雨夜多步周期/原位置及停止；客栈位移与不同帧间隔一致。既有专用治疗帧、旧开场与真实调度/全章回归全部保留。工程 PASS：PR #214 / [PR CI #639](https://github.com/valuetodays/rpg-next/actions/runs/51927699542) / [Main CI #640](https://github.com/valuetodays/rpg-next/actions/runs/51928108567) FULL SUCCESS；工程 main `de27d89506ec37775817547cd5f211d2c186a3fd`，PR head `f9e849d810afa860775835094fa880839f5b9216`，base `c7b5afe4bdc95463a3354867a2d56ea150cd1a78`，PR checkout `5f8fe383cddb7a31e8b6ab6ade1692c0ec1eb3ac`。两次实际 XML artifact 17903733071 / 17904054675，CRC 正常，585/585（265 core、320 gdx），0 failure/error/skip；ActorSpriteAssetsTest 6/6、OpeningCinematicTest 6/6、EquipmentPanelLayoutTest 3/3、ItemPresentationTest 6/6、EncounterMarkerProjectionTest 3/3、EncounterScenarioTest 5/5、ChapterOnePlaythroughTest 32/32。audit 17903289112 / 17904054735 CRC 正常，精确 checkout/head/base，FULL、五阶段 success、errors=[]、desktop BLOCKED_ENVIRONMENT，delivery 按原策略 skipped，required build success。合并 tree `46c2991f389adaa1ff466272382a14d2a9d6bf8d` 与候选完全一致。[实际证据](https://github.com/valuetodays/rpg-next/pull/214#issuecomment-8089769866)。
 - 不生成/改动任何美术 PNG、母稿、B3 ZIP 或正式 v22 文件；B3 可以继续使用原隔离候选并由新版引擎统一表现，不据此宣称新的实际 GPU 通过。
 
-## A 批次集中玩家复查矩阵（工程已通过，实机待验收）
+## A 批次集中玩家复查矩阵（工程验收时的历史待验收状态；最新见末节）
 
 | 项目 | 实机路径 | 检查项 | 当前状态 |
 | --- | --- | --- | --- |
@@ -58,3 +58,20 @@ PR #214 / [PR CI #639](https://github.com/valuetodays/rpg-next/actions/runs/5192
 A 五项工程 PASS（ENGINEERING_PASS_MANUAL_PENDING）；新工程实际 Windows/GPU 与集中玩家复查 NOT_TESTED，不视为 C3 全17项、F10 原18站或22项美术矩阵全部验收。原 B3 保持独立候选，不迁入正式资源。所有反馈 Issue 保持原状态；B/C/D/E、C3-07 交易/当铺、第二章、RC2 不启动；下一步仅待 A 集中实机复验/用户另行授权。
 
 固定实机入口见 [F10 集中复验](f10-consolidated-playtest-regression.md) 最新附节；真实 Windows/GPU 新基线待证据，旧 C2 工具包、原 ZIP 未重建，不将旧实机 PASS 移植到新 SHA。
+
+
+## 2026-12-26 · A 批次集中玩家复验完成（5/5，另有后续反馈）
+
+2026-12-26 用户在真实 Windows Git Bash 运行：控制台显示 main 从 `ed26137` fast-forward 到 `24df0ef`（完整 SHA `24df0ef865b8420b6c5853de19c48cf90996e4c2`，PR #215 仅 Markdown；工程 SHA `de27d89506ec37775817547cd5f211d2c186a3fd`，Main #640 实际 FULL 585/585，0 failure/error/skip）。`:launcher-desktop:installDist` BUILD SUCCESSFUL in 20s，10任务（7执行、3 up-to-date）。首次 `--content-dir` 指向 B3 外层目录缺 `content-pack.properties` 而失败；搜索实际 manifest，确认 `chapter-01-art-d26-09b3/content-pack` 才是内容根，使用新的隔离 user.home 再启动并完成真实试玩；用户随后通过 `:engine-gdx:debugRoom` 复查装备。Gradle 弃用及 LWJGL/JNI 警告仍存在，未阻止本次试玩。没有收到新的完整 Windows CI XML/audit/自动 GPU smoke ZIP 或 B3 当前重新哈希证据；本次是实际人工试玩和构建日志，不移植旧 C2 自动证据。
+
+| 编号 | 实际反馈 | 本轮原目标 |
+| --- | --- | --- |
+| C3-04 | 雨夜步频、滑行感、进客栈步态，用户确认正常 | PASS |
+| C3-01 | 药铺诊脉及柳清禾治疗姿态正常；后续发现客栈许砚同类异常，另立 C3-01a | PASS（原目标） |
+| C3-14 | 仓房触发区不再大面积重复人物/名称，战前战后显示和剧情正常 | PASS |
+| C3-02 | 调试小屋装备数值重叠，用户最终明确全部验收 | PASS |
+| C3-03 | 调试小屋装备选择界面，用户最终明确全部验收 | PASS |
+
+用户最终明确「全部验收了」：A 批次原定五项 5/5 玩家复验 PASS（A_ENGINEERING_AND_PLAYER_PASS_WITH_FOLLOWUPS）；C3-01 通过的是原目标柳清禾诊脉/治疗，许砚客栈姿态残留独立记录 C3-01a，不宣称所有姿态通过。新增 C3-18（装备适用人物提前暴露陆衡）、C3-19（属性与装备部位图标，很低优先级）。三项均待处理，不合并到已验收五项、不关 Issue、不擅自修复；不视为 C3 全反馈、F10 18站、22项美术矩阵、所有 DPI/四分支/存读档等全部通过。B/C/D/E、C3-07、正式美术迁移、第二章、RC2 继续暂缓，等待下一轮明确授权。
+
+详见 [新反馈登记](d26-09c3-playtest-feedback.md) 最后附节。之前 NOT_TESTED 矩阵为历史工程验收时的待验收状态。未逐项确认的扩展条件仍 NOT_TESTED，不强制要求玩家再次重复五项。原始截图与日志仅保留在会话/独立证据库，不提交游戏仓库，不公开本地路径。

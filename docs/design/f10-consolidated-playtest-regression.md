@@ -204,3 +204,12 @@ pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(c
 上传最终 `EVIDENCE_ZIP`（%TEMP%\\rpg-next\\），检查实际 XML、audit、真实桌面、原内容/存读/回退；这个工程脚本验证官方 v22 及现有调试资源，不替代原 B3 的隔离 GPU 和人工体验。B3 仍选原 `chapter-01-art-d26-09b3`，用同一新工程 SHA 的 `:launcher-desktop:installDist` 构建应用；启动其已有 Lwjgl3Launcher（`--content-dir=原B3候选绝对路径`），给应用 JVM 设置独立 `-Duser.home=新的隔离目录`，勿同时指定 `--content-home`，先用 `--self-check` 核对候选，再用 `--desktop-smoke` 验证真实图形，最后去掉 smoke 参数启动游戏，使用新隔离档集中复查五项。原候选仅作读取，不覆盖原 ZIP/母稿/个人存档。C2 外置验收脚本/ZIP 仍为旧固定证据，未在本轮改造或重新验证，不能直接宣称新基线 PASS。
 
 原 F10 18站、正式路线与 D26.09C3 22项美术矩阵分别保留；本轮只评估 A 五项，不另启动 B/C/D/E、不关闭 Issue、不要求用户立即复验，实际画面结果另行归档。
+
+
+## 2026-12-26 · A 玩家实际复验完成
+
+用户最终明确「全部验收了」：A 批次原定五项 5/5 玩家复验 PASS（A_ENGINEERING_AND_PLAYER_PASS_WITH_FOLLOWUPS）；C3-01 通过的是原目标柳清禾诊脉/治疗，许砚客栈姿态残留独立记录 C3-01a，不宣称所有姿态通过。新增 C3-18（装备适用人物提前暴露陆衡）、C3-19（属性与装备部位图标，很低优先级）。三项均待处理，不合并到已验收五项、不关 Issue、不擅自修复；不视为 C3 全反馈、F10 18站、22项美术矩阵、所有 DPI/四分支/存读档等全部通过。B/C/D/E、C3-07、正式美术迁移、第二章、RC2 继续暂缓，等待下一轮明确授权。
+
+2026-12-26 用户在真实 Windows Git Bash 运行：控制台显示 main 从 `ed26137` fast-forward 到 `24df0ef`（完整 SHA `24df0ef865b8420b6c5853de19c48cf90996e4c2`，PR #215 仅 Markdown；工程 SHA `de27d89506ec37775817547cd5f211d2c186a3fd`，Main #640 实际 FULL 585/585，0 failure/error/skip）。`:launcher-desktop:installDist` BUILD SUCCESSFUL in 20s，10任务（7执行、3 up-to-date）。首次 `--content-dir` 指向 B3 外层目录缺 `content-pack.properties` 而失败；搜索实际 manifest，确认 `chapter-01-art-d26-09b3/content-pack` 才是内容根，使用新的隔离 user.home 再启动并完成真实试玩；用户随后通过 `:engine-gdx:debugRoom` 复查装备。Gradle 弃用及 LWJGL/JNI 警告仍存在，未阻止本次试玩。没有收到新的完整 Windows CI XML/audit/自动 GPU smoke ZIP 或 B3 当前重新哈希证据；本次是实际人工试玩和构建日志，不移植旧 C2 自动证据。
+
+复现用的原 B3 解压目录并不是内容根本身；应使用包含 `content-pack.properties` 的 `chapter-01-art-d26-09b3/content-pack`，启动已构建的 Lwjgl3Launcher 并保持隔离 user.home；调试房仍用 `./gradlew :engine-gdx:debugRoom`。实际完整记录见 [A 批次复验](d26-09c3-a-fixes.md)。此处不要求重复运行五项，其他 F10/美术验收边界照旧。
