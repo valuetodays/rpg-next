@@ -32,7 +32,7 @@ class ActorSpriteAssetsTest {
         }
         var selected = sprites.frame("player", bundle.art().role("player"), Direction.RIGHT, 2, Pose.WOUNDED);
         assertEquals(new ActorSpriteAssets.Rect(64, 128, 32, 64), selected.rect());
-        assertEquals(Pose.WOUNDED, selected.transform());
+        assertEquals(Pose.STANDING, selected.transform());
         var png = ImageIO.read(new ByteArrayInputStream(sprites.images().get(selected.image()).png()));
         assertTrue(png.getColorModel().hasAlpha());
         assertEquals(0, png.getRGB(0, 0) >>> 24);
@@ -56,7 +56,21 @@ class ActorSpriteAssetsTest {
         }
         // The procedural fallback shares this policy; unrelated poses are not normalized away.
         for (var pose : Pose.values()) {
-            assertEquals(pose == Pose.TREATING ? Pose.STANDING : pose, ActorSpriteAssets.fallbackTransform(pose));
+            assertEquals(pose == Pose.TREATING || pose == Pose.WOUNDED ? Pose.STANDING : pose, ActorSpriteAssets.fallbackTransform(pose));
+        }
+    }
+
+    @Test void woundedActorKeepsUprightFrameInIndependentInnAtlas() throws Exception {
+        var bundle = ExternalPresentationCandidateTest.candidate(directory.resolve("inn"));
+        var sprites = bundle.actorSprites();
+        var role = bundle.art().role("xuyan");
+        for (var direction : Direction.values()) {
+            for (int frame = 0; frame < 3; frame++) {
+                var upright = sprites.frame("xuyan", role, direction, frame, Pose.STANDING);
+                assertEquals("actors/xuyan-N01-W01-96x256.png", upright.image());
+                assertEquals(upright, sprites.frame("xuyan", role, direction, frame, Pose.WOUNDED));
+                assertEquals(Pose.RESTING, sprites.frame("xuyan", role, direction, frame, Pose.RESTING).transform());
+            }
         }
     }
 
@@ -70,7 +84,7 @@ class ActorSpriteAssetsTest {
         Path art = root.resolve(original.manifest().art());
         Files.writeString(art, Files.readString(art).replace("sprites=sword", "sprites=hero,sword")
             + "\nactorSprite.char_a=hero\nsprite.hero.image=actors/hero.png\nsprite.hero.size=96,512"
-            + "\nsprite.hero.standing=0,0,32,64\nsprite.hero.pose.TREATING=0,256,32,64\n");
+            + "\nsprite.hero.standing=0,0,32,64\nsprite.hero.pose.TREATING=0,256,32,64\nsprite.hero.pose.WOUNDED=0,256,32,64\n");
         var image = new BufferedImage(96, 512, BufferedImage.TYPE_INT_ARGB);
         image.setRGB(32, 256 + 192, 0xff123456);
         assertTrue(ImageIO.write(image, "png", root.resolve("actors/hero.png").toFile()));
@@ -79,6 +93,7 @@ class ActorSpriteAssetsTest {
         assertEquals("char_a", updated.art().identityForActor("player"));
         assertEquals("char_b", updated.art().identityForActor("liuqinghe"));
         var frame = sprites.frame("player", updated.art().role("player"), Direction.UP, 1, Pose.TREATING);
+        assertEquals(frame, sprites.frame("player", updated.art().role("player"), Direction.UP, 1, Pose.WOUNDED));
         assertEquals(frame, sprites.frame("char_a", updated.art().role("char_a"), Direction.UP, 1, Pose.TREATING));
         assertEquals("actors/hero.png", frame.image());
         assertEquals(new ActorSpriteAssets.Rect(32, 448, 32, 64), frame.rect());

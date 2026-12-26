@@ -3,7 +3,6 @@ package com.valuetodays.rpgnext.gdx;
 import com.valuetodays.rpgnext.core.character.Attributes;
 import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.content.GameSession;
-import com.valuetodays.rpgnext.core.content.ContentPack;
 import com.valuetodays.rpgnext.core.item.ItemDefinition;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.*;
 import java.util.ArrayList;
@@ -49,24 +48,33 @@ final class ItemPresentation {
         };
     }
 
-    static List<String> details(ContentPack content, ItemDefinition item) {
+    private static String knownWearers(GameSession session, Equipment gear) {
+        if (gear.allowedCharacters().isEmpty()) {
+            return "全员";
+        }
+        var battle = session.content().battle();
+        var names = new ArrayList<String>();
+        var hero = battle.heroGrowth();
+        if (gear.allows(hero.id())) {
+            names.add(hero.name());
+        }
+        for (var companion : battle.companions()) {
+            var growth = companion.growth();
+            if (gear.allows(growth.id()) && session.characterByIdentity(growth.id()).isPresent()) {
+                names.add(growth.name());
+            }
+        }
+        return names.isEmpty() ? "暂无已知人选" : String.join(" / ", names);
+    }
+
+    static List<String> details(GameSession session, ItemDefinition item) {
         var lines = new ArrayList<String>();
         switch (item) {
             case Equipment gear -> {
                 lines.add("装备部位：" + slot(gear.slot()));
                 lines.add("最大生命 +" + gear.bonus().hp() + "  最大内力 +" + gear.bonus().mp());
                 lines.add("攻击 +" + gear.bonus().attack() + "  防御 +" + gear.bonus().defense() + "  速度 +" + gear.bonus().speed());
-                var names = new ArrayList<String>();
-                var hero = content.battle().heroGrowth();
-                if (gear.allows(hero.id())) {
-                    names.add(hero.name());
-                }
-                for (var companion : content.battle().companions()) {
-                    if (gear.allows(companion.growth().id())) {
-                        names.add(companion.growth().name());
-                    }
-                }
-                lines.add("适用人物：" + String.join(" / ", names));
+                lines.add("适用人物：" + knownWearers(session, gear));
             }
             case Medicine medicine -> {
                 lines.add("类型：药品");
@@ -105,8 +113,8 @@ final class ItemPresentation {
         };
     }
 
-    static List<UiRichText> styledDetails(ContentPack content, ItemDefinition item) {
-        var lines = details(content, item);
+    static List<UiRichText> styledDetails(GameSession session, ItemDefinition item) {
+        var lines = details(session, item);
         var result = new ArrayList<UiRichText>();
         String label = switch (item) {
             case Equipment gear -> slot(gear.slot());
@@ -127,8 +135,8 @@ final class ItemPresentation {
     }
 
     /** Equipment selection adds an explicit effects label without altering the shared detail text. */
-    static List<UiRichText> equipmentSelectionDetails(ContentPack content, Equipment gear) {
-        var shared = styledDetails(content, gear);
+    static List<UiRichText> equipmentSelectionDetails(GameSession session, Equipment gear) {
+        var shared = styledDetails(session, gear);
         var rows = new ArrayList<UiRichText>();
         rows.add(shared.getFirst());
         rows.add(line(new Span("效果", Tone.YELLOW)));

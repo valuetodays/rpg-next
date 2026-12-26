@@ -642,7 +642,7 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void itemDetails(com.valuetodays.rpgnext.core.item.ItemDefinition item, float x, float y, float spacing) {
-        for (var line : ItemPresentation.styledDetails(session.content(), item)) {
+        for (var line : ItemPresentation.styledDetails(session, item)) {
             richText(line, x, y, 450, Align.left, Color.LIGHT_GRAY);
             y -= spacing;
         }
@@ -1379,7 +1379,7 @@ public final class StoryGame extends ApplicationAdapter {
         var option = options.get(selected);
         var gear = (Equipment) session.content().inventory().item(option.itemId());
         String heading = "选择" + ItemPresentation.slot(slot) + "  (" + (selected + 1) + "/" + options.size() + ")";
-        var details = ItemPresentation.equipmentSelectionDetails(session.content(), gear);
+        var details = ItemPresentation.equipmentSelectionDetails(session, gear);
         var preview = ItemPresentation.styledEquipmentPreview(member, gear, option.unequip());
         var data = font.getData();
         float originalX = data.scaleX;

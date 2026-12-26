@@ -1,6 +1,9 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
+import com.valuetodays.rpgnext.core.character.Attributes;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -80,6 +83,8 @@ class PartyMembershipContentTest {
         fixture(source);
         var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(source));
         assertFalse(p.game.isActiveIdentity("char_b"));
+        var gear = new Equipment("shared", "衣", Slot.ARMOR, Attributes.ZERO, java.util.Set.of("char_a", "char_b", "char_d"));
+        assertEquals("适用人物：沈舟", ItemPresentation.details(p.game, gear).getLast());
         p.talkActor("net_mender", "fixture_party_absent");
         assertFalse(p.game.runtime().progress().completedOnce().contains(ONCE_KEY));
 
@@ -88,6 +93,7 @@ class PartyMembershipContentTest {
         assertTrue(p.game.isActiveIdentity("char_b"));
         assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
         p.roundTrip(directory.resolve("joined.sav"));
+        assertEquals("适用人物：沈舟 / 柳清禾", ItemPresentation.details(p.game, gear).getLast());
         p.talkActor("net_mender", ONCE);
         assertTrue(p.game.runtime().progress().completedOnce().contains(ONCE_KEY));
         p.talkActor("net_mender", "fixture_party_present");
@@ -96,6 +102,7 @@ class PartyMembershipContentTest {
         assertFalse(p.game.isActiveIdentity("char_b"));
         assertTrue(p.game.characterByIdentity("char_b").isPresent());
         p.roundTrip(directory.resolve("departed.sav"));
+        assertEquals("适用人物：沈舟 / 柳清禾", ItemPresentation.details(p.game, gear).getLast());
         assertFalse(p.game.isActiveIdentity("char_b"));
         p.talkActor("net_mender", "fixture_party_absent");
 
