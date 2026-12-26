@@ -2,7 +2,11 @@
 
 Updated: 2026-12-26
 
-## 最新交接 · D26.09C 第一章隔离美术静态复核与实机准备（2026-12-26）
+## 最新交接 · D26.09C2 Windows 隔离自动验收 PASS（2026-12-26）
+
+用户实机通过并上传原证据ZIP；实际SHA `65b69839c520404732c72132a437c57bdc520d7d`，15:04:40–15:05:12 +08:00 / 31.683s / AUTOMATED_PASS_MANUAL_PENDING。ZIP 43文件/653206 bytes CRC与SHA `260b6fc1521abfa9be5ca2131274c29f1e9cfe24c9f923cd4386bab7d3fc8001` 一致；JDK25.0.2、installDist 10任务、12进程10×0+2×2预期拒绝、真实外置 B3 安装和激活、GPU Intel Iris Xe 1280×720/72帧、内存音频/隔离存档往返、回退v22均PASS。独立比对原B3 70/70、正式v22 20/20及59JAR前后清单原字节不变；四张真实截图解码并查看，M01 NPC名字重叠/字号、旧占位风格与重复地块为待优化观察，LWJGL Unsafe/JNI 与Gradle弃用警告另保留。前两轮未跟踪IDE编译目录触发保护，用户本地 `.git/info/exclude` 修复后成功，未改正式 `.gitignore`。[C2完整证据与C3计划](design/d26-09c-art-acceptance.md) §3–4。C3 人工22项仍NOT_TESTED；实际证据ZIP不入Git。正式v22、历史575/575不变，不改Java/正式资源/CI/Ruleset/Issue、F10.12/第二章/RC2/正式迁移暂缓。
+
+## 历史交接 · D26.09C 第一章隔离美术静态复核与实机准备（2026-12-26）
 
 C1 PASS：从独立文件库恢复 B3 两原ZIP，CRC/263正式逐文件哈希/全图帧解码通过；当前main v22 20/20 Git blob 一致，8 TMJ仅source、4288原剧情属性保持，9行走图集108帧、5战斗图集49帧、9/7/4规则/账本/技能覆盖。发现B3预览命名覆盖，原包实际19行走+11战斗GIF；3缺失预览由不变运行图集重建、3存活原字节另名复制，六GIF单独归档，原ZIP与候选不变。[D26.09C 正式记录、脚本/文件哈希和门禁](design/d26-09c-art-acceptance.md)。13文件验收ZIP已保存外部；C2真实JDK25 loader/安装/坏样本拒绝/Windows GPU/回退，C3玩家巡图及分支仍 NOT_TESTED，PowerShell脚本仅源审未执行。正式v22、历史575/575不变，不改 Java、正式资源/存档、CI、Ruleset、Issue；F10.12/第二章/RC2及正式迁移暂缓。
 
