@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 C3-22、C3-23 玩家复验通过
+## Current handoff · D26.09C3 A 补充批次
+
+[C3-01a、C3-18](docs/design/d26-09c3-playtest-feedback.md) 处理缺少受伤帧的倾斜回退与装备名单剧透。前基线 #674 FULL 614/614。下一步 C3-16、17，完成后一起试玩。正式 v22 与原 B5a 保留。
+
+## Historical handoff · D26.09C3 C3-22、C3-23 玩家复验通过
 
 [镜头变更与复验](docs/design/d26-09c3-b1-neighbor-projection.md) 承接反馈 #230 / Main #672。横向居中，纵向缺口延伸邻图边缘地表。沿用已解压 B5a，更新引擎即可。2026-12-27 玩家确认沿岸视野、人物居中和左 Shift 加速跟随均正常。#231 / Main #674 FULL 614/614。C3-10 暂缓，西侧道路、地图与正式资源不变。
 

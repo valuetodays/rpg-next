@@ -170,9 +170,9 @@ final class ActorSpriteAssets {
 
     Map<String, Image> images() { return images; }
 
-    /** Treatment without an authored pose stays upright; rotating the whole standing sprite is not treatment. */
+    /** Keep the standing frame upright when no treatment or injury pose was authored. */
     static Pose fallbackTransform(Pose pose) {
-        return pose == Pose.TREATING ? Pose.STANDING : pose;
+        return pose == Pose.TREATING || pose == Pose.WOUNDED ? Pose.STANDING : pose;
     }
 
     /** A missing optional pose uses the same actor's standing image and the visual fallback policy. */

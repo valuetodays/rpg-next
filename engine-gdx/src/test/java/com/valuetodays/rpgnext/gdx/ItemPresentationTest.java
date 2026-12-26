@@ -35,7 +35,7 @@ class ItemPresentationTest {
         var herb = ItemPresentation.rows(game).stream().filter(row -> row.itemId().equals("herb")).findFirst().orElseThrow();
         assertEquals(2, herb.quantity());
         assertTrue(ItemPresentation.actions(game, herb).isEmpty());
-        assertTrue(ItemPresentation.details(game.content(), game.content().inventory().item("herb")).stream()
+        assertTrue(ItemPresentation.details(game, game.content().inventory().item("herb")).stream()
             .anyMatch(line -> line.contains("恢复生命 18")));
         var sword = (Equipment) game.content().inventory().item("sword");
         var row = ItemPresentation.rows(game).stream().filter(item -> item.itemId().equals("sword")).findFirst().orElseThrow();
@@ -123,13 +123,24 @@ class ItemPresentationTest {
     @Test void equipmentSelectionLabelsEffectsAndPreservesEquipAndRemovePreview() throws Exception {
         var game = game();
         var sword = (Equipment) game.content().inventory().item("sword");
-        var selection = ItemPresentation.equipmentSelectionDetails(game.content(), sword);
+        var selection = ItemPresentation.equipmentSelectionDetails(game, sword);
         assertEquals(new Span("效果", Tone.YELLOW), selection.get(1).spans().getFirst());
-        var shared = ItemPresentation.styledDetails(game.content(), sword);
+        var shared = ItemPresentation.styledDetails(game, sword);
         assertEquals(shared.getFirst(), selection.getFirst());
         assertEquals(shared.subList(1, shared.size()), selection.subList(2, selection.size()));
         assertTrue(ItemPresentation.styledEquipmentPreview(game.heroState().equip(sword), sword, true)
             .stream().anyMatch(line -> line.plainText().contains("攻击 13 → 10 (-3)")));
+    }
+
+    @Test void unrestrictedAndUndiscoveredWearersHaveDistinctLabels() throws Exception {
+        var game = game();
+        var coat = new Equipment("armor", "布衣", Slot.ARMOR, Attributes.ZERO, Set.of());
+        var secret = new Equipment("hidden", "刀", Slot.WEAPON, Attributes.ZERO, Set.of("char_d"));
+        assertEquals("适用人物：全员", ItemPresentation.styledDetails(game, coat).getLast().plainText());
+        assertEquals("适用人物：暂无已知人选", ItemPresentation.equipmentSelectionDetails(game, secret).getLast().plainText());
+        assertTrue(secret.allows("char_d"));
+        assertFalse(secret.allows("char_a"));
+        assertTrue("全员暂无已知人选".chars().allMatch(c -> StoryFont.UI_TEXT.indexOf(c) >= 0));
     }
 
     @Test void allCategoriesHaveDistinctAccentsWithoutChangingDetailTextOrQuantityMeaning() throws Exception {
@@ -142,8 +153,8 @@ class ItemPresentationTest {
             new Goods("quest", "信", true), new Goods("goods", "物", false));
         assertEquals(7, items.stream().map(ItemPresentation::categoryTone).distinct().count());
         for (var item : items) {
-            var details = ItemPresentation.styledDetails(game.content(), item);
-            assertEquals(ItemPresentation.details(game.content(), item), details.stream().map(UiRichText::plainText).toList());
+            var details = ItemPresentation.styledDetails(game, item);
+            assertEquals(ItemPresentation.details(game, item), details.stream().map(UiRichText::plainText).toList());
             assertEquals(1, details.stream().flatMap(line -> line.spans().stream())
                 .filter(span -> span.tone() != Tone.PLAIN).count());
         }
