@@ -238,3 +238,119 @@ Edit the supplied ORIGINAL RPG Next Shen Zhou char_a A01 full-length concept. Re
 | `walk/char_a-A01-W02-master.png` | 1086×1448 | 845656 | `6612d43e57477d4d59d8da2a85bf3c378eb8c4d69c6b03e9014939154bcd295e` |
 
 下一步 D26.09B2：先确定现有16 GID 的 Tile 用途与层，优先 M01/M02 实际地图可用无缝地形和第一批常驻 NPC，不直接将概念图作为地图，不改变碰撞、剧情或正式 v22/Java/CI/Ruleset/Issue；后续 B3、C 和正式迁移边界保持。F10.12、第二章、RC2 不开发。
+
+
+## 7. D26.09B2 · M01/M02 两张实际地图及首批常驻 NPC 隔离候选（2026-12-26）
+
+用户明确授权继续 B2。实际基线 main `eb56e762caf0c96353d7102e77f12a75a880fd6f`，B1 PR #206 / Main CI #624 DOCS SUCCESS，正式 v22、工程 FULL 575/575 不变。以 B1 完整隔离包继续增量；不进入正式游戏 Git 资产目录。原 32×32 Tile、32×64 地图人物及全身/战斗等规格不变。复核现行 TiledAtlasAssets、TiledBlockoutMap、StoryArtPlan、ActorSpriteAssets 加载契约（每图单个外部 TSJ、按图相对解析资产、第一 GID=1、具体 actorSprite 覆盖 roleSprite、DOWN/LEFT/RIGHT/UP 帧映射），不变更代码和测试。
+
+### 7.1 地图与 NPC 制作
+
+- M01 青溪村 48×36 Tile（1536×1152）、M02 临溪客栈 22×16 Tile（704×512）。原八图共用 chapter-01-blockout.tileset；B2 另建 `tilesets/chapter-01-qingxi-b2.tsj` 和同名 PNG（256×64 RGB，8×2，16个32×32，无间距/外边距）。仅 M01/M02 的 tilesets[0].source 改为新 TSJ；其余六图继续使用原 TSJ/PNG，所有地图 GID/地层、碰撞、传送、互动、出生点、NPC 坐标与属性完全不变。
+- 从 D26.08 青溪场景原稿及实际占位 16 GID 参照生成独立原生1254×1254 RGB 4×4纹理母稿。按 GID 顺序 crop、缩小 box filter（内缩约1.8%边缘，GID8额外仅取上部连续瓦面去除重复檐口）、按原8×2排序。GID 1–8、15 在两轴各3像素边缘做对称权重混合（最外侧各50%），实测对边 RGB 完全相等，9种各 3×3 复铺预览；不意味着不同地形间自动过渡或无限大地图无重复感。旧全不透明层语义保持。
+- GID 用途（原先用途兼容，不改地图 GID）：1 草地、2 土路、3 河水、4 木桥/横木板、5 木地板/木质建筑层、6 石砖地、7 石墙、8 灰瓦屋面、9 木桌/柜台、10 床、11 货架、12 木箱、13 门板/边界木结构、14 树冠、15 碎石地、16 传送视觉标记。16 源实际是四尖光标，不宣称六芒星；原引擎/触发不变，实机可辨识性待验收。
+- NPC 首批：D26.08 N01 右侧修补渔网的人 net_mender（灰发、褐灰衣、行走不持渔网），左侧临溪客栈老板 innkeeper（发髻、滚袖、棕围裙）；分别生成1086×1448 RGBA高分辨率12格原稿，完全保留。固定身份/外观、3×4顺序，每格使用 alpha45% 阈值/裁剪、统一比例（net_mender 17.7%、innkeeper 19.0%）、box缩放、二值alpha、水平居中、脚底统一在 exclusive y=63 的32×64 RGBA画布，角色高度分别52–55、55–58px。各正背面原始两跨步为同腿领先，因此第二迈步使用第一迈步水平镜像，衣襟等非对称细节可能镜像；左右侧独立原帧。每名12独立PNG与96×256图集，8方向预览GIF（合计8个、每个0,1,0,2，140ms/帧，4倍128×256、循环），同场双主角+2 NPC 比例图。静态步态侧向抬腿幅度有限，实机待检；不增加 NPC 移动逻辑。
+- actorSprite.net_mender / actorSprite.innkeeper 绑定各独立 W01，九种共享角色图集和角色模板保留。同一 innkeeper 在 M02 HOME、M07 VISIT（worldNpc char_e）复用一致外观，M07 地图本身不变。其他 NPC 及敌人仍临时图集。新候选 B2 继承 B1 双主角立绘、行走、战斗动画及头像、物品等资源。
+
+### 7.2 生成提示词与来源
+
+实际使用原 D26.08 母稿 `environments/qingxi-style-study/concepts/qingxi-S01-scene-master.png`、`characters/npc-style-study/concepts/npc-N01-standing-master.png` 的缩小参考图、原v22 atlas 放大图；原文件不覆盖。图像生成输出3个独立原生母稿，ImageMagick 实际裁剪/缩放/拼接/预览，Python 校验字节和元数据/编排命令。关键提示实际内容：
+
+- Tiles (opaque): Create an ORIGINAL hand-painted restrained low-resolution pixel-art wuxia RPG TILESET master, a perfectly square 4 by 4 uniform grid (16 equal square cells, edge-to-edge, no padding, no labels or separators). Match the supplied Qingxi scene aesthetic and use the old 8x2 blockout atlas ONLY as semantic reference. Each cell is a complete TOP-DOWN orthographic 32x32 game tile at large source resolution, not a vignette, no perspective or cast shadow crossing cells. Exact order row 1: muted green short grass, warm dusty beige dirt pathway, blue-green river subtle horizontal ripples, warm brown horizontal timber plank/bridge. Row 2: warm brown indoor wooden floor planks, cool grey stone flagstone, dark grey stone wall masonry, muted charcoal grey curved Chinese roof tiles with brown eaves. Row 3: square top view wooden table, simple tan-cream bedding on wood bed (one tile), dark brown shelf/counter top with warm wood rails, crossed-plank wooden crate top. Row 4: vertical wood door/wall panel, dense green round tree canopy tile, pebbly brown ground path, pale amber stone tile with dark outlined bright six-point portal emblem. Every tile fully opaque edge-to-edge with crisp restrained pixel texture, same palette, readable at actual 32 pixel scale. Seamless-looking grass, dirt, water, wood, stone, wall, roof, pebble tiles. No diagonal cinematic lighting. Pay utmost attention to fixed 4x4 layout, each cell independent.
+- Innkeeper (transparent): Original game sprite master for the LEFT character of provided three NPC design reference: innkeeper, compact adult Chinese man with dark topknot, round friendly face, tan rolled sleeve tunic, dark warm brown apron, brown belt and trousers, boots. Match identity, palette, restrained pixel-art and proportions. Transparent background. Exact regular 3-column by 4-row grid, 12 separate full-body sprites on a transparent canvas, each centered within its own equally sized generous cell, generous space all sides, no grid lines/no text/no shadows. Rows top to bottom: facing DOWN toward viewer, facing LEFT (profile), facing RIGHT (profile), facing UP (back). Columns: neutral standing feet together, stride with left foot forward, stride with right foot forward. Exactly same head size body proportions costume and baseline all 12. Hands relaxed, no props. 2D top-down 3/4 wuxia RPG sprite, character occupies approximately 45% cell width and 80% cell height. Authentic readable pixel clusters, no smooth painterly edges. Portrait 3:4 sheet.
+- Net mender (transparent): Original game sprite master for the RIGHT character of provided three NPC design reference: elderly Qingxi net mender, grey swept-back untidy hair, small grey beard and moustache, weathered face, muted charcoal-brown wrap jacket with grey tan inner garment, brown belt, dark loose trousers, wrapped shins and brown shoes. Same identity and palette, no carried fishing net for walk cycle (hands free). Transparent background. Exact regular 3-column by 4-row grid, 12 separate full-body sprites on a transparent canvas, centered in equally sized generous cells, no grid lines, labels, shadows. Rows top to bottom: facing DOWN toward viewer, facing LEFT profile, facing RIGHT profile, facing UP back. Columns: neutral standing feet together, stride left foot forward, stride right foot forward. Consistent head size, clothing and height all frames. Classic 2D top-down 3/4 wuxia RPG, readable restrained pixel-art, no airbrush. Character occupies roughly 45% cell width and 80% height. Portrait 3:4 sheet.
+
+### 7.3 静态验证及交付边界
+
+实际 B1 ZIP SHA-256 `353b9a640009ec8303153c62202c8bc76ee8a7ff0b9c576d6e709ae4ef6808ad` 匹配，42/42 manifest 大小/哈希相等；B2 38/42 既有文件字节一致、4个旧文件变化（manifest revision+assets、story-art、2张TMJ仅TSJ source）、新增3 PNG及1 TSJ。46个内容文件与 manifest 所有声明资产、地图、规则、配置引用集合精确相同；所有PNG解码，8图 GID范围/格数/TSJ相对路径/图集尺寸一致；M01/M02 反向替换新 TSJ source 后原 JSON文本与 B1 完全相等。15/20正式v22文件字节不变，5份旧文件仅候选表现增量；其他所有B1剧情/人/战斗/物品/存档相关内容不改。新24帧 alpha 0/255、边界/落脚点、每人物12格切片逐像素匹配且无完全重复、GIF尺寸/帧数/时长/循环校验；16 Tile切片逐像素匹配，9个重复Tile边缘精确相等。两ZIP CRC和逐文件字节核对通过。制作了原地图尺寸实际 TMJ 静态布局图：B1图只绘制瓦片，B2图叠加静态Actor/Player出生槽位；不是实际运行状态/GPU画面。现有16 GID限制：大建筑缺屋檐/墙面多格组件，跨地形缺过渡，家具组重复小方桌，其他角色仍简陋占位；B3或后续视觉专项完善，不把静态替换称为完整正式美术。当前环境 Java21，Java25实际 loader 和 Windows/桌面 GPU/人工体验均 NOT_TESTED；随包 PowerShell 7脚本沿用B1修订revision未运行。D26.09C 集中验证 self-check external+revision、M01/M02出入口、M07客栈老板同一外观、前景/路径可辨、碰撞/剧情回归、NPC与双主角步态，独立 user.home 及正式v22回退；不需要逐版用户实机。
+
+### 7.4 文件与哈希
+
+美术归档 `rpg-next-art-D26.09B2-map-npc.zip`，69文件，4905066 bytes，SHA-256 `95570f352fe589770b3ecc01d23ca211de547ad94594c25780d2cf21d2093c0b`；根 rpg-next-art/，保留现有目录，仅新增版本不覆盖旧原稿。完整累积隔离包 `rpg-next-art-D26.09B2-isolated-content.zip`，49文件（46内容+说明/哈希manifest/验证脚本），1906394 bytes，SHA-256 `52e000fa0693e7fcc79cfc88ed02bf12de68a32346ab283b37486e07601495fa`；根 chapter-01-art-d26-09b2/，单独解压 rpg-next-art/integration-candidates/，旧 B0/B1 不覆盖且不安装正式资源。两 ZIP 已保存文件库。8个与B1差异的内容文件：
+
+| 路径 | 尺寸/帧数 | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `actors/innkeeper-N01-W01-96x256.png` | 96×256 | 32063 | `c103ccef791c619d26a3993fc45eed99b219a456b87963a5befe16cdb42590f1` |
+| `actors/net_mender-N01-W01-96x256.png` | 96×256 | 27396 | `077ca1468559ff1265bccef2ff1252add1d66a30fa36619c60063c78204d6354` |
+| `content-pack.properties` | — | 1643 | `9d1aea1e03acbc43ade722bb3bfabc24600d7a41973a7721d006c834220c8264` |
+| `content/chapter-01-story-art.properties` | — | 3705 | `95f196dc98c40623ea64d0f01683d388c459db509e1418772af069545e37f575` |
+| `maps/chapter-01/m01-qingxi-village.tmj` | — | 40450 | `8d48fe0b242fbe947c01ac79f3f4c369c858f03e5300bfd127981a819632108a` |
+| `maps/chapter-01/m02-linxi-inn.tmj` | — | 28512 | `cafd19fc6d982229db442be6b8586fb46eca3f0a65722b2d40554d54881cde7a` |
+| `tilesets/chapter-01-qingxi-b2.png` | 256×64 | 30873 | `a2556a7b5b40373726865c8b172b5a038cdd04c606279319170423a0db558775` |
+| `tilesets/chapter-01-qingxi-b2.tsj` | — | 293 | `5d818f64df6eccef9f0c31a0e9293ee01d417b6acc53f6c215e452e0e5a266d5` |
+
+完整美术归档（相对 rpg-next-art/，含交付清单和实测裁剪元数据）：
+
+| 路径 | 尺寸/帧数 | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `characters/npc-style-study/exports/D26.09B2/README.txt` | — | 443 | `77b76bc54452d90c33891a657365f94f488d31015a662569f4991be8b169201f` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-DOWN-0.png` | 32×64 | 3354 | `d0214f8c1f3fe12f892f7ca6d390ff9b97af3649a855750b48b3f4c54657b510` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-DOWN-1.png` | 32×64 | 3379 | `44deb20bc5da3dd49344b32db5c4206414cb9573a37159822c36b87fb62e6df1` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-DOWN-2.png` | 32×64 | 3371 | `19f97621118d136d003e6867121b2fe1f8fe5630ef18dc136b308f9523a12be0` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-LEFT-0.png` | 32×64 | 2645 | `8773f4e514d9f19f1385e8d5dca607aaa6f82aa90be59ff6290c3ff2c7d78352` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-LEFT-1.png` | 32×64 | 3191 | `d80e949a3e0d3717ef782b4aa7d8a3a66e4fef30034d90e1475ce43255ba4516` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-LEFT-2.png` | 32×64 | 3066 | `ee3562c6d346901ffe3cd6f95f44dcfef6cd3b95edb03266205519927ad0fae2` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-RIGHT-0.png` | 32×64 | 2517 | `cba461985fd2d7f09ed0cabca3f62e1313e9879bf8bba9d444318f0271e85dde` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-RIGHT-1.png` | 32×64 | 3063 | `bddec5215f22e609946bd5c13f2fe6667d7fb59d28d6666f1374c3032d3a59dd` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-RIGHT-2.png` | 32×64 | 3075 | `218e5b022ea78dbc56fec95d605b82478bd60c8332c701c80d76c9c647d45a22` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-UP-0.png` | 32×64 | 3153 | `e8a6227d20bc2fc9ade8aeb9a2f8939d7754f9b09d29dc30721eabe27de454e4` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-UP-1.png` | 32×64 | 3075 | `aee8890c8467714039925d922f7414fcc8593549a708e7af9bbbc7bd9ca90241` |
+| `characters/npc-style-study/exports/D26.09B2/frames/innkeeper-N01-W01-UP-2.png` | 32×64 | 3088 | `35ce44864b1266e779ede746127d92300c016e2d8c0d2164cbccca3681f2be3a` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-DOWN-0.png` | 32×64 | 2933 | `c0a7a8e7e0d6cab0fafd7bc285778ea2e54bbd922fd3d94ab5efb16f362e3ad6` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-DOWN-1.png` | 32×64 | 2959 | `65d7468eb52456ca98134027f46601ba54153fc75d2b26b20e3d49f45bdf23f3` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-DOWN-2.png` | 32×64 | 2945 | `595f30ac266a582037125d0dcdda591605ea93abbe2e02bfe0311a628a8b32a6` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-LEFT-0.png` | 32×64 | 2264 | `96bdc871f0380dd0a7bb4cf6dd57eaa9f22792fe9196d4de001ada544699f2fe` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-LEFT-1.png` | 32×64 | 2854 | `e9bc6bd7aff8a123de4e80eb088ab2bf5dbcb9357aa9df9111d63f0e2196ef6e` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-LEFT-2.png` | 32×64 | 2821 | `cbdebfa66843452f4dd607a25628c2db26cdd9d6080536bd822dcebd9652ee68` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-RIGHT-0.png` | 32×64 | 2194 | `941d24edc12ab72217b6491c93c173817c5c95cf7b59e312afb8cf8bf661d7a4` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-RIGHT-1.png` | 32×64 | 2795 | `7be357f73c08d7752ac1566e4e01751121faf2a7e2d6edf6da57d4a2b41d55ae` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-RIGHT-2.png` | 32×64 | 2807 | `2a733b2e609269d0213251821ed4ba0c09fcc29348658f6e095be280f9507ae5` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-UP-0.png` | 32×64 | 2706 | `325ebc4f7613869ee1fa41e40722617d34a4ce17bf68e02c6bd741f888f13d5b` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-UP-1.png` | 32×64 | 2638 | `082a50ca3c2525911653b3331c2f663d0a33d16a82b0cdf3c73674fb7eb5e767` |
+| `characters/npc-style-study/exports/D26.09B2/frames/net_mender-N01-W01-UP-2.png` | 32×64 | 2634 | `7dd10e2bf770968ab4938b5d06e4031828102f2aec2bc94ac91be0c62e20e946` |
+| `characters/npc-style-study/exports/D26.09B2/innkeeper-N01-W01-96x256.png` | 96×256 | 32063 | `c103ccef791c619d26a3993fc45eed99b219a456b87963a5befe16cdb42590f1` |
+| `characters/npc-style-study/exports/D26.09B2/net_mender-N01-W01-96x256.png` | 96×256 | 27396 | `077ca1468559ff1265bccef2ff1252add1d66a30fa36619c60063c78204d6354` |
+| `characters/npc-style-study/exports/D26.09B2/npc-metrics.json` | — | 10965 | `1ee4b09d7c6c6d99be8d6d0253d31de417293daef50a281ef8a3bd331f974177` |
+| `characters/npc-style-study/exports/D26.09B2/previews/dual-protagonist-npc-walk-3x.png` | 1152×768 | 160219 | `aa6e34a162c7074a64fef85d0a2214c7a88c8b547f97bd39467158d8a9ec18d5` |
+| `characters/npc-style-study/exports/D26.09B2/previews/innkeeper-DOWN.gif` | 128×256 / 4帧 | 30519 | `1fad7e9bd3eaca79465dd4785799ea2beccf7427f302e1bd1ae0de3a13a3a1d9` |
+| `characters/npc-style-study/exports/D26.09B2/previews/innkeeper-LEFT.gif` | 128×256 / 4帧 | 25083 | `deca95a52f279cc29a3eb801eda44af70a5ec1b93b3aea01228526e0eb8dcaee` |
+| `characters/npc-style-study/exports/D26.09B2/previews/innkeeper-RIGHT.gif` | 128×256 / 4帧 | 24392 | `a8b1333c8d97fbd4de755f1fd409063ca1403447fa1a707476e03bffdf0940c0` |
+| `characters/npc-style-study/exports/D26.09B2/previews/innkeeper-UP.gif` | 128×256 / 4帧 | 29420 | `8d53770187df9c8209b221034d5d61f17893fc2a1a34b05f85109d68c97fa719` |
+| `characters/npc-style-study/exports/D26.09B2/previews/innkeeper-walk-4x.png` | 384×1024 | 46531 | `8a6a26ca074f66e4486a512cfa7456efb30b564884a17093f481516da535b496` |
+| `characters/npc-style-study/exports/D26.09B2/previews/net_mender-DOWN.gif` | 128×256 / 4帧 | 27354 | `cac7fb036d56b6f0c40621ccc943490f7184a234f099f1eebdeb94e9ea2e94be` |
+| `characters/npc-style-study/exports/D26.09B2/previews/net_mender-LEFT.gif` | 128×256 / 4帧 | 22828 | `7c609d071f1b82f686b71f462b4339b2e57da51ae39064af55818f6b73d89cb3` |
+| `characters/npc-style-study/exports/D26.09B2/previews/net_mender-RIGHT.gif` | 128×256 / 4帧 | 22248 | `47bb8e494b2ccecc31184127d5c03e80e59639228f552cafa2d63da0a4adc1c2` |
+| `characters/npc-style-study/exports/D26.09B2/previews/net_mender-UP.gif` | 128×256 / 4帧 | 23918 | `0e5bf9c98af0c4ebdcdec361f31e47ec32b8dd8b31e17e488153d4b116bc3d3a` |
+| `characters/npc-style-study/exports/D26.09B2/previews/net_mender-walk-4x.png` | 384×1024 | 40439 | `3cffddbf955b4c408b42505126ec8303c362b6737f822efde890c9a544016266` |
+| `characters/npc-style-study/walk/innkeeper-N01-W01-master.png` | 1086×1448 | 892590 | `51f6a677b94df3ea4c95dbb12ca61c9ea7b3046ad19ae4917011b0088454dcdb` |
+| `characters/npc-style-study/walk/net_mender-N01-W01-master.png` | 1086×1448 | 949053 | `4af1242ba63a7c58503c54fd0c6c8c12ff4321718b2ea0be556da704fbbc4156` |
+| `environments/qingxi-style-study/concepts/qingxi-T02-runtime-master.png` | 1254×1254 | 2104084 | `ccfee20fa085be7f92c919f76058b49529004b14adec8fb001626a327619514b` |
+| `environments/qingxi-style-study/exports/D26.09B2/README.txt` | — | 444 | `082d6e38ebbae11d74d6466172f8d8168e58f27c0a613c3e0eabe97fc2b790f2` |
+| `environments/qingxi-style-study/exports/D26.09B2/art-manifest.json` | — | 18949 | `df8ef7de81074b22e6b3275221a4dbca144a930438c5896acca91d82a23c73ee` |
+| `environments/qingxi-style-study/exports/D26.09B2/chapter-01-qingxi-b2.png` | 256×64 | 30873 | `a2556a7b5b40373726865c8b172b5a038cdd04c606279319170423a0db558775` |
+| `environments/qingxi-style-study/exports/D26.09B2/chapter-01-qingxi-b2.tsj` | — | 293 | `5d818f64df6eccef9f0c31a0e9293ee01d417b6acc53f6c215e452e0e5a266d5` |
+| `environments/qingxi-style-study/exports/D26.09B2/previews/chapter-01-qingxi-b2-4x.png` | 1024×256 | 46212 | `e3e845c9359cde713146efeb47299d9b788349256cafbbbe368ad2220d45d513` |
+| `environments/qingxi-style-study/exports/D26.09B2/previews/m01-qingxi-village-b1-static-1536x1152.png` | 1536×1152 | 24849 | `130a763f1bf4d145ce7f4293a2328695ae3bdd5f869e8fd60929db4decfaf1a7` |
+| `environments/qingxi-style-study/exports/D26.09B2/previews/m01-qingxi-village-b2-static-1536x1152.png` | 1536×1152 | 368567 | `9ec2129b30034fc3b5151e656700a0530f2a762303cd0df21752505b69e2cf7c` |
+| `environments/qingxi-style-study/exports/D26.09B2/previews/m02-linxi-inn-b1-static-704x512.png` | 704×512 | 4327 | `7a07c3468c5db63bbe9f6e4387da60f621c83d9142c124a6bba62b5c89fba696` |
+| `environments/qingxi-style-study/exports/D26.09B2/previews/m02-linxi-inn-b2-static-704x512.png` | 704×512 | 103636 | `88f39401c7458c96cdab200939570211f9ca56c25ed0b5c064e902368ec3d88b` |
+| `environments/qingxi-style-study/exports/D26.09B2/previews/terrain-repeat-2x.png` | 624×624 | 79370 | `cae4cd712be6895504243421c33e1fa6988d641387fcd25935930059de29b65d` |
+| `environments/qingxi-style-study/exports/D26.09B2/tile-metrics.json` | — | 4605 | `a98b20cd89f4231fb5e348060138a88e7486f5b1d9895a0c499eaff51c3a27fc` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-01-grass.png` | 32×32 | 2304 | `f6ce63825be366e80611c50bb90199df0b85b00713b094759c85b830d9ae0ebb` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-02-dirt.png` | 32×32 | 2351 | `4e4d5f7d16994da883fef45ec6261611c00ee6ff7f7fcbdf26722785c9f49f9c` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-03-water.png` | 32×32 | 2117 | `6f1b43444c5f920ba6ddb4c04fee167d58abdf327d777488a381a25957461f1e` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-04-bridge.png` | 32×32 | 2057 | `424a9b8ff6d92a0a0245a309769abf9886786eeadad70c52312023067f86da4c` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-05-wood-floor.png` | 32×32 | 1910 | `05c781968a48701d8eab4e28b54db94673a33fe783b9052ab174a83d15929180` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-06-flagstone.png` | 32×32 | 2318 | `83a35c01a9da1e6b95d4bbee88d2373b51a28cafb1affe453f11f436b8f27f7b` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-07-stone-wall.png` | 32×32 | 2416 | `77ff0253157fbf07d4981993181413ac31fb58e84912ed7e09314e7cf3d24feb` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-08-roof.png` | 32×32 | 2568 | `002b836cfb1440f7a042caaa07587a1e0e4151d4516ab760a39ca6926b719d11` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-09-table.png` | 32×32 | 2081 | `b1b59f4427185beaa714f663727c2f6f8f2116d9b652f3f588b7a773b3471407` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-10-bed.png` | 32×32 | 2173 | `973853eda2785e23f3e7965775db3d324c620b1201765cfd2a2510b88b8fcbe4` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-11-shelf.png` | 32×32 | 1862 | `8b02a09da8a011f7edd409d11cfd9fda02752397d1c000f400376f930f55a82a` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-12-crate.png` | 32×32 | 2363 | `3a9600fba898339854113555626b49e353d68174b8b1a4a2c2956753f8117ecb` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-13-door.png` | 32×32 | 1624 | `52a2a35401ce5a0908cf4e3d35163325eac91308e6bf347744c08b978432dc8b` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-14-tree-canopy.png` | 32×32 | 2598 | `799101a0bc0bcca744fbeb7245dc62921adfc0d5686abc7f9863028579ea3b8b` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-15-pebbles.png` | 32×32 | 2420 | `5a83a1af51742420e07f622eb1521d705504d0f914ea43a854e9f3278caa92e1` |
+| `environments/qingxi-style-study/exports/D26.09B2/tiles/gid-16-portal.png` | 32×32 | 2465 | `9a102db08e846b2516db89663d032569dcea40f33a30d172ef674e3749ab5992` |
+
+下一步 D26.09B3：余下第一章地图、NPC、敌方与物件的必要资源按缺项矩阵进行隔离候选，不擅自改地图逻辑、正式 v22/Java/CI/Ruleset/Issue；D26.09C 集中验收、正式迁移另行门禁。F10.12、第二章、RC2 不开发。
