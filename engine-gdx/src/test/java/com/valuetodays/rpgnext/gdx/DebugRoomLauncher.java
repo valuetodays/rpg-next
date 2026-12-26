@@ -45,11 +45,12 @@ public final class DebugRoomLauncher {
             config.useVsync(false);
             config.setForegroundFPS(60);
             config.setHdpiMode(HdpiMode.Pixels);
-            new Lwjgl3Application(new StoryGame(DebugRoomLauncher::contentScale, run), config);
+            new Lwjgl3Application(StoryGame.development(DebugRoomLauncher::contentScale, null, run,
+                DebugWalkLauncher::sampleTiming), config);
         }
     }
     /** Same GLFW logical content scale as the normal desktop launcher. */
-    private static double contentScale() {
+    static double contentScale() {
         long handle = GLFW.glfwGetCurrentContext();
         if (handle == 0L) {
             return 1;

@@ -1326,4 +1326,48 @@ class RuntimeCoordinatorTest {
             }
         }
     }
+
+    @Test
+    void manualTimingOnlyChangesTheNextAcceptedStepAndDoesNotLeakToNpcs() {
+        var r = runtime();
+        var quick = new MovementConfig(.1);
+        r.advanceFrame(.04, held(RIGHT));
+        r.advanceFrame(.17, new RuntimeCoordinator.Input(null, RIGHT, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", RIGHT))).withManualStepTiming(quick));
+        assertEquals(t(1, 1), r.movement().position("player"));
+        assertEquals(.1, r.movement().process("player").durationSeconds());
+        assertEquals(.2, r.movement().process("npc").durationSeconds());
+        r.advanceFrame(.1, held(RIGHT));
+        assertEquals(t(2, 1), r.movement().position("player"));
+        assertEquals(.2, r.movement().process("player").durationSeconds());
+        assertEquals(MovementConfig.NORMAL, r.movement().config());
+    }
+
+    @Test
+    void fastManualInputStillChecksWallsAndStopsAtTheFirstTransfer() {
+        var quick = new MovementConfig(.1);
+        var r = runtime();
+        r.advanceFrame(.35, held(UP).withManualStepTiming(quick));
+        assertEquals(t(0, 2), r.movement().position("player"));
+        var transfer = event("transfer", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new TransferMap("b", t(0, 1)));
+        var travel = new RuntimeCoordinator(new EventCatalog(Map.of("a", map("a", transfer), "b", map("b"))), "a");
+        travel.advanceFrame(.45, held(RIGHT).withManualStepTiming(quick));
+        assertEquals("b", travel.map().id());
+        assertEquals(t(0, 1), travel.movement().position("player"));
+        assertNull(travel.movement().process("player"));
+    }
+
+    @Test
+    void fastArrivalDoesNotAccelerateScriptedPlayerMovementOrIgnoreBlockedInput() {
+        var r = runtime(event("scene", "gate", LockScope.ALL, Repeat.ONCE, Eligibility.PLAYER,
+            new MoveActor("player", RIGHT, 1)));
+        var quick = new MovementConfig(.1);
+        r.advanceFrame(.3, new RuntimeCoordinator.Input(null, RIGHT, false, false, List.of(), false, true)
+            .withManualStepTiming(quick));
+        assertEquals(t(0, 1), r.movement().position("player"));
+        r.advanceFrame(.12, held(RIGHT).withManualStepTiming(quick));
+        assertEquals(t(1, 1), r.movement().position("player"));
+        assertEquals(.2, r.movement().process("player").durationSeconds());
+    }
 }

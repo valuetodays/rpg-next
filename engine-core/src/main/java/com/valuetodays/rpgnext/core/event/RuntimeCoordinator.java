@@ -29,7 +29,18 @@ public final class RuntimeCoordinator {
 
     /** Sample once at the frame boundary. NPC requests are discrete, not patrol AI. */
     public record Input(Direction pressed, Direction held, boolean interact, boolean confirm,
-                        List<MoveInput> npcMoves, boolean cancel, boolean blockPlayerControl) {
+                        List<MoveInput> npcMoves, boolean cancel, boolean blockPlayerControl,
+                        MovementConfig manualStepTiming) {
+        // A null override inherits the configured pace. Only new manual steps sample it.
+        public Input(Direction pressed, Direction held, boolean interact, boolean confirm,
+                     List<MoveInput> npcMoves, boolean cancel, boolean blockPlayerControl) {
+            this(pressed, held, interact, confirm, npcMoves, cancel, blockPlayerControl, null);
+        }
+
+        public Input withManualStepTiming(MovementConfig timing) {
+            return new Input(pressed, held, interact, confirm, npcMoves, cancel, blockPlayerControl, timing);
+        }
+
         public static final Input NONE = new Input(null, null, false, false, List.of());
 
         public Input(Direction pressed, Direction held, boolean interact, boolean confirm,
@@ -956,17 +967,17 @@ public final class RuntimeCoordinator {
         };
     }
 
-    private void request(MapRuntime r, String actorId, Direction direction) {
+    private void request(MapRuntime r, String actorId, Direction direction, MovementConfig timing) {
         if (!r.facing.containsKey(actorId) || r.locks.contains(actorId)) {
             return;
         }
         if (r.idle(actorId)) {
             r.facing.put(actorId, direction);
         }
-        r.requests.put(actorId, r.movement.move(actorId, direction));
+        r.requests.put(actorId, r.movement.move(actorId, direction, timing == null ? r.movement.config() : timing));
     }
 
-    private void playerInput(MapRuntime r, Direction pressed, Direction held) {
+    private void playerInput(MapRuntime r, Direction pressed, Direction held, MovementConfig timing) {
         if (r.locks.contains(PLAYER_ID) || r.suppressArrows) {
             return;
         }
@@ -978,7 +989,7 @@ public final class RuntimeCoordinator {
         }
         Direction direction = held != null ? held : pressed;
         if (direction != null) {
-            request(r, PLAYER_ID, direction);
+            request(r, PLAYER_ID, direction, timing);
         }
     }
 
@@ -1058,11 +1069,11 @@ public final class RuntimeCoordinator {
         }
         r.reconcileNpcPresence();
         if (!input.blockPlayerControl() && !wasDialogueChoice) {
-            playerInput(r, input.pressed(), input.held());
+            playerInput(r, input.pressed(), input.held(), input.manualStepTiming());
         }
         for (var move : input.npcMoves()) {
             if (!r.routineActor(move.actorId()) || (r.scheduler.active() == null && r.scheduler.pending().isEmpty())) {
-                request(r, move.actorId(), move.direction());
+                request(r, move.actorId(), move.direction(), null);
             }
         }
 
@@ -1112,7 +1123,7 @@ public final class RuntimeCoordinator {
                 Direction next = r.buffered != null ? r.buffered : input.held();
                 r.buffered = null;
                 if (next != null && !input.blockPlayerControl() && !r.suppressArrows && !r.locks.contains(PLAYER_ID)) {
-                    request(r, PLAYER_ID, next);
+                    request(r, PLAYER_ID, next, input.manualStepTiming());
                 }
             }
             if (elapsed == 0 && advance.completions().isEmpty()) {

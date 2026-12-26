@@ -40,6 +40,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
+import com.valuetodays.rpgnext.core.MovementConfig;
 
 /** P01 playable prologue presentation. Simple original shapes are temporary art, not final assets. */
 public final class StoryGame extends ApplicationAdapter {
@@ -87,6 +89,7 @@ public final class StoryGame extends ApplicationAdapter {
     private final boolean desktopSmoke;
     private final Path contentDirectory;
     private final IsolatedStoryRun isolatedRun;
+    private final Supplier<MovementConfig> manualTiming;
     private int smokeFrames;
     private boolean smokePassed;
     private boolean smokeDisposed;
@@ -125,16 +128,22 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     public StoryGame(DoubleSupplier dpiScale, boolean desktopSmoke, Path contentDirectory) {
-        this(dpiScale, desktopSmoke, contentDirectory, null);
+        this(dpiScale, desktopSmoke, contentDirectory, null, () -> null);
     }
 
     /** Package-private development presentation seam; no production launcher option. */
     StoryGame(DoubleSupplier dpiScale, IsolatedStoryRun isolatedRun) {
-        this(dpiScale, false, null, java.util.Objects.requireNonNull(isolatedRun));
+        this(dpiScale, false, null, java.util.Objects.requireNonNull(isolatedRun), () -> null);
+    }
+
+    static StoryGame development(DoubleSupplier dpiScale, Path contentDirectory, IsolatedStoryRun room,
+                                 Supplier<MovementConfig> manualTiming) {
+        return new StoryGame(dpiScale, false, contentDirectory, room, manualTiming);
     }
 
     private StoryGame(DoubleSupplier dpiScale, boolean desktopSmoke, Path contentDirectory,
-                      IsolatedStoryRun isolatedRun) {
+                      IsolatedStoryRun isolatedRun, Supplier<MovementConfig> manualTiming) {
+        this.manualTiming = java.util.Objects.requireNonNull(manualTiming);
         this.dpiScale = java.util.Objects.requireNonNull(dpiScale);
         this.desktopSmoke = desktopSmoke;
         this.contentDirectory = contentDirectory;
@@ -339,6 +348,12 @@ public final class StoryGame extends ApplicationAdapter {
                 var input = resourceFeedback.explorationInput(
                     new RuntimeCoordinator.Input(arrow(true), arrow(false), interact, confirm, List.of(), cancel),
                     inDialogue || choosing || skipping);
+                if (!inDialogue && !choosing && !skipping && !input.blockPlayerControl()) {
+                    var timing = manualTiming.get();
+                    if (timing != null) {
+                        input = input.withManualStepTiming(timing);
+                    }
+                }
                 if (isolatedRun == null) {
                     session.update(Gdx.graphics.getDeltaTime(), input);
                 } else {

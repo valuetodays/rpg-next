@@ -49,3 +49,14 @@ tasks.register<JavaExec>("debugRoom") {
         languageVersion.set(JavaLanguageVersion.of(25))
     })
 }
+
+tasks.register<JavaExec>("debugWalk") {
+    group = "development"
+    description = "Play the chapter with isolated saves and Left Shift fast walking."
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.valuetodays.rpgnext.gdx.DebugWalkLauncher")
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(25))
+    })
+}
