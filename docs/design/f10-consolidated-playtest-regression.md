@@ -175,7 +175,7 @@ F10.11C [PR #188](https://github.com/valuetodays/rpg-next/pull/188) / [PR CI #58
 后续集中实机优先固定工程 SHA `59b11404ae0c8df5816fa3213a3552350dce9c5c`，使用现有 worktree/本地 CI 与18站/正式新游戏矩阵；不得将旧 Windows 结果移植到该 SHA。纯证据文档提交不改变工程基线。当前不要求用户立即执行。
 
 
-## 2026-12-26 · v22 当前唯一推荐验收入口
+## 2026-12-26 · v22 历史固定验收入口（A 批次前）
 
 工程基线仍为 Main #588 FULL 575/575；后续纯文档不产生新 JUnit。详见[剩余反馈与资源技术审查](chapter-01-v22-readiness-audit.md)。Windows Git Bash 在源码根目录执行下列单行命令（预计缓存3–6分钟、冷缓存更长；实际以脚本报告为准；若目录已存在先核查，勿强删）。前文旧命令仅供历史复现：
 
@@ -189,3 +189,18 @@ pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(c
 ## 2026-12-26 · 与 D26.09C3 合并收集的人工反馈（非全量通过）
 
 玩家明确完成调试小屋和本轮 B3 第一章试玩，报告两项装备 UI（C3-02/03）、药铺/地图/剧情及战斗/对白表现等共17项。完整状态及对应旧 Issue 的复查方向见 [D26.09C3 正式反馈清单](d26-09c3-playtest-feedback.md)。本轮不单独证明官方 v22 全量 F10.11D 或18站/原矩阵每项通过；未明确确认的覆盖保留 NOT_TESTED/DEFERRED。原 Windows 工程证据对应其各自 SHA，不把隔离 B3 自动验收当最新575项本地 JUnit。本轮只记录，所有反馈 Issue 不关闭，不开始新功能或正式迁移。
+
+
+## 2026-12-26 · D26.09C3 A 批次工程验收后的集中复验入口
+
+本节取代上面的旧固定工程入口；原证据仅为历史复现。A 批次工程基线 `de27d89506ec37775817547cd5f211d2c186a3fd`，正式 v22 与原 B3 候选不变。工程证据见 [A 批次记录](d26-09c3-a-fixes.md)；Main #640 FULL 585/585（265 core、320 gdx），0 failure/error/skip；真实 Windows/GPU/人工集中复查仍待实际证据。旧 Windows 和 C2 实机证据不得迁移到新 SHA。
+
+在 Windows Git Bash 仓库根目录执行（JDK25、pwsh7、Python3.10+；缓存预计3–6分钟，冷缓存更久；已存在 worktree 时先核查，不强删）：
+
+```bash
+pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(cygpath -u "$pwsh_home"):$PATH" && sha=de27d89506ec37775817547cd5f211d2c186a3fd && base=265bac2d33979586a02383129ed3cd05aeb6cc08 && wt="../rpg-next-verify-${sha:0:12}" && git fetch origin main && git worktree add --detach "$wt" "$sha" && (cd "$wt" && pwsh -NoProfile -File ./tools/verify-local-ci.ps1 -ExpectedCommit "$sha" -ScopeBase "$base")
+```
+
+上传最终 `EVIDENCE_ZIP`（%TEMP%\\rpg-next\\），检查实际 XML、audit、真实桌面、原内容/存读/回退；这个工程脚本验证官方 v22 及现有调试资源，不替代原 B3 的隔离 GPU 和人工体验。B3 仍选原 `chapter-01-art-d26-09b3`，用同一新工程 SHA 的 `:launcher-desktop:installDist` 构建应用；启动其已有 Lwjgl3Launcher（`--content-dir=原B3候选绝对路径`），给应用 JVM 设置独立 `-Duser.home=新的隔离目录`，勿同时指定 `--content-home`，先用 `--self-check` 核对候选，再用 `--desktop-smoke` 验证真实图形，最后去掉 smoke 参数启动游戏，使用新隔离档集中复查五项。原候选仅作读取，不覆盖原 ZIP/母稿/个人存档。C2 外置验收脚本/ZIP 仍为旧固定证据，未在本轮改造或重新验证，不能直接宣称新基线 PASS。
+
+原 F10 18站、正式路线与 D26.09C3 22项美术矩阵分别保留；本轮只评估 A 五项，不另启动 B/C/D/E、不关闭 Issue、不要求用户立即复验，实际画面结果另行归档。

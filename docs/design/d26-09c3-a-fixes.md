@@ -21,10 +21,10 @@
 
 - C3-01 根因：原 atlas 没有 TREATING 专用帧时，以普通站姿全图 -14° 旋转、1.65 tile 高压缩；B3 的 32×64 行走帧沿用同一路径，导致诊脉时整体倾斜。共用视觉回退改为缺专用帧时以同角色/方向/帧的直立 STANDING 图、原完整2 tile高度及脚底锚点显示；实际给定的 TREATING 专用图集仍按原映射使用，不改剧情 Pose、动画命令、碰撞、状态或其他姿态（WOUNDED/COLLAPSED/RESTING/OFFERING）。程序占位绘制也复用同一回退规则。自然诊脉专用美术若需要另行制作，不声称直立候选已呈现专用手部动作。
 - C3-04 根因：OpeningCinematic 用整段镜头比例 p 作为一个步态周期；雨夜 4.2 s/5.5 tile 只有一次步态，步频与位移不匹配。复用普通探索的四阶段选帧（每 tile 一完整周期）：沿镜头 hero motion 的实际行进距离（tile）取小数周期；停止/卡片仍零进度，斜向采用欧氏距离，零位移不播放行走。雨夜理论约1.31周期/秒（2.62次脚步/秒），进客栈1.8 tile/3.2s 保持较慢的行进。原12秒开场镜头、位移/相机、雷声、天气、淡入淡出、跳过及 newGame 边界全部不变；不调全局探索移动速度，不承诺实际视觉手感通过。
-- 新增3项 JUnit：柳清禾/char_b 所有四方向×3帧的治疗回退及其他姿态不变；雨夜多步周期/原位置及停止；客栈位移与不同帧间隔一致。既有专用治疗帧、旧开场与真实调度/全章回归全部保留。预计585（265 core、320 gdx），待 FULL PR/main XML/audit。
+- 新增3项 JUnit：柳清禾/char_b 所有四方向×3帧的治疗回退及其他姿态不变；雨夜多步周期/原位置及停止；客栈位移与不同帧间隔一致。既有专用治疗帧、旧开场与真实调度/全章回归全部保留。工程 PASS：PR #214 / [PR CI #639](https://github.com/valuetodays/rpg-next/actions/runs/51927699542) / [Main CI #640](https://github.com/valuetodays/rpg-next/actions/runs/51928108567) FULL SUCCESS；工程 main `de27d89506ec37775817547cd5f211d2c186a3fd`，PR head `f9e849d810afa860775835094fa880839f5b9216`，base `c7b5afe4bdc95463a3354867a2d56ea150cd1a78`，PR checkout `5f8fe383cddb7a31e8b6ab6ade1692c0ec1eb3ac`。两次实际 XML artifact 17903733071 / 17904054675，CRC 正常，585/585（265 core、320 gdx），0 failure/error/skip；ActorSpriteAssetsTest 6/6、OpeningCinematicTest 6/6、EquipmentPanelLayoutTest 3/3、ItemPresentationTest 6/6、EncounterMarkerProjectionTest 3/3、EncounterScenarioTest 5/5、ChapterOnePlaythroughTest 32/32。audit 17903289112 / 17904054735 CRC 正常，精确 checkout/head/base，FULL、五阶段 success、errors=[]、desktop BLOCKED_ENVIRONMENT，delivery 按原策略 skipped，required build success。合并 tree `46c2991f389adaa1ff466272382a14d2a9d6bf8d` 与候选完全一致。[实际证据](https://github.com/valuetodays/rpg-next/pull/214#issuecomment-8089769866)。
 - 不生成/改动任何美术 PNG、母稿、B3 ZIP 或正式 v22 文件；B3 可以继续使用原隔离候选并由新版引擎统一表现，不据此宣称新的实际 GPU 通过。
 
-## A 批次集中玩家复查矩阵（待工程门禁后）
+## A 批次集中玩家复查矩阵（工程已通过，实机待验收）
 
 | 项目 | 实机路径 | 检查项 | 当前状态 |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@
 | C3-01 | B3 药铺诊脉/客栈治疗，四方向 | 全身不异常倾斜，脚底不漂移；保留其他姿势及显式帧 | NOT_TESTED |
 | C3-04 | 正常序章雨夜赶路、客栈及跳过 | 步频与位移自然匹配；暂停/镜头衔接、雷声、进入晨间及跳过均正常 | NOT_TESTED |
 
-保留 D26.09C2 原自动实机证据但不移植到新 SHA；原 B3 图集/清单哈希不变，真实 Windows/GPU 重新验证时使用新工程 SHA 与隔离 user.home/content-home，不覆盖个人存档。旧 D26.09C 工具包固定旧版本证据，不在候选阶段宣称可用作新基线。待 A3 FULL PR/Main 实际结果后归档最终工程 SHA 和集中实机入口；F10 原18站及22项矩阵仍独立，不因这五项工程修复标为全 PASS。
+保留 D26.09C2 原自动实机证据但不移植到新 SHA；原 B3 图集/清单哈希不变，真实 Windows/GPU 重新验证时使用新工程 SHA 与隔离 user.home/content-home，不覆盖个人存档。旧 D26.09C 工具包固定旧版本证据，不在候选阶段宣称可用作新基线。最终工程 SHA 及集中实机入口见本节和 [新版固定验收入口](f10-consolidated-playtest-regression.md)；F10 原18站及22项矩阵仍独立，不因这五项工程修复标为全 PASS。
 
 ## A 批次后续
 
@@ -43,8 +43,18 @@
 | C3-14 | A1 工程 PASS | 仅投影，与事件逻辑分离 |
 | C3-02 | A2 工程 PASS | 属性增减排版、颜色保持 |
 | C3-03 | A2 工程 PASS | 选项列表、空白和效果布局 |
-| C3-01 | A3 候选待 CI | 缺专用治疗帧的通用直立回退；原 B3/母稿不覆盖 |
-| C3-04 | A3 候选待 CI | 序章步态、实际动作自然度 |
-| 综合 | A3 FULL 后归档 | FULL 工程证据与真实集中试玩分开 |
+| C3-01 | A3 工程 PASS | 缺专用治疗帧的通用直立回退；原 B3/母稿不覆盖 |
+| C3-04 | A3 工程 PASS | 序章步态、实际动作自然度 |
+| 综合 | ENGINEERING_PASS_MANUAL_PENDING | FULL 工程证据与真实集中试玩分开 |
 
 B/C/D/E 未启动；C3-07 暂缓；不改 CI/Ruleset、不关 Issue、不迁入正式美术、不提交美术母稿及 ZIP、不开发第二章、不发 RC2。真实 GPU/玩家视觉需求集中复验。
+
+## 最终综合工程验收（2026-12-26）
+
+PR #214 / [PR CI #639](https://github.com/valuetodays/rpg-next/actions/runs/51927699542) / [Main CI #640](https://github.com/valuetodays/rpg-next/actions/runs/51928108567) FULL SUCCESS；工程 main `de27d89506ec37775817547cd5f211d2c186a3fd`，PR head `f9e849d810afa860775835094fa880839f5b9216`，base `c7b5afe4bdc95463a3354867a2d56ea150cd1a78`，PR checkout `5f8fe383cddb7a31e8b6ab6ade1692c0ec1eb3ac`。两次实际 XML artifact 17903733071 / 17904054675，CRC 正常，585/585（265 core、320 gdx），0 failure/error/skip；ActorSpriteAssetsTest 6/6、OpeningCinematicTest 6/6、EquipmentPanelLayoutTest 3/3、ItemPresentationTest 6/6、EncounterMarkerProjectionTest 3/3、EncounterScenarioTest 5/5、ChapterOnePlaythroughTest 32/32。audit 17903289112 / 17904054735 CRC 正常，精确 checkout/head/base，FULL、五阶段 success、errors=[]、desktop BLOCKED_ENVIRONMENT，delivery 按原策略 skipped，required build success。合并 tree `46c2991f389adaa1ff466272382a14d2a9d6bf8d` 与候选完全一致。[实际证据](https://github.com/valuetodays/rpg-next/pull/214#issuecomment-8089769866)。
+
+相对 A 起点 `265bac2d33979586a02383129ed3cd05aeb6cc08`，累积 17 文件差异（14 Java 生产/测试、3 Markdown），33 条受保护资源及 CI 路径 Git blob 完全一致；正式 v22、原 B3、母稿、ZIP、剧情/存档、CI/Ruleset 均保持边界。原 575 测试保留并增加 10 项。
+
+A 五项工程 PASS（ENGINEERING_PASS_MANUAL_PENDING）；新工程实际 Windows/GPU 与集中玩家复查 NOT_TESTED，不视为 C3 全17项、F10 原18站或22项美术矩阵全部验收。原 B3 保持独立候选，不迁入正式资源。所有反馈 Issue 保持原状态；B/C/D/E、C3-07 交易/当铺、第二章、RC2 不启动；下一步仅待 A 集中实机复验/用户另行授权。
+
+固定实机入口见 [F10 集中复验](f10-consolidated-playtest-regression.md) 最新附节；真实 Windows/GPU 新基线待证据，旧 C2 工具包、原 ZIP 未重建，不将旧实机 PASS 移植到新 SHA。
