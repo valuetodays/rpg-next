@@ -1,8 +1,14 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 B1a candidate (2026-12-26)
+## Current handoff · D26.09C3 B1a engineering PASS (2026-12-26)
 
-B1a 候选：可选双向横向静态邻图投影、半视口上限及接缝 look-ahead；只投影已有静态 tile layer，不注入相邻地图逻辑。缺配置沿用旧行为，序章不启用。新增六项专项；CI 尚待实际验证，B1b 独立候选与真实视效尚未完成。正式 v22、原 B3、门禁/剧情/碰撞与美术资产、CI/Ruleset 不改；不启动 B2 或其它批次、不关反馈 Issue。 [Design](docs/design/d26-09c3-b1-neighbor-projection.md).
+B1a ENGINEERING_PASS，B1b 未完成：可选互逆横向静态邻图投影、最大半视口上限、接缝 look-ahead，旧地图与序章不变。正式 v22、原 B3、碰撞/传送/剧情、CI/Ruleset 无改动，不关 Issue、不启动 B2 或其它批次。下一步独立 B1b 候选，用户暂不需操作。
+
+PR #218 / [PR CI #647](https://github.com/valuetodays/rpg-next/actions/runs/51942895206) / [Main CI #648](https://github.com/valuetodays/rpg-next/actions/runs/51943271734) FULL SUCCESS。工程 main `01ca9e3ea48a30fd2ae3b54bcdb956ed87474dc6`，PR head `760777fa1389dcb94151814ccc4ee4f90aa02c1c`，base `66b344652b607edae3d4a08b7a46a7df72290011`，PR checkout `64240c55a6e93c21da1641b259f9df7883caab9e`；实际合并 tree `8ad607e0c8bd728462268e87c431fd68e30cfd95` 与候选一致。两次实际 XML artifact 17910615636 / 17909494903 CRC 正常，591/591（265 core、326 gdx），0 failure/error/skip；NeighborMapProjectionTest 6/6。audit 17910163011 / 17909274918 CRC 正常、FULL、精确 checkout/head/base、五阶段 success、errors=[]、required build success、desktop BLOCKED_ENVIRONMENT、delivery skipped。[实际证据](https://github.com/valuetodays/rpg-next/pull/218#issuecomment-8092287567)。
+
+原 B3 ZIP 已从独立归档只读重新验证，SHA-256 `14b40b126616ddd0697239fff24e34cb80875a160614e4d97326470732e35815` 完全一致；原 70/70 内容文件路径、字节数、SHA-256 与 B3 §5 完全一致。静态取景（非实际 GDX）确认双方原港路、屋顶、真实图集：双侧 GID13 木墙阻断视觉；原 M04 x10–13,row17–18 GID16 实际图形为金色标记而非木板，需 B1b 复用现有木板 GID4；可见木板只有视口边缘，需谨慎延展码头静态地表。原 M01 east_exit_locked 仅 SAY，不回推玩家，不能用隐形墙取代原碰撞。B1b 独立候选、实际视效与 C3-11/15 均尚未验收；先解决清晰边界，保留原事件区域、门禁、坐标，若确实需要改变逻辑坐标/范围另行评估，不擅自改变。
+
+[设计与验证](docs/design/d26-09c3-b1-neighbor-projection.md)。
 
 ## Historical handoff · D26.09C3 B0 map continuity plan (2026-12-26)
 
