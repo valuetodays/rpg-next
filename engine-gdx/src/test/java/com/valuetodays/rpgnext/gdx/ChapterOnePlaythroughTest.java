@@ -1567,7 +1567,7 @@ class ChapterOnePlaythroughTest {
         Path home = directory.resolve("F09 安装内容");
         String revision = ContentInstallation.initialize(home);
         assertEquals("chapter-01-classified-v22", revision);
-        consolidatedRoute(new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home))), false);
+        consolidatedRoute(new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home))), false, false);
         assertEquals(revision, Files.readString(home.resolve("active.txt")).strip());
     }
 
@@ -1581,11 +1581,21 @@ class ChapterOnePlaythroughTest {
         }
         assertEquals("chapter-01-art-d26-09c3-b5a", bundle.manifest().revision());
         assertEquals("objects/white-edge.png", bundle.staticImages().require("white_edge_herb").path());
-        consolidatedRoute(new Playthrough(bundle), true);
+        consolidatedRoute(new Playthrough(bundle), true, false);
         System.out.println("B5_ROUTE_PASS " + bundle.manifest().revision());
     }
 
-    private void consolidatedRoute(Playthrough p, boolean candidate) throws Exception {
+    @Test void cCandidateCompletesConsolidatedRouteAndEnding() throws Exception {
+        String external = System.getenv("RPG_NEXT_C_PACK");
+        var bundle = external == null || external.isBlank()
+            ? QuestHandoffTest.candidate(directory.resolve("C 累计候选"))
+            : StoryContentBundle.load(Path.of(external));
+        assertEquals("chapter-01-art-d26-09c3-c", bundle.manifest().revision());
+        consolidatedRoute(new Playthrough(bundle), true, true);
+        System.out.println("C_ROUTE_PASS " + bundle.manifest().revision());
+    }
+
+    private void consolidatedRoute(Playthrough p, boolean candidate, boolean childFirst) throws Exception {
         playToExit(p, true, true, true, false, trial -> {
             assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));
             assertEquals(0, trial.game.silver());
@@ -1692,7 +1702,7 @@ class ChapterOnePlaythroughTest {
             assertEquals(Set.of("q02_herb", "q03_letter", "paper_kite"), storyItemIds(trial));
             trial.door("exit_to_m01", "M01", "from_inn");
             trial.game.drainResourceFeedback();
-            trial.talkActor("aunt", "kite_child_return");
+            trial.talkActor(childFirst ? "kite_child" : "aunt", "kite_child_return");
             assertEquals(List.of(ResourceFeedback.money(5)), trial.game.drainResourceFeedback());
             assertEquals(6, trial.game.silver());
             trial.talkActor("aunt", "aunt_kite");

@@ -694,10 +694,13 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
         for (int i = 0; i < actions.size(); i++) {
             if (actions.get(i) instanceof ResourceChange resource) {
+                // Only guarded, once-only payouts may follow blocking scene movement.
+                boolean stagedReward = resource instanceof MoneyChange money && money.gain() && money.transition() != null;
                 if (i != actions.size() - 1 || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
                     || resource.requiresOnce() && repeat != Repeat.ONCE
                     || actions.subList(0, i).stream().anyMatch(action ->
-                        !(action instanceof Say || action instanceof ConfirmChoice || action instanceof Wait || action instanceof PlaySound))) {
+                        !(action instanceof Say || action instanceof ConfirmChoice || action instanceof Wait || action instanceof PlaySound
+                            || stagedReward && (action instanceof WalkTo || action instanceof FaceActor)))) {
                     throw new IllegalArgumentException("Resource change must be final, player-only and ALL locked; gains and guarded changes require ONCE: " + id);
                 }
             }
