@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · B1b2 bridge accepted
+## Current handoff · C3-20 development walking
+
+C3-20 已明确为调试专用。测试类路径的 debugWalk（第一章）及 debugRoom（调试小屋）按住左 Shift 以常规两倍步速手动行走，松开从下一步恢复。普通启动器及外置包正常启动不绑定此键。独立记录 C3-21 未来主角轻功影响地图步速，仅设计意向，未开发。 [说明与回归](docs/design/d26-09c3-playtest-feedback.md)。原工程 #656 FULL 595/595，新增测试的实际结果见关联 PR。没有修改正式内容、B3/B1b2、美术或存档结构。
+
+## Historical handoff · B1b2 bridge accepted
 
 2026-12-26 玩家确认 [B1b2 木桥视觉修正](docs/design/d26-09c3-b1b-village-bank.md) 通过。工程 #656 FULL 595/595。新增 [C3-20](docs/design/d26-09c3-playtest-feedback.md) 行走时按左 Shift 快速移动，仅记录，未开发。此次验收范围为木桥，未扩大到整个 B 批次。
 

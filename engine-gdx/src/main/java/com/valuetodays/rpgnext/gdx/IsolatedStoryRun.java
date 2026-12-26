@@ -114,7 +114,7 @@ final class IsolatedStoryRun implements AutoCloseable {
                 message = GameMessage.info("银两已重置为 1 两");
                 // This is a debug-only state setup, not a fabricated gain or spend receipt.
                 input = new RuntimeCoordinator.Input(input.pressed(), input.held(), false,
-                    input.confirm(), input.npcMoves(), input.cancel(), input.blockPlayerControl());
+                    input.confirm(), input.npcMoves(), input.cancel(), input.blockPlayerControl(), input.manualStepTiming());
             } else if (entry != null) {
                 var key = new EventKey(runtime.map().id(), entry.getKey());
                 boolean once = runtime.map().events().stream().anyMatch(event -> event.id().equals(key.eventId())
