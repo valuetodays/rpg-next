@@ -12,11 +12,15 @@ import java.util.Objects;
 final class ChapterOneTiledMaps {
     private final Map<String, TiledBlockoutMap> maps;
     private final MapSpatialCatalog spatialCatalog;
+    private final Map<String, NeighborMapProjection> neighbors;
 
     private ChapterOneTiledMaps(Map<String, TiledBlockoutMap> maps,
                                 MapSpatialCatalog spatialCatalog) {
         this.maps = Map.copyOf(maps);
         this.spatialCatalog = Objects.requireNonNull(spatialCatalog);
+        var projections = new LinkedHashMap<String, NeighborMapProjection>();
+        maps.values().forEach(map -> projections.put(map.id(), NeighborMapProjection.forMap(map, maps)));
+        this.neighbors = Map.copyOf(projections);
     }
 
     static ChapterOneTiledMaps load() throws IOException {
@@ -65,6 +69,10 @@ final class ChapterOneTiledMaps {
 
     Map<String, TiledBlockoutMap> maps() {
         return maps;
+    }
+
+    NeighborMapProjection neighbors(String id) {
+        return neighbors.get(map(id).id());
     }
 
     MapSpatialCatalog spatialCatalog() {

@@ -1454,11 +1454,20 @@ public final class StoryGame extends ApplicationAdapter {
 
     private void drawTiledLayers(TiledBlockoutMap tiledMap, TileMap grid, Set<String> layerNames,
                                  ExplorationCamera camera) {
+        drawTiledLayers(tiledMap, grid, layerNames, camera.x(), camera.y());
+    }
+
+    private void drawTiledLayers(TiledBlockoutMap tiledMap, TileMap grid, Set<String> layerNames,
+                                 float centerX, float centerY) {
         float size = grid.tileSize();
-        int firstX = camera.firstTileX(grid);
-        int endX = camera.endTileX(grid);
-        int firstY = camera.firstTileY(grid);
-        int endY = camera.endTileY(grid);
+        int firstX = ExplorationCamera.firstVisibleTile(centerX, ExplorationCamera.VIEW_WIDTH,
+            grid.columns(), grid.tileSize());
+        int endX = ExplorationCamera.endVisibleTile(centerX, ExplorationCamera.VIEW_WIDTH,
+            grid.columns(), grid.tileSize());
+        int firstY = ExplorationCamera.firstVisibleTile(centerY, ExplorationCamera.VIEW_HEIGHT,
+            grid.rows(), grid.tileSize());
+        int endY = ExplorationCamera.endVisibleTile(centerY, ExplorationCamera.VIEW_HEIGHT,
+            grid.rows(), grid.tileSize());
         for (var layer : tiledMap.tileLayers()) {
             if (!layerNames.contains(layer.name())) {
                 continue;
@@ -1607,17 +1616,29 @@ public final class StoryGame extends ApplicationAdapter {
 
         batch.end();
         applyExplorationViewport();
+        var neighbors = chapterMaps.neighbors(map.id());
         explorationCamera.update(grid, r.cameraAnchor(), map.id(), r.mapLoadId(),
-            Gdx.graphics.getDeltaTime());
+            Gdx.graphics.getDeltaTime(), neighbors);
         var cue = r.screenView();
-        mapCamera.position.set(explorationCamera.x() + (float) cue.shakeX(),
-            explorationCamera.y() + (float) cue.shakeY(), 0f);
+        float cameraX = explorationCamera.x() + (float) cue.shakeX();
+        float cameraY = explorationCamera.y() + (float) cue.shakeY();
+        if (neighbors.active()) {
+            cameraX = neighbors.limits(grid, cameraY, ExplorationCamera.VIEW_WIDTH,
+                ExplorationCamera.VIEW_HEIGHT).clamp(cameraX);
+        }
+        mapCamera.position.set(cameraX, cameraY, 0f);
         mapCamera.update();
         batch.setProjectionMatrix(mapCamera.combined);
         batch.begin();
 
         float size = grid.tileSize();
-        drawTiledLayers(tiledMap, grid, Set.of("Ground", "Ground Decoration", "Entities"));
+        for (var tile : neighbors.visibleTiles(grid, cameraX, cameraY,
+            ExplorationCamera.VIEW_WIDTH, ExplorationCamera.VIEW_HEIGHT)) {
+            tiledArt.drawTile(batch, tile.map(), tile.gid(), tile.x(), tile.y(), size);
+        }
+        float cullX = neighbors.active() ? cameraX : explorationCamera.x();
+        float cullY = neighbors.active() ? cameraY : explorationCamera.y();
+        drawTiledLayers(tiledMap, grid, Set.of("Ground", "Ground Decoration", "Entities"), cullX, cullY);
         drawSceneArt(r, grid, SceneArtPlan.Layer.BELOW_ACTORS);
         if (isolatedRun != null) {
             drawIsolatedStationBases(size);
@@ -1688,7 +1709,7 @@ public final class StoryGame extends ApplicationAdapter {
                 x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
         }
         drawSceneArt(r, grid, SceneArtPlan.Layer.ABOVE_ACTORS);
-        drawTiledLayers(tiledMap, grid, Set.of("Foreground"));
+        drawTiledLayers(tiledMap, grid, Set.of("Foreground"), cullX, cullY);
 
         // A shop outline is drawn above counter/foreground art, just like actual portal activation tiles.
         drawTaskMarkers(taskMarkers, mapObjects, size);
