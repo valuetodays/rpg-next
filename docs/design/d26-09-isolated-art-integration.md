@@ -364,3 +364,8 @@ Edit the supplied ORIGINAL RPG Next Shen Zhou char_a A01 full-length concept. Re
 ## 9. D26.09C · C1 静态复核与 C2/C3 验收准备（2026-12-26）
 
 已重新核对原B3两ZIP、263条正式文件SHA、当前main v22 20/20 Git blob、8地图source-only、4288原剧情属性、108行走/49战斗帧，C1 PASS。B3预览实际19行走+11战斗GIF，三DOWN重名覆盖，补发六份明确命名的预览而不覆盖原ZIP；运行候选不变。独立13文件验收工具包含Windows JDK25/安装+拒绝+回退+桌面冒烟脚本、22项人工清单、实际静态报告及勘误；脚本仅源审，C2/3 NOT_TESTED。见 [D26.09C 记录](d26-09c-art-acceptance.md)。正式v22、历史575/575不变，正式迁移另行授权，不改Java/CI/Ruleset/Issue、不启动F10.12、第二章或RC2。
+
+
+## 10. D26.09C2 · Windows 隔离自动实机验收通过（2026-12-26）
+
+用户真实运行 31.683s，证据 ZIP 43文件、CRC及SHA-256一致，实际 `65b69839c520404732c72132a437c57bdc520d7d`。JDK25/真实loader/缺失与错误尺寸拒绝/安装激活/Intel Iris Xe GPU冒烟/回退/工作区完整性均通过；原B3 70、正式v22 20、59个本次JAR前后哈希不变，4张实际截图明确显示新沈舟与M01新地块、修补渔网NPC。实际观察标签重叠、与原占位风格差异及重复地块，记录不改引擎；真实人工C3 22项尚未验证，保持同尺寸与原候选。见 [C2完整证据、兼容警告和C3计划](d26-09c-art-acceptance.md) §3–4。正式v22、历史575/575不变；不启动正式迁移、F10.12、第二章/RC2，不改CI/Ruleset/Issue。

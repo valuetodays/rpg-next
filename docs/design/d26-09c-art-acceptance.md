@@ -29,25 +29,66 @@
 | `shortknife-walk-DOWN.gif` | 128×256 / 4 | 140 | 27002 | 原字节拷贝 | `e86d54153790e964f9271ca6ff3ee50b6a9e7abf24d50e6caf1cfc5913b5dd71` |
 | `shortknife-battle-DOWN.gif` | 256×384 / 2 | 180 | 17326 | 原图集重新导出 | `abcfcf2b4b6e5e536ec7506955a2778015c6046c90485e5991654d738074acde` |
 
-## 3. C2 Windows 自动化实机：NOT_TESTED，仅验收准备
+## 3. C2 Windows 自动化实机：PASS（2026-12-26）
 
-沿用 Lwjgl3Launcher 真实入口与 StoryContentBundle、ContentInstallation、StoryGame 已有验证逻辑，不实施新引擎接口。使用干净 B3 基线或只改文档的后续 HEAD，比较 B3 固定 SHA 及所有非文档路径；JDK25、Windows、pwsh7，重建 installDist（--rerun-tasks --no-build-cache），保存实际 SHA/JAVA_HOME 版本、JAR 树哈希。当前云环境仅 JDK21，无 pwsh、Windows/GPU；**工具脚本仅源代码核对，尚未真正 PowerShell 解析或执行；所有运行时结果均 NOT_TESTED**。不得以 DOCS CI、旧 FULL 或脚本编写替代结果。
+此前验收准备只做源审（PR #209 / PR CI #629 / Main CI #630 DOCS SUCCESS），现已收到用户在真实 Windows 本机执行的验收证据。**实际执行 SHA `65b69839c520404732c72132a437c57bdc520d7d`**，脚本识别的 B3 基线 SHA `00465bef6dc5e6a5c8a457dd7ea535f59b8da08d`，两者仅有 PR #209 的5份Markdown变化；不把 DOCS CI 或历史 FULL 当本次证据。
 
-| 阶段 | 验证合同 | 实际状态 |
+- 2026-12-26 15:04:40.396–15:05:12.081 +08:00，31.683s，`AUTOMATED_PASS_MANUAL_PENDING`，failure 空；Windows x64、Temurin JDK 25.0.2+10 LTS、PowerShell 7、Gradle 9.9.4，installDist 10任务全部执行、BUILD SUCCESSFUL in 15s。
+- 实际上传原始归档 `d26-09c-20261226T070440398Z-11ea55a9.zip`，653206 bytes / 43文件 / 解压总704503 bytes，SHA-256 `260b6fc1521abfa9be5ca2131274c29f1e9cfe24c9f923cd4386bab7d3fc8001`，与控制台一致；独立文件库保存原ZIP，CRC、43项文件集合/实际内容核对完成。ZIP 仅包含证据，不含隔离运行目录或个人存档，不提交Git。
+- 沿用 Lwjgl3Launcher / StoryContentBundle / ContentInstallation / StoryGame，所有加载走真实已有入口，无新增引擎接口。独立 user.home/content-home；依据 results.json/控制台/各阶段日志、receipt及哈希树交叉核对，未在云端另跑 Windows。
+
+| 门禁 | 实际证据 | 状态 |
 | --- | --- | --- |
-| preflight/build | 原候选 manifest SHA +70内容完整，干净仓库、JDK25、installDist退出0 | NOT_TESTED |
-| packaged/direct | bundled v22 与 direct B3 各真实 SELF_CHECK_PASS，revision/source/JDK25 正确 | NOT_TESTED |
-| initialize | 隔离 content home 初始化 v22，20文件哈希/active.txt，真实 self-check | NOT_TESTED |
-| negative 1/2 | 仅对临时副本删除 icons/tonic.png 或用错误尺寸 PNG 替换；真实 install 拒绝 exit 2、无成功 receipt、仍仅 v22、指针及旧文件不变 | NOT_TESTED |
-| install/activate | B3 独立安装逐70文件哈希但仍保持 v22 active；显式 activate B3 后 revision 正确且真实 self-check | NOT_TESTED |
-| GPU smoke | 实际 LWJGL3 DESKTOP_SMOKE_PASS，真实窗口合成输入、非均匀 framebuffer、内存音频、隔离存档往返；title/exploration/menu/restored 4 PNG 验收证据 | NOT_TESTED |
-| rollback/integrity | 激活原 v22、指针字节和20内容文件相等、真实 self-check、B3仍原字节，JAR/原候选/工作区/HEAD无意外变化 | NOT_TESTED |
+| preflight/build | 候选 manifest SHA 与正式一致；70文件；干净工作区、真实 JDK25、installDist 10/10 | PASS |
+| packaged/direct | 01 bundled v22、02 external B3 两份 SELF_CHECK_PASS，rev/source/java 正确，exit 0 | PASS |
+| initialize | 03 CONTENT_INIT_PASS v22；04 external v22 SELF_CHECK_PASS，20文件 | PASS |
+| negative missing | 05 exit 2，NoSuchFileException: icons/tonic.png，CONTENT_COMMAND_FAILED，stdout空，无成功receipt；脚本验明 v22 指针/文件不受影响 | PASS |
+| negative wrong size | 06 exit 2，PNG dimensions or format mismatch: icons/tonic.png，CONTENT_COMMAND_FAILED，stdout空，无成功receipt；脚本验明拒绝后旧版仍在且未遗留 staging 版本 | PASS |
+| install/activate | 07 CONTENT_INSTALL_PASS B3（先安装不激活），08 CONTENT_ACTIVATE_PASS B3，09 external B3 SELF_CHECK_PASS；均 exit 0，脚本验证70文件与先前 v22 指针 | PASS |
+| GPU smoke | 10 exit 0，DESKTOP_SMOKE_PASS external B3；真实 LWJGL3/Intel(R) Iris(R) Xe Graphics，M01/72 frames、1280×720、dpiScale=2.0、ASSETS_READY:OpenALLwjgl3Audio、memory/synthetic-key-actions/isolated-roundtrip-cleaned/nonuniform | PASS |
+| rollback/integrity | 11 CONTENT_ACTIVATE_PASS v22、12 external v22 SELF_CHECK_PASS，exit 0；脚本确认 pointer、候选/JAR/工作区/HEAD，前后文件 SHA 一致（见下表） | PASS |
 
-工具包默认自动 GPU 冒烟，不等待人工；-HeadlessOnly 不证明 GPU，-Visual 自动测试后以独立 user.home 启动实际 B3 新游戏。实际退回 v22 仅在独立 content home；游戏工程正常产生 Gradle 构建产物，但不改跟踪内容/正式 active.txt/个人档案。保存日志、receipt、截图、before/after 哈希、阶段 JSON 和时间/耗时至 TEMP/rpg-next/d26-09c-*.zip，临时运行存档不上报。脚本生成失败证据（若预检系统/脚本未能启动，可能无 ZIP）；GPU 失败尝试隔离回退，均不升格为 PASS。
+12条实际进程调用皆符合预期 exit（10个0、2个拒绝2）；另 build、preflight 和 integrity_after 全 PASS。实际脚本阶段字段 preflight/build/packaged_v22/direct_b3/initialize_v22/negative_missing/negative_wrong_size/install_b3/activate_b3/desktop_smoke/rollback_v22/integrity_after 中列出的12项全PASS，manual_play 独立 NOT_TESTED。未运行575项JUnit；该工程历史 FULL #588 基线仍不变。
+
+### 3.1 完整性独立复核
+
+不只查看 PASS：逐条重新解析证据 SHA-256 清单、检查路径唯一、最近两树原始清单字节相等；再从原 B3 ZIP 与已核实的 Git blob 基线重算外部候选与正式文件 SHA-256。
+
+| 清单 | 记录数 | before/after 字节 | 清单原始字节 SHA-256（双方相同） | 独立对照 |
+| --- | ---: | --- | --- | --- |
+| candidate | 70 | 相同 | `6eb6cb0a50e42f76abbe73bad986369e18f582519d0f7ce4346c8acf8e35c696` | 与原 B3 ZIP 70/70 SHA 一致 |
+| jars | 59 | 相同 | `c754fb11419c4ae15f2ce5a6d7006b98708dc7edbe2dac9622e188933b87bed6` | 仅证明本次构建产物 before/after 不变；不含JAR本体 |
+| v22-installed | 20 | 相同 | `523a9526e86c0e3f19066866152aa30632ef8c7061296c4b0762da7f9e67306f` | 与重算原20 Git blob SHA-256 全一致 |
+
+manifest SHA `cff57cbb44c00073b1f9d194c6054ea12e6ef3566278103efc304ea2ebed78d9` 核对原归档一致。安装中指针与坏样本清理为脚本断言，ZIP不含运行目录/active.txt 原始副本。证据没有泄露隔离存档，也没有用户实际按键试玩。
+
+### 3.2 真实截图核对（C2，非 C3）
+
+4张1280×720 RGBA PNG 均完整可解码且非均匀画面，逐一实际查看；未替换、未放大、未重绘。原始截图仅在证据 ZIP 内。
+
+| 文件 | 字节 | SHA-256 | 观察 |
+| --- | ---: | --- | --- |
+| screenshots/title.png | 49084 | `1164f211c10683be9add11677c0feb4709a24baa04f484e5f24d6644b407ab49` | 山雨初来标题、开始/读取存档/退出/声音提示可见 |
+| screenshots/exploration.png | 259000 | `d1764188b5be7792e5f680e2b2d478cfeb19d22dfab44c0fe397fdaedc9607fb` | M01 青溪村、实际新沈舟与修补渔网NPC、新草地/道路/屋顶图集、下雨/药铺传送标记、原提示可见 |
+| screenshots/menu.png | 103488 | `bd49fd38fc1768caf6066c869f7ec70d64c22d9d9f35d21f54309488f1636ea6` | 暂停菜单人物/物品/设置/存档/退出可见 |
+| screenshots/restored.png | 253510 | `7a9ebadc35f57dc52c44d0320b409bd282f39083008c67c1483e9233f0bd066f` | 恢复探索画面、角色位置/状态提示一致，可见雨效与传送标记 |
+
+观察到的视觉债务（仅截图证实，待玩家确认，不修改引擎/正式资源）：
+1. M01 下方“搬运…/修补渔网的人/卸货商贩”标签拥挤叠加，dpiScale=2.0 的文字对人物比例偏大、沈舟头顶标签接近头部。记录为 UI/标签布局待分析，不凭截图判定由新美术引起。
+2. 新沈舟与修补渔网NPC已实际显示，和未替换的爱玩小孩子/梁婶/商贩等临时占位人物的比例与画法差异明显；草地、道路与屋顶重复纹理可见（16 GID历史约束）。不擅自批量替换身份，不改变32×64/32×32尺寸。
+3. 标题与暂停菜单仍为现有简约UI；不制作或替换UI。实际四向步态、动态遮挡、其他7地图、战斗图标与特效、入队对白切换等不在本轮截图证明范围。C3 全部 NOT_TESTED。
+
+### 3.3 前置失败及兼容性余项
+
+前两轮用户控制台记录：第一次 0.113s，预检发现未跟踪 .openidea/ 与 engine-core/bin/，故主动终止；第二次 29.2s，实际12条调用均符合预期，最终 git status 发现新增 engine-gdx/bin/、launcher-desktop/bin/，故 integrity_after FAIL。用户确认 bin 目录内为 OpenIDEA 编译 class 文件，采用本地 `.git/info/exclude` 精确排除 `/.openidea/`、`/engine-core/bin/`、`/engine-gdx/bin/`、`/launcher-desktop/bin/`。没有修改正式 .gitignore、没有重置、没有强删、没有新建 worktree；第三次与工程干净门禁均通过。前两次仅依据用户贴出的控制台，不声称已收到其 ZIP。未来共享排除规则若需入库，另按授权及正常CI办理，不影响本轮基线。
+
+实际 Gradle 提示弃用特性未来 Gradle 10 不兼容；6份 self-check/desktop stderr 中有 LWJGL 3.3.3 的 sun.misc.Unsafe::objectFieldOffset 弃用，以及 ThreadLocalUtil Unsupported JNI version detected 警告。本次未发生退出错误或渲染失败，不忽略潜在兼容性风险，后续引擎/依赖升级需单独验证；不改变本次 C2 PASS，不升级依赖、不关闭Issue。
+
+工具包既有 `-HeadlessOnly` 不证明GPU；`-Visual` 在自动测试后以独立 user.home 启动B3新游戏。rollback 只在隔离 content home，构建正常写 Gradle 非跟踪产物，不改正式 active.txt/跟踪内容/个人保存资料。此次脚本已在 Windows 真正执行，云端不冒充执行者。
 
 ## 4. C3 人工实机：NOT_TESTED
 
-独立 CSV 22项，包含8地图进出/碰撞与遮挡、主角步态/领队、回访入队前后和5 SAY、仓房四真实条件分支（分别从真实剧情进入，不改存档/规则）、短刀棍棒战斗、规则物品/剧情账本/可达技能、隔离新档存读、章尾、风格、原音效。人工可先巡一次主线，再补其他分支。未能走到的项目留 NOT_TESTED，现有第一章不可达的陆衡/破阵枪留 DEFERRED_UNREACHABLE；不得为测试添加正式入队剧情。真实画面按 [F10集中过往矩阵](f10-consolidated-playtest-regression.md) 另行核对。本包人工清单是聚焦美术门禁，不能代替 F10.11D 全矩阵。实际用户试玩、视觉通过和正式迁移必须独立记录；所有原反馈 Issue 保持开放。
+已准备的独立 CSV 22项（保持原始文件，不需重新下载工具包），包含8地图进出/碰撞与遮挡、主角步态/领队、回访入队前后和5 SAY、仓房四真实条件分支（分别从真实剧情进入，不改存档/规则）、短刀棍棒战斗、规则物品/剧情账本/可达技能、隔离新档存读、章尾、风格、原音效。建议玩家分批，不要求一次30–60分钟或重复四分支：第一批10–15分钟（M01→M03、M02，观察主角/NPC、地图/字号和交互），从同一隔离新游戏继续回访入队、旧仓房实战和余下地图，最后独立档补分支/图标/存读；依据实际可达性逐项填写CSV。C2真实截图发现的标签重叠、混合风格和重复图块纳入 C-STYLE/C-M01 记录，不扩大门禁。未能走到的项目留 NOT_TESTED，现有第一章不可达的陆衡/破阵枪留 DEFERRED_UNREACHABLE；不得为测试添加正式入队剧情。真实画面按 [F10集中过往矩阵](f10-consolidated-playtest-regression.md) 另行核对。本包人工清单是聚焦美术门禁，不能代替 F10.11D 全矩阵。实际用户试玩、视觉通过和正式迁移必须独立记录；所有原反馈 Issue 保持开放。
 
 ## 5. 外部交付
 
@@ -78,4 +119,4 @@ pwsh -NoProfile -File "D:/ws/git-github/rpg-next-art/acceptance/rpg-next-art-D26
 
 ## 6. 继续门禁
 
-C1 静态和勘误完成；C2（Windows真实自动证据）、C3（玩家实际确认）仍未通过而是 NOT_TESTED。用户无需提出新的设计决策，但实机验收必须取得真实证据，有问题则同尺寸修正、另存新候选，原归档保持不变。不授权正式内容迁移、不改 engine/CI、Ruleset、Issue；v22/575历史基线、第二章、RC2、F10.12 边界不变。
+C1 静态和勘误完成；C2 已收到真实 Windows 自动证据并独立复核 PASS（实际 SHA 65b69839c520404732c72132a437c57bdc520d7d）；C3（玩家实际确认）仍 NOT_TESTED。用户无需提出新的设计决策，但实机验收必须取得真实证据，有问题则同尺寸修正、另存新候选，原归档保持不变。不授权正式内容迁移、不改 engine/CI、Ruleset、Issue；v22/575历史基线、第二章、RC2、F10.12 边界不变。
