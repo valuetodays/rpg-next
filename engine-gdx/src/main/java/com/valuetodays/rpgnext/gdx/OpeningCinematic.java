@@ -120,9 +120,15 @@ final class OpeningCinematic {
         } else if (shot.fadeOut() > 0 && p > 1 - shot.fadeOut()) {
             fade = Math.min(1, (p - (1 - shot.fadeOut())) / shot.fadeOut());
         }
+        // Opening motion is authored in tiles. Reuse the normal one-cycle-per-tile gait,
+        // rather than stretching one cycle over an entire multi-tile shot.
+        double distance = Math.hypot(shot.hero().dx(), shot.hero().dy());
+        boolean walking = shot.walking() && distance > 0;
+        double traveled = distance * p;
+        float walkProgress = walking ? (float) (traveled - Math.floor(traveled)) : 0;
         return new Frame(shot.id(), shot.map(), visit,
             shot.hero().xAt(p) * size, shot.hero().yAt(p) * size, shot.facing(),
-            shot.walking(), shot.walking() ? p : 0, shot.camera().xAt(p) * size, shot.camera().yAt(p) * size,
+            walking, walkProgress, shot.camera().xAt(p) * size, shot.camera().yAt(p) * size,
             shadowX, shadowY, shadowAlpha, flash, fade, shot.rain() * (1 - shot.rainDrop() * p),
             shot.subtitle(), false, shot.outdoors(), shot.weather(), shot.light(), shot.music());
     }

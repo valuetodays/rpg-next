@@ -2,7 +2,11 @@
 
 Updated: 2026-12-26
 
-## 当前工程交接 · D26.09C3-A2（C3-02/03 候选，待 FULL CI）
+## 当前工程交接 · D26.09C3-A3（C3-01/04 候选，待 FULL CI）
+
+A2 C3-02/03 工程完成。PR #213 / PR CI #637 / Main CI #638 FULL SUCCESS；实际 main `c7b5afe4bdc95463a3354867a2d56ea150cd1a78`，两次实际 XML artifact 17903603690 / 17904276748 CRC 正常，582/582（265 core、317 gdx），0 failure/error/skip；EquipmentPanelLayoutTest 3/3，ItemPresentationTest 6/6，ChapterOnePlaythroughTest 32/32，EncounterMarkerProjectionTest 3/3。audit 17903588891 / 17904500648 精确 checkout/head/base，FULL，五阶段 success，errors=[]，desktop BLOCKED_ENVIRONMENT，delivery skipped，required build success。合并 tree `9f30ffa40a3cea11eca70b4dd78ab803f4a16392` 与候选一致。[实际证据](https://github.com/valuetodays/rpg-next/pull/213#issuecomment-8089584680)。 A3 仅视觉：缺 TREATING 专用帧统一采用同方向/帧直立回退，程序占位与外置图集一致，保留专用帧和其他姿态；序章按行进 tile 距离取步态周期，保持12秒/原路线/相机/天气/雷声/跳过与普通探索速度。新增3测试预计585（265 core、320 gdx），待 FULL PR/main XML/audit；[A 汇总及实机矩阵](design/d26-09c3-a-fixes.md)。不修改正式 v22、B3、母稿、ZIP、剧情/存档、CI/Ruleset、Issue，实际 GPU/玩家仍待集中，B/C/D/E、交易/当铺、第二章、RC2、正式迁移不启动。
+
+## 历史候选交接 · D26.09C3-A2（C3-02/03，初始候选记录）
 
 A1 C3-14 工程完成。PR #212 / PR CI #635 / Main CI #636 FULL SUCCESS；实际 main `bf539967782749723fa5347115a906111456991b`，两次实际 XML artifact 17903212963 / 17902594129 CRC 正常，578/578（265 core、313 gdx），0 failure/error/skip；EncounterMarkerProjectionTest 3/3、ChapterOnePlaythroughTest 32/32、EncounterScenarioTest 5/5。audit 17903306266 / 17902618902 精确 checkout/head/base，FULL，五阶段 success，errors=[]，desktop BLOCKED_ENVIRONMENT，delivery 按原策略 skipped；required build success。合并 tree `d664ec0733a520c2fccf8741e36a9841d40b18b9` 与候选完全一致。[实际证据](https://github.com/valuetodays/rpg-next/pull/212#issuecomment-8089356038)。 A2 同一装备选择面板先修复 C3-02 实际字体换行重叠，再处理 C3-03 有效列表与效果区：使用同渲染 GlyphLayout 测量、多行布局、高度自适应1–3项、明确「效果」、保持原预览/颜色/卸下/键盘和规则；长内容单项仍不足时面板内局部缩放后恢复字体。新增4项（预计582：265 core、317 gdx），待 FULL PR/main XML 与 audit。GPU/玩家集中待验收，不改正式 v22/旧 B3、CI/Ruleset、Issue，不启动其他批次。下一步 C3-01/04。
 

@@ -250,17 +250,15 @@ final class StoryArt implements AutoCloseable {
     /** Same foot anchor and pose transforms for a standalone image or an atlas region. */
     static void drawPose(SpriteBatch batch, Texture texture, int sx, int sy, int sw, int sh,
                          float x, float y, float size, Pose pose) {
-        switch (pose) {
-            case STANDING -> batch.draw(texture, x - size / 2, y, size, size * 2, sx, sy, sw, sh, false, false);
+        switch (ActorSpriteAssets.fallbackTransform(pose)) {
+            case STANDING, TREATING -> batch.draw(texture, x - size / 2, y, size, size * 2, sx, sy, sw, sh, false, false);
             case WOUNDED -> batch.draw(texture, x - size / 2, y, size / 2, 0, size, size * 2,
                 1, .9f, -10, sx, sy, sw, sh, false, false);
             case COLLAPSED -> batch.draw(texture, x - size / 2, y, size / 2, size / 2,
                 size, size * 2, .8f, .8f, -90, sx, sy, sw, sh, false, false);
             case RESTING -> batch.draw(texture, x - size / 2, y, size, size * 1.25f, sx, sy, sw, sh, false, false);
-            case TREATING, OFFERING -> {
-                batch.draw(texture, x - size / 2, y, size / 2, 0, size, size * 1.65f,
-                    1, 1, pose == Pose.TREATING ? -14 : 10, sx, sy, sw, sh, false, false);
-            }
+            case OFFERING -> batch.draw(texture, x - size / 2, y, size / 2, 0, size, size * 1.65f,
+                1, 1, 10, sx, sy, sw, sh, false, false);
         }
     }
 
