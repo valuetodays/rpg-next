@@ -124,3 +124,10 @@ pwsh -NoProfile -File "D:/ws/git-github/rpg-next-art/acceptance/rpg-next-art-D26
 ## 6. 继续门禁
 
 C1 静态和勘误完成；C2 已收到真实 Windows 自动证据并独立复核 PASS（实际 SHA 65b69839c520404732c72132a437c57bdc520d7d）；C3 玩家实际试玩已完成并存在17项反馈（PLAYTEST_COMPLETED_WITH_FINDINGS），详见 [C3 反馈](d26-09c3-playtest-feedback.md)，不视为全部人工项通过。用户明确暂停研发；文档记录后等待授权。后续修正保持原尺寸契约，独立新候选，原归档保持不变。不授权正式内容迁移、不改 engine/CI、Ruleset、Issue；v22/575历史基线、第二章、RC2、F10.12 边界不变。
+
+
+## 最新状态补记 · 2026-12-26 A 批次
+
+用户已明确授权仅 A 批次，覆盖 C3-14 → C3-02/03 → C3-01/04；三组工程 PR #212/#213/#214 已合并，Main #636/#638/#640 FULL SUCCESS；最新实际 585/585。A 五项工程 PASS（ENGINEERING_PASS_MANUAL_PENDING）；新工程实际 Windows/GPU 与集中玩家复查 NOT_TESTED，不视为 C3 全17项、F10 原18站或22项美术矩阵全部验收。原 B3 保持独立候选，不迁入正式资源。所有反馈 Issue 保持原状态；B/C/D/E、C3-07 交易/当铺、第二章、RC2 不启动；下一步仅待 A 集中实机复验/用户另行授权。
+
+正式工程记录及集中复查矩阵见 [A 批次验收](d26-09c3-a-fixes.md)，新版固定入口见 [F10 集中复验](f10-consolidated-playtest-regression.md)。本补记替代前文历史暂停/未启动 A 的状态，不改原记录及 17 项事实、不覆盖旧 B3 或 C2 证据。

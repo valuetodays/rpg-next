@@ -2,7 +2,15 @@
 
 Updated: 2026-12-26
 
-## 当前工程交接 · D26.09C3-A3（C3-01/04 候选，待 FULL CI）
+## 当前工程交接 · D26.09C3 A 批次工程 PASS，集中玩家复验待办
+
+PR #214 / [PR CI #639](https://github.com/valuetodays/rpg-next/actions/runs/51927699542) / [Main CI #640](https://github.com/valuetodays/rpg-next/actions/runs/51928108567) FULL SUCCESS；工程 main `de27d89506ec37775817547cd5f211d2c186a3fd`，PR head `f9e849d810afa860775835094fa880839f5b9216`，base `c7b5afe4bdc95463a3354867a2d56ea150cd1a78`，PR checkout `5f8fe383cddb7a31e8b6ab6ade1692c0ec1eb3ac`。两次实际 XML artifact 17903733071 / 17904054675，CRC 正常，585/585（265 core、320 gdx），0 failure/error/skip；ActorSpriteAssetsTest 6/6、OpeningCinematicTest 6/6、EquipmentPanelLayoutTest 3/3、ItemPresentationTest 6/6、EncounterMarkerProjectionTest 3/3、EncounterScenarioTest 5/5、ChapterOnePlaythroughTest 32/32。audit 17903289112 / 17904054735 CRC 正常，精确 checkout/head/base，FULL、五阶段 success、errors=[]、desktop BLOCKED_ENVIRONMENT，delivery 按原策略 skipped，required build success。合并 tree `46c2991f389adaa1ff466272382a14d2a9d6bf8d` 与候选完全一致。[实际证据](https://github.com/valuetodays/rpg-next/pull/214#issuecomment-8089769866)。
+
+相对 A 起点 `265bac2d33979586a02383129ed3cd05aeb6cc08`，累积 17 文件差异（14 Java 生产/测试、3 Markdown），33 条受保护资源及 CI 路径 Git blob 完全一致；正式 v22、原 B3、母稿、ZIP、剧情/存档、CI/Ruleset 均保持边界。原 575 测试保留并增加 10 项。
+
+A 五项工程 PASS（ENGINEERING_PASS_MANUAL_PENDING）；新工程实际 Windows/GPU 与集中玩家复查 NOT_TESTED，不视为 C3 全17项、F10 原18站或22项美术矩阵全部验收。原 B3 保持独立候选，不迁入正式资源。所有反馈 Issue 保持原状态；B/C/D/E、C3-07 交易/当铺、第二章、RC2 不启动；下一步仅待 A 集中实机复验/用户另行授权。 [A 综合工程验收](design/d26-09c3-a-fixes.md)，[新版固定验收入口](design/f10-consolidated-playtest-regression.md)。以下历史候选/停止点只作追溯。
+
+## 历史候选交接 · D26.09C3-A3（C3-01/04 候选，待 FULL CI）
 
 A2 C3-02/03 工程完成。PR #213 / PR CI #637 / Main CI #638 FULL SUCCESS；实际 main `c7b5afe4bdc95463a3354867a2d56ea150cd1a78`，两次实际 XML artifact 17903603690 / 17904276748 CRC 正常，582/582（265 core、317 gdx），0 failure/error/skip；EquipmentPanelLayoutTest 3/3，ItemPresentationTest 6/6，ChapterOnePlaythroughTest 32/32，EncounterMarkerProjectionTest 3/3。audit 17903588891 / 17904500648 精确 checkout/head/base，FULL，五阶段 success，errors=[]，desktop BLOCKED_ENVIRONMENT，delivery skipped，required build success。合并 tree `9f30ffa40a3cea11eca70b4dd78ab803f4a16392` 与候选一致。[实际证据](https://github.com/valuetodays/rpg-next/pull/213#issuecomment-8089584680)。 A3 仅视觉：缺 TREATING 专用帧统一采用同方向/帧直立回退，程序占位与外置图集一致，保留专用帧和其他姿态；序章按行进 tile 距离取步态周期，保持12秒/原路线/相机/天气/雷声/跳过与普通探索速度。新增3测试预计585（265 core、320 gdx），待 FULL PR/main XML/audit；[A 汇总及实机矩阵](design/d26-09c3-a-fixes.md)。不修改正式 v22、B3、母稿、ZIP、剧情/存档、CI/Ruleset、Issue，实际 GPU/玩家仍待集中，B/C/D/E、交易/当铺、第二章、RC2、正式迁移不启动。
 
