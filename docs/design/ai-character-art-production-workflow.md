@@ -564,3 +564,111 @@ Create an ORIGINAL full-length character concept master for Shen Zhou (RPG Next 
 
 
 D26.07 非正式样板交付；D26.08 为 NPC/怪物/地图/道具一致性对照，待授权。未改 Java、资源、正式剧情、存档、CI、Ruleset、Issue；F10.12、F10.11D、第二章、RC2 原边界不变。
+
+## 17. D26.08 其他类型风格协调及尺寸确认（2026-12-26）
+
+用户明确认可 D26.07 样板：“目前很好，先使用这些图片，即使后续调整，也是按这个尺寸标准来的。” A01 两主角作为后续美术视觉基准、现有导出尺寸作为标准。从本阶段起，尺寸调整需独立确认，不因画幅困难自动采用 96×96 宽战斗研究或 64×128 行走源帧；按 [美术资源尺寸规范 §7](art-resource-size-v01.md) 保留 256×256 头像、512×768 全身/半身、32×64 地图角色与 96×256 四向三帧 atlas、64×96 战斗帧、32×32 Tile、128×128 图标。该认可不自动接入当前正式游戏，也不意味着未完成的沈舟完整动画/透明立绘已经制作；原生高分辨率母稿独立、不覆盖。当前只执行 §9 D26.08 少量原创非正式风格样板。
+
+实际 main `48aa60e3af896adb1d2519f9cff1f27482796cf5`，CI #618 DOCS SUCCESS（run 51890496358），重新下载 audit 17889248243，CRC 正常、errors=[]、success=true、DOCS、精确 checkout/head；Ruleset 30390551 active，无 bypass、required build。正式 v22 及 575/575 工程基线不变。本轮不改任何正式资源或代码，不承诺当前运行画面。
+
+### 17.1 选样和风格边界
+
+核查 v22 仓库现有 `engine-gdx/src/main/resources/content/chapter-01-story-art.properties`、`encounters.json`、`items.json`、`maps/chapter-01/m01-qingxi-village.tmj`（48×36 Tile、32×32、原 Ground/Ground Decoration/Entities/Foreground/Collision/Triggers/SpawnPoints/Actors 不动），以及 [第一章人物名册](first-installment-chapter-01-character-registry.md)。仅选择已有角色/敌人/物品；不补写身份、真实年龄、性别、关系或新物品功能，不把现有敌方人形写为新妖怪。
+
+- NPC：`innkeeper`（临溪客栈老板）、`herbalist`（药铺经营者）、`net_mender`（修补渔网的人）。原生 N01 2172×724 独立三站姿参考。粗布、褐色围裙/药囊/渔网区分职业，和主角共享自然光、灰绿/褐/米灰材质；药铺经营者的候选脸看起来偏年轻，和中年提示预期存在差异，身份细节仍待专门设定。选用具体既有 actor ID 作候选名，不修改角色绑定，不将站姿称为完整行走，不批量要求普通 NPC 独立头像/立绘。
+- 敌方：`chapter_hired` 的 `chapter_shortknife`、`chapter_club`。E01 1804×872两待机人物原生稿，发髻与沈舟近似，E02 独立校正 1804×872：头巾/瘦身短刀与低束发/宽肩木棍两 silhouette 明显区分，第一稿保留。右向三分之四 READY 样板，无伤害、效果或战斗机制。不是完整动作、未绑定 encounter，不新增怪物、伤害/掉落或装备定义。
+- 环境：S01 原生 1619×972 青溪村意向图（灰瓦、木屋、土路、石岸、河水、树木，低饱和但明亮自然），非 M01 正式布局、非可行走背景/Tilemap；未复刻其他游戏地图。T01 原生 1254×1254 四格草地/土路/石板/木板材质参考，取中心区域 256px 方形缩至 32×32 后实际 4×4 重复，保留原始图及独立样本。草地土路基础明度区分可见，石板、木板的接缝和图案重复明显；不是无缝地块、交界/autotile/屋顶/遮挡图层或新地图已完成。
+- 图标：I01 原生 1536×1024 6格透明原稿，按现有 ID `herb` 金疮药、`sword` 青锋剑、`coat` 布衣、`letter` 密信、`shoes` 轻履、`charm` 玉佩。保持材质与物品轮廓，不烘焙 UI 色、边框/数量/文字/品质、无新武器属性；密信与药包同为纸质，32px 下区分度仍待强化。尚未制作地图道具贴图、所有库存内容或武学图标。
+- 原图 6 张，使用 ChatGPT 图像生成（具体模型版本 UNKNOWN）以两主角现有原创母稿作参考；单图原生保存，无插值冒充高清；首稿与修正版同时保存。已核查上一阶段母稿 SHA-256：char_a W01 `ca9493e5a8d9c42a86ae5b27e569bf97913ddb0b8870945506ecfbd93948cf91`、char_b W02 `91abc754e53939b2201eda3b49aeacfb5da03939126cc99120d6b51a7486ab45`、char_a B01 `1d78ec46012c8dab0cff0f856c66f4a5890ce4ad2149c0b2283ba6e70b02b0fb`、char_a A01 `5338e756721d90436cf789bc0f08773aeeac34c98995b9df5dbd7c840fa21c6b`、char_b A01 `7a9f9c397af75d905c5b80a0c5a75bf91365624dac18455c52227d4245c8b74b`；生成 NPC/环境用已有像素母稿、战斗敌方用 char_a B01 和 char_b W02、图标用两位 A01，E02 基于 E01。两主角图片只参与预览合成而不重复打包独立原图。
+
+### 17.2 导出与检查结果
+
+- N01 原始 alpha 45% 区分，三主体按 crop-plan.tsv 选区、trim、统一 box 9.25% 缩小、alpha 45% 二值化、trim 后透明画布居中贴底；3 个 32×64 RGBA，底 y63（exclusive），实际 bbox 高60/59/57，组合 96×64 行，仅站姿汇览，**不是** 96×256 四方向图集。
+- E02 相同步骤共同 box 10% 缩小，2 个 64×96 RGBA，bbox 分别 (10,20,53,94)/(8,20,56,94)，底 y94，组合 128×96 行；不是动画 clip，武器均完整。与 char_a B01 64×96 旧剑身缩水的站姿并排比较，仍见比例差，未在本批更改已认可 A01 尺寸。不能由绘制高度推断人物真实身高。
+- T01 四张 32×32 opaque RGBA，64×64 两行两列汇览；box 采样，重复铺设 4×4 + 2× nearest。I01 每格 512×512，alpha 5%–100% level 清理近透明杂质、trim、Lanczos 等比 fit108、128×128 居中（各图标准尺寸 RGBA、实测 alpha 0–255、安全边距至少10px），6 帧组成 768×128 比较行；32px 实际显示缩小样板不是正式 UI。
+- 5 张预览：NPC 5×，敌方 READY 4×，场景 1280×720 等比 cover 裁切并用两主角与三 NPC (32×64 源/逻辑，43×85 预览像素) 合成，Tile repeat，物品 128×128 与32×32 对照。我方原图仅作为比较参照；场景未加载 TMJ，也不表示实际 NPC 位置或游戏效果。未通过引擎测试/实机/GPU/100%及200% DPI 验收；NPC 无各向步态，敌方无攻击/受击/倒地，环境未形成可接入 tileset，后续只在既定规格内继续制作/优化。
+- 技术验证：5 帧像素人物/战斗图独立 PNG RGBA、二值 alpha、四边透明、落脚基线、4个地块 32×32 RGBA 全不透明、6 个图标 RGBA/透明边界/尺寸；各 4 张汇览图集逐单元与独立 PNG 像素一致。30 PNG 均可解码；34 个文件 ZIP CRC 及逐文件 SHA-256 一致。素材非正式、图像批准与实际游戏验收/分发权利各自独立。
+
+### 17.3 归档、提示词与完整清单
+
+`rpg-next-art-D26.08-world-style.zip`，12941323 bytes，SHA-256 `c665af3bc8bb96e0e54d24ac1d3676cb49129d0595b9e5301020b285647b00ca`，34 文件（6 原生源稿、15 独立导出、4 汇览图集、5 预览、README/crop-plan/generation-prompts/manifest），保存在用户文件库，五张预览亦单独保存。根目录 rpg-next-art/，目录分类遵循 §8；npc-style-study / chapter-hired-style-study / qingxi-style-study / chapter-01-style-study 为本批外置研究分组，不新增正式角色/敌人/资源 ID；解压到本地 rpg-next-art 父目录，不提交任何二进制至游戏仓库。
+
+| 相对 rpg-next-art/ 路径 | 尺寸/格式 | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| characters/npc-style-study/concepts/npc-N01-standing-master.png | 2172×724 | 792959 | 509ece604f61265e7bc85c0f2042f17db67cedd6708d2d9a8d09ebec19fe2549 |
+| characters/npc-style-study/exports/D26.08/herbalist-N01-DOWN-0.png | 32×64 | 2941 | 1f2a149a98484f988831735d0c4bebc6bf54df0634b36b5efa02c66d897f4577 |
+| characters/npc-style-study/exports/D26.08/innkeeper-N01-DOWN-0.png | 32×64 | 3148 | 01f7e56a80ee012c3a59c0c1b03a8eb955c9a862c0aca56e297fd3d0cc964397 |
+| characters/npc-style-study/exports/D26.08/net_mender-N01-DOWN-0.png | 32×64 | 3017 | d2b886831e3275d370681f25aa6cb6521e0d031ae315806d7e999f4b5d734e53 |
+| characters/npc-style-study/exports/D26.08/npc-N01-96x64-stand-study.png | 96×64 | 8331 | 9db3426a081abd85e8c97505d7aba9096ca90194d33472ef24b9bbe6fe13f660 |
+| environments/qingxi-style-study/concepts/qingxi-S01-scene-master.png | 1619×972 | 3261674 | 4789bfd07146c0556dc0bf613521a6f0db86da32419dcb3cc101f880bb4a0f11 |
+| environments/qingxi-style-study/concepts/qingxi-T01-ground-master.png | 1254×1254 | 2396502 | e3c45879a7c45ae630d2a55bee762d7aa58b21e1e93eb53d9efcc1138dff2b95 |
+| environments/qingxi-style-study/exports/D26.08/qingxi-T01-64x64-study.png | 64×64 | 8797 | 9a2ed454132179c8aaa517f411e80d350b6a29fa5c5dfd6832a2e068454c7e31 |
+| environments/qingxi-style-study/exports/D26.08/qingxi-T01-dirt-32x32.png | 32×32 | 2398 | 2e9947d1f82d62cfa8a017f01b2470af47405a319095c79a6805d8627ea338c5 |
+| environments/qingxi-style-study/exports/D26.08/qingxi-T01-grass-32x32.png | 32×32 | 2602 | bdc5922531b8e629f99371727c14e65914d62e64b7375d45eef74702ef23333a |
+| environments/qingxi-style-study/exports/D26.08/qingxi-T01-stone-32x32.png | 32×32 | 2696 | 8d6da49c8e156e0cf24e56b89437d55badb0a75de6c4ddb900115efd07f39165 |
+| environments/qingxi-style-study/exports/D26.08/qingxi-T01-wood-32x32.png | 32×32 | 2238 | 1647563d875117f4bc1fb3fa13dc0cd7435247944a8009b311b21224c0fc721a |
+| items/chapter-01-style-study/concepts/items-I01-master.png | 1536×1024 | 2309138 | 230e55e94040eadcd2c4e03882eb3a821262954592dd8846f4dee00caadb43ad |
+| items/chapter-01-style-study/exports/D26.08/charm-I01-128x128.png | 128×128 | 18110 | 8151e6770c8b9bc8fcd7bbd801d865deb53c9ee6b8cdb7927346224844197e6f |
+| items/chapter-01-style-study/exports/D26.08/coat-I01-128x128.png | 128×128 | 22919 | 87f1e9f02bcb7f971fffc23391f60b38582c8c0bcebffdcc055689f85f3c0cad |
+| items/chapter-01-style-study/exports/D26.08/herb-I01-128x128.png | 128×128 | 22473 | 5d6233f1c0cf93c1d86c29715ad2669588c6421144f166b94068f6a2a20896d3 |
+| items/chapter-01-style-study/exports/D26.08/items-I01-768x128.png | 768×128 | 109677 | d1f80d0432bb6712847a37289d5448f9bf01a6d050078f8b70a5106a992737af |
+| items/chapter-01-style-study/exports/D26.08/letter-I01-128x128.png | 128×128 | 17856 | a9751526c2febf527b0e4cc6143dae68bca820411b58c29b86afee7a5bb00426 |
+| items/chapter-01-style-study/exports/D26.08/shoes-I01-128x128.png | 128×128 | 18912 | 9bb78904c4da5b903dd5b8769b0502a8036be0f29a67f09753f80543223b3884 |
+| items/chapter-01-style-study/exports/D26.08/sword-I01-128x128.png | 128×128 | 9906 | c1c69c568485654509179531b2a979e714c0fe165bfe21025a27057ed71ec9d1 |
+| manifests/D26.08/README.txt | TXT | 1362 | 49849a028668c1333dbc71597c74c6255d55cf49ea31644246445bbcc816aea5 |
+| manifests/D26.08/crop-plan.tsv | TSV | 1252 | 3ce98aca72333a5eb8e4ae9f4f9bbc3d215366b788e0fe510059f8fa6c1bbde0 |
+| manifests/D26.08/generation-prompts.txt | TXT | 7145 | 54687499da68ed43c95225ecc1e58c524a6177f4317e6f651c4996c5084c3b07 |
+| manifests/D26.08/manifest.json | JSON | 8824 | 30a07d214ccd88b03d371293bccce3aa1781e373d760a01dde317a5a37331c77 |
+| monsters/chapter-hired-style-study/concepts/chapter-hired-E01-master.png | 1804×872 | 906228 | fee73e4baa4c95c650bea7dcda961d4d88a755778ea68754dc678b232917f998 |
+| monsters/chapter-hired-style-study/concepts/chapter-hired-E02-master.png | 1804×872 | 943941 | 8cffd33502ff2d87b764706c5476bca29cd0f56564bd340419cfae12b4ccd0fe |
+| monsters/chapter-hired-style-study/exports/D26.08/chapter-hired-E02-128x96-stand-study.png | 128×96 | 11346 | 8daf1d6d4ffd7ea4840dd1aa164697098432e34ec01ffc9d8de81357204d9e32 |
+| monsters/chapter-hired-style-study/exports/D26.08/chapter_club-E02-READY.png | 64×96 | 6605 | 2f033242c33b0ba99b5f9c5ffcead07835c50184ee9332ed1b28e4e6270fc145 |
+| monsters/chapter-hired-style-study/exports/D26.08/chapter_shortknife-E02-READY.png | 64×96 | 5172 | 7f30e1023282ecf12d8f49a9a9ab9ad9a0478465f332dc46d8b8b87292c02d25 |
+| previews/D26.08/D26.08-NPC-scale.png | 880×400 | 30102 | 8e1008d1bd722e86334f57e50d123f79316845886d458b26ebb18386be407dcb |
+| previews/D26.08/D26.08-Qingxi-scene-1280x720.png | 1280×720 | 1962726 | 4c3645e118a11982968e0ba723a67da4c885faea8272fb9b9fd975dd9c1f609d |
+| previews/D26.08/D26.08-enemy-scale.png | 1100×464 | 39189 | 4059a2d7cbac65beaa3eca41d5ac40ab4ab9949cebd58aaff8fc9704844f9668 |
+| previews/D26.08/D26.08-items-scale.png | 960×330 | 219861 | ff8c761dd2c69f7b36a6a4831c3d60c3ba3394a915e597b94987eaf460f76ab4 |
+| previews/D26.08/D26.08-terrain-repeat.png | 600×590 | 61281 | 2d79e9a4191b01a21451cd3cf20902afc408875c9ffdf741ddc77a14730b2072 |
+
+
+实际生成提示词（同时归档 generation-prompts.txt）：
+
+**npc**（transparent_background=true）：
+
+```text
+Create ORIGINAL non-production pixel-art NPC comparison sheet for RPG Next, in exactly the grounded fine-pixel wuxia scale, muted earth colors, realistic narrow silhouettes, head-to-body ratio and restrained cloth texture of the attached existing main character sprites. EXACTLY THREE independent front-facing (down toward camera), full standing figures side by side, equal height scale and feet plane, horizontal 3-by-1 transparent sheet with generous space between figures; no labels, no text, no base, no cast shadow. Left: middle-aged village innkeeper, stockier shoulders, brown cloth apron and simple rolled sleeves, plain black hair tied, warm neutral face. Center: middle-aged herbalist shopkeeper, faded ochre/stone-green modest gown, modest cap and small cloth medicine pouch, upright. Right: older villager who repairs fishing nets, gray hair tied low, weathered plain gray-brown loose coat and simple trousers, small folded net over arm, slightly stooped. All feet and heads fully visible, no weapons, no fancy insignia. No chibi. High native resolution modeled on intended 32x64 RGBA game sprites, transparent background.
+```
+
+**enemy**（transparent_background=true）：
+
+```text
+Original pixel-art side-view RPG Next visual comparison sheet; match the supplied protagonist B01 wuxia style, muted cloth material and human proportions, not copy character identity. Exactly TWO separate anonymous adult male hired opponents from the first chapter, horizontally spaced on transparent background, facing screen right in three-quarter battle ready stance, both entire head, hands and feet visible. Left: wiry man with simple short knife held compactly close to waist and plain dark rust-brown layered cloth, short tied hair. Right: sturdier man with simple wooden cudgel (held near body, vertical or slightly diagonal; do not extend outside figure), weathered gray-brown clothing, practical shoulders, plain hair knot. No violence, no blood, no magic, no evil stereotypes, no masks, no fantasy monster anatomy, no text or floor shadows. Authentic restrained fine pixel clusters consistent with 64x96 intended battle frame and 32x64 map silhouette, equal ground plane, ample separation, transparent alpha.
+```
+
+**items**（transparent_background=true）：
+
+```text
+Original grounded wuxia RPG Next item icon concept sheet matching worn fabric and earthy realistic material in supplied protagonist character designs. EXACTLY SIX isolated items, evenly distributed in a 3 columns × 2 rows regular grid, generous transparent padding around each silhouette, not touching, no cells, no labels, no text, no shadow cast on ground. Top row left to right: small folded cream paper medicine packet sealed by brown cord (ordinary Jinchuang wound medicine, no text), simple plain modest straight steel Chinese traveling sword diagonal from lower left to upper right with brown hilt, folded coarse brown cloth coat. Bottom row left to right: folded plain cream sealed letter wrapped with discreet cord, pair of plain brown cloth walking shoes, small muted pale green jade pendant with braided brown cord. Distinct silhouettes, subdued colors, natural soft light top-left, believable worn materials, fine detailed game-icon illustration (no shiny gold border, no UI, no quantity). Each item fully inside own cell, transparent background, designed for 128x128 source and 32x32 logical display.
+```
+
+**terrain**（transparent_background=false）：
+
+```text
+Create an ORIGINAL ground texture study for RPG Next rural Qingxi village in the muted fine pixel art style that fits the supplied original 32x64 tall human sprites. Exactly 2x2 equal square quadrant texture swatches filling the entire square image, sharp straight quadrant boundaries precisely at horizontal and vertical midlines, no grids outlines labels objects or text. Top left: dull natural short green grass, tiny sparse ochre leaves, fine dense pixel clusters. Top right: light warm grey brown compacted earth path, subtle grain with sparse tiny stones. Bottom left: weathered gray irregular closely fitted stone paving, muted beige undertones, reasonably uniform texture distributed across entire swatch. Bottom right: desaturated worn brown narrow wooden planks, horizontally laid, uniform close view. Direct top-down orthographic flat surfaces, subtle contrast, diffuse lighting, no shadows from tall objects, no perspective, no scene, no dramatic light, no gradient, no border. Individual texture swatches intended to be cropped and resampled to 32x32 logical game tiles for preliminary readability comparison, not a seamless tile atlas guarantee. High native square resolution.
+```
+
+**scene**（transparent_background=false）：
+
+```text
+Original grounded wuxia RPG Next village outdoor environment visual target study, suitable with the attached detailed pixel art character sprites. Landscape wide 16:9, camera fixed orthographic classic top-down RPG 3/4 view, consistent north-up projection, ordinary historic Chinese rural riverside village. Not a recreation of any existing game or actual layout. Muted green grass, weathered brown timber framing and gray clay-tile roof, pale worn earth path, low stone bank and calm cool gray-green river at upper left, wooden barrels near inn porch, some sparse trees and reeds. A modest building at upper right; a large EMPTY flat central and lower dirt courtyard where 2 tile tall 32x64 pixel people can be overlaid later. No characters, no lettering/sign text, no monsters, no UI, no watermarks, no fog that obscures play area. Fine deliberate pixel clusters and natural daylight; approachable, everyday village life, not dark fantasy. Consistent nominal world scale, approximately 20 tiles wide and 12 tiles high as a visual composition, no strict grid lines. Clear separation of walkable earth from buildings and water. A presentation concept, not a playable tile map.
+```
+
+**E02 独立修正版**（引用 E01 原生母稿，transparent_background=true）：
+
+```text
+Revise these two ORIGINAL generic hired opponent sprite candidates so they are VISUALLY distinct from the main swordsman and from each other while maintaining exactly the same muted grounded fine pixel art and compact weapon stance. Exactly two separated full body sprites in a horizontal transparent sheet, facing screen right, whole boots weapons and heads visible, consistent height and ground plane. LEFT: wiry adult, slightly older-looking narrow weathered face, **simple dark cloth head wrap covering tied hair (no high topknot)**, plain rust-brown sleeveless rough vest over oatmeal sleeves, no cape-like shoulder layer, simple slim trousers, small compact ordinary short knife at waist level, no gore. RIGHT: broad stocky male, **low tied hair at nape instead of tall topknot**, fuller square jaw and short beard, worn gray-brown padded plain vest, substantial wide sleeves, compact vertical wooden club close to shoulder. Keep modest non-fantasy ordinary human clothes, actual wardrobe readability through different silhouettes at 64x96, no magic, no ground shadow, no letters, no UI. Preserve original art texture, not same person recolored. This is a design study for two distinct existing anonymous hired opponents.
+```
+
+### 17.4 本阶段收口
+
+D26.02–D26.08 非正式美术样板系列到此完成，用户认可现有主角图和尺寸，保留后续同尺寸优化路线。正式资源迁移、沈舟未完成的完整动画/独立透明立绘、地图可用 Tile/过渡/图层及其他美术批量化、游戏内玩家验收，应另行制定隔离接入计划后由用户授权。F10.12 多人半身对白机制暂待规划，F10.11D 集中实机仍待用户有空；v22/575/575不变，不启动第二章或 RC2，不关闭 Issue，不修改 Java、正式游戏资源、CI/Ruleset。
