@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 B2 室内出口与药铺
+## Current handoff · D26.09C3 B3 村西岔路
+
+[村西候选](docs/design/d26-09c3-b3-west.md) 承接 B2 #225（Main #662 FULL 604/604），只在原有可走地面铺两条回村小路，用水面表示原有西界。独立候选 b3-west 与历史美术包 d26-09b3 分开。没有新增地图、传送或剧情。B2、村西与调试步速待集中试玩，后续 B4 白沿草。
+
+## Historical handoff · D26.09C3 B2 室内出口与药铺
 
 [B2 独立候选](docs/design/d26-09c3-b2-interior-doors.md) 累积已验收的 B1b2 木桥。审查六张室内图，调整五张门槛和药铺四格家具。原基线 #660 FULL 600/600，本次测试与审计见关联 PR。B2 和 C3-20 左 Shift 调试步速均待集中试玩。正式 v22、原美术 B3、B1b2 与存档不变。后续按 B 计划处理村西边界，不添加新去向。
 
