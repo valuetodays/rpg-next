@@ -1,0 +1,99 @@
+map,layer,x,row,before,after
+M01,Ground Decoration,47,16,0,3
+M01,Ground Decoration,45,17,2,4
+M01,Ground Decoration,46,17,2,4
+M01,Ground Decoration,47,17,2,3
+M01,Ground Decoration,45,18,2,4
+M01,Ground Decoration,46,18,2,4
+M01,Ground Decoration,47,18,2,3
+M01,Ground Decoration,45,19,2,4
+M01,Ground Decoration,46,19,2,4
+M01,Ground Decoration,47,19,2,3
+M01,Ground Decoration,46,20,0,15
+M01,Ground Decoration,47,20,0,3
+M01,Ground Decoration,46,21,0,15
+M01,Ground Decoration,47,21,0,3
+M01,Ground Decoration,46,22,0,15
+M01,Ground Decoration,47,22,15,3
+M01,Ground Decoration,46,23,0,15
+M01,Ground Decoration,47,23,15,3
+M01,Ground Decoration,46,24,0,15
+M01,Ground Decoration,47,24,15,3
+M01,Entities,47,6,13,14
+M01,Entities,47,7,13,14
+M01,Entities,47,8,13,14
+M01,Entities,47,9,13,14
+M01,Entities,47,10,13,14
+M01,Entities,47,11,13,14
+M01,Entities,47,12,13,14
+M01,Entities,47,13,13,14
+M01,Entities,47,14,13,14
+M01,Entities,47,16,13,0
+M01,Entities,47,17,13,0
+M01,Entities,47,18,13,0
+M01,Entities,47,19,13,0
+M01,Entities,47,20,13,0
+M01,Entities,47,21,13,0
+M01,Entities,47,22,13,0
+M01,Entities,47,23,13,0
+M01,Entities,47,24,13,0
+M01,Foreground,46,12,14,0
+M01,Foreground,46,13,0,14
+M01,Foreground,46,14,0,14
+M01,Foreground,47,14,0,14
+M04,Ground Decoration,0,10,0,3
+M04,Ground Decoration,0,11,0,3
+M04,Ground Decoration,1,11,0,2
+M04,Ground Decoration,2,11,0,2
+M04,Ground Decoration,0,12,2,3
+M04,Ground Decoration,1,12,2,4
+M04,Ground Decoration,0,13,2,3
+M04,Ground Decoration,1,13,2,4
+M04,Ground Decoration,0,14,2,3
+M04,Ground Decoration,1,14,2,4
+M04,Ground Decoration,0,15,0,3
+M04,Ground Decoration,1,15,0,15
+M04,Ground Decoration,0,16,0,3
+M04,Ground Decoration,1,16,0,15
+M04,Ground Decoration,7,16,0,4
+M04,Ground Decoration,8,16,0,4
+M04,Ground Decoration,9,16,0,4
+M04,Ground Decoration,10,16,0,4
+M04,Ground Decoration,0,17,15,3
+M04,Ground Decoration,8,17,15,4
+M04,Ground Decoration,9,17,15,4
+M04,Ground Decoration,10,17,16,4
+M04,Ground Decoration,11,17,16,4
+M04,Ground Decoration,12,17,16,4
+M04,Ground Decoration,13,17,16,4
+M04,Ground Decoration,0,18,15,3
+M04,Ground Decoration,10,18,16,4
+M04,Ground Decoration,11,18,16,4
+M04,Ground Decoration,12,18,16,4
+M04,Ground Decoration,13,18,16,4
+M04,Ground Decoration,0,19,15,3
+M04,Entities,0,1,13,14
+M04,Entities,0,2,13,14
+M04,Entities,0,3,13,14
+M04,Entities,0,4,13,14
+M04,Entities,0,5,13,14
+M04,Entities,0,6,13,14
+M04,Entities,0,7,13,14
+M04,Entities,0,8,13,14
+M04,Entities,0,9,13,14
+M04,Entities,0,10,13,0
+M04,Entities,0,11,13,0
+M04,Entities,0,12,13,0
+M04,Entities,0,13,13,0
+M04,Entities,0,14,13,0
+M04,Entities,0,15,13,0
+M04,Entities,0,17,13,0
+M04,Entities,0,18,13,0
+M04,Entities,0,19,13,0
+M04,Foreground,1,7,14,0
+M04,Foreground,1,8,0,14
+M04,Foreground,2,8,0,14
+M04,Foreground,0,9,0,14
+M04,Foreground,1,9,0,14
+M04,Foreground,0,15,0,14
+M04,Foreground,1,15,0,14
