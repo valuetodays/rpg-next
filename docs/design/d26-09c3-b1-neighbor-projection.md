@@ -41,4 +41,10 @@ PR #218 / [PR CI #647](https://github.com/valuetodays/rpg-next/actions/runs/5194
 
 ### 复验
 
-更新 main 后用 [B5a 手动解压目录](d26-09c3-b5-playtest.md) 原命令启动。沿装备铺东侧水岸上下往返，观察水面宽度与边缘填充。再从临溪客栈向东出口走，按住、松开左 Shift，并原路折返。检查人物与视口中心的横向距离，调查开启后从东岸反向检查。实机结果另记。
+更新 main 后用 [B5a 手动解压目录](d26-09c3-b5-playtest.md) 原命令启动。沿装备铺东侧水岸上下往返，观察水面宽度与边缘填充。再从临溪客栈向东出口走，按住、松开左 Shift，并原路折返。检查人物与视口中心的横向距离，调查开启后从东岸反向检查。
+
+### 2026-12-27 · Windows 玩家复验 PASS
+
+玩家反馈“全部正常了”。装备铺东侧沿岸上下移动时视野连续（C3-22），从临溪客栈向东出口行走时人物保持水平居中（C3-23），左 Shift 加速跟随正常。本次复验只覆盖上述镜头表现，村西对外道路 C3-10 继续暂缓。
+
+修复基线 [#231](https://github.com/valuetodays/rpg-next/pull/231) · `f2cbfa397d01264b498b8a4ca90780d4383d6397`。[PR CI #673](https://github.com/valuetodays/rpg-next/actions/runs/51970950044) 和 [Main CI #674](https://github.com/valuetodays/rpg-next/actions/runs/51971481281) 各 FULL 614/614，桌面画面由玩家实机确认。
