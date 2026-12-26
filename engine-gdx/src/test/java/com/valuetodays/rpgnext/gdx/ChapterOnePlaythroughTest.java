@@ -1567,7 +1567,25 @@ class ChapterOnePlaythroughTest {
         Path home = directory.resolve("F09 安装内容");
         String revision = ContentInstallation.initialize(home);
         assertEquals("chapter-01-classified-v22", revision);
-        var p = new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home)));
+        consolidatedRoute(new Playthrough(StoryContentBundle.load(ContentInstallation.resolve(home))), false);
+        assertEquals(revision, Files.readString(home.resolve("active.txt")).strip());
+    }
+
+    @Test void b5ConsolidatedRouteAndEnding() throws Exception {
+        String external = System.getenv("RPG_NEXT_B5_PACK");
+        StoryContentBundle bundle;
+        if (external == null || external.isBlank()) {
+            bundle = HerbCandidateTest.candidate(directory.resolve("B5 累计候选"));
+        } else {
+            bundle = StoryContentBundle.load(Path.of(external));
+            assertEquals("chapter-01-art-d26-09c3-b5", bundle.manifest().revision());
+        }
+        assertEquals("objects/white-edge.png", bundle.staticImages().require("white_edge_herb").path());
+        consolidatedRoute(new Playthrough(bundle), true);
+        System.out.println("B5_ROUTE_PASS " + bundle.manifest().revision());
+    }
+
+    private void consolidatedRoute(Playthrough p, boolean candidate) throws Exception {
         playToExit(p, true, true, true, false, trial -> {
             assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));
             assertEquals(0, trial.game.silver());
@@ -1638,7 +1656,7 @@ class ChapterOnePlaythroughTest {
             trial.door("exit_equipment_shop", "M01", "from_equipment_shop");
 
             trial.door("pharmacy_door", "M03", "player");
-            assertDoesNotThrow(() -> f09LeftCounter(trial, false, "q02_confirm"));
+            assertDoesNotThrow(() -> f09LeftCounter(trial, false, false, "q02_confirm"));
             assertTrue(trial.game.shopMarkers().isEmpty());
             trial.drain();
             assertMedicineStage(trial, MedicineStage.CONFIRMED);
@@ -1646,7 +1664,12 @@ class ChapterOnePlaythroughTest {
             trial.door("exit_to_m01", "M01", "from_pharmacy");
             trial.talkActor("net_mender", "q02_clue");
             trial.door("east_exit", "M04", "player");
+            if (candidate) {
+                assertEquals(1, trial.game.visibleMapObjects().size());
+                assertEquals("white_edge_herb", trial.game.visibleMapObjects().getFirst().imageId());
+            }
             trial.talkRegion("q02_herb", "q02_collect");
+            assertTrue(trial.game.visibleMapObjects().isEmpty());
             trial.door("west_exit", "M01", "from_m04");
             trial.door("pharmacy_door", "M03", "player");
             assertMedicineStage(trial, MedicineStage.COLLECTED);
@@ -1691,7 +1714,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(TaskState.COMPLETE, repairTask(p).state());
 
         p.door("pharmacy_door", "M03", "player");
-        f09LeftCounter(p, true, "q02_deliver");
+        f09LeftCounter(p, true, candidate, "q02_deliver");
         p.drain();
         assertMedicineStage(p, MedicineStage.DELIVERED);
         p.door("exit_to_m01", "M01", "from_pharmacy");
@@ -1713,12 +1736,11 @@ class ChapterOnePlaythroughTest {
         assertEquals(TaskState.COMPLETE, repairTask(p).state());
         assertEquals(4, p.game.silver());
         assertMainAndSideItems(p, Set.of(), "copper_token", "letter");
-        assertEquals(revision, Files.readString(home.resolve("active.txt")).strip());
         assertTrue(p.game.drainResourceFeedback().isEmpty());
     }
 
     // Natural left-side floor and solid edge input, not invisible region-guided navigation.
-    private void f09LeftCounter(Playthrough p, boolean edge, String event) throws Exception {
+    private void f09LeftCounter(Playthrough p, boolean edge, boolean cleared, String event) throws Exception {
         assertEquals(new TilePosition(8, 2), p.player());
         for (int i = 0; i < 3; i++) {
             p.press(Direction.RIGHT);
@@ -1728,9 +1750,12 @@ class ChapterOnePlaythroughTest {
         }
         if (edge) {
             p.press(Direction.RIGHT);
+            if (cleared) {
+                p.press(Direction.UP);
+            }
         }
-        var origin = edge ? new TilePosition(11, 8) : new TilePosition(11, 7);
-        var facing = edge ? Direction.RIGHT : Direction.UP;
+        var origin = edge ? new TilePosition(cleared ? 12 : 11, 8) : new TilePosition(11, 7);
+        var facing = edge && !cleared ? Direction.RIGHT : Direction.UP;
         assertEquals(origin, p.player());
         assertEquals(facing, p.game.runtime().facing("player"));
         p.roundTrip(directory.resolve("f09-before-" + event + ".sav"));

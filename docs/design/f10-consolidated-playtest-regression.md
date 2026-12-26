@@ -213,3 +213,7 @@ pwsh_home=$(pwsh -NoProfile -Command '$PSHOME' | tr -d '\r') && export PATH="$(c
 2026-12-26 用户在真实 Windows Git Bash 运行：控制台显示 main 从 `ed26137` fast-forward 到 `24df0ef`（完整 SHA `24df0ef865b8420b6c5853de19c48cf90996e4c2`，PR #215 仅 Markdown；工程 SHA `de27d89506ec37775817547cd5f211d2c186a3fd`，Main #640 实际 FULL 585/585，0 failure/error/skip）。`:launcher-desktop:installDist` BUILD SUCCESSFUL in 20s，10任务（7执行、3 up-to-date）。首次 `--content-dir` 指向 B3 外层目录缺 `content-pack.properties` 而失败；搜索实际 manifest，确认 `chapter-01-art-d26-09b3/content-pack` 才是内容根，使用新的隔离 user.home 再启动并完成真实试玩；用户随后通过 `:engine-gdx:debugRoom` 复查装备。Gradle 弃用及 LWJGL/JNI 警告仍存在，未阻止本次试玩。没有收到新的完整 Windows CI XML/audit/自动 GPU smoke ZIP 或 B3 当前重新哈希证据；本次是实际人工试玩和构建日志，不移植旧 C2 自动证据。
 
 复现用的原 B3 解压目录并不是内容根本身；应使用包含 `content-pack.properties` 的 `chapter-01-art-d26-09b3/content-pack`，启动已构建的 Lwjgl3Launcher 并保持隔离 user.home；调试房仍用 `./gradlew :engine-gdx:debugRoom`。实际完整记录见 [A 批次复验](d26-09c3-a-fixes.md)。此处不要求重复运行五项，其他 F10/美术验收边界照旧。
+
+## D26.09C3 B5 · 新一轮集中试玩入口
+
+[累计候选与试玩步骤](d26-09c3-b5-playtest.md) 覆盖 C3-15/11、08/06、10、12 和调试专用 C3-20。此前 B1b2 木桥已获玩家确认，新增项目待集中试玩。历史记录及正式 v22 保留。
