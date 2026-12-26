@@ -121,7 +121,14 @@ class MapObjectContentTest {
     }
 
     @Test void bundledHerbAppearsOnlyWhenCollectibleAndNeverRegrowsAfterCollectionOrDelivery() throws Exception {
-        var bundle = StoryContentBundle.load((Path) null);
+        verifyHerb(StoryContentBundle.load((Path) null), null);
+    }
+
+    @Test void candidateHerbUsesItsOwnWorldSpriteForTheSameQuestLifecycle() throws Exception {
+        verifyHerb(HerbCandidateTest.candidate(directory.resolve("candidate")), "white_edge_herb");
+    }
+
+    private void verifyHerb(StoryContentBundle bundle, String expectedImage) throws Exception {
         var anchor = new TilePosition(17, 8);
         var collect = new EventKey("M04", "q02_collect");
         var definitions = bundle.chapter().objects().definitions();
@@ -131,7 +138,7 @@ class MapObjectContentTest {
         assertEquals("q02_herb", herb.id());
         assertEquals(anchor, herb.tile());
         assertEquals("q02_collect", herb.eventId());
-        assertNull(herb.imageId(), "Existing neutral placeholder pending formal art");
+        assertEquals(expectedImage, herb.imageId());
         assertTrue(herb.conditions().isEmpty());
         assertEquals(java.util.Set.of(anchor), bundle.chapter().catalog().map("M04").regions().get("q02_herb").tiles());
 
