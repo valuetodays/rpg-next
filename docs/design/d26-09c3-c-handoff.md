@@ -8,6 +8,10 @@
 - C3-17 妇人照常走到药铺出口，跨图提交直接落在村中日常位置 (22,20)，朝右。保留沈柳店内私谈与户外道谢。无额外等待或引擎特判。
 - 测试从 B5a 夹具和 c3-c/handoff.properties 重建脚本，按 LF 核对清单与章节摘要。默认使用尺寸占位图及白沿草测试资源。可设置 RPG_NEXT_C_PACK 指向解压后的 content-pack 目录运行 ChapterOnePlaythroughTest 的 cCandidateCompletesConsolidatedRouteAndEnding。工程回归不替代桌面试玩。
 
+## 发奖约束
+
+仅在带状态校验的单次银两奖励前允许 WalkTo 与 FaceActor。保留玩家触发、全锁、末步发奖和原子更新标记。扣款及无校验奖励不放宽。
+
 ## 外置交付
 
 从 B5a ZIP（SHA-256 1fbdd4cd526e2ca3b256b28678faadb5b0c0d5f71ef8bc4ecee37fdf1d900979）派生。71 个文件中 69 个不变。ZIP 和美术母稿不入库。
