@@ -334,6 +334,7 @@ public final class GameSession {
             return List.of();
         }
         var map = runtime.map();
+        var active = runtime.activeEvent();
         var result = new ArrayList<Marker>();
         for (var event : map.events()) {
             if (event.repeat() == Repeat.ONCE && runtime.progress().completedOnce().contains(new EventKey(map.id(), event.id()))
@@ -343,8 +344,14 @@ public final class GameSession {
             if (!EventMatcher.nonSpatialConditionsHold(event, runtime.progress().flags(), resources())) {
                 continue;
             }
-            for (var action : event.actions()) {
-                if (action instanceof StartBattle start && event.triggers().getFirst() instanceof PositionTrigger trigger) {
+            for (int i = 0; i < event.actions().size(); i++) {
+                if (event.actions().get(i) instanceof StartBattle start
+                    && event.triggers().getFirst() instanceof PositionTrigger trigger) {
+                    // The event can remain active for post-victory dialogue and flag commits.
+                    // Its finished battle must not reappear during that continuation.
+                    if (active != null && active.eventId().equals(event.id()) && active.actionIndex() > i) {
+                        continue;
+                    }
                     result.add(new Marker(start.encounterId(), content.battle().encounter(start.encounterId()).name(),
                         map.regions().get(trigger.regionId()).tiles()));
                 }
