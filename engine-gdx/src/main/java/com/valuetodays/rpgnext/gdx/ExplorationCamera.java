@@ -53,9 +53,9 @@ final class ExplorationCamera {
 
         float alpha = mapChanged ? 1f : 1f - (float) Math.exp(-FOLLOW_RATE * elapsed);
         y = mapChanged ? targetY : clampCenter(y + (targetY - y) * alpha, grid.worldHeight(), VIEW_HEIGHT);
-        targetX = neighbors.targetX(grid, player.x(), y, VIEW_WIDTH, VIEW_HEIGHT);
-        x = mapChanged ? targetX : neighbors.limits(grid, y, VIEW_WIDTH, VIEW_HEIGHT)
-            .clamp(x + (targetX - x) * alpha);
+        // The render anchor already moves continuously between tiles. Follow it one-to-one
+        // instead of pulling ahead toward the seam or trailing a fast horizontal step.
+        x = neighbors.limits(grid, VIEW_WIDTH).clamp(player.x());
         mapId = nextMapId;
         mapLoadId = nextMapLoadId;
     }

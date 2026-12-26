@@ -112,15 +112,15 @@ class NeighborMapProjectionTest {
         var camera = new ExplorationCamera();
         var east = maps.neighbors("M01");
         camera.update(village, GroundAnchor.atTile(village, 44, 17), "M01", 1, .016f, east);
-        assertEquals(village.worldWidth(), camera.x(), .001f);
-        assertEquals(345f, camera.x() + 345f - village.worldWidth(), .001f);
-        assertEquals(village.worldWidth(), east.limits(village, camera.y(), 690, 337)
-            .clamp(camera.x() + 20), .001f);
+        assertEquals(GroundAnchor.atTile(village, 44, 17).x(), camera.x(), .001f);
+        assertEquals(233f, camera.x() + 345f - village.worldWidth(), .001f);
+        assertEquals(village.worldWidth(), east.limits(village, 690)
+            .clamp(village.worldWidth() + 20), .001f);
         var west = maps.neighbors("M04");
         camera.update(bank, GroundAnchor.atTile(bank, 3, 14), "M04", 2, .016f, west);
-        assertEquals(0f, camera.x(), .001f);
-        assertEquals(0f, west.limits(bank, camera.y(), 690, 337).clamp(camera.x() - 20), .001f);
-        assertEquals(345f, 345f - camera.x(), .001f);
+        assertEquals(GroundAnchor.atTile(bank, 3, 14).x(), camera.x(), .001f);
+        assertEquals(0f, west.limits(bank, 690).clamp(-20), .001f);
+        assertEquals(233f, 345f - camera.x(), .001f);
     }
 
     @Test
@@ -150,14 +150,15 @@ class NeighborMapProjectionTest {
     }
 
     @Test
-    void noVerticalCoverageMeansOriginalBoundsAndNoTilesAndViewportSizesRemainBounded() throws IOException {
+    void partialCoverageKeepsHorizontalBoundsAndViewportSizesRemainBounded() throws IOException {
         var maps = linked("coverage").maps();
         var grid = maps.map("M01").collision().grid();
         var projection = maps.neighbors("M01");
-        assertEquals(grid.worldWidth() - 345, projection.limits(grid, 168.5f, 690, 337).max(), .001f);
-        assertTrue(projection.visibleTiles(grid, grid.worldWidth(), 168.5f, 690, 337).isEmpty());
+        assertEquals(grid.worldWidth(), projection.limits(grid, 690).max(), .001f);
+        assertFalse(projection.visibleTiles(grid, grid.worldWidth(), 168.5f, 690, 337).isEmpty());
+        assertTrue(projection.visibleTiles(grid, grid.worldWidth(), -200, 690, 337).isEmpty());
         for (float width : new float[] {321, 690, 901}) {
-            var limits = projection.limits(grid, 600, width, 337);
+            var limits = projection.limits(grid, width);
             assertEquals(grid.worldWidth(), limits.max(), .001f);
             assertEquals(width / 2, limits.max() + width / 2 - grid.worldWidth(), .001f);
             assertTrue(projection.visibleTiles(grid, limits.max(), 600, width, 337)

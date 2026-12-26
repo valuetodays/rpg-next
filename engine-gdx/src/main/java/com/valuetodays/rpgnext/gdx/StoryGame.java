@@ -1638,8 +1638,7 @@ public final class StoryGame extends ApplicationAdapter {
         float cameraX = explorationCamera.x() + (float) cue.shakeX();
         float cameraY = explorationCamera.y() + (float) cue.shakeY();
         if (neighbors.active()) {
-            cameraX = neighbors.limits(grid, cameraY, ExplorationCamera.VIEW_WIDTH,
-                ExplorationCamera.VIEW_HEIGHT).clamp(cameraX);
+            cameraX = neighbors.limits(grid, ExplorationCamera.VIEW_WIDTH).clamp(cameraX);
         }
         mapCamera.position.set(cameraX, cameraY, 0f);
         mapCamera.update();
