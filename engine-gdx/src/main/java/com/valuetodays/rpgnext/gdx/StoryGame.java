@@ -58,6 +58,7 @@ public final class StoryGame extends ApplicationAdapter {
     private ExplorationCamera openingCamera;
     private OpeningPlan openingPlan;
     private final GlyphLayout dialogueTextLayout = new GlyphLayout();
+    private final GlyphLayout equipmentTextLayout = new GlyphLayout();
     private OpeningCinematic openingCinematic;
     private OrthographicCamera mapCamera;
     private final DoubleSupplier dpiScale;
@@ -1347,30 +1348,7 @@ public final class StoryGame extends ApplicationAdapter {
         } else {
             var options = ItemPresentation.equipmentActions(session, member.growth().id(), slot);
             if (!options.isEmpty()) {
-                int selected = Math.min(gearCursor, options.size() - 1);
-                int start = Math.max(0, Math.min(selected - 1, options.size() - 3));
-                text("选择" + ItemPresentation.slot(slot) + "  (" + (selected + 1) + "/" + options.size() + ")",
-                    468, 461, 450, Align.left, Color.valueOf("eacb92"));
-                boolean icons = options.stream().anyMatch(option -> artPlan.iconArt().item(option.itemId()) != null);
-                for (int i = start; i < Math.min(start + 3, options.size()); i++) {
-                    var option = options.get(i);
-                    var gear = (Equipment) session.content().inventory().item(option.itemId());
-                    float top = 426 - (i - start) * (icons ? 34 : 30);
-                    if (i == selected) {
-                        rect(462, top - (icons ? 28 : 25), 462, icons ? 32 : 29, Color.valueOf("395a56"));
-                    }
-                    iconText(artPlan.iconArt().item(gear.id()),
-                        option.unequip() ? "卸下 " + gear.name() : gear.name() + "  x" + session.bag().count(gear.id()),
-                        468, top, 450, Color.WHITE);
-                }
-                var option = options.get(selected);
-                var gear = (Equipment) session.content().inventory().item(option.itemId());
-                itemDetails(gear, 468, 327);
-                float top = 186;
-                for (var line : ItemPresentation.styledEquipmentPreview(member, gear, option.unequip())) {
-                    richText(line, 468, top, 450, Align.left, Color.valueOf("eacb92"));
-                    top -= 25;
-                }
+                drawEquipmentSelection(member, slot, options);
             }
         }
         text(saveMessage, 44, 74, 872, Align.left, Color.valueOf("eacb92"));
@@ -1378,6 +1356,77 @@ public final class StoryGame extends ApplicationAdapter {
             44, 38, !choosingGear && illustration != null ? 710 : 872, Align.left, Color.LIGHT_GRAY);
         if (!choosingGear && illustration != null) {
             text("P 查看立绘", 754, 38, 162, Align.right, Color.LIGHT_GRAY);
+        }
+    }
+
+    private void drawEquipmentSelection(CharacterState member, Slot slot, List<GameSession.ItemOption> options) {
+        int selected = Math.min(gearCursor, options.size() - 1);
+        var option = options.get(selected);
+        var gear = (Equipment) session.content().inventory().item(option.itemId());
+        String heading = "选择" + ItemPresentation.slot(slot) + "  (" + (selected + 1) + "/" + options.size() + ")";
+        var details = ItemPresentation.equipmentSelectionDetails(session.content(), gear);
+        var preview = ItemPresentation.styledEquipmentPreview(member, gear, option.unequip());
+        var data = font.getData();
+        float originalX = data.scaleX;
+        float originalY = data.scaleY;
+        try {
+            // Prefer the ordinary font size and fewer visible list rows to squeezing wrapped text.
+            // Only unusually tall content needs a smaller font within this panel.
+            for (float scale = 1f; ; scale *= .9f) {
+                data.setScale(originalX * scale, originalY * scale);
+                var layout = EquipmentPanelLayout.plan(options.size(), selected,
+                    equipmentTextHeight(heading, 450, false),
+                    i -> equipmentOptionHeight(options.get(i)),
+                    details.stream().map(line -> equipmentTextHeight(line.markup(), 450, true)).toList(),
+                    preview.stream().map(line -> equipmentTextHeight(line.markup(), 450, true)).toList());
+                if (layout.isEmpty()) {
+                    continue;
+                }
+                var panel = layout.orElseThrow();
+                text(heading, 468, panel.heading().top(), 450, Align.left, Color.valueOf("eacb92"));
+                for (int offset = 0; offset < panel.options().size(); offset++) {
+                    int i = panel.start() + offset;
+                    var row = panel.options().get(offset);
+                    var candidate = options.get(i);
+                    if (i == selected) {
+                        rect(462, row.bottom() - 2, 462, row.height() + 5, Color.valueOf("395a56"));
+                    }
+                    iconText(artPlan.iconArt().item(candidate.itemId()), equipmentOptionLabel(candidate),
+                        468, row.top(), 450, Color.WHITE);
+                }
+                for (int i = 0; i < details.size(); i++) {
+                    richText(details.get(i), 468, panel.details().get(i).top(), 450, Align.left, Color.LIGHT_GRAY);
+                }
+                for (int i = 0; i < preview.size(); i++) {
+                    richText(preview.get(i), 468, panel.preview().get(i).top(), 450, Align.left, Color.valueOf("eacb92"));
+                }
+                break;
+            }
+        } finally {
+            data.setScale(originalX, originalY);
+        }
+    }
+
+    private String equipmentOptionLabel(GameSession.ItemOption option) {
+        var gear = (Equipment) session.content().inventory().item(option.itemId());
+        return option.unequip() ? "卸下 " + gear.name() : gear.name() + "  x" + session.bag().count(gear.id());
+    }
+
+    private float equipmentOptionHeight(GameSession.ItemOption option) {
+        boolean icon = artPlan.iconArt().item(option.itemId()) != null;
+        float height = equipmentTextHeight(equipmentOptionLabel(option), icon ? 412 : 450, false);
+        return icon ? Math.max(32, height) : height;
+    }
+
+    /** Use the same width, markup and wrapping as the actual draw, including font descent. */
+    private float equipmentTextHeight(String value, float width, boolean markup) {
+        boolean previous = font.getData().markupEnabled;
+        try {
+            font.getData().markupEnabled = markup;
+            equipmentTextLayout.setText(font, value, Color.WHITE, width, Align.left, true);
+            return Math.max(font.getLineHeight(), equipmentTextLayout.height + Math.abs(font.getDescent()));
+        } finally {
+            font.getData().markupEnabled = previous;
         }
     }
 
