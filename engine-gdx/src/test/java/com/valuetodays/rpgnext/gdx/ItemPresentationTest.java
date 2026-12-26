@@ -120,6 +120,18 @@ class ItemPresentationTest {
         assertTrue(StoryFont.UI_TEXT.contains("→"), "The installed font must contain the required arrow glyph");
     }
 
+    @Test void equipmentSelectionLabelsEffectsAndPreservesEquipAndRemovePreview() throws Exception {
+        var game = game();
+        var sword = (Equipment) game.content().inventory().item("sword");
+        var selection = ItemPresentation.equipmentSelectionDetails(game.content(), sword);
+        assertEquals(new Span("效果", Tone.YELLOW), selection.get(1).spans().getFirst());
+        var shared = ItemPresentation.styledDetails(game.content(), sword);
+        assertEquals(shared.getFirst(), selection.getFirst());
+        assertEquals(shared.subList(1, shared.size()), selection.subList(2, selection.size()));
+        assertTrue(ItemPresentation.styledEquipmentPreview(game.heroState().equip(sword), sword, true)
+            .stream().anyMatch(line -> line.plainText().contains("攻击 13 → 10 (-3)")));
+    }
+
     @Test void allCategoriesHaveDistinctAccentsWithoutChangingDetailTextOrQuantityMeaning() throws Exception {
         var game = game();
         var items = List.of(new Medicine("med", "药", 1, 0, false, Attributes.ZERO),

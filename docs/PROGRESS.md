@@ -2,7 +2,11 @@
 
 Updated: 2026-12-26
 
-## 当前工程交接 · D26.09C3-A1（C3-14 候选，待 FULL CI）
+## 当前工程交接 · D26.09C3-A2（C3-02/03 候选，待 FULL CI）
+
+A1 C3-14 工程完成。PR #212 / PR CI #635 / Main CI #636 FULL SUCCESS；实际 main `bf539967782749723fa5347115a906111456991b`，两次实际 XML artifact 17903212963 / 17902594129 CRC 正常，578/578（265 core、313 gdx），0 failure/error/skip；EncounterMarkerProjectionTest 3/3、ChapterOnePlaythroughTest 32/32、EncounterScenarioTest 5/5。audit 17903306266 / 17902618902 精确 checkout/head/base，FULL，五阶段 success，errors=[]，desktop BLOCKED_ENVIRONMENT，delivery 按原策略 skipped；required build success。合并 tree `d664ec0733a520c2fccf8741e36a9841d40b18b9` 与候选完全一致。[实际证据](https://github.com/valuetodays/rpg-next/pull/212#issuecomment-8089356038)。 A2 同一装备选择面板先修复 C3-02 实际字体换行重叠，再处理 C3-03 有效列表与效果区：使用同渲染 GlyphLayout 测量、多行布局、高度自适应1–3项、明确「效果」、保持原预览/颜色/卸下/键盘和规则；长内容单项仍不足时面板内局部缩放后恢复字体。新增4项（预计582：265 core、317 gdx），待 FULL PR/main XML 与 audit。GPU/玩家集中待验收，不改正式 v22/旧 B3、CI/Ruleset、Issue，不启动其他批次。下一步 C3-01/04。
+
+## 历史候选交接 · D26.09C3-A1（C3-14，初始候选记录）
 
 用户已授权恢复 A 批次，现先办理 C3-14；后续依次 C3-02/03、C3-01/04，再综合回归。详细见 [A 批次修复与回归](design/d26-09c3-a-fixes.md)。C3-14 保留 M05 70 格逻辑触发、四分支、两真实敌人和全部正式 v22/B3 内容；只读投影不再按格画人，有敌方/首领角色已占区域时不额外绘制占位提示，其余遭遇采用一个固定可走锚点，胜利后的事件尾段不再投影该已结束战斗。新增 3 项投影测试，加强全章四分支现有验证；预计 578/578（265 core、313 gdx），尚未取得 FULL PR/main 证据。GPU 与玩家集中待验收，不关反馈 Issue，不改 CI/Ruleset、原美术文件/ZIP，不进入 B/C/D/E、第二章、RC2、交易/当铺或正式美术迁移。
 

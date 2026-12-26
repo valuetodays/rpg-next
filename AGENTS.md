@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 A batch authorized (2026-12-26)
+## Current handoff · D26.09C3 A2 equipment panel candidate (2026-12-26)
+
+A1 C3-14 engineering PASS: PR #212, PR CI #635 and Main #636 FULL SUCCESS; main `bf539967782749723fa5347115a906111456991b`; both actual XML 578/578 (265 core, 313 gdx), zero failures/errors/skips, audit errors=[], desktop BLOCKED_ENVIRONMENT. [Evidence](https://github.com/valuetodays/rpg-next/pull/212#issuecomment-8089356038). A2 C3-02 then C3-03: one equipment choice panel uses actual wrapped glyph heights and adaptive 1–3 visible rows, explicit effects heading, preserves all rules, colors, removal and keyboard access, local font scale restored. Four new tests expected 582 (265 core, 317 gdx). Await FULL PR/main exact XML/audit before C3-01/04; v22, original B3/master art, all feedback, CI/Ruleset unchanged. Real GPU/player acceptance deferred to A batch. B/C/D/E, C3-07, Chapter 02, RC2, formal art migration remain deferred. [A record](docs/design/d26-09c3-a-fixes.md).
+
+## Historical A1 candidate · D26.09C3 A batch authorized (2026-12-26)
 
 The user explicitly resumed development after the documentation-only C3 checkpoint. Implement A only, in order C3-14, C3-02/03, C3-01/04, then integrated regression. [A fixes and evidence](docs/design/d26-09c3-a-fixes.md). First C3-14 candidate separates logical encounter tiles from the GDX visual projection, uses a single deterministic walkable anchor where no existing hostile-role actor occupies the region, and hides the completed battle during its active post-victory continuation. Actual PR/main FULL CI and audit required; expected 578 tests, retain all 575 historical tests. v22 and original B3 unchanged; all feedback stays open, no per-step manual acceptance, GPU/player acceptance deferred to combined playtest. No B/C/D/E, C3-07 transactions/pawnshop, Chapter 02, RC2, formal art migration, CI/Ruleset edits or master art/ZIP commits. This authorization supersedes the earlier documentation-only stop point below; verify exact main and CI before advancing.
 

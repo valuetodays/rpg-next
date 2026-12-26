@@ -126,6 +126,16 @@ final class ItemPresentation {
         return List.copyOf(result);
     }
 
+    /** Equipment selection adds an explicit effects label without altering the shared detail text. */
+    static List<UiRichText> equipmentSelectionDetails(ContentPack content, Equipment gear) {
+        var shared = styledDetails(content, gear);
+        var rows = new ArrayList<UiRichText>();
+        rows.add(shared.getFirst());
+        rows.add(line(new Span("效果", Tone.YELLOW)));
+        rows.addAll(shared.subList(1, shared.size()));
+        return List.copyOf(rows);
+    }
+
     static String shopQuantity(long price, int count) {
         return "价格 " + price + " 银两  持有 " + count;
     }
