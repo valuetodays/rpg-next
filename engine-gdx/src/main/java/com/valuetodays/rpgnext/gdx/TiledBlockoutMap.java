@@ -57,12 +57,15 @@ final class TiledBlockoutMap {
     private final Map<String, TilePosition> actors;
     private final Map<String, GridRegion> regions;
     private final List<MapSpatialData.TriggerRegion> triggers;
+    private final NeighborMapProjection.Reference visualWest;
+    private final NeighborMapProjection.Reference visualEast;
 
     private TiledBlockoutMap(String id, String displayName, int width, int height, int tileWidth,
                              int firstGid, String tilesetSource, List<TileLayer> tileLayers,
                              Map<String, List<MapObject>> objectLayers, CollisionMap collision,
                              Map<String, TilePosition> spawns, Map<String, TilePosition> actors,
-                             Map<String, GridRegion> regions, List<MapSpatialData.TriggerRegion> triggers) {
+                             Map<String, GridRegion> regions, List<MapSpatialData.TriggerRegion> triggers,
+                             NeighborMapProjection.Reference visualWest, NeighborMapProjection.Reference visualEast) {
         this.id = id;
         this.displayName = displayName;
         this.width = width;
@@ -79,6 +82,8 @@ final class TiledBlockoutMap {
         this.actors = Map.copyOf(actors);
         this.regions = Map.copyOf(regions);
         this.triggers = List.copyOf(triggers);
+        this.visualWest = visualWest;
+        this.visualEast = visualEast;
     }
 
     static TiledBlockoutMap load(InputStream input) throws IOException {
@@ -235,7 +240,9 @@ final class TiledBlockoutMap {
         var regions = new HashMap<String, GridRegion>();
         regionTiles.forEach((regionId, tiles) -> regions.put(regionId, new GridRegion(regionId, tiles)));
         return new TiledBlockoutMap(id, displayName, width, height, tileWidth, firstGid, tilesetSource,
-            tileLayers, objectLayers, collision, spawns, actors, regions, triggers);
+            tileLayers, objectLayers, collision, spawns, actors, regions, triggers,
+            NeighborMapProjection.Reference.optional(root, NeighborMapProjection.Side.WEST),
+            NeighborMapProjection.Reference.optional(root, NeighborMapProjection.Side.EAST));
     }
 
     private static MapObject readObject(JsonValue object) {
@@ -334,6 +341,10 @@ final class TiledBlockoutMap {
     Map<String, TilePosition> actors() { return actors; }
     Map<String, GridRegion> regions() { return regions; }
     List<MapSpatialData.TriggerRegion> triggers() { return triggers; }
+
+    NeighborMapProjection.Reference visualNeighbor(NeighborMapProjection.Side side) {
+        return side == NeighborMapProjection.Side.WEST ? visualWest : visualEast;
+    }
 
     MapSpatialData spatialData() {
         return new MapSpatialData(id, collision, spawns, actors, regions, triggers);
