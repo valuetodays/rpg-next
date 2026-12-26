@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 B5a 外置包修正
+## Current handoff · D26.09C3 B5a 试玩反馈收毕
+
+[本轮反馈](docs/design/d26-09c3-playtest-feedback.md) 仅新增 C3-22、C3-23 两项镜头问题。下一步统一处理纵向视野突变与横向偏心，保留半屏上限。C3-10 要求实际连接西部地图，暂缓且未解决，保留现有水岸。基线 #229 / Main #670 FULL 612/612。
+
+## Historical handoff · D26.09C3 B5a 外置包修正
 
 [手动解压与启动](docs/design/d26-09c3-b5-playtest.md)。原 B5 在 Windows 报错，旧夹具未覆盖独立展示文件。B5a 保留原加载器校验，白沿草只在 presentation.json 注册。测试用候选配置回放八图，非草图美术使用同尺寸占位。实机待复验，原 B5 停用，正式内容不变。
 
