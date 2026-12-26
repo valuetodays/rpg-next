@@ -359,3 +359,8 @@ Edit the supplied ORIGINAL RPG Next Shen Zhou char_a A01 full-length concept. Re
 ## 8. D26.09B3 · 余下地图、关键人物、敌人及图标（2026-12-26）
 
 用户授权继续，完成5角色60行走帧、3角色27战斗帧、陆衡全身/头像、新增13图标及4技能三帧表现、剩余6张地图同B2图集；完整70内容文件、B2 37/46不变，9配置变化和24新 PNG。详细真实身份、差异门禁、原生母稿、裁剪比例、逐项 SHA-256、70候选/193美术文件清单及 ZIP 校验：见 [D26.09B3 实施记录](d26-09b3-chapter-art.md)。先使用累计 B3，B0/B1/B2 保留。占位角色与材质边界仍保留、陆衡/棍棒战斗相对比例偏矮；本轮不猜测身份、不改正式 v22/Java/规则/存档/CI/Ruleset/Issue、F10.12/第二章/RC2 暂缓。Java25 loader/Windows/GPU/玩家 NOT_TESTED；下一步 D26.09C 集中隔离验收，正式迁移另行授权。
+
+
+## 9. D26.09C · C1 静态复核与 C2/C3 验收准备（2026-12-26）
+
+已重新核对原B3两ZIP、263条正式文件SHA、当前main v22 20/20 Git blob、8地图source-only、4288原剧情属性、108行走/49战斗帧，C1 PASS。B3预览实际19行走+11战斗GIF，三DOWN重名覆盖，补发六份明确命名的预览而不覆盖原ZIP；运行候选不变。独立13文件验收工具包含Windows JDK25/安装+拒绝+回退+桌面冒烟脚本、22项人工清单、实际静态报告及勘误；脚本仅源审，C2/3 NOT_TESTED。见 [D26.09C 记录](d26-09c-art-acceptance.md)。正式v22、历史575/575不变，正式迁移另行授权，不改Java/CI/Ruleset/Issue、不启动F10.12、第二章或RC2。
