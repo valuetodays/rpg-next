@@ -18,11 +18,14 @@ class VillageBankSeamTest {
     @TempDir Path directory;
 
     private StoryContentBundle candidate() throws IOException {
-        Path root = directory.resolve("pack");
+        return exportSeam(directory.resolve("pack"));
+    }
+
+    static StoryContentBundle exportSeam(Path root) throws IOException {
         StoryContentBundle.exportBundled(root);
         var original = StoryContentBundle.load(root);
         String patch;
-        try (var input = Objects.requireNonNull(getClass().getResourceAsStream("/b1b/seam.csv"))) {
+        try (var input = Objects.requireNonNull(VillageBankSeamTest.class.getResourceAsStream("/b1b/seam.csv"))) {
             patch = new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
         int changes = 0;

@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · C3-20 development walking
+## Current handoff · D26.09C3 B2 室内出口与药铺
+
+[B2 独立候选](docs/design/d26-09c3-b2-interior-doors.md) 累积已验收的 B1b2 木桥。审查六张室内图，调整五张门槛和药铺四格家具。原基线 #660 FULL 600/600，本次测试与审计见关联 PR。B2 和 C3-20 左 Shift 调试步速均待集中试玩。正式 v22、原美术 B3、B1b2 与存档不变。后续按 B 计划处理村西边界，不添加新去向。
+
+## Historical handoff · C3-20 development walking
 
 C3-20 已明确为调试专用。测试类路径的 debugWalk（第一章）及 debugRoom（调试小屋）按住左 Shift 以常规两倍步速手动行走，松开从下一步恢复。普通启动器及外置包正常启动不绑定此键。独立记录 C3-21 未来主角轻功影响地图步速，仅设计意向，未开发。 [说明与回归](docs/design/d26-09c3-playtest-feedback.md)。原工程 #656 FULL 595/595，新增测试的实际结果见关联 PR。没有修改正式内容、B3/B1b2、美术或存档结构。
 
