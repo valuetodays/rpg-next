@@ -1384,10 +1384,15 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         assertEquals(dock, p.game.runtime().progress().flag("dock_investigated"));
         assertEquals(pharmacy, p.game.runtime().progress().flag("pharmacy_investigated"));
+        var encounterRegion = p.game.runtime().map().regions().get("warehouse_battle").tiles();
+        assertEquals(70, encounterRegion.size());
+        assertEquals(List.of(new GameSession.Marker("chapter_hired", "仓房里的两名男子", encounterRegion)),
+            p.game.markers());
+        assertTrue(EncounterMarkerProjection.collect(p.game, p.art).isEmpty());
         String branch = "warehouse_battle_" + (dock ? (pharmacy ? "both" : "dock") : (pharmacy ? "pharmacy" : "none"));
         p.enter("warehouse_battle");
         p.expectEvent(branch);
-        p.drain();
+        p.drain(runtime -> assertTrue(EncounterMarkerProjection.collect(p.game, p.art).isEmpty()));
         assertEquals(GameSession.Mode.BATTLE, p.game.mode());
         assertEquals("chapter_hired", p.game.runtime().battleRequest().encounterId());
         assertFalse(p.game.runtime().progress().flag("warehouse_resolved"));
@@ -1395,8 +1400,13 @@ class ChapterOnePlaythroughTest {
         long silver = p.game.silver();
         var bag = p.game.bag();
         p.fight(true);
-        p.drain();
+        assertEquals(GameSession.Mode.EXPLORING, p.game.mode());
+        assertFalse(p.game.runtime().progress().flag("warehouse_resolved"));
+        assertNotNull(p.game.runtime().dialogue());
+        assertTrue(p.game.markers().isEmpty(), "Battle cue must not reappear in post-victory dialogue");
+        p.drain(runtime -> assertTrue(EncounterMarkerProjection.collect(p.game, p.art).isEmpty()));
         p.flag("warehouse_resolved");
+        assertTrue(p.game.markers().isEmpty());
         p.flag("copper_token_acquired");
         p.flag("compensation_held");
         assertMainAndSideItems(p, sideItems, "copper_token", "medical_compensation");
@@ -2626,6 +2636,7 @@ class ChapterOnePlaythroughTest {
         private final ChapterOneTiledMaps maps;
         private final ContentPack base;
         private final ChapterOneMapContent chapter;
+        private final StoryArtPlan art;
         private final Set<String> visited = new HashSet<>();
         private boolean persistentLeaderTrial;
         GameSession game;
@@ -2651,6 +2662,7 @@ class ChapterOnePlaythroughTest {
             maps = bundle.maps();
             base = bundle.base();
             chapter = bundle.chapter();
+            art = bundle.art();
             game = newSession();
             game.newGame();
             speed();

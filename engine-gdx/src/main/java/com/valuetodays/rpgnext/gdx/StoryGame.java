@@ -1613,13 +1613,12 @@ public final class StoryGame extends ApplicationAdapter {
                 text(marker.name(), x - 60, y + size * 1.2f, 160, Align.center, Color.WHITE);
             }
         }
-        for (var marker : session.markers()) {
-            for (var pos : marker.tiles()) {
-                float x = (pos.x() + .5f) * size;
-                float y = (pos.y() + .5f) * size;
-                actorArt.drawPerson(batch, "encounter." + marker.id(), Direction.DOWN, 0, x, y, size);
-                text(marker.name(), x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
-            }
+        for (var marker : EncounterMarkerProjection.collect(session, artPlan)) {
+            var pos = marker.anchor();
+            float x = (pos.x() + .5f) * size;
+            float y = (pos.y() + .5f) * size;
+            actorArt.drawPerson(batch, "encounter." + marker.id(), Direction.DOWN, 0, x, y, size);
+            text(marker.name(), x - 90, y + size * 2.05f, 180, Align.center, Color.WHITE);
         }
         var leader = MapLeaderAppearance.resolve(artPlan, session);
         var actors = r.movement().positions().keySet().stream().sorted(
