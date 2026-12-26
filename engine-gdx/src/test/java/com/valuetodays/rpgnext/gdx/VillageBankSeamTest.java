@@ -34,29 +34,35 @@ class VillageBankSeamTest {
             boolean east = id.equals("M01");
             NeighborMapProjectionTest.property(path, east ? "visualEastNeighbor" : "visualWestNeighbor",
                 east ? "M04,3" : "M01,-3");
-            var map = new JsonReader().parse(Files.readString(path));
-            int width = map.getInt("width");
-            for (String row : patch.lines().skip(1).toList()) {
-                String[] fields = row.split(",");
-                if (!id.equals(fields[0])) {
-                    continue;
-                }
-                var layer = map.get("layers").child;
-                while (layer != null && !fields[1].equals(layer.getString("name"))) {
-                    layer = layer.next;
-                }
-                assertNotNull(layer, row);
-                assertEquals("tilelayer", layer.getString("type"));
-                int index = Integer.parseInt(fields[3]) * width + Integer.parseInt(fields[2]);
-                var cell = layer.get("data").get(index);
-                assertEquals(Integer.parseInt(fields[4]), cell.asInt(), row);
-                cell.set(Long.parseLong(fields[5]), null);
-                changes++;
-            }
-            Files.writeString(path, map.toJson(JsonWriter.OutputType.json));
+            changes += applyTiles(path, id, patch);
         }
         assertEquals(98, changes);
         return StoryContentBundle.load(root);
+    }
+
+    static int applyTiles(Path path, String id, String patch) throws IOException {
+        int changes = 0;
+        var map = new JsonReader().parse(Files.readString(path));
+        int width = map.getInt("width");
+        for (String row : patch.lines().skip(1).toList()) {
+            String[] fields = row.split(",");
+            if (!id.equals(fields[0])) {
+                continue;
+            }
+            var layer = map.get("layers").child;
+            while (layer != null && !fields[1].equals(layer.getString("name"))) {
+                layer = layer.next;
+            }
+            assertNotNull(layer, row);
+            assertEquals("tilelayer", layer.getString("type"));
+            int index = Integer.parseInt(fields[3]) * width + Integer.parseInt(fields[2]);
+            var cell = layer.get("data").get(index);
+            assertEquals(Integer.parseInt(fields[4]), cell.asInt(), row);
+            cell.set(Long.parseLong(fields[5]), null);
+            changes++;
+        }
+        Files.writeString(path, map.toJson(JsonWriter.OutputType.json));
+        return changes;
     }
 
     @Test

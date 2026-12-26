@@ -1,0 +1,144 @@
+map,layer,x,row,from,to
+M01,Entities,0,0,13,0
+M01,Ground Decoration,0,0,0,3
+M01,Entities,0,1,13,0
+M01,Ground Decoration,0,1,0,3
+M01,Entities,0,2,13,0
+M01,Ground Decoration,0,2,0,3
+M01,Entities,0,3,13,0
+M01,Ground Decoration,0,3,0,3
+M01,Entities,0,4,13,0
+M01,Ground Decoration,0,4,0,3
+M01,Entities,0,5,13,0
+M01,Ground Decoration,0,5,0,3
+M01,Entities,0,6,13,0
+M01,Ground Decoration,0,6,0,3
+M01,Entities,0,7,13,0
+M01,Ground Decoration,0,7,0,3
+M01,Entities,0,8,13,0
+M01,Ground Decoration,0,8,0,3
+M01,Entities,0,9,13,0
+M01,Ground Decoration,0,9,0,3
+M01,Entities,0,10,13,0
+M01,Ground Decoration,0,10,0,3
+M01,Entities,0,11,13,0
+M01,Ground Decoration,0,11,0,3
+M01,Entities,0,12,13,0
+M01,Ground Decoration,0,12,0,3
+M01,Entities,0,13,13,0
+M01,Ground Decoration,0,13,0,3
+M01,Entities,0,14,13,0
+M01,Ground Decoration,0,14,0,3
+M01,Entities,0,15,13,0
+M01,Ground Decoration,0,15,0,3
+M01,Entities,0,16,13,0
+M01,Ground Decoration,0,16,2,3
+M01,Entities,0,17,13,0
+M01,Ground Decoration,0,17,2,3
+M01,Entities,0,18,13,0
+M01,Ground Decoration,0,18,2,3
+M01,Entities,0,19,13,0
+M01,Ground Decoration,0,19,2,3
+M01,Entities,0,20,13,0
+M01,Ground Decoration,0,20,0,3
+M01,Entities,0,21,13,0
+M01,Ground Decoration,0,21,0,3
+M01,Entities,0,22,13,0
+M01,Ground Decoration,0,22,0,3
+M01,Entities,0,23,13,0
+M01,Ground Decoration,0,23,0,3
+M01,Entities,0,24,13,0
+M01,Ground Decoration,0,24,0,3
+M01,Entities,0,25,13,0
+M01,Ground Decoration,0,25,0,3
+M01,Entities,0,26,13,0
+M01,Ground Decoration,0,26,0,3
+M01,Entities,0,27,13,0
+M01,Ground Decoration,0,27,0,3
+M01,Entities,0,28,13,0
+M01,Ground Decoration,0,28,0,3
+M01,Entities,0,29,13,0
+M01,Ground Decoration,0,29,0,3
+M01,Entities,0,30,13,0
+M01,Ground Decoration,0,30,0,3
+M01,Entities,0,31,13,0
+M01,Ground Decoration,0,31,0,3
+M01,Entities,0,32,13,0
+M01,Ground Decoration,0,32,0,3
+M01,Entities,0,33,13,0
+M01,Ground Decoration,0,33,0,3
+M01,Entities,0,34,13,0
+M01,Ground Decoration,0,34,0,3
+M01,Entities,0,35,13,0
+M01,Ground Decoration,0,35,0,3
+M01,Ground Decoration,1,3,0,15
+M01,Ground Decoration,1,4,0,15
+M01,Ground Decoration,1,5,0,15
+M01,Ground Decoration,1,6,0,15
+M01,Ground Decoration,1,7,0,15
+M01,Ground Decoration,1,8,0,15
+M01,Ground Decoration,1,9,0,15
+M01,Ground Decoration,1,10,0,15
+M01,Ground Decoration,1,11,0,15
+M01,Ground Decoration,1,12,0,15
+M01,Ground Decoration,1,13,0,15
+M01,Ground Decoration,1,14,0,15
+M01,Ground Decoration,1,15,0,15
+M01,Ground Decoration,1,16,2,15
+M01,Ground Decoration,1,17,2,15
+M01,Ground Decoration,1,18,2,15
+M01,Ground Decoration,1,19,2,15
+M01,Ground Decoration,1,20,0,15
+M01,Ground Decoration,1,21,0,15
+M01,Ground Decoration,1,22,0,15
+M01,Ground Decoration,1,23,0,15
+M01,Ground Decoration,1,24,0,15
+M01,Ground Decoration,1,25,0,15
+M01,Ground Decoration,1,26,0,15
+M01,Ground Decoration,1,27,0,15
+M01,Ground Decoration,1,28,0,15
+M01,Ground Decoration,1,29,0,15
+M01,Ground Decoration,1,30,0,15
+M01,Ground Decoration,1,31,0,15
+M01,Ground Decoration,1,32,0,15
+M01,Ground Decoration,1,33,0,15
+M01,Ground Decoration,2,3,0,15
+M01,Ground Decoration,3,3,0,15
+M01,Ground Decoration,4,3,0,15
+M01,Ground Decoration,5,3,0,15
+M01,Ground Decoration,6,3,0,15
+M01,Ground Decoration,7,3,0,15
+M01,Ground Decoration,8,3,0,15
+M01,Ground Decoration,9,3,0,15
+M01,Ground Decoration,2,33,0,15
+M01,Ground Decoration,3,33,0,15
+M01,Ground Decoration,4,33,0,15
+M01,Ground Decoration,5,33,0,15
+M01,Ground Decoration,6,33,0,15
+M01,Ground Decoration,7,33,0,15
+M01,Ground Decoration,8,33,0,15
+M01,Ground Decoration,9,33,0,15
+M01,Ground Decoration,9,4,0,15
+M01,Ground Decoration,9,5,0,15
+M01,Ground Decoration,9,6,0,15
+M01,Ground Decoration,9,7,0,15
+M01,Ground Decoration,9,8,0,15
+M01,Ground Decoration,9,9,0,15
+M01,Ground Decoration,9,10,0,15
+M01,Ground Decoration,9,11,0,15
+M01,Ground Decoration,9,12,0,15
+M01,Ground Decoration,9,13,0,15
+M01,Ground Decoration,9,14,0,15
+M01,Ground Decoration,9,15,0,15
+M01,Ground Decoration,9,29,0,15
+M01,Ground Decoration,9,30,0,15
+M01,Ground Decoration,9,31,0,15
+M01,Ground Decoration,9,32,0,15
+M01,Ground Decoration,2,16,2,1
+M01,Ground Decoration,3,16,2,1
+M01,Ground Decoration,2,19,2,1
+M01,Ground Decoration,3,19,2,1
+M01,Ground Decoration,2,17,2,15
+M01,Ground Decoration,3,17,2,15
+M01,Ground Decoration,2,18,2,15
+M01,Ground Decoration,3,18,2,15
