@@ -360,3 +360,68 @@ Anonymous adult male older dark wuxia villager, roughly 60, gray beard, dark ear
 
 
 仅文档交付，无 Java、运行时资源/manifest、正式剧情、存档、测试、CI/Ruleset、Issue 修改；正式 v22 与最近 FULL 575/575 基线不变，本轮 DOCS 不重跑 XML。D26.04B 美术样板已交付待评审；D26.05 行走候选下一步待用户授权，F10.12 引擎机制、F10.11D 玩家实机、正式美术、第二章及 RC2 仍未启动。
+
+## 14. D26.05 · 柳清禾四方向行走动画候选（2026-12-26）
+
+用户授权制作独立美术候选，基线 main `99ceff2fe055ba5af438708b3e7cc45225400035`、Main CI #612 success、正式 v22、最近 FULL 575/575。重新核对 A01、T01 原始 PNG 的 SHA-256 与 §8 完全一致；没有改动既有母稿。工具：ChatGPT 图像生成（具体模型版本 UNKNOWN）。W01 首稿、W02 修正稿分别保留原生 1086×1448 PNG；不是 8K 原稿，不作插值冒充原生。W02 在 W01 参考上纠正正/背面同腿重复；正式资源尚未批准。
+
+### 14.1 契约和加工
+
+实际核查 ActorSpriteAssets.Grid.frame、ActorSpriteArt 和 StoryArtPlan.walkFrame：三列四行、DOWN/LEFT/RIGHT/UP，列 0 静止、1/2 步态；行走进度四段 1/0/2/0，静止 0；NEAREST 采样；RGBA PNG，单帧 32×64、图集 96×256、逻辑 1×2 Tile，脚锚底中心 (16,63)。未来绑定 char_b，不增加永久 ID。当前未调用引擎或改配置。
+
+W02 以 A01/T01→W01→W02 的参考链生成；使用 ImageMagick alpha 40% 阈值、8 邻域连通组件提取 12 个独立主体 bounding boxes（每个 >10000 像素），按 y 分四行、各行 x 排序。统一等比缩放 17.6470588%（max 340px 高及 166px 宽，目标不超过 60px 高/30px 宽），Lanczos 后 alpha 45% 二值化，居中贴底，向上 1px 留透明边。输出为 RGBA 32×64 白边为零、无文字/网格/影子，保留每帧独立文件；不对已确认原稿做覆盖。统一比例仍是设计候选，未进行逐像素人工重绘。12 帧均非空、alpha 范围 0–255、最大底边 bbox y=63（开区间）且有四周透明像素，实测 bbox 顶部 y=3–5、左右边缘不越界；图集逐像素切片与独立帧相等，每方向三帧字节互异。GIF 4 帧按 1/0/2/0、每帧 160ms 循环、4× nearest 放大，另有四方向并列 512×256 GIF；GIF 底色为预览用，不属于 RGBA 游戏图集。
+
+地图预览使用用户既有 exploration.png（1280×720，SHA-256 `223a6b25ad665b4877adea0f522b42f2e572f7312c57102c41b233cb04519da9`），四方向静止帧按实际 960×540→1280×720 比例约43×85 像素，将四个同角色候选临时并排叠加至空地，非游戏内出现四名柳清禾、非本轮实际运行截图。未改旧背景、游戏地图或剧情。
+
+### 14.2 样板检查及剩余限制
+
+- W01 首稿正/背两步过于相似；W02 正/背脚步左右可区分，三列位置不跳格。低发髻、木簪、灰青/旧白/深青层叠衣摆、褐药囊与绑腿保留辨识锚点，与 A01 基本协调；并非逐像素身份或服装一致。
+- 侧面步帧近/远腿及手臂的交替仍偏弱，且两侧均可见药囊、实际佩戴侧需要正式绘制前核对；不得宣称步态最终验收。低分辨率缩放后发饰/面部细节有限，侧面细窄，对旧占位地图人物显得更精细、更修长。地图美术本身仍临时，未来 D26.08 统一人物与地图风格、光照和比例。当前 32×64 是可用样板规格，未冻结；若后续对比需更清晰，考虑已规划的 64×128 源帧而不改变逻辑显示尺寸。
+- 实际解码/尺寸/透明度/边界/帧字节及 ZIP CRC、归档逐项字节一致通过；GIF 4 帧解码和 160ms 间隔通过。地图、放大图及每帧姿态已静态视觉检查；真实 GPU/DPI、动作运动中重心、速度/步幅对应及玩家体验未测试。候选交付不等于正式艺术验收。
+
+### 14.3 归档清单
+
+根目录 `rpg-next-art/characters/char_b/`；原稿 `walk/`，导出 `exports/D26.05/`。24 个文件包括 2 原稿、1 atlas、12 PNG 独立帧、5 GIF、2 PNG 预览、README.txt、manifest.json。ZIP `rpg-next-art-char_b-A01-D26.05.zip`，2351705 bytes，SHA-256 `26a08c29bb24a68948ff44da834fdc9de5c4faf7987043ee0e193f9624ab53d8`，已保存用户文件库；同批 GIF 总览、地图图、4×图集预览独立保存。原稿不重复覆盖。文件清单如下：
+
+| 相对 char_b/ 路径 | 尺寸/格式 | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| exports/D26.05/README.txt | TXT | 949 | 7a701ab2fd4c6e4a2a9ff0e261494c09e6d0e78a46673fbc0ec33579a1bc4f28 |
+| exports/D26.05/char_b-A01-W02-96x256.png | 96×256 | 32749 | 6643b38dab6e5b7b60986d984a485d67d7cf4f743f83d78f11844a4107ff1738 |
+| exports/D26.05/frames/char_b-A01-W02-DOWN-0.png | 32×64 | 3249 | bbaa1e7049d20af9e4896d96e048c3641c8b5563fc8b6f0aabab625cbaf597a2 |
+| exports/D26.05/frames/char_b-A01-W02-DOWN-1.png | 32×64 | 3214 | c9b71e0a4d480708365f4d217399e6312c1350ac5d0c71a871d8c6cd052baae5 |
+| exports/D26.05/frames/char_b-A01-W02-DOWN-2.png | 32×64 | 3289 | f520de84074fd77a502a8d9eddde5dc24051f62241dbfb583ef1059268c2ea25 |
+| exports/D26.05/frames/char_b-A01-W02-LEFT-0.png | 32×64 | 2601 | a98215b875f864bc4ae7694f408df3cc7db590f41740e69ec6ab33b98244dab2 |
+| exports/D26.05/frames/char_b-A01-W02-LEFT-1.png | 32×64 | 3284 | eb2fa839e4794e57c142e620c3496a8a1cd8add197c4b974e3d47f55dba739ee |
+| exports/D26.05/frames/char_b-A01-W02-LEFT-2.png | 32×64 | 3178 | 3d7e2a2a21f4e12cc2d39a863d4213ec65bec7fe5ab925455123ff9b4e0f8b50 |
+| exports/D26.05/frames/char_b-A01-W02-RIGHT-0.png | 32×64 | 2585 | c1cf4eac41d51a3b3685ae015407506988784dcc9ace33ae0f41893c3c2c0dbe |
+| exports/D26.05/frames/char_b-A01-W02-RIGHT-1.png | 32×64 | 3327 | e147d5cbc9f097f58fede3b208fece3bf6c6bc3970017b6621f98525b1004ae6 |
+| exports/D26.05/frames/char_b-A01-W02-RIGHT-2.png | 32×64 | 3181 | 85684088ee3fc58730f7e34fdcb8aeadfa621cb343656a2396cbfeaf8f7adb37 |
+| exports/D26.05/frames/char_b-A01-W02-UP-0.png | 32×64 | 3168 | 4dba4be8cdd6d5fea2fb7fbc6458a9730320adfaf66a6ecc57f82f11c57e8d50 |
+| exports/D26.05/frames/char_b-A01-W02-UP-1.png | 32×64 | 3192 | f6b8d253f33f277a568620ca61639d2b534de153af5c27015572d39ded505870 |
+| exports/D26.05/frames/char_b-A01-W02-UP-2.png | 32×64 | 3235 | c12038d76e963cf57aae518dbbaa2f54fa533a2463a04c7a40bb7685a513d743 |
+| exports/D26.05/previews/char_b-A01-W02-DOWN.gif | 128×256 / 4 帧 | 29896 | 0dae159cce8a48eb624d4ec36ba22a09033e4ca7706c9c1486d19be8a8a91b18 |
+| exports/D26.05/previews/char_b-A01-W02-LEFT.gif | 128×256 / 4 帧 | 26234 | 42132f999f45c352cff27baf2bcdeb3a4729aaa500217ac9e4b48ec234d5234e |
+| exports/D26.05/previews/char_b-A01-W02-RIGHT.gif | 128×256 / 4 帧 | 25811 | 2730130893aaadb13ac52222a1d962e9f5a6a2ccbb5cef40e20f909ddae25554 |
+| exports/D26.05/previews/char_b-A01-W02-UP.gif | 128×256 / 4 帧 | 29948 | ad18561810d9e94df59cdb630fa1f72d3fcb3384bd0418f86eddaaf197dc62c4 |
+| exports/D26.05/previews/char_b-A01-W02-atlas-4x.png | 384×1024 | 46109 | 08ddc767c26eaee9f129cc909bbac407bcd20f7cd5bf00a462db664f1741923b |
+| exports/D26.05/previews/char_b-A01-W02-map-1280x720.png | 1280×720 | 168498 | 148bfa5d56b953fcc643816cf17f8077767d43a0cd4acd120bfec1be6369b5a3 |
+| exports/D26.05/previews/char_b-A01-W02-walk-loop.gif | 512×256 / 4 帧 | 103244 | 75757cc21098b64b3c595bb014ebe0884be57041bbc7117ce6064a1ff4677cab |
+| walk/char_b-A01-W01-master.png | 1086×1448 | 974241 | a01e0302279cfa98156f4d1d10c79c883e652d7ebff6140de2ec7a1f41557a7c |
+| walk/char_b-A01-W02-master.png | 1086×1448 | 985175 | 91abc754e53939b2201eda3b49aeacfb5da03939126cc99120d6b51a7486ab45 |
+| exports/D26.05/manifest.json | JSON | 5818 | 238ccf1c38b635dbf71a0a5cc3bb680bc492a92bbb4603ae35d10799da487b22 |
+
+### 14.4 实际生成提示词
+
+W01（输入 A01、T01 原稿）：
+
+```text
+Using the two supplied ORIGINAL RPG Next Liu Qinghe A01 concept and turnaround references, generate a high-native-resolution game pixel-art WALK CYCLE MASTER sheet, not a new character. EXACTLY 12 isolated full-body sprites in a clearly regular 3 columns × 4 rows grid, generous transparent separation around every sprite, no overlapping, no lines, no text, no numbering, no floor, no shadow. Equal cell sizes, each sprite aligned center, full body head and boots visible, same size across all 12. Portrait-oriented canvas if possible. Rows TOP to BOTTOM: DOWN (front facing camera), LEFT (true profile facing screen left), RIGHT (true profile facing screen right), UP (back facing camera). Each row columns LEFT to RIGHT: neutral idle both feet near each other, walking left-foot-forward with opposite arm swing, walking right-foot-forward with opposite arm swing. Make the two gait extremes genuinely distinct, modest practical steps, coherent clothing sway, locked body scale and pelvis without exaggerated bobbing. Fine hand-crafted 16-bit style pixel clusters, readable at 32x64 per frame, compact naturalized head slightly enlarged for small sprite readability, approximately 5-6 heads tall, near-orthographic game map view, no painterly blur. Faithfully preserve low black bun with unadorned wooden hairpin, muted gray-green short linen outer robe, dark teal cross collar and ivory inner collar, asymmetrical layered skirts, dark charcoal trousers, brown wrapped boots, brown crossbody herbal satchel on her anatomical right hip with strap over opposite shoulder (the frontal view's left side, back view's right side). Render left and right separately with correct satchel visibility, no mirroring. Quiet grounded Chinese dark wuxia aesthetic; natural muted palette, readable silhouette, no weapon, no new accessories. True transparent alpha outside figures. This is a non-production high-resolution sprite design master to later isolate and resample into a 96x256 atlas. Highest available native resolution.
+```
+
+W02（输入 W01 原稿）：
+
+```text
+Edit the supplied 12-frame transparent pixel-art master of Liu Qinghe. Keep the EXACT design, grid, dimensions, 12 sprites, scale, background transparent and row direction order exactly. Critical correction: in rows 1 (front) and 4 (back), column 2 and column 3 MUST be visibly opposite footsteps — column 2 has the screen-right boot forward, column 3 MUST have the screen-left boot forward. Keep the other boot clearly behind; swap the arm swing too. DO NOT mirror the torso, clothing or satchel; the satchel remains on the same anatomical hip and strap crosses the same way. In rows 2 (left profile) and 3 (right profile), clearly alternate which near/far leg and arm lead between columns 2 and 3; the front and back boots should trade occlusion and near/far lighting. Preserve existing idle column exactly as possible. No labels, no extra figures, no shadow, pixel art. Each sprite entirely within its own equal-sized cell, aligned with prior layout. Return one full sheet on genuine transparent alpha background, not a new design.
+```
+
+仅本次 D26.05 非正式候选交付；不改引擎、正式资源、剧情、存档、CI/Ruleset 或 Issue，不提交 PNG/GIF/ZIP；最近 FULL 575/575 基线未重跑。D26.06 战斗姿态样板下一阶段待授权，本轮不启动；D26.07/08、F10.12、F10.11D、第二章和 RC2 维持原边界。
