@@ -1,0 +1,1661 @@
+{
+  "format": 1,
+  "battleActors": {
+    "char_b": {
+      "IDLE": {
+        "image": "actors/char_b-A01-B01-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            0,
+            0,
+            64,
+            96,
+            360
+          ],
+          [
+            64,
+            0,
+            64,
+            96,
+            360
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": true
+      },
+      "ATTACK": {
+        "image": "actors/char_b-A01-B01-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            128,
+            0,
+            64,
+            96,
+            320
+          ],
+          [
+            0,
+            96,
+            64,
+            96,
+            120
+          ],
+          [
+            64,
+            96,
+            64,
+            96,
+            280
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "CAST": {
+        "image": "actors/char_b-A01-B01-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            128,
+            96,
+            64,
+            96,
+            320
+          ],
+          [
+            0,
+            192,
+            64,
+            96,
+            160
+          ],
+          [
+            64,
+            192,
+            64,
+            96,
+            240
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "HIT": {
+        "image": "actors/char_b-A01-B01-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            128,
+            192,
+            64,
+            96,
+            160
+          ],
+          [
+            0,
+            288,
+            64,
+            96,
+            240
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "DOWN": {
+        "image": "actors/char_b-A01-B01-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            64,
+            288,
+            64,
+            96,
+            1000
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      }
+    },
+    "char_a": {
+      "IDLE": {
+        "image": "actors/char_a-A01-B02-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            0,
+            0,
+            64,
+            96,
+            360
+          ],
+          [
+            64,
+            0,
+            64,
+            96,
+            360
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": true
+      },
+      "ATTACK": {
+        "image": "actors/char_a-A01-B02-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            128,
+            0,
+            64,
+            96,
+            320
+          ],
+          [
+            0,
+            96,
+            64,
+            96,
+            120
+          ],
+          [
+            64,
+            96,
+            64,
+            96,
+            280
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "CAST": {
+        "image": "actors/char_a-A01-B02-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            128,
+            96,
+            64,
+            96,
+            320
+          ],
+          [
+            0,
+            192,
+            64,
+            96,
+            160
+          ],
+          [
+            64,
+            192,
+            64,
+            96,
+            240
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "HIT": {
+        "image": "actors/char_a-A01-B02-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            128,
+            192,
+            64,
+            96,
+            160
+          ],
+          [
+            0,
+            288,
+            64,
+            96,
+            240
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "DOWN": {
+        "image": "actors/char_a-A01-B02-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            64,
+            288,
+            64,
+            96,
+            1000
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      }
+    },
+    "chapter_club": {
+      "IDLE": {
+        "image": "actors/club-B01-192x288.png",
+        "size": [
+          192,
+          288
+        ],
+        "frames": [
+          [
+            0,
+            0,
+            64,
+            96,
+            360
+          ],
+          [
+            64,
+            0,
+            64,
+            96,
+            360
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": true
+      },
+      "ATTACK": {
+        "image": "actors/club-B01-192x288.png",
+        "size": [
+          192,
+          288
+        ],
+        "frames": [
+          [
+            128,
+            0,
+            64,
+            96,
+            320
+          ],
+          [
+            0,
+            96,
+            64,
+            96,
+            120
+          ],
+          [
+            64,
+            96,
+            64,
+            96,
+            280
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "HIT": {
+        "image": "actors/club-B01-192x288.png",
+        "size": [
+          192,
+          288
+        ],
+        "frames": [
+          [
+            128,
+            96,
+            64,
+            96,
+            160
+          ],
+          [
+            0,
+            192,
+            64,
+            96,
+            240
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "DOWN": {
+        "image": "actors/club-B01-192x288.png",
+        "size": [
+          192,
+          288
+        ],
+        "frames": [
+          [
+            64,
+            192,
+            64,
+            96,
+            1000
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      }
+    },
+    "chapter_shortknife": {
+      "IDLE": {
+        "image": "actors/shortknife-B01-192x288.png",
+        "size": [
+          192,
+          288
+        ],
+        "frames": [
+          [
+            0,
+            0,
+            64,
+            96,
+            360
+          ],
+          [
+            64,
+            0,
+            64,
+            96,
+            360
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": true
+      },
+      "ATTACK": {
+        "image": "actors/shortknife-B01-192x288.png",
+        "size": [
+          192,
+          288
+        ],
+        "frames": [
+          [
+            128,
+            0,
+            64,
+            96,
+            320
+          ],
+          [
+            0,
+            96,
+            64,
+            96,
+            120
+          ],
+          [
+            64,
+            96,
+            64,
+            96,
+            280
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "HIT": {
+        "image": "actors/shortknife-B01-192x288.png",
+        "size": [
+          192,
+          288
+        ],
+        "frames": [
+          [
+            128,
+            96,
+            64,
+            96,
+            160
+          ],
+          [
+            0,
+            192,
+            64,
+            96,
+            240
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "DOWN": {
+        "image": "actors/shortknife-B01-192x288.png",
+        "size": [
+          192,
+          288
+        ],
+        "frames": [
+          [
+            64,
+            192,
+            64,
+            96,
+            1000
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      }
+    },
+    "char_d": {
+      "IDLE": {
+        "image": "actors/char_d-B01-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            0,
+            0,
+            64,
+            96,
+            360
+          ],
+          [
+            64,
+            0,
+            64,
+            96,
+            360
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": true
+      },
+      "ATTACK": {
+        "image": "actors/char_d-B01-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            128,
+            0,
+            64,
+            96,
+            320
+          ],
+          [
+            0,
+            96,
+            64,
+            96,
+            120
+          ],
+          [
+            64,
+            96,
+            64,
+            96,
+            280
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "HIT": {
+        "image": "actors/char_d-B01-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            128,
+            192,
+            64,
+            96,
+            160
+          ],
+          [
+            0,
+            288,
+            64,
+            96,
+            240
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "DOWN": {
+        "image": "actors/char_d-B01-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            64,
+            288,
+            64,
+            96,
+            1000
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      },
+      "CAST": {
+        "image": "actors/char_d-B01-192x384.png",
+        "size": [
+          192,
+          384
+        ],
+        "frames": [
+          [
+            128,
+            96,
+            64,
+            96,
+            320
+          ],
+          [
+            0,
+            192,
+            64,
+            96,
+            160
+          ],
+          [
+            64,
+            192,
+            64,
+            96,
+            240
+          ]
+        ],
+        "drawSize": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          1
+        ],
+        "loop": false
+      }
+    }
+  },
+  "staticImages": {
+    "char_a_neutral": {
+      "image": "portraits/char_a_neutral.png",
+      "size": [
+        256,
+        256
+      ],
+      "region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "drawSize": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_a_angry": {
+      "image": "portraits/char_a_angry.png",
+      "size": [
+        256,
+        256
+      ],
+      "region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "drawSize": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_a_worried": {
+      "image": "portraits/char_a_worried.png",
+      "size": [
+        256,
+        256
+      ],
+      "region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "drawSize": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_b_neutral": {
+      "image": "portraits/char_b_neutral.png",
+      "size": [
+        256,
+        256
+      ],
+      "region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "drawSize": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_b_happy": {
+      "image": "portraits/char_b_happy.png",
+      "size": [
+        256,
+        256
+      ],
+      "region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "drawSize": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_b_angry": {
+      "image": "portraits/char_b_angry.png",
+      "size": [
+        256,
+        256
+      ],
+      "region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "drawSize": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_b_sad": {
+      "image": "portraits/char_b_sad.png",
+      "size": [
+        256,
+        256
+      ],
+      "region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "drawSize": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_b_surprised": {
+      "image": "portraits/char_b_surprised.png",
+      "size": [
+        256,
+        256
+      ],
+      "region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "drawSize": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_b_worried": {
+      "image": "portraits/char_b_worried.png",
+      "size": [
+        256,
+        256
+      ],
+      "region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "drawSize": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_b_full": {
+      "image": "illustrations/char_b_full.png",
+      "size": [
+        512,
+        768
+      ],
+      "region": [
+        0,
+        0,
+        512,
+        768
+      ],
+      "drawSize": [
+        512,
+        768
+      ],
+      "anchor": [
+        256,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "item_herb": {
+      "image": "icons/herb.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "item_sword": {
+      "image": "icons/sword.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "item_coat": {
+      "image": "icons/coat.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "item_shoes": {
+      "image": "icons/shoes.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "item_charm": {
+      "image": "icons/charm.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "item_letter": {
+      "image": "icons/letter.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_a_full": {
+      "image": "illustrations/char_a_full.png",
+      "size": [
+        512,
+        768
+      ],
+      "region": [
+        0,
+        0,
+        512,
+        768
+      ],
+      "drawSize": [
+        512,
+        768
+      ],
+      "anchor": [
+        256,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_d_full": {
+      "image": "illustrations/char_d_full.png",
+      "size": [
+        512,
+        768
+      ],
+      "region": [
+        0,
+        0,
+        512,
+        768
+      ],
+      "drawSize": [
+        512,
+        768
+      ],
+      "anchor": [
+        256,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "char_d_neutral": {
+      "image": "portraits/char_d_neutral.png",
+      "size": [
+        256,
+        256
+      ],
+      "region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "drawSize": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "item_tonic": {
+      "image": "icons/tonic.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "item_antidote": {
+      "image": "icons/antidote.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "item_pill": {
+      "image": "icons/pill.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "story_copper_token": {
+      "image": "icons/copper_token.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "story_paper_kite": {
+      "image": "icons/paper_kite.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "story_medicine_package": {
+      "image": "icons/medicine_package.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "story_medical_compensation": {
+      "image": "icons/medical_compensation.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "story_q02_herb": {
+      "image": "icons/q02_herb.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "story_q03_letter": {
+      "image": "icons/q03_letter.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "skill_slash": {
+      "image": "icons/skill-slash.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "skill_wind": {
+      "image": "icons/skill-wind.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "skill_heal": {
+      "image": "icons/skill-heal.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "skill_thrust": {
+      "image": "icons/skill-thrust.png",
+      "size": [
+        128,
+        128
+      ],
+      "region": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "drawSize": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        0
+      ],
+      "sampling": "LINEAR"
+    },
+    "white_edge_herb": {
+      "image": "objects/white-edge.png",
+      "size": [
+        32,
+        32
+      ],
+      "region": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "drawSize": [
+        32,
+        32
+      ],
+      "anchor": [
+        16,
+        0
+      ],
+      "sampling": "NEAREST"
+    }
+  },
+  "characterArt": {
+    "char_a": {
+      "portraits": {
+        "NEUTRAL": "char_a_neutral",
+        "ANGRY": "char_a_angry",
+        "WORRIED": "char_a_worried"
+      },
+      "illustration": "char_a_full"
+    },
+    "char_b": {
+      "portraits": {
+        "NEUTRAL": "char_b_neutral",
+        "HAPPY": "char_b_happy",
+        "ANGRY": "char_b_angry",
+        "SAD": "char_b_sad",
+        "SURPRISED": "char_b_surprised",
+        "WORRIED": "char_b_worried"
+      },
+      "illustration": "char_b_full"
+    },
+    "char_d": {
+      "portraits": {
+        "NEUTRAL": "char_d_neutral"
+      },
+      "illustration": "char_d_full"
+    }
+  },
+  "itemIcons": {
+    "herb": "item_herb",
+    "sword": "item_sword",
+    "coat": "item_coat",
+    "shoes": "item_shoes",
+    "charm": "item_charm",
+    "letter": "item_letter",
+    "tonic": "item_tonic",
+    "antidote": "item_antidote",
+    "pill": "item_pill"
+  },
+  "storyItemIcons": {
+    "letter": "item_letter",
+    "copper_token": "story_copper_token",
+    "paper_kite": "story_paper_kite",
+    "medicine_package": "story_medicine_package",
+    "medical_compensation": "story_medical_compensation",
+    "q02_herb": "story_q02_herb",
+    "q03_letter": "story_q03_letter"
+  },
+  "skillIcons": {
+    "slash": "skill_slash",
+    "wind": "skill_wind",
+    "heal": "skill_heal",
+    "thrust": "skill_thrust"
+  },
+  "effects": {
+    "b3_slash": {
+      "image": "effects/skill-effects-192x256.png",
+      "size": [
+        192,
+        256
+      ],
+      "strip": [
+        0,
+        0,
+        64,
+        64,
+        3
+      ],
+      "drawSize": [
+        48,
+        48
+      ]
+    },
+    "b3_wind": {
+      "image": "effects/skill-effects-192x256.png",
+      "size": [
+        192,
+        256
+      ],
+      "strip": [
+        0,
+        64,
+        64,
+        64,
+        3
+      ],
+      "drawSize": [
+        48,
+        48
+      ]
+    },
+    "b3_heal": {
+      "image": "effects/skill-effects-192x256.png",
+      "size": [
+        192,
+        256
+      ],
+      "strip": [
+        0,
+        128,
+        64,
+        64,
+        3
+      ],
+      "drawSize": [
+        48,
+        48
+      ]
+    },
+    "b3_thrust": {
+      "image": "effects/skill-effects-192x256.png",
+      "size": [
+        192,
+        256
+      ],
+      "strip": [
+        0,
+        192,
+        64,
+        64,
+        3
+      ],
+      "drawSize": [
+        48,
+        48
+      ]
+    }
+  },
+  "skills": {
+    "slash": {
+      "windupMs": 320,
+      "travelMs": 0,
+      "recoveryMs": 400,
+      "motion": "LUNGE",
+      "cue": "DEFAULT",
+      "impactEffect": "b3_slash"
+    },
+    "wind": {
+      "windupMs": 320,
+      "travelMs": 0,
+      "recoveryMs": 400,
+      "motion": "LUNGE",
+      "cue": "DEFAULT",
+      "impactEffect": "b3_wind"
+    },
+    "heal": {
+      "windupMs": 320,
+      "travelMs": 0,
+      "recoveryMs": 400,
+      "motion": "LUNGE",
+      "cue": "DEFAULT",
+      "impactEffect": "b3_heal"
+    },
+    "thrust": {
+      "windupMs": 320,
+      "travelMs": 0,
+      "recoveryMs": 400,
+      "motion": "LUNGE",
+      "cue": "DEFAULT",
+      "impactEffect": "b3_thrust"
+    }
+  }
+}

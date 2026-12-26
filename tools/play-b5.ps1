@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string]$Zip = (Join-Path $HOME 'Downloads/rpg-next-D26.09C3-B5.zip'),
+    [string]$Zip = (Join-Path $HOME 'Downloads/rpg-next-D26.09C3-B5a.zip'),
     [switch]$CheckOnly
 )
 Set-StrictMode -Version Latest
@@ -13,12 +13,12 @@ Write-Host "START $start"
 Push-Location $repo
 try {
     $archive = (Resolve-Path -LiteralPath $Zip).Path
-    if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '15acbfbac998cc0cbd94590a1c799290d0336b43a58a0c4ed48b05b47adea8fc') {
+    if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '1fbdd4cd526e2ca3b256b28678faadb5b0c0d5f71ef8bc4ecee37fdf1d900979') {
         throw 'Unexpected B5 ZIP. Use the original archive without repacking.'
     }
     $run = Join-Path ([IO.Path]::GetTempPath()) ('rpg-next-b5-' + [Guid]::NewGuid().ToString('N'))
     Expand-Archive -LiteralPath $archive -DestinationPath $run
-    $root = Join-Path $run 'chapter-01-art-d26-09c3-b5'
+    $root = Join-Path $run 'chapter-01-art-d26-09c3-b5a'
     $env:RPG_NEXT_B5_PACK = Join-Path $root 'content-pack'
     Write-Host "Pack $env:RPG_NEXT_B5_PACK"
     & ./gradlew.bat :launcher-desktop:installDist :engine-gdx:test --tests 'com.valuetodays.rpgnext.gdx.ChapterOnePlaythroughTest.b5ConsolidatedRouteAndEnding' --rerun --no-build-cache
@@ -26,7 +26,7 @@ try {
         throw "B5 regression failed ($LASTEXITCODE)"
     }
     $report = Join-Path $repo 'engine-gdx/build/test-results/test/TEST-com.valuetodays.rpgnext.gdx.ChapterOnePlaythroughTest.xml'
-    if (-not (Select-String -LiteralPath $report -SimpleMatch 'B5_ROUTE_PASS chapter-01-art-d26-09c3-b5' -Quiet)) {
+    if (-not (Select-String -LiteralPath $report -SimpleMatch 'B5_ROUTE_PASS chapter-01-art-d26-09c3-b5a' -Quiet)) {
         throw 'Missing external B5 route receipt'
     }
     & pwsh -NoProfile -File (Join-Path $root 'Verify-ArtCandidate.ps1') -Repo $repo

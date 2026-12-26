@@ -1575,11 +1575,11 @@ class ChapterOnePlaythroughTest {
         String external = System.getenv("RPG_NEXT_B5_PACK");
         StoryContentBundle bundle;
         if (external == null || external.isBlank()) {
-            bundle = HerbCandidateTest.candidate(directory.resolve("B5 累计候选"));
+            bundle = ExternalPresentationCandidateTest.candidate(directory.resolve("B5a 累计候选"));
         } else {
             bundle = StoryContentBundle.load(Path.of(external));
-            assertEquals("chapter-01-art-d26-09c3-b5", bundle.manifest().revision());
         }
+        assertEquals("chapter-01-art-d26-09c3-b5a", bundle.manifest().revision());
         assertEquals("objects/white-edge.png", bundle.staticImages().require("white_edge_herb").path());
         consolidatedRoute(new Playthrough(bundle), true);
         System.out.println("B5_ROUTE_PASS " + bundle.manifest().revision());
