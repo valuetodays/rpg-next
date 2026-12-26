@@ -1,0 +1,20 @@
+map,layer,x,row,from,to
+M02,Entities,10,15,7,0
+M02,Ground Decoration,10,15,0,6
+M02,Ground Decoration,10,14,0,4
+M03,Entities,8,13,7,0
+M03,Ground Decoration,8,13,0,6
+M03,Ground Decoration,8,12,0,4
+M03,Entities,12,5,9,0
+M03,Entities,13,5,9,0
+M03,Entities,15,5,9,0
+M03,Entities,16,5,9,0
+M05,Entities,10,15,7,0
+M05,Ground Decoration,10,15,0,6
+M05,Ground Decoration,10,14,0,4
+M08,Entities,0,4,16,0
+M08,Ground Decoration,0,4,0,6
+M08,Ground Decoration,1,4,0,4
+M09,Entities,0,4,16,0
+M09,Ground Decoration,0,4,0,6
+M09,Ground Decoration,1,4,0,4

@@ -34,7 +34,21 @@ class PharmacyCounterPlaytestRegressionTest {
     }
 
     private void play(boolean mainFirst, boolean edge) throws Exception {
-        var p = new ChapterOnePlaythroughTest.Playthrough();
+        play(mainFirst, edge, false);
+    }
+
+    @Test void confirmOnClearedFloorThenDeliverFromAisle() throws Exception {
+        play(true, true, true);
+    }
+
+    @Test void confirmFromAisleThenDeliverOnClearedFloor() throws Exception {
+        play(false, false, true);
+    }
+
+    private void play(boolean mainFirst, boolean edge, boolean cleared) throws Exception {
+        var p = cleared
+            ? new ChapterOnePlaythroughTest.Playthrough(InteriorDoorCandidateTest.candidate(directory.resolve("pack")))
+            : new ChapterOnePlaythroughTest.Playthrough();
         p.openInvestigation();
         if (mainFirst) {
             p.talkRegion("pharmacy_counter", "pharmacy_evidence_before");
@@ -49,7 +63,7 @@ class PharmacyCounterPlaytestRegressionTest {
         p.game.closeShop();
         p.door("exit_to_m01", "M01", "from_pharmacy");
         p.door("pharmacy_door", "M03", "player");
-        leftCounter(p, edge, "q02_confirm", mainFirst);
+        leftCounter(p, cleared, edge, "q02_confirm", mainFirst);
         p.drain();
         p.flag("q02_confirmed");
         assertEquals(mainFirst, p.game.runtime().progress().flag("pharmacy_investigated"));
@@ -67,7 +81,7 @@ class PharmacyCounterPlaytestRegressionTest {
         p.talkRegion("q02_herb", "q02_collect");
         p.door("west_exit", "M01", "from_m04");
         p.door("pharmacy_door", "M03", "player");
-        leftCounter(p, !edge, "q02_deliver", true);
+        leftCounter(p, cleared, !edge, "q02_deliver", true);
         p.drain();
         p.flag("q02_delivered");
         p.door("exit_to_m01", "M01", "from_pharmacy");
@@ -78,7 +92,7 @@ class PharmacyCounterPlaytestRegressionTest {
         p.flag("q02_thanked");
     }
 
-    private void leftCounter(ChapterOnePlaythroughTest.Playthrough p, boolean edge, String event,
+    private void leftCounter(ChapterOnePlaythroughTest.Playthrough p, boolean cleared, boolean edge, String event,
                              boolean investigated) throws Exception {
         assertEquals(new TilePosition(8, 2), p.player());
         for (int i = 0; i < 3; i++) {
@@ -88,12 +102,15 @@ class PharmacyCounterPlaytestRegressionTest {
             step(p, Direction.UP);
         }
         if (edge) {
-            // The actual solid counter occupies (12,8); pressing toward it sets facing, not position.
+            // B2 opens (12,8). Face the retained counter one tile farther north.
             step(p, Direction.RIGHT);
+            if (cleared) {
+                step(p, Direction.UP);
+            }
         }
-        TilePosition origin = edge ? new TilePosition(11, 8) : new TilePosition(11, 7);
-        TilePosition target = edge ? new TilePosition(12, 8) : new TilePosition(11, 8);
-        Direction direction = edge ? Direction.RIGHT : Direction.UP;
+        TilePosition origin = edge ? new TilePosition(cleared ? 12 : 11, 8) : new TilePosition(11, 7);
+        TilePosition target = edge ? new TilePosition(12, cleared ? 9 : 8) : new TilePosition(11, 8);
+        Direction direction = edge && !cleared ? Direction.RIGHT : Direction.UP;
         assertEquals(origin, p.player());
         assertEquals(direction, p.game.runtime().facing("player"));
         assertTrue(p.game.isActiveIdentity("char_a"));
