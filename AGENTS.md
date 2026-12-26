@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 B4 白沿草
+## Current handoff · D26.09C3 B5 集中试玩
+
+[B5 累计候选及验收路线](docs/design/d26-09c3-b5-playtest.md) 包含东桥、室内门槛、药铺、村西和白沿草。B4 #227 / Main #666 FULL 610/610。B5 新增累计候选八图至结局回归，工程证据见关联 PR。玩家集中试玩待反馈，左 Shift 仅调试。保留 v22 和历史候选，不关反馈，不启动后续批次。
+
+## Historical handoff · D26.09C3 B4 白沿草
 
 [B4 白沿草地图物件](docs/design/d26-09c3-b4-herb.md) 在村西候选上复用静态图与一次性采集事件。仅测试资源使用 32×32 成品，不改 v22。基线 #664 FULL 606/606。B5 综合回归后集中试玩。
 
