@@ -51,12 +51,7 @@ final class NeighborMapProjection {
         }
     }
 
-    private record Edge(Side side, TiledBlockoutMap map, float x, float y) {
-        boolean covers(float centerY, float viewHeight) {
-            float half = viewHeight / 2f;
-            return centerY - half >= y && centerY + half <= y + map.height() * (float) map.tileWidth();
-        }
-
+    private record Edge(Side side, TiledBlockoutMap map, float x, int offsetY) {
         float width() {
             return map.width() * (float) map.tileWidth();
         }
@@ -91,7 +86,7 @@ final class NeighborMapProjection {
                 throw new IllegalArgumentException("Visual seam has no vertical overlap: " + current.id() + "/" + side);
             }
             float x = (side == Side.EAST ? current.width() : -neighbor.width()) * (float) current.tileWidth();
-            edges.add(new Edge(side, neighbor, x, reference.offsetY() * (float) current.tileWidth()));
+            edges.add(new Edge(side, neighbor, x, reference.offsetY()));
         }
         return new NeighborMapProjection(edges);
     }
@@ -100,12 +95,8 @@ final class NeighborMapProjection {
         return !edges.isEmpty();
     }
 
-    /**
-     * Extend the permitted camera center toward an opted-in edge only when the
-     * full vertical viewport is covered by the neighbour. Half a viewport is the
-     * maximum possible reveal, even on a fractional tile or with a camera shake.
-     */
-    Limits limits(TileMap grid, float centerY, float viewWidth, float viewHeight) {
+    /** A linked edge can reveal up to half the viewport, regardless of vertical scroll. */
+    Limits limits(TileMap grid, float viewWidth) {
         float half = viewWidth / 2f;
         float world = grid.worldWidth();
         if (world <= viewWidth) {
@@ -114,9 +105,6 @@ final class NeighborMapProjection {
         float min = half;
         float max = world - half;
         for (Edge edge : edges) {
-            if (!edge.covers(centerY, viewHeight)) {
-                continue;
-            }
             float extent = Math.min(half, edge.width());
             if (edge.side() == Side.WEST) {
                 min -= extent;
@@ -125,19 +113,6 @@ final class NeighborMapProjection {
             }
         }
         return new Limits(min, max);
-    }
-
-    float targetX(TileMap grid, float playerX, float centerY, float viewWidth, float viewHeight) {
-        Limits limits = limits(grid, centerY, viewWidth, viewHeight);
-        float half = viewWidth / 2f;
-        float target = playerX;
-        if (limits.min() < half) {
-            target -= Math.max(0, half - playerX);
-        }
-        if (limits.max() > grid.worldWidth() - half) {
-            target += Math.max(0, half - (grid.worldWidth() - playerX));
-        }
-        return limits.clamp(target);
     }
 
     /** Tiles intersecting the actual camera; the orthographic clip volume clips the last partial tile. */
@@ -151,9 +126,6 @@ final class NeighborMapProjection {
         float bottom = centerY - viewHeight / 2f;
         float top = centerY + viewHeight / 2f;
         for (Edge edge : edges) {
-            if (!edge.covers(centerY, viewHeight)) {
-                continue;
-            }
             // The adjacent strip is distinct from current terrain. A caller must
             // use the constrained camera; reject rather than draw beyond half.
             if (edge.side() == Side.WEST && centerX < 0
@@ -163,18 +135,29 @@ final class NeighborMapProjection {
             float size = edge.map().tileWidth();
             int x0 = clampIndex((int) Math.floor((left - edge.x()) / size), edge.map().width());
             int x1 = clampIndex((int) Math.ceil((right - edge.x()) / size), edge.map().width());
-            int y0 = clampIndex((int) Math.floor((bottom - edge.y()) / size), edge.map().height());
-            int y1 = clampIndex((int) Math.ceil((top - edge.y()) / size), edge.map().height());
+            if (x0 >= x1) {
+                continue;
+            }
+            // Work in current-map rows so even short or offset neighbours cover the visible strip.
+            int y0 = clampIndex((int) Math.floor(bottom / size), grid.rows());
+            int y1 = clampIndex((int) Math.ceil(top / size), grid.rows());
+            int height = edge.map().height();
             for (var layer : edge.map().tileLayers()) {
                 if (!STATIC_LAYERS.contains(layer.name())) {
                     continue;
                 }
+                // Extend only terrain. Repeating the full edge would clone walls and trees.
+                boolean terrain = layer.name().equals("Ground") || layer.name().equals("Ground Decoration");
                 for (int y = y0; y < y1; y++) {
-                    int row = edge.map().height() - 1 - y;
+                    int sourceY = y - edge.offsetY();
+                    if (!terrain && (sourceY < 0 || sourceY >= height)) {
+                        continue;
+                    }
+                    int row = height - 1 - clampIndex(sourceY, height - 1);
                     for (int x = x0; x < x1; x++) {
                         int gid = layer.gidAt(row * edge.map().width() + x);
                         if (gid > 0) {
-                            tiles.add(new Tile(edge.map(), gid, edge.x() + x * size, edge.y() + y * size));
+                            tiles.add(new Tile(edge.map(), gid, edge.x() + x * size, y * size));
                         }
                     }
                 }

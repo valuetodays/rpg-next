@@ -112,7 +112,11 @@ class VillageBankSeamTest {
         var west = maps.neighbors("M04");
         camera.update(village, GroundAnchor.atTile(village, 43, 17), "M01", 1, .016f, east);
         var right = east.visibleTiles(village, camera.x(), camera.y(), 690, 337);
-        assertTrue(right.stream().anyMatch(t -> t.gid() == 4 && t.x() == village.worldWidth() + 7 * 32
+        // With centered tracking column 7 first intersects the viewport on the next step.
+        assertTrue(right.stream().noneMatch(t -> t.x() >= village.worldWidth() + 7 * 32));
+        camera.update(village, GroundAnchor.atTile(village, 44, 17), "M01", 1, .016f, east);
+        var atPortal = east.visibleTiles(village, camera.x(), camera.y(), 690, 337);
+        assertTrue(atPortal.stream().anyMatch(t -> t.gid() == 4 && t.x() == village.worldWidth() + 7 * 32
             && t.y() == (27 - 16 + 3) * 32));
         assertTrue(right.stream().anyMatch(t -> t.gid() == 14 && t.x() == village.worldWidth()));
         assertTrue(right.stream().anyMatch(t -> t.gid() == 3 && t.x() == village.worldWidth()
@@ -151,6 +155,64 @@ class VillageBankSeamTest {
                 assertTrue(strip.stream().anyMatch(t -> t.x() == edge && t.y() == y && t.gid() == 4));
                 assertFalse(strip.stream().anyMatch(t -> t.x() == edge && t.y() == y && t.gid() == 3));
             }
+        }
+    }
+
+    @Test
+    void walkingNorthAndSouthByEquipmentShopNeverChangesHorizontalFraming() throws IOException {
+        var maps = candidate().maps();
+        var grid = maps.map("M01").collision().grid();
+        var east = maps.neighbors("M01");
+        var camera = new ExplorationCamera();
+        for (int step = 0; step <= 2 * (grid.rows() - 1); step++) {
+            int y = grid.rows() - 1 - Math.abs(grid.rows() - 1 - step);
+            var anchor = GroundAnchor.atTile(grid, 46, y);
+            camera.update(grid, anchor, "M01", 1, .1f, east);
+            assertEquals(anchor.x(), camera.x(), .001f);
+            var tiles = east.visibleTiles(grid, camera.x(), camera.y(), 690, 337);
+            int first = camera.firstTileY(grid);
+            int end = camera.endTileY(grid);
+            // 345px minus 48px from the seam exposes 297px, including a partial tenth column.
+            var covered = new java.util.HashSet<TilePosition>();
+            for (var tile : tiles) {
+                int col = (int) (tile.x() - grid.worldWidth()) / 32;
+                int row = (int) tile.y() / 32;
+                assertTrue(col >= 0 && col < 10 && row >= first && row < end);
+                if (row < 3 || row >= 31) {
+                    assertTrue(tile.gid() == 1 || (row < 3 && tile.gid() == 3));
+                }
+                if (row < 3 ? tile.gid() == 3 : tile.gid() == 1) {
+                    covered.add(new TilePosition(col, row));
+                }
+            }
+            assertEquals(10 * (end - first), covered.size(), "missing terrain at step " + step);
+        }
+    }
+
+    @Test
+    void horizontalTrackingStaysCenteredAtBothSpeedsAndInBothDirections() throws IOException {
+        var maps = candidate().maps();
+        var camera = new ExplorationCamera();
+        for (String id : java.util.List.of("M01", "M04")) {
+            var grid = maps.map(id).collision().grid();
+            var neighbors = maps.neighbors(id);
+            boolean east = id.equals("M01");
+            var start = GroundAnchor.atTile(grid, east ? 34 : 13, east ? 17 : 14);
+            for (float seconds : new float[] {.2f, .1f}) {
+                for (int frame = 0; frame <= 160; frame++) {
+                    float travel = (80 - Math.abs(frame - 80)) * 4f;
+                    var anchor = new GroundAnchor(start.x() + (east ? travel : -travel), start.y());
+                    camera.update(grid, anchor, id, 1, seconds / 8, neighbors);
+                    assertEquals(anchor.x(), camera.x(), .001f, id + " frame " + frame);
+                    if (frame == 80) {
+                        camera.update(grid, anchor, id, 1, 1f, neighbors);
+                        assertEquals(anchor.x(), camera.x(), .001f);
+                    }
+                }
+            }
+            var outer = GroundAnchor.atTile(grid, east ? 1 : grid.columns() - 2, 10);
+            camera.update(grid, outer, id, 1, .1f, neighbors);
+            assertEquals(east ? 345f : grid.worldWidth() - 345f, camera.x(), .001f);
         }
     }
 }
