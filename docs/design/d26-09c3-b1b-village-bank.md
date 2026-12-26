@@ -2,7 +2,9 @@
 
 ## B1b2 · 过桥路线视觉修正
 
-玩家在 B1b 实机截图中指出两段木台之间断开，要求一眼可辨能过桥。B1b2 独立候选使用连续木桥，保留六芒星与原剧情门禁。仅更新测试与文档，正式 v22、原 B3、原 B1b 不变，实机复验待办。
+玩家在 B1b 实机截图中指出两段木台之间断开，要求一眼可辨能过桥。B1b2 独立候选使用连续木桥，保留六芒星与原剧情门禁。仅更新测试与文档，正式 v22、原 B3、原 B1b 不变，2026-12-26 玩家确认木桥视觉修正复验通过。此结论仅覆盖本次木桥反馈。
+
+[PR #222](https://github.com/valuetodays/rpg-next/pull/222) 已合并。[PR CI #655](https://github.com/valuetodays/rpg-next/actions/runs/51950069292) 与 [Main CI #656](https://github.com/valuetodays/rpg-next/actions/runs/51950551762) 均 FULL SUCCESS，实际 XML 595/595，零失败、错误或跳过。工程 main 为 `1c2d423bce3b20e62bca0fceda88c2b9556b93f1`。
 
 原 B1b [PR #221](https://github.com/valuetodays/rpg-next/pull/221#issuecomment-8093112777) 两轮 FULL 594/594。用户截图说明原检查只覆盖了两岸地标，未检查桥面连通。现在沿原路在 M01 第 47 列第 17–19 行与 M04 第 0 列第 12–14 行（Tiled 从零计）把 6 格水面换成既有木板 GID 4。上下游仍有水，桥面纵向三格、横跨五格，两端接土路，无树冠、木墙或水缝覆盖。沿路触碰六芒星切图，桥心仍属于不可步行的地图边界，不支持绕过标记自由过桥。
 

@@ -1,10 +1,8 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 B1b isolated village/bank candidate
+## Current handoff · B1b2 bridge accepted
 
-玩家在 B1b 实机截图中指出两段木台之间断开，要求一眼可辨能过桥。B1b2 独立候选使用连续木桥，保留六芒星与原剧情门禁。仅更新测试与文档，正式 v22、原 B3、原 B1b 不变，实机复验待办。
-
-已获授权按第一章原双图方案继续 B1b。独立外置候选 chapter-01-art-d26-09c3-b1b，使用 B1a 静态投影。村口与东岸之间为窄水道和木栈台，保留原六芒星、门禁、出生点及碰撞。测试专用布局差异与回归用例已提交，实际 CI 以 PR/Main 证据为准。Windows 外置包自检和玩家画面待验证。原 B3 与正式 v22 保持只读，大地图仅作后续章节试点记录。不启动 B2、第二章或 RC2，不关反馈 Issue。 [B1b](docs/design/d26-09c3-b1b-village-bank.md)。
+2026-12-26 玩家确认 [B1b2 木桥视觉修正](docs/design/d26-09c3-b1b-village-bank.md) 通过。工程 #656 FULL 595/595。新增 [C3-20](docs/design/d26-09c3-playtest-feedback.md) 行走时按左 Shift 快速移动，仅记录，未开发。此次验收范围为木桥，未扩大到整个 B 批次。
 
 ## Historical handoff · Future village pilot, design only (2026-12-26)
 
