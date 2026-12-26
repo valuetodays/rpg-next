@@ -107,12 +107,41 @@ class VillageBankSeamTest {
             && t.y() == (27 - 16 + 3) * 32));
         assertTrue(right.stream().anyMatch(t -> t.gid() == 14 && t.x() == village.worldWidth()));
         assertTrue(right.stream().anyMatch(t -> t.gid() == 3 && t.x() == village.worldWidth()
-            && t.y() == 17 * 32));
+            && t.y() == 19 * 32));
         assertFalse(right.stream().anyMatch(t -> t.gid() == 16));
         camera.update(bank, GroundAnchor.atTile(bank, 3, 14), "M04", 2, .016f, west);
         var left = west.visibleTiles(bank, camera.x(), camera.y(), 690, 337);
         assertTrue(left.stream().anyMatch(t -> t.gid() == 8 && t.x() == -8 * 32));
         assertTrue(left.stream().anyMatch(t -> t.gid() == 4 && t.x() == -2 * 32));
-        assertTrue(left.stream().anyMatch(t -> t.gid() == 3 && t.x() == -32 && t.y() == 14 * 32));
+        assertTrue(left.stream().anyMatch(t -> t.gid() == 3 && t.x() == -32 && t.y() == 16 * 32));
+    }
+
+    @Test
+    void continuousBridgeSpansBothMapsOnAllThreeRoadRows() throws IOException {
+        var maps = candidate().maps();
+        for (String id : java.util.List.of("M01", "M04")) {
+            boolean village = id.equals("M01");
+            var map = maps.map(id);
+            var grid = map.collision().grid();
+            var strip = maps.neighbors(id).visibleTiles(grid, village ? grid.worldWidth() : 0,
+                village ? 592 : 496, 690, 337);
+            for (int row = 17; row <= 19; row++) {
+                int localRow = village ? row : row - 5;
+                for (int x = village ? 45 : 0; x <= (village ? 47 : 1); x++) {
+                    int index = localRow * map.width() + x;
+                    for (var layer : map.tileLayers()) {
+                        switch (layer.name()) {
+                            case "Ground Decoration" -> assertEquals(4, layer.gidAt(index));
+                            case "Entities", "Foreground" -> assertEquals(0, layer.gidAt(index));
+                            default -> { }
+                        }
+                    }
+                }
+                int y = (map.height() - 1 - localRow) * 32;
+                int edge = village ? grid.worldWidth() : -32;
+                assertTrue(strip.stream().anyMatch(t -> t.x() == edge && t.y() == y && t.gid() == 4));
+                assertFalse(strip.stream().anyMatch(t -> t.x() == edge && t.y() == y && t.gid() == 3));
+            }
+        }
     }
 }
