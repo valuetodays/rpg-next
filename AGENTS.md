@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · Future village pilot, design only (2026-12-26)
+## Current handoff · D26.09C3 B1b isolated village/bank candidate
+
+已获授权按第一章原双图方案继续 B1b。独立外置候选 chapter-01-art-d26-09c3-b1b，使用 B1a 静态投影。村口与东岸之间为窄水道和木栈台，保留原六芒星、门禁、出生点及碰撞。测试专用布局差异与回归用例已提交，实际 CI 以 PR/Main 证据为准。Windows 外置包自检和玩家画面待验证。原 B3 与正式 v22 保持只读，大地图仅作后续章节试点记录。不启动 B2、第二章或 RC2，不关反馈 Issue。 [B1b](docs/design/d26-09c3-b1b-village-bank.md)。
+
+## Historical handoff · Future village pilot, design only (2026-12-26)
 
 用户确认后续章节选一个村庄试点同一张室外大地图。A、B 两个明示传送点之间的道路永久仅供观景，禁止玩家进入，跨区只走传送。候选技术方案与规模待验证。本轮只记录，不启动试点、第二章或第一章迁移，B1b 暂停。B1a 工程基线仍为 #648 FULL 591/591，原 B3 与正式 v22 保持不变。 [设计记录](docs/design/regional-map-village-pilot.md)。
 

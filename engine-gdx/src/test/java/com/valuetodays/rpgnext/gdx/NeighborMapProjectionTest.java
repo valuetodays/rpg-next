@@ -21,7 +21,7 @@ class NeighborMapProjectionTest {
         return root;
     }
 
-    private static void property(Path file, String key, String value) throws IOException {
+    static void property(Path file, String key, String value) throws IOException {
         JsonValue map = new JsonReader().parse(Files.readString(file));
         JsonValue prop = new JsonValue(JsonValue.ValueType.object);
         prop.addChild("name", new JsonValue(key));
