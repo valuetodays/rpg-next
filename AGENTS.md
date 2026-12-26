@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 B3 村西岔路
+## Current handoff · D26.09C3 B4 白沿草
+
+[B4 白沿草地图物件](docs/design/d26-09c3-b4-herb.md) 在村西候选上复用静态图与一次性采集事件。仅测试资源使用 32×32 成品，不改 v22。基线 #664 FULL 606/606。B5 综合回归后集中试玩。
+
+## Historical handoff · D26.09C3 B3 村西岔路
 
 [村西候选](docs/design/d26-09c3-b3-west.md) 承接 B2 #225（Main #662 FULL 604/604），只在原有可走地面铺两条回村小路，用水面表示原有西界。独立候选 b3-west 与历史美术包 d26-09b3 分开。没有新增地图、传送或剧情。B2、村西与调试步速待集中试玩，后续 B4 白沿草。
 
