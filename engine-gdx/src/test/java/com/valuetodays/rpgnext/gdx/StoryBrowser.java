@@ -18,6 +18,7 @@ final class StoryBrowser {
     private final StoryIndex index;
     private final StoryCoverage coverage;
     private final List<StoryAudit.Finding> findings;
+    private final List<StoryAccess.Risk> risks;
     private final StringBuilder out = new StringBuilder();
 
     StoryBrowser(StoryContentBundle bundle, StoryIndex index, StoryCoverage coverage) {
@@ -25,6 +26,7 @@ final class StoryBrowser {
         this.index = index;
         this.coverage = coverage;
         findings = StoryAudit.check(bundle, index);
+        risks = StoryAccess.check(bundle, index);
     }
 
     static String esc(Object value) {
@@ -59,7 +61,7 @@ final class StoryBrowser {
             esc(bundle.manifest().revision()), "<br>", String.valueOf(bundle.manifest().maps().size()), " 张地图　",
             String.valueOf(index.nodes().size()), " 个事件　", String.valueOf(index.links().size()), " 条关联</div></header>",
             "<nav><button data-tab='events'>事件与对白</button><button data-tab='tasks'>主线与支线</button>",
-            "<button data-tab='audit'>复查 ", String.valueOf(findings.size()),
+            "<button data-tab='audit'>复查 ", String.valueOf(findings.size()), " · 地图 ", String.valueOf(risks.size()),
             "</button><button data-tab='coverage'>路线覆盖</button></nav>");
         directory();
         tasks();
@@ -214,6 +216,20 @@ final class StoryBrowser {
             }
             put("</div></div>");
         }
+        put("<h2>地图交互复查</h2><p>按所有出生点、静态碰撞和四方向邻格计算。演员使用初始锚点，",
+            "未模拟移动和剧情状态。经过自动触发区时，是否触发取决于当时的条件。每条只对应一个触发入口。</p>");
+        if (risks.isEmpty()) {
+            put("<p>未发现静态交互障碍。</p>");
+        }
+        for (var risk : risks) {
+            put("<div class='row'><b>", risk.result().name(), "</b><div>");
+            jump(risk.event(), risk.event());
+            put("　", esc(risk.detail()));
+            if (coverage != null) {
+                put("<br>事件完成回执　", esc(routes(coverage.rows(EVENT).get(risk.event()))));
+            }
+            put("</div></div>");
+        }
         put("</section>");
     }
 
@@ -249,19 +265,20 @@ final class StoryBrowser {
 
     public static void main(String[] args) throws Exception {
         if (args.length > 1) {
-            throw new IllegalArgumentException("Expected zero arguments or one external content-pack directory");
+            throw new IllegalArgumentException("Expected [--f12-08 or external content-pack directory]");
         }
         long start = System.nanoTime();
         System.out.println("START " + Instant.now());
         Path work = Files.createTempDirectory("rpg-story-report-");
         try {
-            Path source = args.length == 0 ? null : Path.of(args[0]).toRealPath();
-            var bundle = StoryContentBundle.load(source);
+            boolean trial = args.length == 1 && args[0].equals("--f12-08");
+            Path source = args.length == 0 || trial ? null : Path.of(args[0]).toRealPath();
+            var bundle = trial ? StoryCleanup.candidate(work.resolve("candidate")) : StoryContentBundle.load(source);
             var index = StoryIndex.from(bundle);
             var coverage = source == null ? StoryCoverage.run(bundle, index, work) : null;
             var html = new StoryBrowser(bundle, index, coverage).render();
             Path output = Path.of("engine-gdx/build/reports/story",
-                source == null ? "index.html" : "external.html").toAbsolutePath().normalize();
+                trial ? "f12-08.html" : source == null ? "index.html" : "external.html").toAbsolutePath().normalize();
             if (source != null && output.startsWith(source)) {
                 throw new IllegalArgumentException("Refusing to write inside input pack");
             }
