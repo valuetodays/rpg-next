@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 D
+## Current handoff · 第一章综合体验完善 计划
+
+[阶段计划与集中验收](docs/design/chapter-01-integrated-playtest.md)。用户授权按计划持续实施，先简化试玩。每项自动回归后继续，阶段末仅一次集中试玩，C3-24 与 D 一起验收。普通缺陷不要求玩家重复操作。
+
+## Historical handoff · D26.09C3 D
 
 [关键人物与战斗样板](docs/design/d26-09c3-d-presentation.md) 在 #235 / Main #683 FULL 623/623 的 C24 基础上增加对白身份绑定。C3-05、09、13 与 C3-24 待集中试玩。保留 v22 与历史包，F10.12 多人舞台未启动。
 
