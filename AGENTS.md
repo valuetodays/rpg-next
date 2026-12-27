@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · D26.09C3 C3-24
+## Current handoff · D26.09C3 D
+
+[关键人物与战斗样板](docs/design/d26-09c3-d-presentation.md) 在 #235 / Main #683 FULL 623/623 的 C24 基础上增加对白身份绑定。C3-05、09、13 与 C3-24 待集中试玩。保留 v22 与历史包，F10.12 多人舞台未启动。
+
+## Historical handoff · D26.09C3 C3-24
 
 2026-12-27 玩家确认 A 补充和 C 原四项通过（#234 / Main #681 FULL 620/620）。[跨图演出原则与 C24 候选](docs/design/d26-09c3-c-handoff.md) 待集中复验。保留正式 v22 与原 C。
 

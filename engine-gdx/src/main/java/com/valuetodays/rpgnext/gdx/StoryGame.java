@@ -1749,11 +1749,11 @@ public final class StoryGame extends ApplicationAdapter {
         drawWeather();
         drawSceneArt(r, grid, SceneArtPlan.Layer.SCREEN);
         var line = r.dialogue();
-        String portrait = line == null ? null
-            : artPlan.characterArt().portrait(artPlan.identityForActor(line.portraitActor()), line.expression());
+        var speakerArt = line == null ? null
+            : artPlan.characterArt().speaker(artPlan.identityForActor(line.portraitActor()), line.expression());
         float extra = 0;
         if (line != null && r.prop() == null && r.choicePrompt() == null) {
-            layoutDialogue(UiRichText.dialogue(line.text()), portrait != null ? 792 : 872);
+            layoutDialogue(UiRichText.dialogue(line.text()), 872);
             extra = Math.max(0, dialogueTextLayout.height - 36);
         }
         var dialogueChoice = r.dialogueChoice();
@@ -1789,14 +1789,12 @@ public final class StoryGame extends ApplicationAdapter {
             text(r.choicePrompt().prompt(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  确认     Esc  取消", 44, 60, 872, Align.left, Color.WHITE);
         } else if (line != null) {
-            if (portrait != null) {
-                staticImageArt.contain(batch, portrait, 44, 45, 64, 64);
-                text(line.speaker(), 124, 112 + extra, 792, Align.left, Color.valueOf("eacb92"));
-                font.draw(batch, dialogueTextLayout, 124, 81 + extra);
-            } else {
-                text(line.speaker(), 44, 112 + extra, 872, Align.left, Color.valueOf("eacb92"));
-                font.draw(batch, dialogueTextLayout, 44, 81 + extra);
+            if (speakerArt != null && extra <= 100) {
+                staticImageArt.speaker(batch, speakerArt, 129 + extra);
+                rect(24, 127 + extra, 286, 2, Color.valueOf("bda26e"));
             }
+            text(line.speaker(), 44, 112 + extra, 872, Align.left, Color.valueOf("eacb92"));
+            font.draw(batch, dialogueTextLayout, 44, 81 + extra);
             text("Space / Enter / E  继续", 580, 42, 335, Align.right, Color.LIGHT_GRAY);
         } else if (r.canSkipParallel()) {
             text("Space / Enter  跳过演出", 44, 60, 872, Align.center, Color.LIGHT_GRAY);
@@ -1871,6 +1869,23 @@ public final class StoryGame extends ApplicationAdapter {
         };
     }
 
+    private final GlyphLayout battleMeasure = new GlyphLayout();
+
+    private void battleLabel(String value, float x, float y, float width, float size, Color tint) {
+        var data = font.getData();
+        float sx = data.scaleX;
+        float sy = data.scaleY;
+        try {
+            battleMeasure.setText(font, value);
+            float scale = Math.min(size, (width - 2) / Math.max(1, battleMeasure.width));
+            data.setScale(sx * scale, sy * scale);
+            font.setColor(tint);
+            font.draw(batch, value, x, y);
+        } finally {
+            data.setScale(sx, sy);
+        }
+    }
+
     private void battleScreen() {
         battleVisualSeconds += Math.max(0, Gdx.graphics.getDeltaTime());
         var b = session.battle();
@@ -1879,14 +1894,22 @@ public final class StoryGame extends ApplicationAdapter {
         var views = playing ? playback.visible() : b.combatants();
         text("战斗  ·  回合 " + (b.round() + (!playing && b.result() == BattleEngine.Result.ONGOING ? 1 : 0)),
             24, 510, 910, Align.center, Color.valueOf("eacb92"));
+        int allies = (int) views.stream().filter(v -> v.definition().side() == Side.PARTY).count();
+        boolean choosing = !playing && b.result() == BattleEngine.Result.ONGOING;
+        String target = choosing ? session.selection().highlightedTargetId() : null;
+        rect(250, 190, 460, 294, Color.valueOf("172c30"));
+        rect(479, 205, 2, 264, Color.valueOf("284144"));
         int party = 0;
         int enemy = 0;
         var effectAnchors = new java.util.HashMap<String, BattleEffectAssets.Point>();
         for (var v : views) {
             boolean ally = v.definition().side() == Side.PARTY;
             String id = v.definition().id();
-            float x = ally ? 54 : 520;
-            float y = 437 - 73 * (ally ? party++ : enemy++);
+            var place = BattleStageLayout.place(ally, ally ? party++ : enemy++, ally ? allies : views.size() - allies);
+            float x = place.railX();
+            float y = place.railTop();
+            float scale = place.scale();
+            boolean targeted = id.equals(target);
             boolean acting = active != null && id.equals(active.actorId());
             boolean hit = playing && playback.impacted() && active.affects(id);
             int hpDelta = hit ? playback.hpDelta(id) : 0;
@@ -1902,77 +1925,87 @@ public final class StoryGame extends ApplicationAdapter {
             } else if (hit && (hpDelta > 0 || mpDelta > 0)) {
                 panel = Color.valueOf("39765f");
             }
-            rect(x, y - 44, 390, 67, panel);
+            rect(x, y - 92 * scale, 232, 92 * scale, panel);
+            Color accent = Color.valueOf(targeted ? "ffcd78" : ally ? "86d7c6" : "e59a83");
+            if (acting || selected || targeted) {
+                rect(x, y - 92 * scale, 4, 92 * scale, accent);
+            }
             float lunge = acting && playback.profile().motion() == BattlePresentationPlan.Motion.LUNGE
-                && (active.outcome() == BattleEngine.Outcome.ATTACK
-                || active.outcome() == BattleEngine.Outcome.SKILL)
-                ? (float) Math.sin(Math.PI * playback.progress()) * (ally ? 12 : -12) : 0;
-            effectAnchors.put(id, new BattleEffectAssets.Point(x + 31 + lunge, y - 11));
+                && (active.outcome() == BattleEngine.Outcome.ATTACK || active.outcome() == BattleEngine.Outcome.SKILL)
+                ? (float) Math.sin(Math.PI * playback.progress()) * (ally ? 1 : -1) * BattleStageLayout.LUNGE : 0;
+            float foot = place.footX() + lunge;
+            float base = place.footY();
+            rect(foot - 27 * scale, base - 3, 54 * scale, 4, Color.valueOf("102225"));
+            if (selected || targeted || acting) {
+                rect(foot - 29 * scale, base - 5, 58 * scale, targeted ? 4 : 2, accent);
+            }
+            effectAnchors.put(id, new BattleEffectAssets.Point(foot, place.effectY()));
             var animation = BattleActorAssets.state(v, playback, battleVisualSeconds);
-            if (!battleActorArt.draw(batch, id, animation, x + 31 + lunge, y - 42, !ally)) {
+            if (!battleActorArt.draw(batch, id, animation, foot, base, !ally, scale)) {
                 if (v.hp() == 0) {
                     batch.setColor(.47f, .47f, .47f, .7f);
                 }
                 actorArt.drawPerson(batch, id, ally ? Direction.RIGHT : Direction.LEFT,
-                    acting ? 1 : 0, x + 31 + lunge, y - 42, 31);
+                    acting ? 1 : 0, foot, base, 51 * scale);
             }
             batch.setColor(Color.WHITE);
             String status = statusText(v);
-            text(v.definition().name() + (status.isEmpty() ? "" : "  " + status), x + 61, y + 16, 313, Align.left, Color.WHITE);
-            text("HP " + v.hp() + "/" + v.definition().maxHp() + "  MP " + v.mp() + "/" + v.definition().maxMp(),
-                x + 61, y - 8, 313, Align.left, Color.LIGHT_GRAY);
+            battleLabel(v.definition().name(), x + 12, y - 6 * scale, 210, .91f * scale,
+                targeted || selected ? accent : Color.WHITE);
+            battleLabel("HP " + v.hp() + "/" + v.definition().maxHp() + "  MP " + v.mp() + "/" + v.definition().maxMp(),
+                x + 12, y - 32 * scale, 210, .78f * scale, Color.LIGHT_GRAY);
             float hp = (float) v.hp() / v.definition().maxHp();
-            rect(x + 61, y - 35, 300, 5, Color.valueOf("16282c"));
-            rect(x + 61, y - 35, 300 * hp, 5, Color.valueOf(ally ? "73ab88" : "cf8069"));
+            rect(x + 12, y - 57 * scale, 208, 4 * scale, Color.valueOf("16282c"));
+            rect(x + 12, y - 57 * scale, 208 * hp, 4 * scale, accent);
             if (hpDelta != 0 || mpDelta != 0) {
                 String number = (hpDelta == 0 ? "" : "HP " + signed(hpDelta))
                     + (mpDelta == 0 ? "" : " MP " + signed(mpDelta));
-                float rise = (float) playback.phaseProgress() * 13;
-                rect(x + 185, y + 8 + rise, 198, 25, Color.valueOf("172c30"));
-                text(number, x + 190, y + 31 + rise, 187, Align.right,
+                battleLabel(number, x + 12, y - 65 * scale, 210, .85f * scale,
                     Color.valueOf(hpDelta < 0 ? "ffb49e" : "bbdfab"));
+            } else if (!status.isEmpty()) {
+                battleLabel(status, x + 12, y - 65 * scale, 210, .76f * scale, Color.valueOf("eacb92"));
             }
         }
         if (playing) {
             battleEffectArt.draw(batch, playback, effectAnchors);
         }
-        rect(24, 18, 912, 200, Color.valueOf("172c30"));
+        rect(24, 18, 912, 166, Color.valueOf("172c30"));
         if (playing) {
-            iconText(artPlan.iconArt().skill(active.skillId()), actionText(active), 44, 191, 872, Color.WHITE);
-            text("行动 " + (playback.index() + 1) + "/" + playback.count(), 44, 142, 872, Align.left, Color.LIGHT_GRAY);
+            iconText(artPlan.iconArt().skill(active.skillId()), actionText(active), 44, 170, 872, Color.WHITE);
+            text("行动 " + (playback.index() + 1) + "/" + playback.count(), 44, 126, 872, Align.left, Color.LIGHT_GRAY);
             rect(44, 105, 872, 6, Color.valueOf("263d41"));
             rect(44, 105, 872 * (float) ((playback.index() + playback.progress()) / playback.count()), 6,
                 Color.valueOf("eacb92"));
             text("Space 跳过演出", 44, 55, 872, Align.left, Color.valueOf("eacb92"));
             return;
         }
-        float y = 202;
+        float y = 174;
         if (session.lastRound() != null && b.result() != BattleEngine.Result.ONGOING) {
             var actions = session.lastRound().actions();
             for (var action : actions.subList(Math.max(0, actions.size() - 3), actions.size())) {
                 text(actionText(action), 44, y, 872, Align.left, Color.WHITE);
-                y -= 28;
+                y -= 25;
             }
         }
         if (b.result() == BattleEngine.Result.VICTORY) {
             var reward = session.reward();
             text("胜利  获得经验 " + reward.experience() + "  银两 " + reward.silver(),
-                44, 98, 872, Align.left, Color.valueOf("eacb92"));
+                44, 92, 872, Align.left, Color.valueOf("eacb92"));
             String drops = session.pendingDrops().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
                 .map(e -> session.content().inventory().item(e.getKey()).name() + " x" + e.getValue())
                 .collect(java.util.stream.Collectors.joining(" / "));
             text("Enter / Space  返回地图  " + drops, 44, 55, 872, Align.left, Color.WHITE);
         } else if (b.result() == BattleEngine.Result.ESCAPED) {
-            text("逃跑成功", 44, 98, 872, Align.left, Color.valueOf("eacb92"));
+            text("逃跑成功", 44, 92, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  返回地图", 44, 55, 872, Align.left, Color.WHITE);
         } else if (b.result() == BattleEngine.Result.DEFEAT) {
-            text("胜败乃兵家常事", 44, 98, 872, Align.left, Color.valueOf("eacb92"));
+            text("胜败乃兵家常事", 44, 92, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  返回菜单", 44, 55, 872, Align.left, Color.WHITE);
         } else {
             var selection = session.selection();
             if (selection.ready()) {
                 text("指令已选 " + selection.chosen().size() + "  Enter 执行整轮 / Esc 撤回",
-                    44, 191, 872, Align.left, Color.valueOf("eacb92"));
+                    44, 170, 872, Align.left, Color.valueOf("eacb92"));
                 int i = 0;
                 boolean icons = selection.chosen().stream().anyMatch(command -> artPlan.iconArt().command(command) != null);
                 for (var command : selection.chosen()) {
@@ -1990,7 +2023,7 @@ public final class StoryGame extends ApplicationAdapter {
                         ? " / " + b.combatant(command.targetId()).definition().name()
                         : "";
                     iconText(artPlan.iconArt().command(command), name + "  " + label + target,
-                        44, 155 - (icons ? 34 : 27) * i++, 872, Color.WHITE);
+                        44, 133 - (icons ? 35 : 28) * i++, 872, Color.WHITE);
                 }
             } else {
                 var options = selection.menuEntries();
@@ -2000,24 +2033,26 @@ public final class StoryGame extends ApplicationAdapter {
                     case TARGET -> "选择目标";
                     case READY -> "";
                 };
-                text(b.combatant(selection.actorId()).definition().name() + "  /  " + stage
+                battleLabel(b.combatant(selection.actorId()).definition().name() + "  /  " + stage
                     + "   " + (selection.menuCursor() + 1) + "/" + options.size(),
-                    44, 201, 872, Align.left, Color.valueOf("eacb92"));
-                boolean icons = options.stream().anyMatch(entry ->
-                    artPlan.iconArt().ability(entry.abilityKind(), entry.abilityId()) != null);
-                int rows = icons ? 3 : 5;
-                int first = Math.max(0, Math.min(selection.menuCursor() - (icons ? 1 : 3), options.size() - rows));
-                for (int i = first; i < Math.min(first + rows, options.size()); i++) {
-                    float rowY = 170 - (icons ? 34 : 24) * (i - first);
+                    44, 171, 496, 1, Color.valueOf("eacb92"));
+                int first = selection.menuCursor() / 6 * 6;
+                for (int i = first; i < Math.min(first + 6, options.size()); i++) {
+                    float rowY = 132 - 36 * ((i - first) % 3);
+                    float column = 42 + 442 * ((i - first) / 3);
                     if (i == selection.menuCursor()) {
-                        rect(42, rowY - (icons ? 28 : 19), 876, icons ? 32 : 23, Color.valueOf("4a6256"));
+                        rect(column, rowY - 28, 432, 34, Color.valueOf("4a6256"));
                     }
                     var entry = options.get(i);
-                    iconText(artPlan.iconArt().ability(entry.abilityKind(), entry.abilityId()),
-                        entry.label() + (entry.enabled() ? "" : "  不可用"), 54, rowY, 850,
-                        entry.enabled() ? Color.WHITE : Color.GRAY);
+                    String icon = artPlan.iconArt().ability(entry.abilityKind(), entry.abilityId());
+                    if (icon != null) {
+                        staticImageArt.contain(batch, icon, column + 8, rowY - 26, 30, 30);
+                    }
+                    float inset = icon == null ? 12 : 46;
+                    battleLabel(entry.label() + (entry.enabled() ? "" : "  不可用"), column + inset, rowY,
+                        422 - inset, 1, entry.enabled() ? Color.WHITE : Color.GRAY);
                 }
-                text("上下选择  Enter 确认  Esc 返回", 44, 43, 872, Align.left, Color.LIGHT_GRAY);
+                battleLabel("上下选择  Enter 确认  Esc 返回", 560, 170, 356, .84f, Color.LIGHT_GRAY);
             }
         }
     }

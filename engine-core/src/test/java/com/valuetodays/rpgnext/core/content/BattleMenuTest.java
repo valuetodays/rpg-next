@@ -28,6 +28,23 @@ class BattleMenuTest {
         return new BattleEngine(List.of(a, b, z), n -> 0, new Inventory(Map.of("herb", 1)), Map.of("herb", herb));
     }
 
+    @Test void targetHighlightFollowsCursorAndClearsOnBack() {
+        var s = new BattleCommandSelection(battle(Set.of()));
+        assertNull(s.highlightedTargetId());
+        s.menuChoose();
+        assertEquals("z", s.highlightedTargetId());
+        s.menuBack();
+        assertNull(s.highlightedTargetId());
+        s.menuMove(1);
+        s.menuChoose();
+        s.menuMove(1);
+        s.menuChoose();
+        assertEquals("a", s.highlightedTargetId());
+        s.menuMove(1);
+        assertEquals("b", s.highlightedTargetId());
+        assertTrue(s.chosen().isEmpty());
+    }
+
     @Test void categoryAbilityAndTargetBacktrackWithoutMutation() {
         var b = battle(Set.of());
         var before = b.combatants();
