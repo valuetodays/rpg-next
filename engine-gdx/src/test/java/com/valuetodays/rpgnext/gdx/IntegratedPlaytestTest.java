@@ -17,6 +17,7 @@ class IntegratedPlaytestTest {
         var paths = IntegratedPlaytest.candidates(root.resolve("含 空格"), null);
         Path source = paths.get(2);
         assertTrue(source.toString().contains("09c3-c"));
+        Files.createDirectories(source.getParent());
         var old = QuestHandoffTest.candidate(source);
         assertEquals(List.of(source), IntegratedPlaytest.candidates(root, source.getParent().toString()));
         assertEquals(List.of(source), IntegratedPlaytest.candidates(root, source.toString()));
