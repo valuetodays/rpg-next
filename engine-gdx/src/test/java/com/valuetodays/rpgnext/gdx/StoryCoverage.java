@@ -36,6 +36,12 @@ final class StoryCoverage {
         ROUTES.put("full", "综合存读档");
     }
 
+    static final Map<String, String> PROBES = Map.of(
+        "village", "片段·村中走访", "rescue", "片段·诊脉与雨夜",
+        "waiter", "片段·伙计跨图", "family-clues", "片段·家书旁证",
+        "herb-visit", "片段·药铺候诊", "herb-return", "片段·送药回访",
+        "kite-return", "片段·纸鸢与修补", "perimeter", "片段·仓房外围");
+
     private final Map<Metric, Map<String, Set<String>>> metrics = new LinkedHashMap<>();
     private final StoryContentBundle bundle;
 
@@ -90,6 +96,12 @@ final class StoryCoverage {
             ChapterOnePlaythroughTest.recordedRoute(bundle, work.resolve(route), route, sample::observe);
             System.out.println("STORY_ROUTE_PASS " + route);
         }
+        org.junit.jupiter.api.Assertions.assertAll("Focused story observations",
+            PROBES.keySet().stream().sorted().map(probe -> () -> {
+                var sample = coverage.new Sample(probe);
+                ChapterOnePlaythroughTest.recordedProbe(bundle, probe, sample::observe);
+                System.out.println("STORY_PROBE_PASS " + probe);
+            }));
         for (var metric : Metric.values()) {
             System.out.println("STORY_COVERAGE " + metric + " " + coverage.summary(metric));
         }

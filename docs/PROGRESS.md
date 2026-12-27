@@ -2,7 +2,11 @@
 
 Updated: 2026-12-27
 
-## 当前交接 · F12 工程完成 · 保留集中试玩
+## 当前交接 · F12.07 · 剧情提示和覆盖复查
+
+[F12.07 复查与验收](design/f12-story-authoring.md)。以 #715 的 13 条提示及 61 个未观测事件为基线。八条通关与独立片段分开标识，完成以调度回执为准。保持 v22 和综合版不变，人工试玩暂缓，反馈 Issue 保留。
+
+## 历史交接 · F12 工程完成 · 保留集中试玩
 
 [F12 剧情编排与验收](design/f12-story-authoring.md)。代码基线 2cec4c6e，#249 / PR #714 / Main #715 FULL 657/657，八路线、Chrome DOM 交互和产品 JAR 隔离通过。ifequip 检查主角穿戴，ifitem 检查背包。./gradlew storyBrowser 生成离线剧情浏览器，./gradlew storyAudit 查询与审查。13 条复查提示待内容评估，未覆盖不等同不可达。F11 与第一章人工试玩暂缓，保持正式 v22、历史美术和反馈 Issue，未授权后续新阶段。
 

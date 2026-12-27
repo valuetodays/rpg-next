@@ -2723,7 +2723,12 @@ class ChapterOnePlaythroughTest {
         p.observer = observer;
         p.observe("");
         switch (route) {
-            case "none", "dock", "pharmacy", "both" ->
+            case "none" -> {
+                suite.playToExit(p, false, false, true, false);
+                revisitAfterVictory(p, work);
+                suite.finishChapter(p, false);
+            }
+            case "dock", "pharmacy", "both" ->
                 suite.run(p, route.equals("dock") || route.equals("both"),
                     route.equals("pharmacy") || route.equals("both"), true);
             case "kite-first", "medicine-first", "family-first" -> {
@@ -2756,6 +2761,141 @@ class ChapterOnePlaythroughTest {
         p.observe("");
         assertEquals(GameSession.Mode.ENDING, p.game.mode());
         assertTrue(p.game.completed());
+    }
+
+    // Each focused observation starts a fresh session and uses the same controls as a complete run.
+    static void recordedProbe(StoryContentBundle bundle, String probe,
+                              java.util.function.BiConsumer<GameSession, String> observer) {
+        var p = new Playthrough(bundle);
+        p.observer = observer;
+        p.observe("");
+        switch (probe) {
+            case "village" -> {
+                p.talkActor("net_mender", "net_mender_chat");
+                p.talkActor("porter", "porter_chat");
+                for (var actor : List.of("net_mender", "porter", "aunt", "zhou", "kite_child",
+                        "q02_clerk", "q02_customer")) {
+                    p.talkActor(actor, "npc_" + actor + "_default");
+                }
+                p.enterElderHome();
+                p.talkActor("elder", "elder_chat");
+                p.talkActor("elder", "npc_elder_default");
+                p.leaveElderHome();
+                p.door("equipment_shop_door", "M09", "player");
+                p.talkActor("equipment_vendor", "npc_equipment_vendor_default");
+            }
+            case "rescue" -> {
+                p.door("pharmacy_door", "M03", "player");
+                p.talkActor("child_family", "npc_child_family_default");
+                p.talkActor("fever_child", "npc_fever_child_default");
+                p.talkActor("herbalist", "npc_herbalist_default");
+                p.talkActor("liuqinghe", "patient_scene");
+                p.talkActor("child_family", "npc_child_family_treated");
+                p.talkActor("fever_child", "npc_fever_child_treated");
+                p.door("exit_to_m01", "M01", "from_pharmacy");
+                p.door("inn_door", "M02", "player");
+                p.talkActor("liuqinghe", "npc_liuqinghe_default");
+                p.talkActor("innkeeper", "night_scene");
+                p.talkActor("innkeeper", "npc_innkeeper_after_rescue");
+                p.interactRegion("rest_point");
+                p.drain();
+                assertEquals(0, p.game.silver());
+            }
+            case "waiter" -> {
+                p.door("inn_door", "M02", "player");
+                p.talkActor("waiter", "npc_waiter");
+                for (int i = 0; i < 2000 && p.game.runtime().movement().positions().containsKey("waiter"); i++) {
+                    p.update(.01, RuntimeCoordinator.Input.NONE);
+                }
+                assertFalse(p.game.runtime().movement().positions().containsKey("waiter"));
+                p.door("exit_to_kitchen", "M07", "player");
+                p.talkActor("waiter", "npc_waiter");
+            }
+            case "family-clues" -> {
+                p.openInvestigation();
+                advanceFamilyFromPharmacy(p, FamilyStage.STARTED);
+                p.door("exit_to_m01", "M01", "from_pharmacy");
+                p.settleElder(new TilePosition(10, 7));
+                p.talkActor("elder", "npc_elder_default");
+            }
+            case "herb-visit" -> {
+                p.openInvestigation();
+                advanceMedicineFromPharmacy(p, MedicineStage.STARTED);
+                p.talkActor("q02_customer_inside", "npc_q02_customer_inside_default");
+            }
+            case "herb-return" -> {
+                p.openInvestigation();
+                advanceMedicineFromPharmacy(p, MedicineStage.THANKED);
+                p.door("exit_to_m01", "M01", "from_pharmacy");
+                p.talkActor("q02_clerk", "npc_q02_clerk_delivered");
+                p.talkActor("q02_customer", "npc_q02_customer_delivered");
+            }
+            case "kite-return" -> {
+                p.openInvestigation();
+                p.door("exit_to_m01", "M01", "from_pharmacy");
+                p.talkActor("kite_child", "kite_child_request");
+                p.talkActor("kite_child", "npc_kite_child_waiting");
+                p.door("east_exit", "M04", "player");
+                p.retrieveKite();
+                p.door("west_exit", "M01", "from_m04");
+                p.talkActor("kite_child", "npc_kite_child_found");
+                p.talkActor("aunt", "kite_child_return");
+                p.talkActor("kite_child", "npc_kite_child_returned");
+                p.talkActor("aunt", "aunt_kite");
+                p.talkActor("aunt", "npc_aunt_medicine_waiting");
+                p.talkActor("zhou", "zhou_medicine");
+                p.talkActor("zhou", "npc_zhou_medicine_received");
+                p.talkActor("aunt", "aunt_medicine_report");
+                p.talkActor("aunt", "npc_aunt_medicine_sent");
+                p.talkActor("zhou", "kite_repair_pay");
+                p.talkActor("zhou", "npc_zhou_kite_repair_paid");
+                p.talkActor("aunt", "kite_repair_tell");
+                p.talkActor("aunt", "npc_aunt_kite_repair_arranged");
+                assertEquals(3, p.game.silver());
+            }
+            case "perimeter" -> {
+                p.openInvestigation();
+                p.door("exit_to_m01", "M01", "from_pharmacy");
+                p.door("east_exit", "M04", "player");
+                p.door("warehouse_door", "M05", "player");
+                var zone = p.game.runtime().map().regions().get("warehouse_battle").tiles();
+                var knife = p.game.runtime().movement().position("shortknife");
+                for (var direction : Direction.values()) {
+                    assertTrue(zone.contains(Playthrough.front(knife, direction)));
+                }
+                p.talkActor("club", "npc_club_default");
+                assertFalse(zone.contains(p.player()));
+                assertFalse(p.game.runtime().progress().flag("warehouse_resolved"));
+            }
+            default -> throw new IllegalArgumentException("Unknown probe " + probe);
+        }
+        p.observe("");
+        assertTrue(p.game.canSave(), probe);
+    }
+
+    private static void revisitAfterVictory(Playthrough p, Path work) throws Exception {
+        p.flag("warehouse_resolved");
+        p.door("pharmacy_door", "M03", "player");
+        p.talkRegion("pharmacy_counter", "pharmacy_evidence_after");
+        p.talkRegion("pharmacy_counter", "pharmacy_evidence_followup");
+        p.flag("pharmacy_followup_seen");
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.door("east_exit", "M04", "player");
+        p.talkRegion("dock_investigation", "dock_evidence_after");
+        p.talkRegion("dock_investigation", "dock_evidence_followup");
+        p.flag("dock_followup_seen");
+        p.door("warehouse_door", "M05", "player");
+        p.talkRegion("rope_knot", "rope_knot");
+        p.talkRegion("broken_cobweb", "broken_cobweb");
+        var expected = p.game.bag().add("herb", 1);
+        p.interactRegion("warehouse_supply_chest");
+        p.drain();
+        assertEquals(expected, p.game.bag());
+        p.roundTrip(work.resolve("revisit.sav"));
+        p.interactRegion("warehouse_supply_chest");
+        assertEquals(expected, p.game.bag());
+        p.door("exit_to_m04", "M04", "from_warehouse");
+        p.door("west_exit", "M01", "from_m04");
     }
 
     static final class Playthrough {

@@ -50,7 +50,7 @@ final class StoryBrowser {
         if (ids == null || ids.isEmpty()) {
             return "未观测";
         }
-        return String.join(" · ", ids.stream().map(StoryCoverage.ROUTES::get).toList());
+        return String.join(" · ", ids.stream().map(id -> StoryCoverage.ROUTES.getOrDefault(id, StoryCoverage.PROBES.get(id))).toList());
     }
 
     String render() throws Exception {
@@ -208,7 +208,11 @@ final class StoryBrowser {
             } else {
                 put(esc(w.event()));
             }
-            put("　", esc(w.detail()), "</div></div>");
+            put("　", esc(w.detail()));
+            if (coverage != null && coverage.rows(EVENT).containsKey(w.event())) {
+                put("<br>完成回执　", esc(routes(coverage.rows(EVENT).get(w.event()))));
+            }
+            put("</div></div>");
         }
         put("</section>");
     }
@@ -219,7 +223,7 @@ final class StoryBrowser {
             put("<p>外置包未执行正式版路线，暂无覆盖数据。</p></section>");
             return;
         }
-        put("<p>仅统计本次八条通关路线。未观测不代表不可达。展开可查看每项的完成路线。</p>",
+        put("<p>统计八条通关路线与独立片段。片段不计为通关，未观测不代表不可达。展开可查看每项的观测来源。</p>",
             "<label><input type='checkbox' id='gaps'> 仅显示未观测项</label>");
         for (var metric : StoryCoverage.Metric.values()) {
             var rows = coverage.rows(metric);
