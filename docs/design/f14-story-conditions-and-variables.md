@@ -191,3 +191,13 @@ NOT 交换真假，未知仍为未知。AND 遇假、OR 遇真可短路，但加
 01A 已通过 #739 / #740 FULL 各 677/677。when 接入事件、投影和预览，调试 V 展示短路原因，剧情索引区分必需和可选依赖。新增隔离 NPC、队列复查和固定 v4 字节样本。后续先做变量模型和编解码。
 
 [PR #260](https://github.com/valuetodays/rpg-next/pull/260)，base 9b705bac，head acb86a4d，预合并 fc40f86f，PR CI [#739](https://github.com/valuetodays/rpg-next/actions/runs/52127673070)，main f377ee49，Main CI [#740](https://github.com/valuetodays/rpg-next/actions/runs/52128330177)。两轮 FULL，审计 errors 为空，各 145 份 XML、677/677，无失败、错误、跳过，保留前轮全部测试。托管桌面 BLOCKED_ENVIRONMENT。
+
+### F14.02A / 05A · 整数模型与存档编解码
+
+01B 已通过 PR #742、Main #743 FULL 各 685/685，旧版写入器产出的固定 v4 样本已核对。新增整数声明模型、比较、范围校验和按变量表选用 v4 或 v5 的存档读写。无变量包继续使用原存档。尚未开放变量脚本。
+
+[PR #261](https://github.com/valuetodays/rpg-next/pull/261)，base f377ee49，head 8f1c80ec，预合并 92bf82d5，PR CI [#742](https://github.com/valuetodays/rpg-next/actions/runs/52129679625)，main 7656aafc，Main CI [#743](https://github.com/valuetodays/rpg-next/actions/runs/52130353039)。两轮 FULL，审计 errors 为空，各 147 份 XML、685/685，无失败、错误、跳过，保留前轮全部测试。托管桌面 BLOCKED_ENVIRONMENT。
+
+#741 的同伴装备夹具尝试让 char_b 穿戴仅限 char_a 的青锋剑，触发 Incompatible equipment。修正仅在内存夹具里开放第二个穿戴者。正式物品表保持原状。新增的固定 v4 样本先在没有新编解码逻辑的 01B 核对了原始字节和摘要。
+
+变量模型先校验初值、闭区间和 ID，运行值为会话独立的不可变表。写入 v5 的顺序跟随 ID，零值也保留。读档先在候选会话验证全部旧值，再填充新增 ID。桌面端变量包单独使用 manual-v5.sav 和 auto-v5.sav。仅当对应 v5 槽不存在时允许读取同类 v4，旧档不覆盖。测试用有效摘要的异常文件检验结构校验，并核对 NPC 迁移前后的变量传递。

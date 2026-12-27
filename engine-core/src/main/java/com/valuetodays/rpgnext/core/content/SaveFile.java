@@ -23,17 +23,29 @@ import java.util.*;
  */
 public final class SaveFile {
     private static final int MAGIC = 0x5250474e;
-    public static final int VERSION = 4; // Permanent world NPC ledger and stable local routine cursors.
+    public static final int VERSION = 5;
+    private static final int WITHOUT_VARIABLES = 4;
     private static final int MAX_BYTES = 1024 * 1024;
     private static final int MAX_ENTRIES = 4096;
 
     private SaveFile() {}
 
+    /** Separate variable slots leave the original v4 file available for rollback.
+     * Never silently replace an unreadable v5 with a fallback v4. */
+    public static Path slot(Path directory, boolean automatic, boolean variables, boolean writing) {
+        String name = automatic ? "auto" : "manual";
+        Path upgraded = directory.resolve(name + "-v5.sav");
+        if (variables && (writing || !Files.notExists(upgraded, LinkOption.NOFOLLOW_LINKS))) {
+            return upgraded;
+        }
+        return directory.resolve(name + ".sav");
+    }
+
     public static void write(Path target, GameSave save) throws IOException {
         var bytes = new ByteArrayOutputStream();
         try (var out = new DataOutputStream(bytes)) {
             out.writeInt(MAGIC);
-            out.writeInt(VERSION);
+            out.writeInt(save.world().variables().isEmpty() ? WITHOUT_VARIABLES : VERSION);
             encode(out, save);
         }
         byte[] payload = bytes.toByteArray();
@@ -72,10 +84,12 @@ public final class SaveFile {
             throw new IOException("Save integrity check failed");
         }
         try (var in = new DataInputStream(new ByteArrayInputStream(payload))) {
-            if (in.readInt() != MAGIC || in.readInt() != VERSION) {
+            int magic = in.readInt();
+            int version = in.readInt();
+            if (magic != MAGIC || (version != WITHOUT_VARIABLES && version != VERSION)) {
                 throw new IOException("Unsupported save format");
             }
-            var save = decode(in);
+            var save = decode(in, version);
             if (in.read() != -1) {
                 throw new IOException("Trailing save data");
             }
@@ -168,9 +182,16 @@ public final class SaveFile {
             out.writeUTF(assignment.scope());
             out.writeUTF(assignment.identity());
         }
+        if (!w.variables().isEmpty()) {
+            out.writeInt(w.variables().size());
+            for (var entry : new TreeMap<>(w.variables()).entrySet()) {
+                out.writeUTF(entry.getKey());
+                out.writeInt(entry.getValue());
+            }
+        }
     }
 
-    private static GameSave decode(DataInputStream in) throws IOException {
+    private static GameSave decode(DataInputStream in, int version) throws IOException {
         String map = in.readUTF();
         var positions = new HashMap<String, TilePosition>();
         var facing = new HashMap<String, Direction>();
@@ -226,7 +247,18 @@ public final class SaveFile {
         for (int n = count(in); n > 0; n--) {
             scopes.add(new GameSave.LeaderScope(in.readUTF(), in.readUTF()));
         }
-        return new GameSave(new RuntimeCoordinator.Snapshot(map, positions, facing, flags, once, perLoad, worldNpcs, localRoutines),
+        var variables = new HashMap<String, Integer>();
+        if (version == VERSION) {
+            int size = count(in);
+            if (size == 0) {
+                throw new IOException("Empty variable table");
+            }
+            for (int i = 0; i < size; i++) {
+                unique(variables, in.readUTF(), in.readInt());
+            }
+        }
+        return new GameSave(new RuntimeCoordinator.Snapshot(map, positions, facing, flags, once, perLoad,
+            worldNpcs, localRoutines, variables),
             people, new Inventory(bag), silver, scopes);
     }
 
