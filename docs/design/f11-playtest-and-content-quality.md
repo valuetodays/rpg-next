@@ -92,3 +92,34 @@ F11.02–03 已合并（#242，fc68662f，PR #700 / Main #701 FULL，XML 均为 
 存档格式沿用 SaveFile v4。用历史 D 候选夹具按同一引擎实跑生成 02–10，分别在综合版读回，核对完整快照、目标、任务、剧情物品与领队。验证仓房双线索战果、重返现场不重复结算、家书移交、结局及章末再存读。截断、损坏和独立小屋的合法异包档应拒绝且保留原会话与手动槽。仅验证所列版本和状态，无任意历史开发档迁移保证。
 
 Gradle check 新增 verifyPlaytestIsolation，实际扫描 engine-gdx 产品 JAR 中的试玩入口、观察工具、路线类与调试资源目录。发现泄漏则失败。继续执行原有内容更新、回退与 Windows 验证，CI 不读取私人美术。
+
+## F11.06 · 工程验收归档
+
+截至 2026-12-27，最后一次代码变更的 [工程基线 a403f02d3e1d194c641391fe4eb45539d7631a8a](https://github.com/valuetodays/rpg-next/commit/a403f02d3e1d194c641391fe4eb45539d7631a8a)。本节是文档归档，后续文档提交不作为新的 FULL 运行。正式 v22、综合版 chapter-01-integrated-01、存档 v4 均未改版。
+
+| 工作 | PR / head | PR CI | 合并提交 | Main CI | 两次审计及 XML |
+| --- | --- | --- | --- | --- | --- |
+| 计划 | [#240](https://github.com/valuetodays/rpg-next/pull/240) 95cc6441 | [#696](https://github.com/valuetodays/rpg-next/actions/runs/52079873617) | 388205b7 | [#697](https://github.com/valuetodays/rpg-next/actions/runs/52079974200) | DOCS 通过 |
+| 01 | [#241](https://github.com/valuetodays/rpg-next/pull/241) bcaa7a89 | [#698](https://github.com/valuetodays/rpg-next/actions/runs/52080302273) | 1fee1121 | [#699](https://github.com/valuetodays/rpg-next/actions/runs/52080778392) | FULL 各 637/637 |
+| 02–03 | [#242](https://github.com/valuetodays/rpg-next/pull/242) f24e9dd2 | [#700](https://github.com/valuetodays/rpg-next/actions/runs/52081551988) | fc68662f | [#701](https://github.com/valuetodays/rpg-next/actions/runs/52082035459) | FULL 各 639/639 |
+| 04–05 | [#243](https://github.com/valuetodays/rpg-next/pull/243) 07a8e679 | [#702](https://github.com/valuetodays/rpg-next/actions/runs/52082835385) | a403f02d | [#703](https://github.com/valuetodays/rpg-next/actions/runs/52083348567) | FULL 各 644/644 |
+
+每一对均按 head / base / 合并预览及 push 的实际 checkout 核验。plan、scope-audit、build 成功，errors 为空。所有 FULL 的 XML 均无失败、错误或跳过。#703 的 136 份 XML 合计 engine-core 270、engine-gdx 374。相较 #695 增加 9 项，入口 2、事件 1、地图 1、资源与连通 3、存档兼容 2。#702、#703 日志均有 PLAYTEST_ISOLATION_PASS。正式内容更新与回退保留原验证。
+
+桌面回执为 BLOCKED_ENVIRONMENT。CI 用受控尺寸夹具走组包和通关；尚未在玩家电脑验证真实美术、系统选择框、键盘、窗口与视觉表现。#118–134、#152 于归档前复核均 open，不据自动化关闭。保留先前已确认的单项结论。
+
+### 一次集中试玩
+
+在已有 D、C24、C 或 B5a 解压目录的 Windows 电脑上，仓库根目录 Git Bash 执行以下单行命令。预计热缓存 10–40 秒、冷缓存约 1–3 分钟，网络下载和试玩时间另计。
+
+```bash
+git pull --ff-only origin main && ./gradlew playtest
+```
+
+默认 01。想直接看首诊可选 02；若只复现指定问题，可在以后启动时改选对应入口。每次启动选一个入口，关闭窗口会清理本次综合试玩目录。存读档测试在同一次启动内完成。无需把所有编号各跑一遍，也无需再下载内容包。
+
+1. **起步和队伍**。从 01 体验开场、布衣适用和装备更换/卸下，观察图标与增减值。进药铺、客栈、次日复诊，核对单人到双人立绘、发言者明暗、旁白清空和入队。开关 V、B/N 切页，观察事件和读档状态。按住左 Shift 后松开检查恢复。
+2. **村内外与支线**。G 对照门、障碍、NPC 及触发区并切图，再关掉观察正常效果。复查白沿草妇人和家书老人跨图第一帧、纸鸢交给孩子及带路、奖励与修理提示。变更窗口大小观察遮挡。
+3. **战斗和章末**。在仓房前存档、读回，检查目标、技能、受击、倒地、战后对白及再入不重发。完成剩余任务，走到结局。遇问题记录入口、地图、操作和实际现象，必要时附 V/G 截图；调试小屋可用 11 独立复现。一次反馈即可。
+
+异常定位可选 `./gradlew playtest --args="--check"`。只组包、审查和重放九处检查点，不开窗口。检查 PLAYTEST_AUDIT、PLAYTEST_ART、PLAYTEST_REVISION、PLAYTEST_CHECKPOINTS 与结束耗时。显式 RPG_NEXT_ART_PACK 有误时修正本地路径，不会混合候选。
