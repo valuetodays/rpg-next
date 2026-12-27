@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F14.02B / 05B / 06 · 外置变量、持久化与回归
+## Current handoff · F14.01 / 02 / 05 / 06 · 工程验收完成
+
+[F14 剧情条件、整数变量与存档设计](docs/design/f14-story-conditions-and-variables.md)。工程基线 97ce12c5，PR #263 的 CI #746 与 Main #747 FULL 各 706/706，审计无错误。when、ifvar 与三种变量写入已接入，旧包 v4 保留，变量包用独立 v5 槽。F14.03 和 04 尚未实施，F12.08 仍隔离。 正式 v22、综合版 01 和既定延期项保持不变。人工集中试玩暂缓。
+
+## Historical handoff · F14.02B / 05B / 06 · 外置变量、持久化与回归
 
 [F14 剧情条件、整数变量与存档设计](docs/design/f14-story-conditions-and-variables.md)。02A / 05A 已通过 PR #744、Main #745 FULL 各 695/695。外置章节接入 ifvar 与 SET_VAR、ADD_VAR、SUB_VAR，工具支持比较、诊断和只读重放。真实交互和存档迁移仅用隔离测试包。 正式 v22、综合版 01 和既定延期项保持不变。人工集中试玩暂缓。
 
