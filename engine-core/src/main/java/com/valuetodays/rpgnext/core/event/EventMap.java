@@ -128,6 +128,7 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
             }
         }
         var ids = new HashSet<String>();
+        var regionIndex = regions;
         for (var event : events) {
             if (!ids.add(event.id())) {
                 throw new IllegalArgumentException("Duplicate event: " + event.id());
@@ -220,11 +221,11 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                     throw new IllegalArgumentException("Unknown scene actor: " + actorId);
                 }
             }
-            for (var condition : event.conditions()) {
+            event.validateConditions(condition -> {
                 if (condition instanceof ActorInRegion c) {
-                    requireRegion(regions, c.regionId());
+                    requireRegion(regionIndex, c.regionId());
                 }
-            }
+            });
         }
     }
 

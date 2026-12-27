@@ -4,6 +4,7 @@ import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
 import com.valuetodays.rpgnext.core.character.CharacterState;
+import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.*;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.EventCatalog;
@@ -352,8 +353,16 @@ public final class GameSession {
                     if (active != null && active.eventId().equals(event.id()) && active.actionIndex() > i) {
                         continue;
                     }
-                    result.add(new Marker(start.encounterId(), content.battle().encounter(start.encounterId()).name(),
-                        map.regions().get(trigger.regionId()).tiles()));
+                    var tiles = map.regions().get(trigger.regionId()).tiles();
+                    if (event.conditions().stream().anyMatch(When.class::isInstance)) {
+                        var res = resources();
+                        var flags = runtime.progress().flags();
+                        tiles = tiles.stream().filter(tile -> EventMatcher.conditionsHold(map, event,
+                            "player", Map.of("player", tile), flags, res)).collect(java.util.stream.Collectors.toSet());
+                    }
+                    if (!tiles.isEmpty()) {
+                        result.add(new Marker(start.encounterId(), content.battle().encounter(start.encounterId()).name(), tiles));
+                    }
                 }
             }
         }
@@ -660,7 +669,7 @@ public final class GameSession {
             if (!runtime.progress().completedOnce().contains(new EventKey(map.id(), event.id()))
                 && event.actions().getFirst() instanceof GrantLoot
                 && event.triggers().getFirst() instanceof RegionInteraction region
-                && EventMatcher.nonSpatialConditionsHold(event, runtime.progress().flags(), resources())) {
+                && markerConditions(event)) {
                 markers.add(new Marker(event.id(), "宝箱", map.regions().get(region.regionId()).tiles()));
             }
         }
@@ -679,7 +688,7 @@ public final class GameSession {
                 || event.repeat() == Repeat.ONCE_PER_MAP_LOAD && runtime.completedPerLoad().contains(event.id())) {
                 continue;
             }
-            if (!EventMatcher.nonSpatialConditionsHold(event, runtime.progress().flags(), resources())) {
+            if (!markerConditions(event)) {
                 continue;
             }
             if (event.actions().getFirst() instanceof Say) {
@@ -746,7 +755,7 @@ public final class GameSession {
         for (var event : map.events()) {
             if (event.actions().getFirst() instanceof RestParty
                 && event.triggers().getFirst() instanceof RegionInteraction region
-                && EventMatcher.nonSpatialConditionsHold(event, runtime.progress().flags(), resources())
+                && markerConditions(event)
                 && (event.repeat() != Repeat.ONCE || !runtime.progress().completedOnce().contains(new EventKey(map.id(), event.id())))
                 && (event.repeat() != Repeat.ONCE_PER_MAP_LOAD || !runtime.completedPerLoad().contains(event.id()))) {
                 result.add(new Marker(event.id(), "休整", map.regions().get(region.regionId()).tiles()));
@@ -777,6 +786,14 @@ public final class GameSession {
         if (rest.price() > 0) {
             resourceFeedback.add(ResourceFeedback.money(-rest.price()));
         }
+    }
+
+    private boolean markerConditions(EventDefinition event) {
+        if (event.conditions().stream().noneMatch(When.class::isInstance)) {
+            return EventMatcher.nonSpatialConditionsHold(event, runtime.progress().flags(), resources());
+        }
+        return EventMatcher.conditionsHold(runtime.map(), event, "player", runtime.movement().positions(),
+            runtime.progress().flags(), resources());
     }
 
     private EventMatcher.Resources resources() {

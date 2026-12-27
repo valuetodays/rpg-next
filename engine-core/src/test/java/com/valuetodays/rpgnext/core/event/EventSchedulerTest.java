@@ -77,6 +77,67 @@ class EventSchedulerTest {
             .map(Trace::eventId).toList();
     }
 
+    private static ConditionExpression.Atom atom(Condition c) {
+        return new ConditionExpression.Atom(c, 1);
+    }
+
+    @Test void previewAndAdmissionSelectOneBranchForWornOrBagAndRespectOnce() {
+        var gate = new When("key", "ifequip sword OR ifitem sword",
+            new ConditionExpression.Binary(atom(new HeroEquipmentCondition("sword")),
+                ConditionExpression.Operator.OR, atom(new ItemCondition("sword", 1, true))));
+        var first = conversation("first", 10, Repeat.ONCE, List.of(gate), new Say("NPC", "First"));
+        var fallback = conversation("default", 0, Repeat.REPEATABLE, List.of(), new Say("NPC", "Default"));
+        var map = map("map", first, fallback);
+        var fact = new TriggerFact.Interaction(1, "player", t(1, 0), t(2, 0), "npc");
+        for (int mask = 0; mask <= 3; mask++) {
+            var ctx = new Context();
+            ctx.resources = new EventMatcher.Resources(0, (mask & 1) == 1 ? Map.of("sword", 1) : Map.of(),
+                Set.of("char_a", "char_b"), (mask & 2) == 2 ? Set.of("sword") : Set.of());
+            var p = new GameProgress();
+            var scheduler = new EventScheduler(map, 1, p, ctx);
+            var expected = mask == 0 ? fallback : first;
+            assertEquals(List.of(expected), EventMatcher.previewInteraction(map, fact, ctx.positions(),
+                p.flags(), ctx.resources, e -> true));
+            scheduler.admit(fact);
+            scheduler.drain();
+            assertEquals(expected.id(), scheduler.active().eventId());
+            assertTrue(scheduler.confirm());
+            scheduler.drain();
+            assertEquals(List.of(expected.id()), completed(scheduler));
+            scheduler.admit(fact);
+            scheduler.drain();
+            assertEquals("default", scheduler.active().eventId());
+        }
+    }
+
+    @Test void missingContextCannotBeNegatedIntoEligibilityAndPositionsAreProjected() {
+        var gate = new When("key", "NOT ifequip sword AND NOT REGION:b",
+            new ConditionExpression.Binary(new ConditionExpression.Not(atom(new HeroEquipmentCondition("sword"))),
+                ConditionExpression.Operator.AND, new ConditionExpression.Not(atom(new ActorInRegion("b")))));
+        var e = conversation("branch", 10, Repeat.ONCE, List.of(gate), new Say("NPC", "Branch"));
+        var map = map("map", e);
+        var res = new EventMatcher.Resources(0, Map.of(), Set.of(), Set.of());
+        assertFalse(EventMatcher.nonSpatialConditionsHold(e, Map.of(), null));
+        assertFalse(EventMatcher.nonSpatialConditionsHold(e, Map.of(), new EventMatcher.Resources(0, Map.of())));
+        assertTrue(EventMatcher.nonSpatialConditionsHold(e, Map.of(), res));
+        assertFalse(EventMatcher.conditionsHold(map, e, "player", Map.of(), Map.of(), res));
+        assertFalse(EventMatcher.conditionsHold(map, e, "player", Map.of("player", t(3, 0)), Map.of(), res));
+        assertTrue(EventMatcher.conditionsHold(map, e, "player", Map.of("player", t(1, 0)), Map.of(), res));
+    }
+
+    @Test void queuedExpressionReadsPriorCommitAtExecutionTime() {
+        var first = event("first", "a", 20, Repeat.ONCE, LockScope.NONE, List.of(), new SetFlag("ready", true));
+        var gate = new When("key", "NOT FLAG_FALSE:ready",
+            new ConditionExpression.Not(atom(new FlagCondition("ready", false))));
+        var next = event("next", "a", 10, Repeat.ONCE, LockScope.NONE, List.of(gate), new SetFlag("ran", true));
+        var p = new GameProgress();
+        var s = new EventScheduler(map("map", first, next), 1, p, new Context());
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertEquals(List.of("first", "next"), completed(s));
+        assertTrue(p.flag("ran"));
+    }
+
     @Test void partyConditionFailsClosedAndMatchesActualMembership() {
         var present = event("present", "a", 10, Repeat.ONCE, LockScope.NONE,
             List.of(new PartyMemberCondition("char_b", true)), new ShowMessage("present"));

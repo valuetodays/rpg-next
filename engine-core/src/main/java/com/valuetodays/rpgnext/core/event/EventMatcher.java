@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.core.event;
 
 import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.event.ConditionExpression.Truth;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -99,7 +100,7 @@ public final class EventMatcher {
     public record Resources(long silver, Map<String, Integer> bag, Set<String> activeParty,
                             Set<String> heroEquipment) {
         public Resources(long silver, Map<String, Integer> bag, Set<String> activeParty) {
-            this(silver, bag, activeParty, Set.of());
+            this(silver, bag, activeParty, null);
         }
 
         public Resources(long silver, Map<String, Integer> bag) {
@@ -111,7 +112,7 @@ public final class EventMatcher {
                 throw new IllegalArgumentException("Negative wallet");
             }
             bag = Map.copyOf(bag);
-            heroEquipment = Set.copyOf(heroEquipment);
+            heroEquipment = heroEquipment == null ? null : Set.copyOf(heroEquipment);
             activeParty = activeParty == null ? null : Set.copyOf(activeParty);
         }
     }
@@ -124,25 +125,58 @@ public final class EventMatcher {
     public static boolean conditionsHold(EventMap map, EventDefinition event, String actorId,
                                          Map<String, TilePosition> positions, Map<String, Boolean> flags,
                                          Resources resources) {
-        return nonSpatialConditionsHold(event, flags, resources)
-            && event.conditions().stream().filter(ActorInRegion.class::isInstance)
-                .map(ActorInRegion.class::cast).allMatch(c -> positions.containsKey(actorId)
-                    && map.regions().get(c.regionId()).contains(positions.get(actorId)));
+        for (var condition : event.conditions()) {
+            if (evaluate(condition, map, positions.get(actorId), flags, resources) != Truth.TRUE) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    /** Shared non-spatial eligibility for dispatch and exploration markers. Absent resource context fails closed. */
+    public static Truth evaluate(Condition condition, EventMap map, TilePosition position,
+                                 Map<String, Boolean> flags, Resources resources) {
+        return switch (condition) {
+            case When w -> w.expression().evaluate(c -> evaluate(c, map, position, flags, resources));
+            case FlagCondition c -> Truth.of(flags.getOrDefault(c.flagId(), false) == c.expected());
+            case ActorInRegion c -> map == null || position == null ? Truth.UNKNOWN
+                : Truth.of(map.regions().get(c.regionId()).contains(position));
+            case MoneyCondition c -> resources == null ? Truth.UNKNOWN
+                : Truth.of((resources.silver() >= c.amount()) == c.atLeast());
+            case ItemCondition c -> resources == null ? Truth.UNKNOWN
+                : Truth.of((resources.bag().getOrDefault(c.itemId(), 0) >= c.quantity()) == c.atLeast());
+            case HeroEquipmentCondition c -> resources == null || resources.heroEquipment() == null
+                ? Truth.UNKNOWN : Truth.of(resources.heroEquipment().contains(c.itemId()));
+            case PartyMemberCondition c -> resources == null || resources.activeParty() == null
+                ? Truth.UNKNOWN : Truth.of(resources.activeParty().contains(c.characterId()) == c.expected());
+        };
+    }
+
+    /** Only spatial facts may be deferred. Callers still project a real tile before claiming readiness. */
     public static boolean nonSpatialConditionsHold(EventDefinition event, Map<String, Boolean> flags,
                                                    Resources resources) {
-        return event.conditions().stream().allMatch(condition -> switch (condition) {
-            case FlagCondition c -> flags.getOrDefault(c.flagId(), false) == c.expected();
-            case ActorInRegion ignored -> true;
-            case MoneyCondition c -> resources != null
-                && (resources.silver() >= c.amount()) == c.atLeast();
-            case ItemCondition c -> resources != null
-                && (resources.bag().getOrDefault(c.itemId(), 0) >= c.quantity()) == c.atLeast();
-            case HeroEquipmentCondition c -> resources != null && resources.heroEquipment().contains(c.itemId());
-            case PartyMemberCondition c -> resources != null && resources.activeParty() != null
-                && resources.activeParty().contains(c.characterId()) == c.expected();
-        });
+        for (var c : event.conditions()) {
+            if (c instanceof When w) {
+                if (!possible(w.expression(), true, flags, resources)) {
+                    return false;
+                }
+            } else if (!(c instanceof ActorInRegion) && evaluate(c, null, null, flags, resources) != Truth.TRUE) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean possible(ConditionExpression expr, boolean desired,
+                                    Map<String, Boolean> flags, Resources resources) {
+        return switch (expr) {
+            case ConditionExpression.Atom a -> a.condition() instanceof ActorInRegion
+                || evaluate(a.condition(), null, null, flags, resources) == Truth.of(desired);
+            case ConditionExpression.Not n -> possible(n.operand(), !desired, flags, resources);
+            case ConditionExpression.Binary b -> {
+                boolean requireBoth = (b.operator() == ConditionExpression.Operator.AND) == desired;
+                boolean left = possible(b.left(), desired, flags, resources);
+                yield left == requireBoth ? possible(b.right(), desired, flags, resources) : left;
+            }
+        };
     }
 }

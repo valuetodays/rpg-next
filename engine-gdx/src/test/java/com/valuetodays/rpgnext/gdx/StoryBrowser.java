@@ -102,6 +102,7 @@ final class StoryBrowser {
             case PartyMemberCondition a -> (a.expected() ? "PARTY_HAS:" : "PARTY_LACKS:") + a.characterId();
             case MoneyCondition a -> (a.atLeast() ? "MONEY_AT_LEAST:" : "MONEY_BELOW:") + a.amount();
             case ItemCondition a -> (a.atLeast() ? "ITEM_AT_LEAST:" : "ITEM_BELOW:") + a.itemId() + ":" + a.quantity();
+            case When w -> "when=(" + w.source() + ")";
             case HeroEquipmentCondition a -> "ifequip " + a.itemId();
         };
     }
@@ -128,6 +129,7 @@ final class StoryBrowser {
         for (var group : List.of(n.needs(), n.guards(), n.writes())) {
             group.forEach(flag -> flags.add(flag.id()));
         }
+        n.possibleFlags().forEach(flag -> flags.add(flag.id()));
         if (flags.isEmpty()) {
             put("无直接读写");
         }

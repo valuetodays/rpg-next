@@ -202,7 +202,7 @@ record StoryContentBundle(Manifest manifest, ContentPack base, ChapterOneMapCont
         var opening = OpeningPlan.load(manifest.opening(), source, maps);
         ChapterOneMapContent chapter;
         try (var reader = new InputStreamReader(source.open(manifest.chapter()), StandardCharsets.UTF_8)) {
-            chapter = ContentLoader.loadChapterMaps(reader, maps.spatialCatalog());
+            chapter = ContentLoader.loadChapterMaps(reader, maps.spatialCatalog(), manifest.chapter());
         }
         StoryArtPlan art;
         try (var reader = new InputStreamReader(source.open(manifest.art()), StandardCharsets.UTF_8)) {
