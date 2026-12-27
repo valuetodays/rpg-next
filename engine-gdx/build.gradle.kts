@@ -60,3 +60,15 @@ tasks.register<JavaExec>("debugWalk") {
         languageVersion.set(JavaLanguageVersion.of(25))
     })
 }
+
+tasks.register<JavaExec>("playtest") {
+    group = "development"
+    description = "Assemble the latest isolated chapter with local art and launch Debug Walk."
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.valuetodays.rpgnext.gdx.IntegratedPlaytest")
+    workingDir(rootProject.projectDir)
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(25))
+    })
+}

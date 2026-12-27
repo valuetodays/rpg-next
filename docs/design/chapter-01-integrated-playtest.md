@@ -20,3 +20,9 @@
 ## 边界
 
 保留正式 v22、历史 B3/B5a/C/C24/D、高清母稿与现有美术尺寸。生成目录不写回原包，不提交母稿或 ZIP。不启动交易当铺、村西出口、轻功、第二章、RC2 或正式美术迁移。
+
+## 01 · 自动组包
+
+在仓库根执行 `./gradlew playtest`。只检查组包可用 `./gradlew playtest --args="--check"`。从仓库旁 rpg-next-art/integration-candidates 下按 D、C24、C、B5a 顺序寻找 chapter-01-art-d26-09c3-* 的 content-pack。自定义目录用 RPG_NEXT_ART_PACK 指定候选根或 content-pack。显式路径错误时停止。
+
+只取同一来源的 51 个 PNG，逐一检查路径和 SHA-256。地图、章节脚本、配置均由仓库的正式基础和累计测试资源重建。开发启动器复用测试类路径，不发布到正式启动器。先加载校验再启动，退出清理本次临时包。存档沿用 Debug Walk 独立临时目录。CI 用等尺寸资源及其测试摘要验证组包，真实图像由本地启动时校验。
