@@ -75,3 +75,31 @@ F12.05 #248 合并于 3104f0bf，PR #712 / Main #713 FULL 各 655/655，审计�
 4. 路线覆盖。展开七项指标，查看实际路线，筛选未观测项，点击事件、选择或战斗返回详情。命令同时打印 STORY_ROUTE_PASS 和 STORY_COVERAGE。
 
 页面只含内嵌样式、脚本与转义后的内容，不加载第三方资源，不写回剧本或存档。验证页面内部跳转目标、文本转义与外置包证据隔离。在托管 Windows 有 Chrome 时，用独立临时目录进行 headless DOM 回归，单独查看 STORY_DOM_PASS。该项与 LWJGL 游戏画面的桌面回执分开记录。
+
+## 2026-12-27 工程验收
+
+[最后代码提交 2cec4c6ec28e3b8bb716e617eb5d29d479e3a97d](https://github.com/valuetodays/rpg-next/commit/2cec4c6ec28e3b8bb716e617eb5d29d479e3a97d)。归档文档单独走 DOCS。每个工程 PR 均核对 head、base、合并预览和实际 push checkout；对应计划、审计与 required build 通过，errors 为空。表中数字来自两次 FULL 实际 XML，各次失败、错误、跳过均为零。
+
+| 变更 | 合并提交 | PR CI | Main CI | 各次结果 |
+| --- | --- | --- | --- | --- |
+| [#245](https://github.com/valuetodays/rpg-next/pull/245) 计划 | 29bb5556 | [#706](https://github.com/valuetodays/rpg-next/actions/runs/52085180923) | [#707](https://github.com/valuetodays/rpg-next/actions/runs/52085272357) | DOCS |
+| [#246](https://github.com/valuetodays/rpg-next/pull/246) 指令与装备条件 | 5de951a1 | [#708](https://github.com/valuetodays/rpg-next/actions/runs/52085643654) | [#709](https://github.com/valuetodays/rpg-next/actions/runs/52086252652) | 649/649 |
+| [#247](https://github.com/valuetodays/rpg-next/pull/247) 索引、依赖、审查 | 5d770845 | [#710](https://github.com/valuetodays/rpg-next/actions/runs/52087155439) | [#711](https://github.com/valuetodays/rpg-next/actions/runs/52087828695) | 653/653 |
+| [#248](https://github.com/valuetodays/rpg-next/pull/248) 多路线观测 | 3104f0bf | [#712](https://github.com/valuetodays/rpg-next/actions/runs/52088573629) | [#713](https://github.com/valuetodays/rpg-next/actions/runs/52089170089) | 655/655 |
+| [#249](https://github.com/valuetodays/rpg-next/pull/249) 浏览器与取消付款 | 2cec4c6e | [#714](https://github.com/valuetodays/rpg-next/actions/runs/52090179292) | [#715](https://github.com/valuetodays/rpg-next/actions/runs/52090769483) | 657/657 |
+
+#715 共 141 份 XML，engine-core 270 项、engine-gdx 387 项。相对 #703 增加 13 项，指令手册 1、物品条件 4、索引和审查 4、覆盖 2、浏览器 2。#714、#715 均实际记录 STORY_DOM_PASS 与 PLAYTEST_ISOLATION_PASS。Chrome 无头检查覆盖标记搜索、首诊跳转、仅对白、依赖跳转与覆盖缺口过滤。浏览器生成与交互已在测试中验证，未将 Gradle 启动命令或玩家电脑的实际操作当作已执行。LWJGL 桌面回执仍为 BLOCKED_ENVIRONMENT。
+
+| 正式 v22 八条路线 | 实际观测 | 说明 |
+| --- | --- | --- |
+| 地图 | 8/8 | 全部到访 |
+| 可交互演员 | 10/30 | 按地图局部身份统计，含场景限定演员 |
+| 完成事件 | 70/131 | 61 项未观测，包含日常、补救、可选线索、调查和宝箱等 |
+| 对白确认分支 | 4/4 | 结局和修理费的确认与取消。此处不包含独立小屋 |
+| 任务步骤 | 24/24 | 观测到全部步骤完成标记 |
+| 战斗入口 | 5/5 | 纸鸢及四种仓房线索组合 |
+| 检查点读档 | 9/9 | 完整重建并继续 |
+
+两版各 131 个事件、255 条关联、13 条静态复查提示。仓房四线索分支和白沿草均有实际通关证据；三处演员在场标记相反的对白均未在八条路线中观测到，暂不修改剧情。未观测项可在“路线覆盖”筛选，标记来源及后续可从“复查”或“主线与支线”追踪。
+
+F11 及此前第一章人工集中体验按玩家决定继续暂缓。归档前复核 #1、#2、#13、#75–79、#118–134、#152 仍开放。未经实际确认不关闭。未动第一章正式内容、美术、存档格式和延期事项。
