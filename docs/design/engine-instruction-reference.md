@@ -4,6 +4,8 @@
 
 本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、11 个条件关键字、39 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
 
+可用 [F12 事件索引、逻辑审查和离线浏览器](f12-story-authoring.md) 追查条件读写与真实路线覆盖。
+
 ### 主角装备与背包
 
 以下各行是独立示例，同一事件只保留一行 conditions。原样支持玩家提出的 `ifequip sword11`；sword11 须先在物品表声明为装备，正式第一章可用 sword 测试。
@@ -27,7 +29,7 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 触发 | `LEAVE` | `region` | 离开地块 |
 | 触发 | `REGION` | `region` | 面向区域交互 |
 | 触发 | `ACTOR` | `actor` | 面向在场演员交互 |
-| 触发 | `CONTINUATION` | `event` | 跨图续接来源 |
+| 触发 | `CONTINUATION` | `event` | 跨图续接事件自身 ID |
 | 条件 | `FLAG_TRUE` | `flag` | 标记为真 |
 | 条件 | `FLAG_FALSE` | `flag` | 标记为假或未设置 |
 | 条件 | `REGION` | `region` | 触发者站在区域中 |

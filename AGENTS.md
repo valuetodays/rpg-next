@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F12.06 · 离线剧情浏览器
+## Current handoff · F12 工程完成 · 保留集中试玩
+
+[F12 剧情编排与验收](docs/design/f12-story-authoring.md)。代码基线 2cec4c6e，#249 / PR #714 / Main #715 FULL 657/657，八路线、Chrome DOM 交互和产品 JAR 隔离通过。ifequip 检查主角穿戴，ifitem 检查背包。./gradlew storyBrowser 生成离线剧情浏览器，./gradlew storyAudit 查询与审查。13 条复查提示待内容评估，未覆盖不等同不可达。F11 与第一章人工试玩暂缓，保持正式 v22、历史美术和反馈 Issue，未授权后续新阶段。
+
+## Historical handoff · F12.06 · 离线剧情浏览器
 
 [F12 剧情编排与验收](docs/design/f12-story-authoring.md)。F12.05 #248 / PR #712 / Main #713 FULL 655/655，正式版八路线均通关。根目录 ./gradlew storyBrowser 生成 engine-gdx/build/reports/story/index.html。报告限定实际观测范围，外置包不借用覆盖。新增纸鸢付款取消重试样本。第一章与 F11 玩家实机暂缓。
 
