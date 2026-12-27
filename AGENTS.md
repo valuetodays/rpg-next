@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F13.01–08 · 工程完成，集中试玩暂缓
+## Current handoff · F14 · 剧情条件、整数变量与存档详细设计
+
+[F14 剧情条件、整数变量与存档设计](docs/design/f14-story-conditions-and-variables.md)。已记录设计，尚未实现。下一步 F14.01A 旧条件组合与纯求值。F13 工程基线 6695c14a，Main #734 FULL 671/671。当前正式 v22、综合版 01 和存档 v4 保持不变。人工集中试玩及既定延期项继续暂缓。
+
+## Historical handoff · F13.01–08 · 工程完成，集中试玩暂缓
 
 [F13 剧情模拟与内容生产验证](docs/design/f13-story-verification.md)。代码基线 6695c14a，PR #733、Main #734 FULL 各 671/671，审计无错误。storyDiff、storyCompatibility、storyReplay 和 storyBrowser 仅用于开发。七组磁盘档验证通过。保持正式 v22、综合版 01 及 F12.08 隔离候选。玩家实机暂缓，保留反馈 Issue 和全部延期项。
 
