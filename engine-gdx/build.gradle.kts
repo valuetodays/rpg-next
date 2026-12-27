@@ -82,7 +82,7 @@ val verifyPlaytestIsolation by tasks.registering {
     inputs.file(archive)
     doLast {
         val tools = setOf("IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
-            "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
+            "StoryIndex", "StoryAudit", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
             "DebugWalkLauncher", "DebugRoomLauncher")
         ZipFile(archive.get().asFile).use { jar ->
             val leaks = jar.entries().asSequence().map { it.name }.filter { path ->
@@ -101,4 +101,14 @@ tasks.named("check") { dependsOn(verifyPlaytestIsolation) }
 tasks.processTestResources {
     from(rootProject.file("docs/design/engine-instruction-reference.md")) { into("instruction-contract") }
     from(rootProject.file("engine-core/src/main/java/com/valuetodays/rpgnext/core/content/ContentLoader.java")) { into("instruction-contract") }
+}
+
+tasks.register<JavaExec>("storyAudit") {
+    group = "verification"
+    description = "Inspect story conditions, provenance, continuations and risks in a selected chapter."
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.valuetodays.rpgnext.gdx.StoryAudit")
+    workingDir(rootProject.projectDir)
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
 }

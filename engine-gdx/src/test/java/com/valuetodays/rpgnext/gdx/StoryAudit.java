@@ -1,0 +1,193 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.valuetodays.rpgnext.core.event.EventDefinition;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
+import static com.valuetodays.rpgnext.gdx.StoryIndex.*;
+
+/** Only contradictions proven from a single conjunction block the developer check. */
+final class StoryAudit {
+    record Finding(String event, String code, String detail) {}
+
+    static List<Finding> check(StoryContentBundle bundle, StoryIndex index) {
+        var items = bundle.base().inventory();
+        var available = new HashSet<>(items.initial().counts().keySet());
+        items.shops().values().forEach(shop -> available.addAll(shop.prices().keySet()));
+        items.drops().values().forEach(drop -> available.addAll(drop.keySet()));
+        var knownReads = new HashSet<String>();
+        var producers = new HashSet<Flag>();
+        var journal = bundle.chapter().journal();
+        journal.items().forEach(item -> {
+            knownReads.add(item.acquiredFlag());
+            knownReads.add(item.releasedFlag());
+        });
+        journal.tasks().forEach(task -> {
+            knownReads.add(task.startFlag());
+            task.steps().forEach(step -> knownReads.add(step.doneFlag()));
+        });
+        knownReads.add(bundle.base().ending().flag());
+        for (var map : bundle.chapter().catalog().maps().values()) {
+            map.npcPresence().values().forEach(list -> list.forEach(flag -> knownReads.add(flag.flagId())));
+        }
+        for (var n : index.nodes().values()) {
+            validate(n);
+            n.needs().forEach(flag -> knownReads.add(flag.id()));
+            n.guards().forEach(flag -> knownReads.add(flag.id()));
+            producers.addAll(n.writes());
+            for (var step : n.steps()) {
+                if (step.action() instanceof GrantLoot loot) {
+                    available.addAll(loot.items().keySet());
+                } else if (step.action() instanceof ItemChange item && item.gain()) {
+                    available.add(item.itemId());
+                }
+            }
+        }
+
+        var result = new ArrayList<Finding>();
+        var graph = new HashMap<String, Set<String>>();
+        for (var edge : index.links()) {
+            graph.computeIfAbsent(edge.from(), ignored -> new HashSet<>()).add(edge.to());
+        }
+        for (var n : index.nodes().values()) {
+            var e = n.event();
+            var map = bundle.chapter().catalog().map(n.map());
+            var reads = new HashSet<>(n.needs());
+            reads.addAll(n.guards());
+            for (var flag : reads) {
+                if (flag.value() && !producers.contains(flag)) {
+                    result.add(new Finding(n.key(), "SOURCE", "本章无明确写入来源 " + flag));
+                }
+            }
+            for (var flag : n.writes()) {
+                if (!knownReads.contains(flag.id())) {
+                    result.add(new Finding(n.key(), "UNUSED", "事件、任务和在场条件未读 " + flag.id()));
+                }
+            }
+            for (var condition : e.conditions()) {
+                String required = switch (condition) {
+                    case HeroEquipmentCondition c -> c.itemId();
+                    case ItemCondition c when c.atLeast() -> c.itemId();
+                    default -> null;
+                };
+                if (required != null && !available.contains(required)) {
+                    result.add(new Finding(n.key(), "ITEM", "未见初始、商店、掉落或事件来源 " + required));
+                }
+            }
+            for (var trigger : e.triggers()) {
+                if (trigger instanceof ActorInteraction a) {
+                    for (var present : map.npcPresence().getOrDefault(a.actorId(), List.of())) {
+                        if (n.needs().contains(new Flag(present.flagId(), !present.expected()))) {
+                            result.add(new Finding(n.key(), "NPC", a.actorId() + " 在场条件相反 " + present.flagId()));
+                        }
+                    }
+                }
+                for (var other : map.events()) {
+                    if (other.id().compareTo(e.id()) > 0 && e.priority() == other.priority()
+                        && other.triggers().contains(trigger)
+                        && Set.copyOf(e.conditions()).equals(Set.copyOf(other.conditions()))) {
+                        result.add(new Finding(n.key(), "PRIORITY", "同触发、条件和优先级 " + other.id()));
+                    }
+                }
+            }
+            if (e.repeat() != Repeat.ONCE && n.steps().stream().anyMatch(step -> reward(step.action()))) {
+                result.add(new Finding(n.key(), "REWARD", "检查奖励能否重复领取 " + e.repeat()));
+            }
+            if (cycles(graph, n.key())) {
+                result.add(new Finding(n.key(), "CYCLE", "存在可能的循环依赖，请核对替代入口"));
+            }
+        }
+        for (var task : journal.tasks()) {
+            for (var step : task.steps()) {
+                if (!producers.contains(new Flag(step.doneFlag(), true))) {
+                    result.add(new Finding("task/" + task.id(), "FOLLOWUP", "本章未见完成步骤的写入 " + step.doneFlag()));
+                }
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    static boolean cycles(Map<String, Set<String>> graph, String origin) {
+        var queue = new ArrayDeque<>(graph.getOrDefault(origin, Set.of()));
+        var seen = new HashSet<String>();
+        while (!queue.isEmpty()) {
+            String next = queue.removeFirst();
+            if (origin.equals(next)) {
+                return true;
+            }
+            if (seen.add(next)) {
+                queue.addAll(graph.getOrDefault(next, Set.of()));
+            }
+        }
+        return false;
+    }
+
+    private static boolean reward(Action action) {
+        return action instanceof GrantLoot || action instanceof ExperienceGain || action instanceof AttributeGain
+            || action instanceof MoneyChange m && m.gain() || action instanceof ItemChange i && i.gain();
+    }
+
+    static void validate(Node n) {
+        var lower = new HashMap<String, Long>();
+        var upper = new HashMap<String, Long>();
+        var states = new HashMap<String, Boolean>();
+        for (var c : n.event().conditions()) {
+            switch (c) {
+                case FlagCondition f -> require(states, n.key(), "flag/" + f.flagId(), f.expected());
+                case PartyMemberCondition p -> require(states, n.key(), "party/" + p.characterId(), p.expected());
+                case ItemCondition i -> bound(lower, upper, "bag/" + i.itemId(), i.atLeast(), i.quantity());
+                case MoneyCondition m -> bound(lower, upper, "silver", m.atLeast(), m.amount());
+                default -> { }
+            }
+        }
+        for (String id : upper.keySet()) {
+            if (lower.getOrDefault(id, 0L) >= upper.get(id)) {
+                throw new IllegalArgumentException(n.key() + " empty interval " + id);
+            }
+        }
+    }
+
+    private static void bound(Map<String, Long> lower, Map<String, Long> upper, String id, boolean min, long value) {
+        if (min) {
+            lower.merge(id, value, Math::max);
+        } else {
+            upper.merge(id, value, Math::min);
+        }
+    }
+
+    private static void require(Map<String, Boolean> states, String key, String id, boolean value) {
+        var old = states.putIfAbsent(id, value);
+        if (old != null && old != value) {
+            throw new IllegalArgumentException(key + " contradictory " + id);
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        if (args.length > 2) {
+            throw new IllegalArgumentException("Expected [content-pack or -] [search]");
+        }
+        Path path = args.length == 0 || args[0].equals("-") ? null : Path.of(args[0]);
+        var bundle = StoryContentBundle.load(path);
+        var index = StoryIndex.from(bundle);
+        var warnings = check(bundle, index);
+        System.out.println("STORY_AUDIT revision=" + bundle.manifest().revision() + " events=" + index.nodes().size()
+            + " links=" + index.links().size() + " warnings=" + warnings.size());
+        if (args.length == 2) {
+            for (var n : index.nodes().values()) {
+                if (n.searchText().contains(args[1])) {
+                    System.out.println(n.searchText());
+                    System.out.println("  IN " + index.incoming(n.key()));
+                    System.out.println("  OUT " + index.outgoing(n.key()));
+                }
+            }
+        }
+        warnings.forEach(System.out::println);
+    }
+}
