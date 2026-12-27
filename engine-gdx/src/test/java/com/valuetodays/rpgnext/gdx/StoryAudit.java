@@ -189,5 +189,8 @@ final class StoryAudit {
             }
         }
         warnings.forEach(System.out::println);
+        var risks = StoryAccess.check(bundle, index);
+        System.out.println("STORY_ACCESS risks=" + risks.size());
+        risks.forEach(System.out::println);
     }
 }
