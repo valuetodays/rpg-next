@@ -1332,7 +1332,7 @@ class ChapterOnePlaythroughTest {
         if (checkpoints) {
             p.touchEvent("chapter_exit", "chapter_exit_locked_warehouse");
             assertFalse(p.game.completed());
-            p.game.update(1, RuntimeCoordinator.Input.NONE);
+            p.update(1, RuntimeCoordinator.Input.NONE);
             assertNull(p.game.runtime().activeEvent(), "Standing on ending tile must not retrigger");
             p.touchEvent("chapter_exit", "chapter_exit_locked_warehouse");
             assertFalse(p.game.completed());
@@ -1476,11 +1476,11 @@ class ChapterOnePlaythroughTest {
         p.expectEvent("package_transfer");
         for (int i = 0; i < 32 && p.game.runtime().prop() == null; i++) {
             if (p.game.runtime().dialogue() == null) {
-                p.game.update(Playthrough.STEP, RuntimeCoordinator.Input.NONE);
+                p.update(Playthrough.STEP, RuntimeCoordinator.Input.NONE);
                 continue;
             }
             assertNotNull(p.game.runtime().dialogue());
-            p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+            p.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
         }
         assertNotNull(p.game.runtime().prop());
         assertEquals("信件", p.game.runtime().prop().title());
@@ -1549,10 +1549,10 @@ class ChapterOnePlaythroughTest {
             p.expectEvent("chapter_finish");
             for (int i = 0; i < 32 && p.game.runtime().choicePrompt() == null; i++) {
                 assertNotNull(p.game.runtime().dialogue());
-                p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+                p.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
             }
             assertNotNull(p.game.runtime().choicePrompt());
-            p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+            p.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
             assertEquals(GameSession.Mode.EXPLORING, p.game.mode());
             assertFalse(p.game.completed());
             assertTrue(p.game.canSave());
@@ -2707,6 +2707,50 @@ class ChapterOnePlaythroughTest {
         assertEquals(GameSession.Mode.ENDING, resumed.game.mode());
     }
 
+    /** Named routes for the developer report, with the same assertions as the playthrough suite. */
+    static void recordedRoute(StoryContentBundle bundle, Path work, String route,
+                              java.util.function.BiConsumer<GameSession, String> observer) throws Exception {
+        var suite = new ChapterOnePlaythroughTest();
+        suite.directory = Files.createDirectory(work);
+        var p = new Playthrough(bundle);
+        p.observer = observer;
+        p.observe("");
+        switch (route) {
+            case "none", "dock", "pharmacy", "both" ->
+                suite.run(p, route.equals("dock") || route.equals("both"),
+                    route.equals("pharmacy") || route.equals("both"), true);
+            case "kite-first", "medicine-first", "family-first" -> {
+                var order = switch (route) {
+                    case "kite-first" -> List.of(SideRoute.KITE, SideRoute.FAMILY, SideRoute.MEDICINE);
+                    case "medicine-first" -> List.of(SideRoute.MEDICINE, SideRoute.KITE, SideRoute.FAMILY);
+                    default -> List.of(SideRoute.FAMILY, SideRoute.KITE, SideRoute.MEDICINE);
+                };
+                suite.playToExit(p, true, true, true, false, trial -> {
+                    var done = new HashSet<SideRoute>();
+                    for (var side : order) {
+                        switch (side) {
+                            case KITE -> completeKiteFromPharmacy(trial);
+                            case MEDICINE -> advanceMedicineFromPharmacy(trial, MedicineStage.THANKED);
+                            case FAMILY -> advanceFamilyFromPharmacy(trial, FamilyStage.REPORTED);
+                        }
+                        done.add(side);
+                        assertCompletedSides(trial, done);
+                        assertDoesNotThrow(() -> trial.roundTrip(work.resolve(side + ".sav")));
+                    }
+                });
+                suite.finishChapter(p, true);
+            }
+            case "full" -> {
+                p.checkpointDirectory = work;
+                suite.consolidatedRoute(p, false, false);
+            }
+            default -> throw new IllegalArgumentException("Unknown route " + route);
+        }
+        p.observe("");
+        assertEquals(GameSession.Mode.ENDING, p.game.mode());
+        assertTrue(p.game.completed());
+    }
+
     static final class Playthrough {
         private static final double STEP = 0.01;
         // 0.01 s logical frames: a 120 s legal clip alone can require 12,000 updates.
@@ -2716,6 +2760,19 @@ class ChapterOnePlaythroughTest {
         private final ChapterOneMapContent chapter;
         private final StoryArtPlan art;
         private final Set<String> visited = new HashSet<>();
+        private java.util.function.BiConsumer<GameSession, String> observer;
+
+        void observe(String restored) {
+            if (observer != null) {
+                observer.accept(game, restored);
+            }
+        }
+
+        void update(double elapsed, RuntimeCoordinator.Input input) {
+            game.update(elapsed, input);
+            observe("");
+        }
+
         private Path checkpointDirectory;
         private final Map<Integer, GameSave> checkpointSaves = new HashMap<>();
 
@@ -2727,6 +2784,7 @@ class ChapterOnePlaythroughTest {
             assertEquals(GameSession.Mode.EXPLORING, game.mode());
             assertTrue(game.canSave(), "Unsafe playtest checkpoint " + number + " in " + map());
             assertDoesNotThrow(() -> roundTrip(checkpointDirectory.resolve("point-" + number + ".sav")));
+            observe("point-" + number);
             assertNull(checkpointSaves.putIfAbsent(number, game.snapshot()), "Duplicate checkpoint " + number);
         }
 
@@ -2953,7 +3011,7 @@ class ChapterOnePlaythroughTest {
                 if (game.canSave() && anchor.equals(game.runtime().movement().positions().get(actor))) {
                     return;
                 }
-                game.update(.01, RuntimeCoordinator.Input.NONE);
+                update(.01, RuntimeCoordinator.Input.NONE);
             }
             fail("Medicine customer did not settle on " + map() + "/" + anchor);
         }
@@ -3018,7 +3076,7 @@ class ChapterOnePlaythroughTest {
                 if (game.canSave() && at.equals(game.runtime().movement().positions().get("elder"))) {
                     return;
                 }
-                game.update(.01, RuntimeCoordinator.Input.NONE);
+                update(.01, RuntimeCoordinator.Input.NONE);
             }
             fail("Elder did not settle on " + map() + "/" + at);
         }
@@ -3069,16 +3127,16 @@ class ChapterOnePlaythroughTest {
 
         private void interact() {
             release();
-            game.update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
+            update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
         }
 
         private void release() {
-            game.update(0, RuntimeCoordinator.Input.NONE);
+            update(0, RuntimeCoordinator.Input.NONE);
         }
 
         private void press(Direction direction) {
             release();
-            game.update(STEP, new RuntimeCoordinator.Input(direction, null, false, false, List.of()));
+            update(STEP, new RuntimeCoordinator.Input(direction, null, false, false, List.of()));
         }
 
         private static TilePosition front(TilePosition tile, Direction facing) {
@@ -3194,9 +3252,9 @@ class ChapterOnePlaythroughTest {
                 }
                 observe.accept(runtime);
                 if (runtime.activeEvent() == null) {
-                    game.update(0, RuntimeCoordinator.Input.NONE);
+                    update(0, RuntimeCoordinator.Input.NONE);
                 } else if (runtime.dialogue() != null || runtime.choicePrompt() != null || runtime.prop() != null) {
-                    game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+                    update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
                 } else {
                     assertTrue(runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.MOVE_WAIT
                         || runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.PARALLEL_WAIT
@@ -3204,7 +3262,7 @@ class ChapterOnePlaythroughTest {
                         || (runtime.activeEvent().phase() == com.valuetodays.rpgnext.core.event.EventScheduler.Phase.SESSION_WAIT
                             && runtime.sessionRequest() instanceof EventDefinition.MapLeaderChange),
                         "Unexpected event wait: " + runtime.activeEvent());
-                    game.update(STEP, RuntimeCoordinator.Input.NONE);
+                    update(STEP, RuntimeCoordinator.Input.NONE);
                 }
             }
             if (game.mode() == GameSession.Mode.EXPLORING) {
@@ -3258,6 +3316,7 @@ class ChapterOnePlaythroughTest {
         void fight(boolean win) {
             resolveFight(win);
             game.acknowledgeBattle();
+            observe("");
         }
 
         void resolveFight(boolean win) {
@@ -3290,6 +3349,7 @@ class ChapterOnePlaythroughTest {
             restored.restore(SaveFile.read(path));
             assertEquals(before, restored.snapshot());
             game = restored;
+            observe("");
             speed();
             assertTrialLeader();
         }
