@@ -481,20 +481,7 @@ class ChapterOnePlaythroughTest {
         // Restore a real pre-payment snapshot and cancel the choice before spending.
         p.game.restore(beforePayment);
         p.speed();
-        p.interactActor("zhou");
-        p.expectEvent("kite_repair_pay");
-        for (int i = 0; i < 8 && p.game.runtime().choicePrompt() == null; i++) {
-            assertNotNull(p.game.runtime().dialogue());
-            p.game.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
-        }
-        assertNotNull(p.game.runtime().choicePrompt());
-        assertTrue(p.game.drainResourceFeedback().isEmpty());
-        assertEquals(5, p.game.silver());
-        assertFalse(p.game.canSave());
-        p.game.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
-        assertEquals(5, p.game.silver());
-        assertTrue(p.game.drainResourceFeedback().isEmpty());
-        assertRepairUnpaid(p);
+        cancelRepair(p, 5);
         p.talkActor("zhou", "kite_repair_pay");
         assertEquals(3, p.game.silver());
         p.flag("kite_repair_paid");
@@ -521,6 +508,23 @@ class ChapterOnePlaythroughTest {
 
     private static com.valuetodays.rpgnext.core.content.StoryJournal.TaskView repairTask(Playthrough p) {
         return p.game.storyTasks().stream().filter(view -> view.id().equals("kite_repair")).findFirst().orElseThrow();
+    }
+
+    private static void cancelRepair(Playthrough p, long expectedSilver) {
+        p.interactActor("zhou");
+        p.expectEvent("kite_repair_pay");
+        for (int i = 0; i < 8 && p.game.runtime().choicePrompt() == null; i++) {
+            assertNotNull(p.game.runtime().dialogue());
+            p.update(0, new RuntimeCoordinator.Input(null, null, false, true, List.of()));
+        }
+        assertNotNull(p.game.runtime().choicePrompt());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
+        assertEquals(expectedSilver, p.game.silver());
+        assertFalse(p.game.canSave());
+        p.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertEquals(expectedSilver, p.game.silver());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
+        assertRepairUnpaid(p);
     }
 
     private static void assertRepairUnpaid(Playthrough p) {
@@ -1756,6 +1760,9 @@ class ChapterOnePlaythroughTest {
         p.talkActor("aunt", "aunt_medicine_report");
         assertSide(p, TaskState.COMPLETE, "", Set.of());
         p.game.drainResourceFeedback();
+        if (p.observer != null) {
+            cancelRepair(p, 6);
+        }
         p.talkActor("zhou", "kite_repair_pay");
         assertEquals(4, p.game.silver());
         assertEquals(List.of(ResourceFeedback.money(-2)), p.game.drainResourceFeedback());

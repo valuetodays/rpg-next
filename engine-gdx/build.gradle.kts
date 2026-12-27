@@ -82,11 +82,11 @@ val verifyPlaytestIsolation by tasks.registering {
     inputs.file(archive)
     doLast {
         val tools = setOf("IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
-            "StoryIndex", "StoryAudit", "StoryCoverage", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
+            "StoryIndex", "StoryAudit", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
             "DebugWalkLauncher", "DebugRoomLauncher")
         ZipFile(archive.get().asFile).use { jar ->
             val leaks = jar.entries().asSequence().map { it.name }.filter { path ->
-                path.startsWith("playtest/") || path.startsWith("debug-room/") ||
+                path.startsWith("story-browser/") || path.startsWith("playtest/") || path.startsWith("debug-room/") ||
                     (path.endsWith(".class") && path.substringAfterLast('/').removeSuffix(".class")
                         .substringBefore('$') in tools)
             }.toList()
@@ -109,6 +109,16 @@ tasks.register<JavaExec>("storyAudit") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("com.valuetodays.rpgnext.gdx.StoryAudit")
+    workingDir(rootProject.projectDir)
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+}
+
+tasks.register<JavaExec>("storyBrowser") {
+    group = "development"
+    description = "Generate an offline story explorer and measured bundled chapter coverage."
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.valuetodays.rpgnext.gdx.StoryBrowser")
     workingDir(rootProject.projectDir)
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
 }
