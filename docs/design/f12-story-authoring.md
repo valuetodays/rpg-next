@@ -112,3 +112,70 @@ F11 及此前第一章人工集中体验按玩家决定继续暂缓。归档前�
 2. 从新游戏单独走访村民、病患、客栈及支线角色，检查跨图作息、前后对白和战斗区边界。每个片段单列来源，不计入通关条数。禁止拼标记、传送、注入背包或假造调度记录。
 3. 保留审查规则，逐项核实循环提示是否有正常入口，在场冲突是否仍未触发。只认 COMPLETED 回执，地图声明、靠近和轮询均不算完成。未观测清单按事件标识回归，变化时复核实际原因。
 4. 核验精确 PR、Main 的 FULL、范围审计、XML、浏览器交互和产品隔离。工程验收不替代人工体验。保持正式 v22、综合试玩版和反馈 Issue 状态。
+
+### 复查结论与复现方法
+
+正式版 v22 共 131 个事件。以 [Main CI #715](https://github.com/valuetodays/rpg-next/actions/runs/52090769483) 的 `NOT_OBSERVED EVENT` 为原始清单，新增观测 42 项，剩余 19 项。这里的新增指首次进入本报告的观测集合，家书旁证、修补、宝箱等已有独立测试。原通关路线继续检查结局，八个独立片段均从新游戏开始，各自以可存档状态结束。事件和交互演员按标识去重，同一世界角色在不同地图分别计数。
+
+| 正式包指标 | #715 | F12.07 |
+| --- | --- | --- |
+| 完成事件 | 70/131 | 112/131 |
+| 交互演员 | 10/30 | 21/30 |
+| 地图、选择、任务步骤 | 8/8、4/4、24/24 | 8/8、4/4、24/24 |
+| 战斗入口、检查点读档 | 5/5、9/9 | 5/5、9/9 |
+
+从仓库根目录运行 `./gradlew storyBrowser`，打开 `engine-gdx/build/reports/story/index.html`。在“复查”看每条提示的完成路线，点事件看条件与关联。在“路线覆盖”仅看未观测项，按下表复核。自动回归可执行 `./gradlew :engine-gdx:test --tests '*StoryCoverageTest'`，原始记录见测试 XML 的 `STORY_ROUTE_PASS`、`STORY_PROBE_PASS`、`STORY_REVIEW` 与 `NOT_OBSERVED`。
+
+#### 13 条静态提示
+
+正式与综合包各有 10 条 CYCLE 和 3 条 NPC。下列动态证据仅来自正式包。静态检查保留全部提示，不降低规则等级。
+
+| 组别 | 事件 | 解释与证据 |
+| --- | --- | --- |
+| 白沿草循环 5 | `M01/q02_start`、`M03/q02_confirm`、`M01/q02_clue`、`M04/q02_collect`、`M03/q02_deliver` | 领取要求妇人未进店，初始即满足该项。领取时将 q02_customer_waiting_inside 置真，交付后复位。复位形成静态回边，首次领取无需先交付。medicine-first 等路线实际完成五步。 |
+| 仓房循环 3 | `M05/warehouse_battle_both`、`M05/warehouse_battle_dock`、`M05/warehouse_battle_pharmacy` | both、dock、pharmacy 分别在战前取得对应线索，战斗无需战后补查。 |
+| 补查循环 2 | `M03/pharmacy_evidence_after`、`M04/dock_evidence_after` | none 先完成 warehouse_battle_none，再补查两处。区域事件按队列执行，补查写入标记后同次交互的追问也完成。 |
+| 在场冲突 3 | `M03/npc_liuqinghe_treated`、`M05/npc_shortknife_defeated`、`M05/npc_club_defeated` | 前者要求 child_helped 为真，后两者要求 warehouse_resolved 为真，对应演员在场却要求这些标记为假。三者均无完成回执，保留为内容复核项。 |
+
+10 个循环节点各有可执行路径。该证据只回答是否存在一条完成路线，未证明任意选择顺序都能完成。以下两表按事件 ID 分割原 61 项，和上面的静态提示有交集，不重复累计。
+
+#### 42 项新增观测
+
+| 来源 | 数量 | 事件 | 复现场景 |
+| --- | --- | --- | --- |
+| 村中走访 | 11 | `M01/net_mender_chat`、`M01/npc_aunt_default`、`M01/npc_kite_child_default`、`M01/npc_net_mender_default`、`M01/npc_porter_default`、`M01/npc_q02_clerk_default`、`M01/npc_q02_customer_default`、`M01/npc_zhou_default`、`M01/porter_chat`、`M08/npc_elder_default`、`M09/npc_equipment_vendor_default` | 调查开始前与村民交谈。补网人、脚夫和屋内老人先说一次性对白，再次交谈才会说日常对白。绕到装备铺柜台后与店主交谈。 |
+| 诊脉与雨夜 | 7 | `M02/npc_innkeeper_after_rescue`、`M02/npc_liuqinghe_default`、`M02/rest_inn`、`M03/npc_child_family_default`、`M03/npc_child_family_treated`、`M03/npc_fever_child_default`、`M03/npc_fever_child_treated` | 分别在诊脉前后与孩子及家人交谈，从柜台打开药铺商店。以演员触发首诊，雨夜前与柳交谈，救人后、问询前找老板，再免费休息。 |
+| 伙计跨图 | 2 | `M02/npc_waiter`、`M07/npc_waiter` | 在客栈交谈，等待伙计按日常路线离开，再进后厨与同一世界角色交谈。 |
+| 家书旁证 | 3 | `M01/npc_elder_default`、`M01/q03_porter_clue`、`M02/q03_innkeeper_clue` | 接信前先向脚夫与客栈老板询问，再找已出门的老人。 |
+| 白沿草候诊及送药回访 | 3 | `M01/npc_q02_clerk_delivered`、`M01/npc_q02_customer_delivered`、`M03/npc_q02_customer_inside_default` | 领任务后在药铺找到妇人。另一片段交药致谢后再找村中两人。 |
+| 纸鸢与修补 | 8 | `M01/npc_aunt_kite_repair_arranged`、`M01/npc_aunt_medicine_sent`、`M01/npc_aunt_medicine_waiting`、`M01/npc_kite_child_found`、`M01/npc_kite_child_returned`、`M01/npc_kite_child_waiting`、`M01/npc_zhou_kite_repair_paid`、`M01/npc_zhou_medicine_received` | 分开核对领取、取回、归还、送药、回报、付费和告知以后的对话窗口。修理后剩 3 两。 |
+| 仓房外围 | 1 | `M05/npc_club_default` | 持棍男子位于战斗区边缘。从区外对话，核对尚未完成战斗。 |
+| 无线索通关回访 | 7 | `M03/pharmacy_evidence_after`、`M03/pharmacy_evidence_followup`、`M04/dock_evidence_after`、`M04/dock_evidence_followup`、`M05/broken_cobweb`、`M05/rope_knot`、`M05/warehouse_supply_chest` | 战后在药铺、码头各交互一次，补查和追问依次完成。检查绳结和蛛网，开箱获得一份金疮药，落盘读档后再次交互未重复发放，随后通关。 |
+
+#### 19 项仍未观测
+
+| 原因 | 数量 | 事件 | 证据与处理 |
+| --- | --- | --- | --- |
+| 在场条件相反 | 3 | `M03/npc_liuqinghe_treated`、`M05/npc_club_defeated`、`M05/npc_shortknife_defeated` | 对应 3 条 NPC 提示。首诊和仓房战后演员已退场。保留提示，后续决定应否改为离场前对白或清理冗余定义。 |
+| 仅在演出中出现 | 4 | `M01/npc_liuqinghe_default`、`M02/npc_messenger_default`、`M04/thug_default`、`M08/npc_liuqinghe_default` | 在场配置为 SCENE_ONLY。演出占用输入，不能据此认定缺对白。 |
+| 跨图演出 | 1 | `M07/npc_innkeeper_default` | 老板在雨夜第 44 步进后厨，第 56 步回客栈。玩家恢复行动后再进后厨，老板已经离开。 |
+| 地图入口受前置条件限制 | 3 | `M04/enter_warehouse_locked`、`M04/npc_liuqinghe_default`、`M05/npc_liuqinghe_default` | 东出口需 investigation_open。正常复诊末步同步设置 healer_joined，河岸与仓房的柳要求该标记为假。仓房锁门分支要求调查尚未开启。 |
+| 阶段对白优先 | 4 | `M02/npc_innkeeper_default`、`M02/npc_xuyan_after_report`、`M02/npc_xuyan_default`、`M03/npc_liuqinghe_default` | 老板、许砚、药铺的柳均有优先级更高的剧情或阶段对白。急报前包裹已交接，赔款已送达，急报后照料安排优先级 120 高于许砚提醒的 50。默认对白保留作兜底。 |
+| 中断补救 | 2 | `M02/xuyan_interview_retry`、`M03/next_day_visit_retry` | 问询第 40 步写入 interview_discussed，第 41 步转场并接续复诊。正常完成即写入 child_revisited 和 investigation_open。无稳定交互窗口，不伪造中断档。 |
+| 战斗区内部 | 1 | `M05/npc_shortknife_default` | 短刀男子在 (8,10)，四个相邻格均位于自动战斗区。战前走入即触发战斗，战后演员离场。 |
+| 柜台隔断 | 1 | `M03/npc_herbalist_default` | 掌柜在 (14,10)。从药铺入口所在区域按四方向遍历，忽略所有 NPC 和自动事件也无法到达掌柜的任一相邻格。柜台 pharmacy_shop 仍可打开商店。 |
+
+以上按 v22 正常流程归因。兜底或补救入口是否保留、角色离场前后如何表达属于内容判断。本次保持所有定义、碰撞与交互规则，未将未观测统一标记为缺陷，未关闭玩家反馈。
+
+### F12.07 工程验收
+
+[PR #251](https://github.com/valuetodays/rpg-next/pull/251) 合并至 `80acf1aba8c983c582458562d70ed6d21cbaf66b`。两轮均以 `e702c68c7df39c2e635f8eb77e179ccf814a0532` 为基线。
+
+| FULL | 目标 | 范围审计 | 实际 XML |
+| --- | --- | --- | --- |
+| [PR #720](https://github.com/valuetodays/rpg-next/actions/runs/52113011771) | head `fe42a7068c3f71756fa2b8f7770e71f4b074d29f`，预合并 `c14b7a805543e31f35f3b3471e7b298baabe8339` | 通过，errors 为空 | 141 份，657/657 |
+| [Main #721](https://github.com/valuetodays/rpg-next/actions/runs/52113605225) | push 与检出均为 `80acf1ab` | 通过，errors 为空 | 141 份，657/657 |
+
+两轮各 engine-core 270、engine-gdx 387，零失败、错误、跳过。本次扩展既有回归用例，测试总数不变。两轮 StoryCoverageTest 输出一致，均记录 STORY_DOM_PASS 和 PLAYTEST_ISOLATION_PASS。LWJGL 桌面实际开窗仍为 BLOCKED_ENVIRONMENT，第一章与 F11 人工试玩继续暂缓。
+
+早期 [#718](https://github.com/valuetodays/rpg-next/actions/runs/52111971931) 因假设追问需第二次按键失败，[#719](https://github.com/valuetodays/rpg-next/actions/runs/52112519667) 因假设可直接走近药铺掌柜失败。分别改为核对同次交互的两条完成回执，以及检测地图连通性并验证柜台可用。两次均未修改产品逻辑。
