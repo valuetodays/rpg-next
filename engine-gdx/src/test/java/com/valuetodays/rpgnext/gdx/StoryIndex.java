@@ -1,0 +1,152 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.valuetodays.rpgnext.core.event.EventDefinition;
+import com.valuetodays.rpgnext.core.event.EventMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
+
+/** Same parsed definitions as the game. No execution or guessed Chinese name bindings. */
+record StoryIndex(Map<String, Node> nodes, List<Link> links) {
+    record Step(String path, Action action) {}
+    record Flag(String id, boolean value) {
+        @Override public String toString() { return id + "=" + value; }
+    }
+    record Link(String from, String to, String via) {}
+    record Node(String map, EventDefinition event, List<Step> steps, List<String> actors,
+                List<Flag> needs, List<Flag> guards, List<Flag> writes) {
+        String key() { return map + "/" + event.id(); }
+
+        String searchText() {
+            return key() + " " + actors + " " + event.triggers() + " " + event.conditions()
+                + " " + needs + " " + guards + " " + writes + " " + steps;
+        }
+    }
+
+    static StoryIndex from(StoryContentBundle bundle) {
+        var nodes = new LinkedHashMap<String, Node>();
+        for (EventMap map : new TreeMap<>(bundle.chapter().catalog().maps()).values()) {
+            for (var e : map.events()) {
+                var node = describe(map.id(), e);
+                if (nodes.putIfAbsent(node.key(), node) != null) {
+                    throw new IllegalArgumentException("Duplicate event key " + node.key());
+                }
+            }
+        }
+        return new StoryIndex(Collections.unmodifiableMap(nodes), dependencies(nodes));
+    }
+
+    static Node describe(String map, EventDefinition event) {
+        var actors = new LinkedHashSet<String>();
+        var needs = new LinkedHashSet<Flag>();
+        var guards = new LinkedHashSet<Flag>();
+        var writes = new LinkedHashSet<Flag>();
+        var steps = new ArrayList<Step>();
+        for (var trigger : event.triggers()) {
+            if (trigger instanceof ActorInteraction a) {
+                actors.add(a.actorId());
+            }
+        }
+        for (var condition : event.conditions()) {
+            if (condition instanceof FlagCondition flag) {
+                needs.add(new Flag(flag.flagId(), flag.expected()));
+            } else if (condition instanceof PartyMemberCondition member) {
+                actors.add(member.characterId());
+            }
+        }
+        flatten(event.actions(), "", steps);
+        for (var step : steps) {
+            var action = step.action();
+            var commit = guardedTransition(action);
+            if (commit != null) {
+                new TreeMap<>(commit.expected()).forEach((id, value) -> guards.add(new Flag(id, value)));
+                new TreeMap<>(commit.updates()).forEach((id, value) -> writes.add(new Flag(id, value)));
+            }
+            if (action instanceof SetFlag flag) {
+                writes.add(new Flag(flag.flagId(), flag.value()));
+            }
+            switch (action) {
+                case Say say -> {
+                    actors.add(say.portraitActor());
+                    actors.addAll(say.gaze());
+                }
+                case CrossNpc a -> actors.add(a.identity());
+                case SpawnActor a -> actors.add(a.actorId());
+                case DespawnActor a -> actors.add(a.actorId());
+                case EnterCompanion a -> actors.add(a.actorId());
+                case FaceActor a -> actors.add(a.actorId());
+                case MoveActor a -> actors.add(a.actorId());
+                case WalkTo a -> actors.add(a.actorId());
+                case PlayAnimation a -> actors.add(a.actorId());
+                case PlayEffect a -> actors.add(a.actorId());
+                case PoseActor a -> actors.add(a.actorId());
+                case FocusCamera a -> actors.add(a.actorId());
+                case SetMapLeader a -> actors.add(a.target());
+                case StartBattle a -> actors.addAll(a.excluded());
+                default -> { }
+            }
+        }
+        actors.remove(null);
+        return new Node(map, event, List.copyOf(steps), List.copyOf(actors),
+            List.copyOf(needs), List.copyOf(guards), List.copyOf(writes));
+    }
+
+    private static void flatten(List<Action> actions, String prefix, List<Step> steps) {
+        int i = 0;
+        for (var action : actions) {
+            String path = prefix + (++i);
+            steps.add(new Step(path, action));
+            if (action instanceof DialogueChoice choice) {
+                for (var option : choice.options()) {
+                    flatten(option.actions(), path + "." + option.id() + ".", steps);
+                }
+            } else if (action instanceof Parallel group) {
+                flatten(group.steps().stream().map(ParallelStep::action).toList(), path + ".parallel.", steps);
+            }
+        }
+    }
+
+    static List<Link> dependencies(Map<String, Node> nodes) {
+        var writers = new LinkedHashMap<Flag, List<String>>();
+        for (var node : nodes.values()) {
+            for (var flag : node.writes()) {
+                writers.computeIfAbsent(flag, ignored -> new ArrayList<>()).add(node.key());
+            }
+        }
+        var edges = new LinkedHashSet<Link>();
+        for (var node : nodes.values()) {
+            for (var flag : node.needs()) {
+                connect(writers, edges, node, flag, "条件 ");
+            }
+            for (var flag : node.guards()) {
+                connect(writers, edges, node, flag, "提交校验 ");
+            }
+            for (var step : node.steps()) {
+                if (step.action() instanceof TransferMap move && move.nextEvent() != null) {
+                    String destination = move.mapId() + "/" + move.nextEvent();
+                    if (!nodes.containsKey(destination)) {
+                        throw new IllegalArgumentException(node.key() + " missing continuation " + destination);
+                    }
+                    edges.add(new Link(node.key(), destination, "剧情续接"));
+                }
+            }
+        }
+        return List.copyOf(edges);
+    }
+
+    private static void connect(Map<Flag, List<String>> writers, Set<Link> edges, Node node,
+                                Flag flag, String kind) {
+        for (String from : writers.getOrDefault(flag, List.of())) {
+            edges.add(new Link(from, node.key(), kind + flag));
+        }
+    }
+
+    List<Link> incoming(String key) { return links.stream().filter(e -> e.to().equals(key)).toList(); }
+    List<Link> outgoing(String key) { return links.stream().filter(e -> e.from().equals(key)).toList(); }
+}
