@@ -55,3 +55,18 @@
 计划单独 PR，经保护规则合并并确认 Main CI 后按顺序实施。每个 PR 核对准确 base、head、merge preview 与对应 Actions，plan、审计与 required build 通过、errors 为空后合并，立即验证实际 main 提交及 push 审计再继续。仅可信文档走 DOCS，代码走 FULL 并统计 XML，保留所有旧测试。小功能和普通缺陷自行回归，不逐项索要人工确认。
 
 遵守 [C3 反馈](d26-09c3-playtest-feedback.md)、[C 交接](d26-09c3-c-handoff.md)、[D 表现](d26-09c3-d-presentation.md)、[F10 计划](f10-playtest-feedback-and-implementation-plan.md) 和 [集中回归](f10-consolidated-playtest-regression.md)。人工验收待用户集中进行，不关闭未验收反馈。交易与当铺、村西出口、轻功、第二章、正式美术迁移和 RC2 均不启动。
+
+## F11.01 · 实施记录
+
+计划 #240 已合并（388205b7，PR #696 / Main #697 DOCS，审计无错误）。在 Git Bash 运行 `./gradlew playtest`，从下拉列表选择，取消即退出。直接复现可用 `./gradlew playtest --args="--checkpoint=08"`。错误编号拒绝。01 走原标题，11 直接打开独立小屋，无需外部美术。其余入口及 --check 从本次综合包自动跑整条路线。沿用左 Shift，退出清理本次临时目录，正式档不参与。
+
+| 入口 | 地图与操作 |
+| --- | --- |
+| 02 / 03 | M03 病人处首次诊脉 / M02 找掌柜启动雨夜 |
+| 04 / 05 | M03 次日复诊完整结束，沈柳已入队 / M01 药铺门外找妇人 |
+| 06 | M04 调查纸鸢树 |
+| 08 / 09 | M05 两线索齐备，走入遭遇区 / 胜利并完成战后对白，可调查现场 |
+| 07 | M01 持信找老人。综合路线先处理仓房、修纸鸢和白沿草，再交家书 |
+| 10 | M01 三条支线已处理，走向章节出口 |
+
+复用通关测试的真实输入、确定性战斗与完整断言。仅在探索可存档时写盘，每处从重建的会话继续推进到结局。选中副本通过正常 restore 进入新窗口，不沿用测试移动速度和随机源。测试、选择器、窗口宿主均在 test 类路径，StoryGame 只增加包内会话访问。验证 --check 时应看到 PLAYTEST_CHECKPOINTS=9。实机选择框、画面及真实美术待集中确认。

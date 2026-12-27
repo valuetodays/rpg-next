@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F11 研发效率与内容质量保障 · 计划
+## Current handoff · F11.01 · 剧情检查点
+
+[F11 实施与验收](docs/design/f11-playtest-and-content-quality.md)。计划 #240 / PR #696 / Main #697 DOCS 成功。单命令提供 11 个入口，02–10 真实通关存档，07 实际晚于 09。下一步只读事件调试。产品体验保留集中验收。
+
+## Historical handoff · F11 研发效率与内容质量保障 · 计划
 
 [F11 实施与验收](docs/design/f11-playtest-and-content-quality.md)。第一章综合版 #239，PR #694 / Main #695 FULL 635/635。玩家授权按 01–06 连续研发，计划合并并核验 main 后实施。仅在隔离试玩中开放调试，沿用真实剧情与存读档。全阶段结束再与第一章综合体验一起集中验收，保留未验收 Issue 和暂缓范围。
 

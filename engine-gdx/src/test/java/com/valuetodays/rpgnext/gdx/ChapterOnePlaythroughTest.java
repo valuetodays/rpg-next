@@ -7,6 +7,7 @@ import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
 import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
 import com.valuetodays.rpgnext.core.content.ContentPack;
+import com.valuetodays.rpgnext.core.content.GameSave;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.content.ResourceFeedback;
 import com.valuetodays.rpgnext.core.content.SaveFile;
@@ -1344,6 +1345,7 @@ class ChapterOnePlaythroughTest {
             p.door("exit_to_m01", "M01", "from_inn");
         }
         p.openInvestigation();
+        p.checkpoint(4);
         afterInvestigation.accept(p);
         assertEquals("M03", p.map(), "Side-quest hook returns to the original main route");
         assertTrue(p.game.objective().contains("旧仓房"));
@@ -1384,6 +1386,7 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.runtime().movement().positions().containsKey("liuqinghe"));
         assertEquals(dock, p.game.runtime().progress().flag("dock_investigated"));
         assertEquals(pharmacy, p.game.runtime().progress().flag("pharmacy_investigated"));
+        p.checkpoint(8);
         var encounterRegion = p.game.runtime().map().regions().get("warehouse_battle").tiles();
         assertEquals(70, encounterRegion.size());
         assertEquals(List.of(new GameSession.Marker("chapter_hired", "仓房里的两名男子", encounterRegion)),
@@ -1420,6 +1423,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(1, p.game.runtime().progress().completedOnce().stream()
             .filter(e -> e.mapId().equals("M05") && e.eventId().startsWith("warehouse_battle_")).count());
         if (checkpoints) {
+            p.checkpoint(9);
             p.roundTrip(directory.resolve("warehouse.sav"));
             p.flag("warehouse_resolved");
             p.door("exit_to_m04", "M04", "from_warehouse");
@@ -1621,12 +1625,22 @@ class ChapterOnePlaythroughTest {
         System.out.println("C_ROUTE_PASS " + bundle.manifest().revision());
     }
 
+    static Map<Integer, GameSave> replayCheckpoints(StoryContentBundle bundle, Path work) throws Exception {
+        var route = new ChapterOnePlaythroughTest();
+        route.directory = Files.createDirectory(work);
+        var player = new Playthrough(bundle);
+        player.checkpointDirectory = route.directory;
+        route.consolidatedRoute(player, true, true);
+        return Map.copyOf(player.checkpointSaves);
+    }
+
     private void consolidatedRoute(Playthrough p, boolean candidate, boolean childFirst) throws Exception {
         playToExit(p, true, true, true, false, trial -> {
             assertFalse(trial.game.runtime().progress().flag("pharmacy_investigated"));
             assertEquals(0, trial.game.silver());
             trial.game.drainResourceFeedback();
             trial.door("exit_to_m01", "M01", "from_pharmacy");
+            trial.checkpoint(5);
             trial.interactActorFrom("q02_customer", Direction.UP);
             trial.expectEvent("q02_start");
             var walked = new ArrayList<TilePosition>();
@@ -1721,6 +1735,7 @@ class ChapterOnePlaythroughTest {
             trial.leaveElderHome();
             trial.talkActor("kite_child", "kite_child_request");
             trial.door("east_exit", "M04", "player");
+            trial.checkpoint(6);
             trial.retrieveKite();
             trial.door("west_exit", "M01", "from_m04");
             trial.door("inn_door", "M02", "player");
@@ -1757,11 +1772,13 @@ class ChapterOnePlaythroughTest {
         p.talkActor("q02_customer", "q02_thanks");
         assertMedicineStage(p, MedicineStage.THANKED);
         assertEquals(List.of(FAMILY_SCOPE), p.game.snapshot().leaderScopes());
+        p.checkpoint(7);
         deliverAndReportFamily(p, true);
         assertTrue(p.game.snapshot().leaderScopes().isEmpty());
         assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
         assertEquals(4, p.game.silver());
         assertMainAndSideItems(p, Set.of(), "copper_token", "letter");
+        p.checkpoint(10);
         finishChapter(p, true, Set.of("M01", "M02", "M03", "M04", "M05", "M07", "M08", "M09"));
         p.roundTrip(directory.resolve("f09-ending.sav"));
         assertEquals(GameSession.Mode.ENDING, p.game.mode());
@@ -2699,6 +2716,20 @@ class ChapterOnePlaythroughTest {
         private final ChapterOneMapContent chapter;
         private final StoryArtPlan art;
         private final Set<String> visited = new HashSet<>();
+        private Path checkpointDirectory;
+        private final Map<Integer, GameSave> checkpointSaves = new HashMap<>();
+
+        // Opt-in only. The rest of the integrated route runs from each real disk restore.
+        private void checkpoint(int number) {
+            if (checkpointDirectory == null) {
+                return;
+            }
+            assertEquals(GameSession.Mode.EXPLORING, game.mode());
+            assertTrue(game.canSave(), "Unsafe playtest checkpoint " + number + " in " + map());
+            assertDoesNotThrow(() -> roundTrip(checkpointDirectory.resolve("point-" + number + ".sav")));
+            assertNull(checkpointSaves.putIfAbsent(number, game.snapshot()), "Duplicate checkpoint " + number);
+        }
+
         private boolean persistentLeaderTrial;
         GameSession game;
 
@@ -2770,6 +2801,7 @@ class ChapterOnePlaythroughTest {
         void openInvestigation(Consumer<RuntimeCoordinator> observeVisit) {
             door("pharmacy_door", "M03", "player");
             assertTrue(game.runtime().movement().positions().containsKey("liuqinghe"));
+            checkpoint(2);
             talkRegion("patient_area", "patient_scene");
             flag("child_helped");
             assertFalse(game.runtime().movement().positions().containsKey("liuqinghe"));
@@ -2777,6 +2809,7 @@ class ChapterOnePlaythroughTest {
             door("inn_door", "M02", "player");
             assertTrue(game.runtime().movement().positions().containsKey("liuqinghe"));
             assertFalse(game.runtime().movement().positions().containsKey("xuyan"));
+            checkpoint(3);
             interactActor("innkeeper");
             expectEvent("night_scene");
             assertEquals(com.valuetodays.rpgnext.core.content.SceneEnvironment.Light.NIGHT, game.environment().light());

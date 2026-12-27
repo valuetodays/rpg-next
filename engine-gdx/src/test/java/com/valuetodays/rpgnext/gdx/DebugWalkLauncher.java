@@ -35,6 +35,10 @@ public final class DebugWalkLauncher {
         }
         // Gradle JavaExec starts a separate JVM. Never resolve the real player's save directory.
         Path home = Files.createTempDirectory("rpg-next-debug-walk-");
+        launch(pack, home, null);
+    }
+
+    static void launch(Path pack, Path home, com.valuetodays.rpgnext.core.content.GameSave point) {
         System.setProperty("user.home", home.toString());
         System.out.println("DEBUG_WALK_HOME=" + home);
         var config = new Lwjgl3ApplicationConfiguration();
@@ -44,7 +48,7 @@ public final class DebugWalkLauncher {
         config.useVsync(false);
         config.setForegroundFPS(60);
         config.setHdpiMode(HdpiMode.Pixels);
-        new Lwjgl3Application(StoryGame.development(DebugRoomLauncher::contentScale, pack, null,
-            DebugWalkLauncher::sampleTiming), config);
+        new Lwjgl3Application(new PlaytestWindow(StoryGame.development(DebugRoomLauncher::contentScale, pack, null,
+            DebugWalkLauncher::sampleTiming), point), config);
     }
 }
