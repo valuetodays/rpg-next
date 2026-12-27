@@ -1896,7 +1896,7 @@ public final class StoryGame extends ApplicationAdapter {
             24, 510, 910, Align.center, Color.valueOf("eacb92"));
         int allies = (int) views.stream().filter(v -> v.definition().side() == Side.PARTY).count();
         boolean choosing = !playing && b.result() == BattleEngine.Result.ONGOING;
-        String target = choosing ? session.selection().highlightedTargetId() : null;
+        String highlightedTarget = choosing ? session.selection().highlightedTargetId() : null;
         rect(250, 190, 460, 294, Color.valueOf("172c30"));
         rect(479, 205, 2, 264, Color.valueOf("284144"));
         int party = 0;
@@ -1909,7 +1909,7 @@ public final class StoryGame extends ApplicationAdapter {
             float x = place.railX();
             float y = place.railTop();
             float scale = place.scale();
-            boolean targeted = id.equals(target);
+            boolean targeted = id.equals(highlightedTarget);
             boolean acting = active != null && id.equals(active.actorId());
             boolean hit = playing && playback.impacted() && active.affects(id);
             int hpDelta = hit ? playback.hpDelta(id) : 0;
