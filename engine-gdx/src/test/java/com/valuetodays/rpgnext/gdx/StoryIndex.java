@@ -35,6 +35,21 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
             return result;
         }
 
+        List<VariableCondition> variableReads() {
+            var reads = new ArrayList<VariableCondition>();
+            event.validateConditions(c -> {
+                if (c instanceof VariableCondition v) {
+                    reads.add(v);
+                }
+            });
+            return List.copyOf(reads);
+        }
+
+        List<ChangeVariable> variableWrites() {
+            return steps.stream().map(Step::action).filter(ChangeVariable.class::isInstance)
+                .map(ChangeVariable.class::cast).toList();
+        }
+
         String searchText() {
             return key() + " " + actors + " " + event.triggers() + " " + event.conditions()
                 + " " + needs + " " + guards + " " + writes + " " + steps;
@@ -155,14 +170,23 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
     }
 
     static List<Link> dependencies(Map<String, Node> nodes) {
+        var variableSources = new LinkedHashMap<String, List<String>>();
         var writers = new LinkedHashMap<Flag, List<String>>();
         for (var node : nodes.values()) {
+            for (var write : node.variableWrites()) {
+                variableSources.computeIfAbsent(write.change().id(), ignored -> new ArrayList<>()).add(node.key());
+            }
             for (var flag : node.writes()) {
                 writers.computeIfAbsent(flag, ignored -> new ArrayList<>()).add(node.key());
             }
         }
         var edges = new LinkedHashSet<Link>();
         for (var node : nodes.values()) {
+            for (var read : node.variableReads()) {
+                for (var from : variableSources.getOrDefault(read.id(), List.of())) {
+                    edges.add(new Link(from, node.key(), "整数变量 " + read.id()));
+                }
+            }
             for (var flag : node.needs()) {
                 connect(writers, edges, node, flag, "条件 ");
             }

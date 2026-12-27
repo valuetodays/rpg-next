@@ -181,6 +181,94 @@ class EventSchedulerTest {
         assertTrue(progress.completedOnce().contains(new GameProgress.EventKey("map", "gated")));
     }
 
+    private static ChangeVariable add(int delta) {
+        return new ChangeVariable(new StoryVariables.Change("visits", StoryVariables.Operation.ADD_VAR, delta));
+    }
+
+    private static GameProgress counters() {
+        return new GameProgress(flags -> {}, new StoryVariables(Map.of("visits",
+            new StoryVariables.Definition(0, 0, 2))));
+    }
+
+    @Test void variableWriteFailuresReleaseLocksAndCanBeRetriedWithoutConsumingOnce() {
+        var e = event("write", "a", 1, Repeat.ONCE, LockScope.ALL, List.of(),
+            new ConfirmChoice("Accept?"), add(2));
+        var progress = counters();
+        var context = new Context();
+        var s = new EventScheduler(map("map", e), 1, progress, context);
+        progress.change(add(1).change());
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertTrue(s.confirm());
+        s.drain();
+        assertTrue(s.history().stream().anyMatch(t -> t.state() == State.FAILED));
+        assertEquals(1, progress.variables().get("visits"));
+        assertTrue(context.locks.isEmpty());
+        assertTrue(progress.completedOnce().isEmpty());
+        progress.change(new StoryVariables.Change("visits", StoryVariables.Operation.SUB_VAR, 1));
+        s.admit(enter(1, "a"));
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertTrue(s.confirm());
+        s.drain();
+        assertEquals(2, progress.variables().get("visits"));
+        assertEquals(List.of("write"), completed(s));
+        assertEquals(Set.of(new GameProgress.EventKey("map", "write")), progress.completedOnce());
+    }
+
+    @Test void noOpStillCompletesAndPerLoadMayReopenOnlyOnNextMapLoad() {
+        var p = counters();
+        var first = event("once", "a", 20, Repeat.ONCE, LockScope.ALL, List.of(), add(0));
+        var next = event("each", "a", 1, Repeat.ONCE_PER_MAP_LOAD, LockScope.ALL, List.of(), add(1));
+        var map = map("map", first, next);
+        for (int load = 1; load <= 2; load++) {
+            var s = new EventScheduler(map, load, p, new Context());
+            for (int i = 0; i < 2; i++) {
+                s.admit(enter(load, "a"));
+                s.drain();
+            }
+            assertEquals(load, p.variables().get("visits"));
+            assertEquals(1, p.completedOnce().size());
+            assertEquals(Set.of("each"), s.completedPerLoad());
+        }
+    }
+
+    @Test void cancelCloseAndLateEligibilityLossDoNotCommitVariables() {
+        var c = new VariableCondition("visits", StoryVariables.Comparison.LT, 1);
+        var e = event("write", "a", 1, Repeat.ONCE, LockScope.ALL,
+            List.of(new When("key", "ifvar visits < 1", atom(c))), new ConfirmChoice("Accept?"), add(1));
+        var p = counters();
+        var ctx = new Context();
+        var s = new EventScheduler(map("map", e), 1, p, ctx);
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertTrue(s.cancelChoice());
+        assertEquals(0, p.variables().get("visits"));
+        s.admit(enter(1, "a"));
+        s.drain();
+        p.change(add(1).change());
+        assertTrue(s.confirm());
+        s.drain();
+        assertEquals(1, p.variables().get("visits"));
+        p.change(new StoryVariables.Change("visits", StoryVariables.Operation.SET_VAR, 0));
+        s.admit(enter(1, "a"));
+        s.drain();
+        s.close("fixture");
+        assertEquals(0, p.variables().get("visits"));
+        assertTrue(p.completedOnce().isEmpty());
+        assertTrue(ctx.locks.isEmpty());
+    }
+
+    @Test void variableWritesCannotMixWithOtherMutationOrRunUnlocked() {
+        for (var list : List.of(List.<Action>of(add(1), add(1)), List.<Action>of(new SetFlag("flag", true), add(1)),
+                List.<Action>of(add(1), new Wait(0)))) {
+            assertThrows(IllegalArgumentException.class, () -> event("bad", "a", 1, Repeat.ONCE,
+                LockScope.ALL, List.of(), list.toArray(Action[]::new)));
+        }
+        assertThrows(IllegalArgumentException.class, () -> event("bad", "a", 1, Repeat.ONCE,
+            LockScope.NONE, List.of(), add(1)));
+    }
+
     @Test void terminalCommitIsAtomicAndCancellationDoesNotConsumeOnce() {
         var commit = new CommitFlags(Map.of("ready", true, "item", false, "task", false),
             Map.of("item", true, "task", true));

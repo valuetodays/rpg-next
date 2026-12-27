@@ -26,7 +26,24 @@ public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables)
                 throw new IllegalArgumentException("Map key mismatch");
             }
             for (var event : entry.getValue().events()) {
+                if (!variables.definitions().isEmpty()) {
+                    for (var flag : event.actions().stream().flatMap(a -> EventDefinition.writtenFlags(a).stream()).toList()) {
+                        if (variables.definitions().containsKey(flag)) {
+                            throw new IllegalArgumentException("Duplicate flag/variable ID: " + flag);
+                        }
+                    }
+                }
+                event.validateConditions(c -> {
+                    if (c instanceof VariableCondition v) {
+                        variables.require(v.id());
+                    } else if (c instanceof FlagCondition f && variables.definitions().containsKey(f.flagId())) {
+                        throw new IllegalArgumentException("Variable used as flag: " + f.flagId());
+                    }
+                });
                 for (var action : event.actions()) {
+                    if (action instanceof ChangeVariable write) {
+                        variables.validate(write.change());
+                    }
                     if (action instanceof CrossNpc cross) {
                         var passage = cross.passage();
                         if (cross.transition() != null && !entry.getKey().equals(passage.fromMap())) {

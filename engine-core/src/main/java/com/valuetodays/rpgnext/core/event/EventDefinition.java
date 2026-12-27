@@ -57,7 +57,14 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Condition permits When, FlagCondition, ActorInRegion, MoneyCondition, ItemCondition, HeroEquipmentCondition, PartyMemberCondition {}
+    public sealed interface Condition permits VariableCondition, When, FlagCondition, ActorInRegion, MoneyCondition, ItemCondition, HeroEquipmentCondition, PartyMemberCondition {}
+    public record VariableCondition(String id, StoryVariables.Comparison comparison, int threshold) implements Condition {
+        public VariableCondition {
+            StoryVariables.requireId(id);
+            Objects.requireNonNull(comparison);
+        }
+    }
+
     public record When(String key, String source, ConditionExpression expression) implements Condition {
         public When {
             Objects.requireNonNull(key);
@@ -133,8 +140,14 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Action permits ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange, MapLeaderChange,
+    public sealed interface Action permits ChangeVariable, ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange, MapLeaderChange,
         FaceActor, MoveActor, WalkTo, CrossNpc, ConfirmChoice, DialogueChoice, CommitFlags, SpawnActor, EnterCompanion, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
+    public record ChangeVariable(StoryVariables.Change change) implements Action {
+        public ChangeVariable {
+            Objects.requireNonNull(change);
+        }
+    }
+
     public record ShowMessage(String message) implements Action {
         public ShowMessage {
             Objects.requireNonNull(message);
@@ -728,6 +741,12 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             }
         }
         for (int i = 0; i < actions.size(); i++) {
+            if (actions.get(i) instanceof ChangeVariable && (i != actions.size() - 1
+                    || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
+                    || actions.subList(0, i).stream().anyMatch(a -> !(a instanceof Say
+                        || a instanceof Wait || a instanceof PlaySound || a instanceof ConfirmChoice)))) {
+                throw new IllegalArgumentException("Variable change requires a final, exclusive PLAYER/ALL write: " + id);
+            }
             if (actions.get(i) instanceof ResourceChange resource) {
                 // Only guarded, once-only payouts may follow blocking scene movement.
                 boolean stagedReward = resource instanceof MoneyChange money && money.gain() && money.transition() != null;

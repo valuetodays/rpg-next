@@ -1,6 +1,8 @@
 package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.event.ConditionExpression;
+import com.valuetodays.rpgnext.core.event.EventDefinition.VariableCondition;
+import com.valuetodays.rpgnext.core.event.StoryVariables;
 import static com.valuetodays.rpgnext.core.event.ConditionExpression.*;
 
 /** Bounded recursive descent for a single event. Old semicolon lists never enter this parser. */
@@ -10,13 +12,20 @@ final class WhenParser {
     private int offset;
     private int nodes;
 
-    private WhenParser(String key, String text) {
+    private final StoryVariables variables;
+
+    private WhenParser(String key, String text, StoryVariables variables) {
+        this.variables = variables;
         this.key = key;
         this.text = text;
     }
 
     static ConditionExpression parse(String key, String text) {
-        var parser = new WhenParser(key, text);
+        return parse(key, text, StoryVariables.EMPTY);
+    }
+
+    static ConditionExpression parse(String key, String text, StoryVariables variables) {
+        var parser = new WhenParser(key, text, variables);
         if (text.length() > 4096) {
             throw parser.error(4096, "expression exceeds 4096 characters");
         }
@@ -83,6 +92,23 @@ final class WhenParser {
         }
         int start = offset;
         String token = word();
+        if (token.equals("ifvar")) {
+            String id = argument();
+            int opStart = offset;
+            spaces();
+            while (offset < text.length() && "=!<>".indexOf(text.charAt(offset)) >= 0) {
+                offset++;
+            }
+            String op = text.substring(opStart, offset).strip();
+            String number = argument();
+            try {
+                variables.require(id);
+                return new Atom(new VariableCondition(id, StoryVariables.Comparison.parse(op),
+                    ContentLoader.integer(number)), start + 1);
+            } catch (IllegalArgumentException ex) {
+                throw error(start, ex.getMessage());
+            }
+        }
         if (token.equals("ifequip") || token.equals("ifitem")) {
             spaces();
             token += " " + word();
@@ -92,6 +118,14 @@ final class WhenParser {
         } catch (IllegalArgumentException ex) {
             throw error(start, ex.getMessage());
         }
+    }
+
+    private String argument() {
+        if (offset >= text.length() || !Character.isWhitespace(text.charAt(offset))) {
+            throw error(offset, "expected whitespace");
+        }
+        spaces();
+        return word();
     }
 
     private String word() {

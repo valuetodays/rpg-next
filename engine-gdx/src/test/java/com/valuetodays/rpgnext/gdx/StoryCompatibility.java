@@ -10,6 +10,60 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Only generated checkpoints, never an installed pack or a player's save directory. */
 public final class StoryCompatibility {
+    static StoryContentBundle variablePack(String variables) throws Exception {
+        return WhenIntegrationTest.fixture(text -> text + "\n" + variables);
+    }
+
+    static final String VISITS = """
+        variables=practice_visits
+        variable.practice_visits.initial=0
+        variable.practice_visits.min=0
+        variable.practice_visits.max=2
+        """;
+
+    static void variableMatrix(Path root) throws Exception {
+        var original = StoryContentBundle.load((Path) null);
+        var variable = variablePack(VISITS);
+        var expanded = variablePack(VISITS.replace("variables=practice_visits", "variables=practice_visits,rank")
+            .replace("initial=0", "initial=1") + """
+            variable.rank.initial=-2
+            variable.rank.min=-3
+            variable.rank.max=5
+            """);
+        var legacy = new ChapterOnePlaythroughTest.Playthrough(original).game;
+        var old = SaveFile.slot(root, false, false, true);
+        SaveFile.write(old, legacy.snapshot());
+        var originalBytes = Files.readAllBytes(old);
+        var first = new ChapterOnePlaythroughTest.Playthrough(variable).game;
+        first.restore(SaveFile.read(SaveFile.slot(root, false, true, false)));
+        assertEquals(java.util.Map.of("practice_visits", 0), first.runtime().progress().variables());
+        var slot = SaveFile.slot(root, false, true, true);
+        SaveFile.write(slot, first.snapshot());
+        var disk = SaveFile.read(slot);
+        assertEquals(first.snapshot(), disk);
+        var upgraded = new ChapterOnePlaythroughTest.Playthrough(expanded).game;
+        upgraded.restore(disk);
+        assertEquals(java.util.Map.of("practice_visits", 0, "rank", -2), upgraded.runtime().progress().variables());
+        var before = legacy.snapshot();
+        assertThrows(IllegalArgumentException.class, () -> legacy.restore(disk));
+        assertEquals(before, legacy.snapshot());
+        var originalState = first.snapshot();
+        assertThrows(IllegalArgumentException.class, () -> first.restore(upgraded.snapshot()));
+        assertEquals(originalState, first.snapshot());
+        var narrow = variablePack(VISITS.replace("initial=0", "initial=1").replace("min=0", "min=1"));
+        var restricted = new ChapterOnePlaythroughTest.Playthrough(narrow).game;
+        var prior = restricted.snapshot();
+        assertThrows(IllegalArgumentException.class, () -> restricted.restore(disk));
+        assertEquals(prior, restricted.snapshot());
+        assertArrayEquals(originalBytes, Files.readAllBytes(old));
+        assertEquals(disk, SaveFile.read(slot));
+        assertTrue(StoryDiff.variables(variable, expanded).stream().anyMatch(s -> s.startsWith("VARIABLE+ rank")));
+        assertTrue(StoryDiff.variables(expanded, variable).stream().anyMatch(s -> s.startsWith("VARIABLE- rank")));
+        assertTrue(StoryDiff.variables(variable, narrow).stream().anyMatch(s -> s.startsWith("RANGE ")));
+        assertTrue(StoryDiff.variables(variable, narrow).stream().anyMatch(s -> s.startsWith("INITIAL ")));
+        System.out.println("F14_COMPAT legacy=preserved v4_to_v5=ok add=ok remove=reject narrow=reject rollback=ok");
+    }
+
     static void formal(Path root) throws Exception {
         var original = StoryContentBundle.load((Path) null);
         var trial = StoryCleanup.candidate(root.resolve("candidate"));
@@ -129,6 +183,7 @@ public final class StoryCompatibility {
         try {
             formal(root);
             integrated(root);
+            variableMatrix(root);
         } finally {
             StoryDiff.clean(root);
             System.out.println("END " + Instant.now() + " elapsed=" + (System.nanoTime() - start) / 1_000_000 + "ms");

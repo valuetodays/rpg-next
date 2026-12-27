@@ -102,6 +102,7 @@ final class StoryBrowser {
             case PartyMemberCondition a -> (a.expected() ? "PARTY_HAS:" : "PARTY_LACKS:") + a.characterId();
             case MoneyCondition a -> (a.atLeast() ? "MONEY_AT_LEAST:" : "MONEY_BELOW:") + a.amount();
             case ItemCondition a -> (a.atLeast() ? "ITEM_AT_LEAST:" : "ITEM_BELOW:") + a.itemId() + ":" + a.quantity();
+            case VariableCondition v -> v.toString();
             case When w -> "when=(" + w.source() + ")";
             case HeroEquipmentCondition a -> "ifequip " + a.itemId();
         };
@@ -118,6 +119,14 @@ final class StoryBrowser {
             put("<button class='link' data-actor='", esc(id), "'>", esc(id), "</button>");
         }
         put("</span><b>提交校验</b><span>", esc(n.guards()), "</span><b>可能写入</b><span>", esc(n.writes()), "</span>");
+        var variables = new TreeSet<String>();
+        n.variableReads().forEach(v -> variables.add(v.id()));
+        n.variableWrites().forEach(v -> variables.add(v.change().id()));
+        for (String id : variables) {
+            var def = bundle.chapter().catalog().variables().require(id);
+            put("<b>整数变量</b><span>", esc(id), " 初值 ", esc(def.initial()), " 范围 ",
+                esc(def.min()), " … ", esc(def.max()), "</span>");
+        }
         if (coverage != null) {
             put("<b>完成路线</b><span>", esc(routes(coverage.rows(EVENT).get(n.key()))), "</span>");
         }

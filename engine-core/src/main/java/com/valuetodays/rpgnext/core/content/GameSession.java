@@ -804,7 +804,8 @@ public final class GameSession {
         var hero = heroState();
         Set<String> worn = hero == null || hero.equipment().isEmpty() ? Set.of()
             : hero.equipment().values().stream().map(Equipment::id).collect(java.util.stream.Collectors.toSet());
-        return new EventMatcher.Resources(silver, bag.counts(), Set.copyOf(roster.activeParty), worn);
+        return new EventMatcher.Resources(silver, bag.counts(), Set.copyOf(roster.activeParty), worn,
+            runtime == null ? Map.of() : runtime.progress().variables());
     }
 
     private boolean resourceGuard(ResourceChange resource) {

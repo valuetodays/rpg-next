@@ -2,7 +2,7 @@
 
 ## F12.01 · 当前可配置指令索引
 
-本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、11 个条件关键字、39 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
+本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、11 个旧条件关键字、1 个仅用于 when 的整数比较关键字、42 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
 
 可用 [F12 事件索引、逻辑审查和离线浏览器](f12-story-authoring.md) 追查条件读写与真实路线覆盖。
 
@@ -16,6 +16,26 @@ map.M01.event.example.when=(ifequip sword OR ifitem sword) AND NOT FLAG_TRUE:chi
 ```
 
 括号明确分组，默认优先级 NOT、AND、OR。二元运算符两侧留空白，NOT 后加空白或左括号。when 内不使用分号。每条最多 4096 字符、256 节点、32 层括号与取反嵌套。加载时核对所有引用。缺失上下文得到未知，取反仍未知，只有最终为真才执行。保留无条件 NPC 兜底和 ENTER 战斗在 conditions 中的正向 REGION。详见 [F14 设计与限制](f14-story-conditions-and-variables.md)。
+
+### F14.02 / 05 · 章节整数变量
+
+在章节地图脚本顶层用 variables 声明逗号分隔的 ID 列表，并逐项给出初值与闭区间。旧包省略整个列表。每个变量名须匹配 `[a-z][a-z0-9_]{0,63}`，不与剧情标记重名。最多 4096 个变量。以下是可重复计数事件的片段，完整事件见 [F14 §2.2](f14-story-conditions-and-variables.md)。
+
+```properties
+variables=practice_visits
+variable.practice_visits.initial=0
+variable.practice_visits.min=0
+variable.practice_visits.max=2
+map.M01.event.practice_visit.conditions=
+map.M01.event.practice_visit.when=ifvar practice_visits < 2
+map.M01.event.practice_visit.action.3.type=ADD_VAR
+map.M01.event.practice_visit.action.3.id=practice_visits
+map.M01.event.practice_visit.action.3.value=1
+```
+
+比较符为 `==`、`!=`、`<`、`<=`、`>`、`>=`，两侧留空白。声明、阈值与操作数都是有符号 32 位十进制整数。加减的操作数不得为负。每个写事件只允许一次顶层写入，限定 PLAYER、ALL 锁、最后一步，之前只允许 SAY、WAIT、PLAY_SOUND 或 CONFIRM。越界失败和取消均不消耗完成资格，成功写入同值正常完成。换图和读档保留值，新游戏回到初值。
+
+声明变量后首次可从同类 v4 槽加载，之后分别写 manual-v5.sav 和 auto-v5.sav。保留旧文件，v5 损坏时不自动回退。先在副本上验证新增、删除和收窄范围。无变量的包继续使用原 v4 槽。开发工具 storyReplay 只允许用 `var practice_visits 1` 断言值。传入场景文件后可再传入外置包目录，例如 `./gradlew :engine-gdx:storyReplay --args="practice.story trial-pack"`。脚本产生的存档仅保存在临时目录。
 
 ### 主角装备与背包
 
@@ -54,6 +74,10 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 条件 | `IFITEM` | `item` | 共享背包至少一份 |
 | 动作 | `PARALLEL` | `count,[skippable],parallel.N.delay,parallel.N.type` | 2～32步并行，不可嵌套 |
 | 动作 | `SAY` | `speaker,text,[portraitActor,expression,gaze]` | 对白与角色表现 |
+| 表达式 | `ifvar` | `id 比较符 阈值` | 仅用于 when，比较章节整数 |
+| 动作 | `SET_VAR` | `id,value` | 给已声明变量赋值 |
+| 动作 | `ADD_VAR` | `id,value` | 加非负整数 |
+| 动作 | `SUB_VAR` | `id,value` | 减非负整数 |
 | 动作 | `SET_FLAG` | `flag,value` | 设置单个标记 |
 | 动作 | `COMMIT_FLAGS` | `expected,updates` | 校验并提交多标记 |
 | 动作 | `WAIT` | `seconds` | 逻辑等待 |

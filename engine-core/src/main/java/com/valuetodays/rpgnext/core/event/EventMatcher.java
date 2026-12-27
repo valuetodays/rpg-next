@@ -98,7 +98,22 @@ public final class EventMatcher {
     }
 
     public record Resources(long silver, Map<String, Integer> bag, Set<String> activeParty,
-                            Set<String> heroEquipment) {
+                            Set<String> heroEquipment, Map<String, Integer> variables) {
+        public Resources(long silver, Map<String, Integer> bag, Set<String> activeParty, Set<String> heroEquipment) {
+            this(silver, bag, activeParty, heroEquipment, Map.of());
+        }
+
+        static Resources bind(Resources other, GameProgress progress) {
+            var values = progress.variables();
+            if (other == null) {
+                return values.isEmpty() ? null : new Resources(0, null, null, null, values);
+            }
+            if (other.variables() == values) {
+                return other;
+            }
+            return new Resources(other.silver(), other.bag(), other.activeParty(), other.heroEquipment(), values);
+        }
+
         public Resources(long silver, Map<String, Integer> bag, Set<String> activeParty) {
             this(silver, bag, activeParty, null);
         }
@@ -111,7 +126,9 @@ public final class EventMatcher {
             if (silver < 0) {
                 throw new IllegalArgumentException("Negative wallet");
             }
-            bag = Map.copyOf(bag);
+            variables = Map.copyOf(variables);
+            // A standalone scheduler can know variables without an inventory or wallet.
+            bag = bag == null && !variables.isEmpty() ? null : Map.copyOf(bag);
             heroEquipment = heroEquipment == null ? null : Set.copyOf(heroEquipment);
             activeParty = activeParty == null ? null : Set.copyOf(activeParty);
         }
@@ -136,13 +153,15 @@ public final class EventMatcher {
     public static Truth evaluate(Condition condition, EventMap map, TilePosition position,
                                  Map<String, Boolean> flags, Resources resources) {
         return switch (condition) {
+            case VariableCondition c -> resources == null || !resources.variables().containsKey(c.id())
+                ? Truth.UNKNOWN : Truth.of(c.comparison().test(resources.variables().get(c.id()), c.threshold()));
             case When w -> w.expression().evaluate(c -> evaluate(c, map, position, flags, resources));
             case FlagCondition c -> Truth.of(flags.getOrDefault(c.flagId(), false) == c.expected());
             case ActorInRegion c -> map == null || position == null ? Truth.UNKNOWN
                 : Truth.of(map.regions().get(c.regionId()).contains(position));
-            case MoneyCondition c -> resources == null ? Truth.UNKNOWN
+            case MoneyCondition c -> resources == null || resources.bag() == null ? Truth.UNKNOWN
                 : Truth.of((resources.silver() >= c.amount()) == c.atLeast());
-            case ItemCondition c -> resources == null ? Truth.UNKNOWN
+            case ItemCondition c -> resources == null || resources.bag() == null ? Truth.UNKNOWN
                 : Truth.of((resources.bag().getOrDefault(c.itemId(), 0) >= c.quantity()) == c.atLeast());
             case HeroEquipmentCondition c -> resources == null || resources.heroEquipment() == null
                 ? Truth.UNKNOWN : Truth.of(resources.heroEquipment().contains(c.itemId()));

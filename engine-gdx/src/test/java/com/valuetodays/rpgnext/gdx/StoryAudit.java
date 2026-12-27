@@ -55,11 +55,23 @@ final class StoryAudit {
         var result = new ArrayList<Finding>();
         var graph = new HashMap<String, Set<String>>();
         for (var edge : index.links()) {
+            // A counter has an initial value. Its writer is not a prerequisite for reading it.
+            if (edge.via().startsWith("整数变量 ")) {
+                continue;
+            }
             graph.computeIfAbsent(edge.from(), ignored -> new HashSet<>()).add(edge.to());
         }
         for (var n : index.nodes().values()) {
             var e = n.event();
             var map = bundle.chapter().catalog().map(n.map());
+            var schema = bundle.chapter().catalog().variables();
+            for (var read : n.variableReads()) {
+                var def = schema.require(read.id());
+                if (read.comparison().constant(def, read.threshold())) {
+                    result.add(new Finding(n.key(), "CONSTANT", read + " 在声明区间恒为 "
+                        + read.comparison().test(def.initial(), read.threshold())));
+                }
+            }
             var reads = new HashSet<>(n.needs());
             reads.addAll(n.guards());
             for (var flag : reads) {

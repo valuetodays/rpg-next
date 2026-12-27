@@ -1,6 +1,6 @@
 # F14 · 剧情条件、整数变量与存档设计
 
-2026-12-27 · 分阶段实施，进展见文末。承接 [F12 剧情编排](f12-story-authoring.md)、[F13 工程验收](f13-story-verification.md)。现行语法以[引擎剧情指令参考手册](engine-instruction-reference.md)为准。示例仅供隔离测试。01B 开放 when 组合条件，整数变量待 02B / 05B 接入。
+2026-12-27 · 分阶段实施，进展见文末。承接 [F12 剧情编排](f12-story-authoring.md)、[F13 工程验收](f13-story-verification.md)。现行语法以[引擎剧情指令参考手册](engine-instruction-reference.md)为准。示例仅供隔离测试。01B 支持 when，02B / 05B 接入整数变量。
 
 ## 1. 要解决的两个编写问题
 
@@ -134,7 +134,7 @@ NOT 交换真假，未知仍为未知。AND 遇假、OR 遇真可短路，但加
 
 ### 5.1 兼容策略
 
-[SaveFile](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/content/SaveFile.java) 当前只接受 v4，拒绝尾部多余字节。不能在 v4 尾部悄悄增加字段。本轮不改格式。未来启用变量时，建议新引擎支持读取 v4、v5，并根据实际变量表选择写出版本。无变量的 v22 保持 v4 原字节布局。
+[SaveFile](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/content/SaveFile.java) 在 F14 之前只接受 v4，拒绝尾部多余字节。F14.05A 起支持读取 v4、v5，按变量表是否为空选择写出版本。无变量的 v22 保持 v4 原字节布局。
 
 | 输入与目标 | 行为 | 再保存 |
 | --- | --- | --- |
@@ -201,3 +201,18 @@ NOT 交换真假，未知仍为未知。AND 遇假、OR 遇真可短路，但加
 #741 的同伴装备夹具尝试让 char_b 穿戴仅限 char_a 的青锋剑，触发 Incompatible equipment。修正仅在内存夹具里开放第二个穿戴者。正式物品表保持原状。新增的固定 v4 样本先在没有新编解码逻辑的 01B 核对了原始字节和摘要。
 
 变量模型先校验初值、闭区间和 ID，运行值为会话独立的不可变表。写入 v5 的顺序跟随 ID，零值也保留。读档先在候选会话验证全部旧值，再填充新增 ID。桌面端变量包单独使用 manual-v5.sav 和 auto-v5.sav。仅当对应 v5 槽不存在时允许读取同类 v4，旧档不覆盖。测试用有效摘要的异常文件检验结构校验，并核对 NPC 迁移前后的变量传递。
+
+### F14.02B / 05B / 06 · 外置变量、持久化与回归
+
+02A / 05A 已通过 PR #744、Main #745 FULL 各 695/695。外置章节接入 ifvar 与 SET_VAR、ADD_VAR、SUB_VAR，工具支持比较、诊断和只读重放。真实交互和存档迁移仅用隔离测试包。
+
+[PR #262](https://github.com/valuetodays/rpg-next/pull/262)，base 7656aafc，head 21e5dd74，预合并 db79a6e9，PR CI [#744](https://github.com/valuetodays/rpg-next/actions/runs/52131109827)，main 18d639d9，Main CI [#745](https://github.com/valuetodays/rpg-next/actions/runs/52131635342)。两轮 FULL，审计 errors 为空，各 149 份 XML、695/695，无失败、错误、跳过，保留前轮全部测试。托管桌面 BLOCKED_ENVIRONMENT。
+
+变量表由章节地图内容声明。所有条件和动作先校验引用，重复 ID、同名标记、未知变量、非法操作数和不安全的动作组合在加载期拒绝。队列入场和最终变量写入前各自读取最新值。取消、失去资格和算术失败不计为完成。旧版指令、v22 文件以及 F12.08 候选不变。
+
+验证入口如下。各命令从仓库根目录独立执行。
+
+- `./gradlew :engine-core:test :engine-gdx:test` 覆盖运行时与磁盘往返。VariableStoryTest 在内存副本新增周师傅计数练习，执行交谈、取消、确认、进出客栈、存读、再次确认和兜底。脚本不会写入正式包。
+- `./gradlew :engine-gdx:storyCompatibility` 保留 F13 七组十档对照，并检查 v4 升级、初值变化、增加和删除 ID、缩小范围及旧会话不变。
+- `./gradlew :engine-gdx:storyReplay --args="practice.story trial-pack"` 使用作者自己的 UTF-8 断言脚本和外置目录。省略第二个参数时仍然使用内置内容。只读断言 var 不写变量。
+- storyDiff 报告声明新增、删除、初值和范围变更。storyAudit 识别恒真与恒假比较。storyBrowser 列出变量来源和声明范围。V 展示实际值、阈值与短路。计数依赖本身不判为循环。

@@ -16,7 +16,7 @@ public final class StoryReplay {
     private static final Map<String, Integer> ARITY = Map.ofEntries(
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
         Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("battle", 1), Map.entry("saveReload", 0),
-        Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
+        Map.entry("var", 2), Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
         Map.entry("bag", 2), Map.entry("equip", 2), Map.entry("silver", 1), Map.entry("party", 2),
         Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("task", 2), Map.entry("complete", 1));
 
@@ -35,7 +35,10 @@ public final class StoryReplay {
     }
 
     static void run(String name, List<String> lines, Path root) throws Exception {
-        var bundle = StoryContentBundle.load((Path) null);
+        run(name, lines, root, StoryContentBundle.load((Path) null));
+    }
+
+    static void run(String name, List<String> lines, Path root, StoryContentBundle bundle) throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough(bundle);
         var flags = new HashSet<String>();
         var events = StoryIndex.from(bundle);
@@ -101,6 +104,10 @@ public final class StoryReplay {
                     case "saveReload" -> p.roundTrip(root.resolve("round-trip.sav"));
                     case "map" -> assertEquals(a[1], p.map());
                     case "mode" -> assertEquals(GameSession.Mode.valueOf(a[1]), game.mode());
+                    case "var" -> {
+                        bundle.chapter().catalog().variables().require(a[1]);
+                        assertEquals(Integer.valueOf(a[2]), game.runtime().progress().variables().get(a[1]));
+                    }
                     case "silver" -> assertEquals(Long.parseLong(a[1]), game.silver());
                     case "bag" -> assertEquals(Integer.valueOf(a[2]), game.bag().counts().getOrDefault(a[1], 0));
                     case "equip" -> assertEquals(truth(a[2]), StoryDiagnosis.resources(game).heroEquipment().contains(a[1]));
@@ -154,8 +161,8 @@ public final class StoryReplay {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 1) {
-            throw new IllegalArgumentException("Expected optional UTF-8 scenario path");
+        if (args.length > 2) {
+            throw new IllegalArgumentException("Expected [UTF-8 scenario [content-pack directory]]");
         }
         long start = System.nanoTime();
         System.out.println("START " + Instant.now());
@@ -165,7 +172,8 @@ public final class StoryReplay {
                 run("kite.story", sample(), root);
             } else {
                 var file = Path.of(args[0]);
-                run(file.getFileName().toString(), Files.readAllLines(file), root);
+                var source = args.length == 2 ? Path.of(args[1]).toRealPath() : null;
+                run(file.getFileName().toString(), Files.readAllLines(file), root, StoryContentBundle.load(source));
             }
         } finally {
             StoryDiff.clean(root);
