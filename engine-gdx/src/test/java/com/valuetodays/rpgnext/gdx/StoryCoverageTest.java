@@ -47,6 +47,8 @@ class StoryCoverageTest {
         assertTrue(html.contains("片段·村中走访"));
         assertEquals(Set.of("none"), data.rows(EVENT).get("M03/pharmacy_evidence_after"));
         assertEquals(Set.of("none"), data.rows(EVENT).get("M04/dock_evidence_after"));
+        assertEquals(Set.of("none"), data.rows(EVENT).get("M03/pharmacy_evidence_followup"));
+        assertEquals(Set.of("none"), data.rows(EVENT).get("M04/dock_evidence_followup"));
         assertEquals(Set.of("none"), data.rows(EVENT).get("M05/warehouse_supply_chest"));
         assertEquals(Set.of("perimeter"), data.rows(EVENT).get("M05/npc_club_default"));
         // v22 review ledger. Reassess individual entries if reachability changes.

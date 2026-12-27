@@ -2877,12 +2877,11 @@ class ChapterOnePlaythroughTest {
         p.flag("warehouse_resolved");
         p.door("pharmacy_door", "M03", "player");
         p.talkRegion("pharmacy_counter", "pharmacy_evidence_after");
-        p.talkRegion("pharmacy_counter", "pharmacy_evidence_followup");
+        // Region candidates share one interaction. The follow-up runs after the evidence sets its flag.
         p.flag("pharmacy_followup_seen");
         p.door("exit_to_m01", "M01", "from_pharmacy");
         p.door("east_exit", "M04", "player");
         p.talkRegion("dock_investigation", "dock_evidence_after");
-        p.talkRegion("dock_investigation", "dock_evidence_followup");
         p.flag("dock_followup_seen");
         p.door("warehouse_door", "M05", "player");
         p.talkRegion("rope_knot", "rope_knot");
