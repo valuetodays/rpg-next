@@ -42,7 +42,7 @@ public final class DebugWalkLauncher {
         System.setProperty("user.home", home.toString());
         System.out.println("DEBUG_WALK_HOME=" + home);
         var config = new Lwjgl3ApplicationConfiguration();
-        config.setTitle("RPG Next - Debug Walk (Left Shift x2)");
+        config.setTitle("RPG Next - Debug Walk (Left Shift x2) | V Events | G Grid");
         config.setWindowedMode(1280, 720);
         config.setResizable(true);
         config.useVsync(false);
