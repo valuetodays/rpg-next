@@ -135,12 +135,21 @@ final class StoryBrowser {
         put("<div class='edges'>");
         edgeList("可能的来源 →", index.incoming(n.key()), true);
         edgeList("→ 可能的后续", index.outgoing(n.key()), false);
-        put("</div><p class='muted'>按标记值与显式续接关联。多来源可能互斥，初始假值可以没有写入者。</p>",
+        var timeline = StoryTimeline.inspect(n);
+        put("</div><h3>演出时间线</h3><p class='muted'>配置顺序与并行起点，分支独立。末态只检查顶层操作，未计时或推断实际画面。</p>");
+        for (var note : timeline.review()) {
+            put("<p class='warn'>", esc(note), "</p>");
+        }
+        put("<p class='muted'>按标记值与显式续接关联。多来源可能互斥，初始假值可以没有写入者。</p>",
             "<div class='bar'><h3>动作与对白</h3><label><input class='speech' type='checkbox'> 只看对白和选择</label></div>");
         for (var step : n.steps()) {
             var a = step.action();
             boolean speech = a instanceof Say || a instanceof ConfirmChoice || a instanceof DialogueChoice;
             put("<div class='step ", speech ? "line" : "command", "'><small>", esc(step.path()), "</small><div>");
+            var note = timeline.notes().get(step.path());
+            if (note != null) {
+                put("<small>", esc(note), "</small><br>");
+            }
             if (a instanceof Say say) {
                 put("<b>", esc(say.speaker()), "</b>　", esc(say.text()));
             } else if (a instanceof DialogueChoice choice) {

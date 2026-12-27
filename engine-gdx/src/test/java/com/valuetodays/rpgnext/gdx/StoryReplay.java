@@ -1,0 +1,175 @@
+package com.valuetodays.rpgnext.gdx;
+
+import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.content.GameSession;
+import com.valuetodays.rpgnext.core.content.SaveFile;
+import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** UTF-8 test scripts. The script has no file, state mutation or arbitrary code primitives. */
+public final class StoryReplay {
+    private static final Map<String, Integer> ARITY = Map.ofEntries(
+        Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
+        Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("battle", 1), Map.entry("saveReload", 0),
+        Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
+        Map.entry("bag", 2), Map.entry("equip", 2), Map.entry("silver", 1), Map.entry("party", 2),
+        Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("task", 2), Map.entry("complete", 1));
+
+    static List<String> sample() throws Exception {
+        try (var in = Objects.requireNonNull(StoryReplay.class.getResourceAsStream("/f13/kite.story"))) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+        }
+    }
+
+    private static boolean truth(String value) {
+        return switch (value) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw new IllegalArgumentException("Expected true or false");
+        };
+    }
+
+    static void run(String name, List<String> lines, Path root) throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var p = new ChapterOnePlaythroughTest.Playthrough(bundle);
+        var flags = new HashSet<String>();
+        var events = StoryIndex.from(bundle);
+        for (var n : events.nodes().values()) {
+            n.writes().forEach(f -> flags.add(f.id()));
+            n.needs().forEach(f -> flags.add(f.id()));
+        }
+        int count = 0;
+        for (int i = 0; i < lines.size(); i++) {
+            var line = lines.get(i).strip();
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            try {
+                var a = line.split("\\s+");
+                if (a.length - 1 != ARITY.getOrDefault(a[0], -1)) {
+                    throw new IllegalArgumentException("Unknown operation or argument count");
+                }
+                count++;
+                var game = p.game;
+                switch (a[0]) {
+                    case "bag" -> game.content().inventory().item(a[1]);
+                    case "equip" -> assertInstanceOf(com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment.class,
+                        game.content().inventory().item(a[1]));
+                    case "actor" -> assertTrue(game.runtime().map().npcSpawns().containsKey(a[1])
+                        || game.runtime().movement().positions().containsKey(a[1]), "Unknown map actor");
+                    case "party" -> assertTrue(game.content().battle().heroGrowth().id().equals(a[1])
+                        || game.content().battle().companions().stream().anyMatch(c -> c.growth().id().equals(a[1])), "Unknown party identity");
+                    case "flag" -> assertTrue(flags.contains(a[1]), "Unknown flag");
+                    default -> { }
+                }
+                switch (a[0]) {
+                    case "checkpoint" -> {
+                        int id = Integer.parseInt(a[1]);
+                        if (count != 1 || id < 2 || id > 10) {
+                            throw new IllegalArgumentException("Only first step may select 02–10");
+                        }
+                        var points = root.resolve("points");
+                        ChapterOnePlaythroughTest.recordedRoute(bundle, points, "full", (session, restored) -> {});
+                        game.restore(SaveFile.read(points.resolve("point-" + id + ".sav")));
+                        p.speed();
+                    }
+                    case "door" -> p.door(a[1], a[2], a[3]);
+                    case "talk" -> {
+                        p.interactActor(a[1]);
+                        p.expectEvent(a[2]);
+                    }
+                    case "region" -> {
+                        p.interactRegion(a[1]);
+                        p.expectEvent(a[2]);
+                    }
+                    case "enter" -> {
+                        p.enter(a[1]);
+                        p.expectEvent(a[2]);
+                    }
+                    case "drain" -> p.drain();
+                    case "choose" -> choose(p, a[1]);
+                    case "battle" -> {
+                        assertEquals(GameSession.Mode.BATTLE, game.mode());
+                        assertEquals(a[1], game.runtime().battleRequest().encounterId());
+                        p.fight(true);
+                    }
+                    case "saveReload" -> p.roundTrip(root.resolve("round-trip.sav"));
+                    case "map" -> assertEquals(a[1], p.map());
+                    case "mode" -> assertEquals(GameSession.Mode.valueOf(a[1]), game.mode());
+                    case "silver" -> assertEquals(Long.parseLong(a[1]), game.silver());
+                    case "bag" -> assertEquals(Integer.valueOf(a[2]), game.bag().counts().getOrDefault(a[1], 0));
+                    case "equip" -> assertEquals(truth(a[2]), StoryDiagnosis.resources(game).heroEquipment().contains(a[1]));
+                    case "party" -> assertEquals(truth(a[2]), game.isActiveIdentity(a[1]));
+                    case "flag" -> assertEquals(truth(a[2]), game.runtime().progress().flag(a[1]));
+                    case "actor" -> assertEquals(truth(a[2]), game.runtime().movement().positions().containsKey(a[1]));
+                    case "task" -> assertTrue(game.storyTasks().stream()
+                        .anyMatch(t -> t.id().equals(a[1]) && t.state().name().equals(a[2])));
+                    case "complete" -> assertTrue(game.runtime().history().stream().anyMatch(t ->
+                        t.eventId().equals(a[1]) && t.state() == com.valuetodays.rpgnext.core.event.EventScheduler.State.COMPLETED));
+                    case "scan" -> {
+                        assertTrue(game.canSave(), "Expected stable state");
+                        StoryDiagnosis.scan(game).forEach((k, v) -> System.out.println("SNAPSHOT " + k + " " + v));
+                    }
+                    default -> throw new IllegalArgumentException("Unsupported operation");
+                }
+            } catch (AssertionError | Exception e) {
+                throw new AssertionError(name + ":" + (i + 1) + " [" + p.map() + "] " + line + " — " + e.getMessage(), e);
+            }
+        }
+        if (count == 0) {
+            throw new IllegalArgumentException("Empty scenario " + name);
+        }
+        assertTrue(p.game.canSave(), "Unfinished scene in " + name);
+        System.out.println("F13_REPLAY " + name + " steps=" + count + " map=" + p.map());
+    }
+
+    private static void choose(ChapterOnePlaythroughTest.Playthrough p, String option) {
+        for (int step = 0; step < 16384; step++) {
+            var r = p.game.runtime();
+            assertNotNull(r.activeEvent(), "No active choice");
+            if (r.choicePrompt() != null || r.dialogueChoice() != null) {
+                boolean cancel = option.equals("cancel");
+                if (!cancel && r.dialogueChoice() != null) {
+                    var ids = r.dialogueChoice().options().stream().map(o -> o.id()).toList();
+                    assertTrue(ids.contains(option), "Unknown option");
+                    for (int i = 0; i < ids.size() && r.dialogueChoiceIndex() != ids.indexOf(option); i++) {
+                        p.update(0, new RuntimeCoordinator.Input(Direction.DOWN, null, false, false, List.of()));
+                    }
+                    assertEquals(ids.indexOf(option), r.dialogueChoiceIndex());
+                } else if (!cancel) {
+                    assertEquals("confirm", option);
+                }
+                p.update(0, new RuntimeCoordinator.Input(null, null, false, !cancel, List.of(), cancel));
+                return;
+            }
+            assertEquals(GameSession.Mode.EXPLORING, p.game.mode());
+            p.update(.01, new RuntimeCoordinator.Input(null, null, false, r.dialogue() != null || r.prop() != null, List.of()));
+        }
+        fail("Choice did not appear");
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (args.length > 1) {
+            throw new IllegalArgumentException("Expected optional UTF-8 scenario path");
+        }
+        long start = System.nanoTime();
+        System.out.println("START " + Instant.now());
+        Path root = Files.createTempDirectory("story-replay-");
+        try {
+            if (args.length == 0) {
+                run("kite.story", sample(), root);
+            } else {
+                var file = Path.of(args[0]);
+                run(file.getFileName().toString(), Files.readAllLines(file), root);
+            }
+        } finally {
+            StoryDiff.clean(root);
+            System.out.println("END " + Instant.now() + " elapsed=" + (System.nanoTime() - start) / 1_000_000 + "ms");
+        }
+    }
+}

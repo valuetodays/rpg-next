@@ -82,11 +82,11 @@ val verifyPlaytestIsolation by tasks.registering {
     inputs.file(archive)
     doLast {
         val tools = setOf("IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
-            "StoryDiff", "StoryBindings", "StoryCompatibility", "StoryVerificationTest", "StoryIndex", "StoryAudit", "StoryAccess", "StoryCleanup", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
+            "StoryDiff", "StoryBindings", "StoryCompatibility", "StoryVerificationTest", "StoryDiagnosis", "StoryReplay", "StoryTimeline", "StoryAuthorTest", "StoryPreview", "StoryIndex", "StoryAudit", "StoryAccess", "StoryCleanup", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
             "DebugWalkLauncher", "DebugRoomLauncher")
         ZipFile(archive.get().asFile).use { jar ->
             val leaks = jar.entries().asSequence().map { it.name }.filter { path ->
-                path.startsWith("story-browser/") || path.startsWith("playtest/") || path.startsWith("debug-room/") ||
+                path.startsWith("f13/") || path.startsWith("story-browser/") || path.startsWith("playtest/") || path.startsWith("debug-room/") ||
                     (path.endsWith(".class") && path.substringAfterLast('/').removeSuffix(".class")
                         .substringBefore('$') in tools)
             }.toList()
@@ -139,6 +139,16 @@ tasks.register<JavaExec>("storyCompatibility") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("com.valuetodays.rpgnext.gdx.StoryCompatibility")
+    workingDir(rootProject.projectDir)
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+}
+
+tasks.register<JavaExec>("storyReplay") {
+    group = "development"
+    description = "Replay a UTF-8 story test against bundled chapter content."
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.valuetodays.rpgnext.gdx.StoryReplay")
     workingDir(rootProject.projectDir)
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
 }

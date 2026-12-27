@@ -3258,10 +3258,14 @@ class ChapterOnePlaythroughTest {
             drain();
         }
 
-        void interactActor(String actor) {
+        void approachActor(String actor) {
             assertTrue(game.runtime().movement().positions().containsKey(actor),
                 "Actor " + actor + " is not present on " + map());
             approach(Set.of(game.runtime().movement().position(actor)), false, true);
+        }
+
+        void interactActor(String actor) {
+            approachActor(actor);
             interact();
         }
 

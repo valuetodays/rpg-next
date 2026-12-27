@@ -63,6 +63,7 @@ final class EventInspector {
             || e.getValue().tiles().contains(front))
             .map(e -> (e.getValue().tiles().contains(here) ? "Here " : "Ahead ") + e.getKey())
             .sorted().forEach(details::add);
+        details.addAll(StoryDiagnosis.front(game, front));
         var history = r.history();
         for (int i = history.size() - 1; i >= Math.max(0, history.size() - 3); i--) {
             var trace = history.get(i);
@@ -71,7 +72,7 @@ final class EventInspector {
         new TreeMap<>(r.progress().flags()).forEach((key, value) -> details.add((value ? "+ " : "- ") + key));
         int pages = Math.max(1, (details.size() + PAGE - 1) / PAGE);
         page = Math.floorMod(page, pages);
-        rows.add("B / N   " + (page + 1) + "/" + pages + "    regions, log, flags");
+        rows.add("B / N   " + (page + 1) + "/" + pages + "    regions, checks, log, flags");
         rows.addAll(details.subList(page * PAGE, Math.min(details.size(), (page + 1) * PAGE)));
         return rows;
     }

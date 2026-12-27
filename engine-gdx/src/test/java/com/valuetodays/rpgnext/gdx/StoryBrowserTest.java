@@ -58,6 +58,8 @@ class StoryBrowserTest {
               openEntry('M03/patient_scene');
               const first = document.querySelector('article:not([hidden])');
               require(first.dataset.event === 'M03/patient_scene', 'jump');
+              require(first.textContent.includes('演出时间线'), 'timeline');
+              require(first.querySelector('.step.line').textContent.includes('等待输入'), 'input note');
               first.querySelector('.speech').click();
               require(first.classList.contains('onlyLines'), 'speech');
               first.querySelector('[data-jump="M02/night_scene"]').click();
@@ -86,6 +88,26 @@ class StoryBrowserTest {
         } finally {
             if (process.isAlive()) {
                 process.destroyForcibly();
+                assertTrue(process.waitFor(5, TimeUnit.SECONDS), "Chrome did not terminate");
+            }
+            // Windows may keep inherited redirect handles open in a child after --dump-dom exits.
+            // Retry cleanup only. Never retry an assertion or suppress a persistent lock.
+            releaseRedirect(dump);
+            releaseRedirect(temp.resolve("chrome.log"));
+        }
+    }
+
+    private static void releaseRedirect(Path file) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (true) {
+            try {
+                Files.deleteIfExists(file);
+                return;
+            } catch (java.nio.file.FileSystemException locked) {
+                if (System.nanoTime() >= deadline) {
+                    throw locked;
+                }
+                Thread.sleep(100);
             }
         }
     }
