@@ -10,18 +10,41 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WhenIntegrationTest {
     static StoryContentBundle fixture(UnaryOperator<String> change) throws Exception {
+        return fixture(change, false);
+    }
+
+    private static StoryContentBundle fixture(UnaryOperator<String> change, boolean sharedSword) throws Exception {
         var source = StoryContentBundle.bundled(WhenIntegrationTest.class.getClassLoader());
         String path = StoryContentBundle.manifest(source).chapter();
         try (var input = source.open(path)) {
             String original = new String(input.readAllBytes(), UTF_8);
             String modified = change.apply(original);
             assertNotEquals(original, modified);
-            return StoryContentBundle.load(name -> name.equals(path)
-                ? new ByteArrayInputStream(modified.getBytes(UTF_8)) : source.open(name));
+            return StoryContentBundle.load(name -> {
+                if (name.equals(path)) {
+                    return new ByteArrayInputStream(modified.getBytes(UTF_8));
+                }
+                // Only the companion test permits a second wearer. Retail item rules remain untouched.
+                if (sharedSword && name.equals("content/items.json")) {
+                    try (var items = source.open(name)) {
+                        var originalItems = new String(items.readAllBytes(), UTF_8);
+                        var shared = originalItems.replaceFirst(
+                            "(\"id\"\\s*:\\s*\"sword\"[^}]*\"allowed\"\\s*:\\s*\\[\\s*\"char_a\")",
+                            "$1, \"char_b\"");
+                        assertNotEquals(originalItems, shared);
+                        return new ByteArrayInputStream(shared.getBytes(UTF_8));
+                    }
+                }
+                return source.open(name);
+            });
         }
     }
 
     private static StoryContentBundle example(String condition) throws Exception {
+        return example(condition, false);
+    }
+
+    private static StoryContentBundle example(String condition, boolean sharedSword) throws Exception {
         return fixture(s -> s.replace("map.M01.events=", "map.M01.events=practice,") + """
 
             map.M01.event.practice.triggers=ACTOR:zhou
@@ -34,7 +57,7 @@ class WhenIntegrationTest {
             map.M01.event.practice.repeat=ONCE
             map.M01.event.practice.priority=500
             map.M01.event.practice.lock=ALL
-            """.formatted(condition));
+            """.formatted(condition), sharedSword);
     }
 
     @Test void npcPreviewExplainsShortCircuitAndOnlyOneExecutionConsumesOnce() throws Exception {
@@ -55,7 +78,7 @@ class WhenIntegrationTest {
     }
 
     @Test void swordOnCompanionAloneDoesNotQualifyTheProtagonist() throws Exception {
-        var p = new ChapterOnePlaythroughTest.Playthrough(example("ifequip sword OR ifitem sword"));
+        var p = new ChapterOnePlaythroughTest.Playthrough(example("ifequip sword OR ifitem sword", true));
         p.openInvestigation();
         p.door("exit_to_m01", "M01", "from_pharmacy");
         p.game.openInventory();
