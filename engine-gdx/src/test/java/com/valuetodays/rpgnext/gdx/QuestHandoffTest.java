@@ -149,4 +149,74 @@ class QuestHandoffTest {
         p.flag("q02_thanked");
         p.repeatDialogue("q02_customer", "npc_q02_customer_delivered", "药拿到了");
     }
+
+    static StoryContentBundle arrivalCandidate(Path root) throws Exception {
+        var base = candidate(root).manifest();
+        Path manifest = root.resolve("content-pack.properties");
+        String updated = Files.readString(manifest).replace("chapter-01-art-d26-09c3-c", "chapter-01-art-d26-09c3-c24");
+        assertEquals("2917fd022c005879212ca7b13b9056cf3af7afd8a3f3bd8bf120cf348bc6922b", digest(updated));
+        Files.writeString(manifest, updated);
+        Path chapter = root.resolve(base.chapter());
+        String script = Files.readString(chapter);
+        try (var stream = Objects.requireNonNull(QuestHandoffTest.class.getResourceAsStream("/c3-c/arrival.properties"))) {
+            for (String route : new String(stream.readAllBytes(), StandardCharsets.UTF_8).lines().toList()) {
+                String key = route.substring(0, route.indexOf('=') + 1);
+                var old = script.lines().filter(line -> line.startsWith(key)).toList();
+                assertEquals(1, old.size(), key);
+                script = script.replace(old.getFirst(), route);
+            }
+        }
+        assertEquals("671e8538e8d34712a4a8add600ec8562bae66ab110316fb251786723b0e994e0", digest(script));
+        Files.writeString(chapter, script);
+        return StoryContentBundle.load(root);
+    }
+
+    private static void assertArrival(ChapterOnePlaythroughTest.Playthrough p, String actor, TilePosition target) {
+        for (int frame = 0; frame <= 120; frame++) {
+            var movement = p.game.runtime().movement();
+            assertEquals(target, movement.position(actor), actor + " frame " + frame);
+            assertNull(movement.process(actor), actor + " frame " + frame);
+            p.game.update(.05, RuntimeCoordinator.Input.NONE);
+        }
+    }
+
+    @Test void customerAlreadyAtCounterWhenPlayerFollowsAndReenters() throws Exception {
+        var p = new ChapterOnePlaythroughTest.Playthrough(arrivalCandidate(directory.resolve("counter")));
+        p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.talkActor("q02_customer", "q02_start");
+        assertFalse(p.game.runtime().movement().positions().containsKey("q02_customer"));
+        var counter = new TilePosition(10, 7);
+        assertEquals(counter, p.game.snapshot().world().worldNpcs().get("char_h").tile());
+        p.roundTrip(directory.resolve("before-entry.sav"));
+        p.enter("pharmacy_door");
+        p.assertSpawn("M03", "player");
+        assertArrival(p, "q02_customer_inside", counter);
+        p.roundTrip(directory.resolve("counter.sav"));
+        assertArrival(p, "q02_customer_inside", counter);
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.enter("pharmacy_door");
+        assertArrival(p, "q02_customer_inside", counter);
+        p.talkRegion("q02_counter", "q02_confirm");
+        p.flag("q02_confirmed");
+    }
+
+    @Test void elderAlreadyWaitingOutsideThenAtHome() throws Exception {
+        var p = new ChapterOnePlaythroughTest.Playthrough(arrivalCandidate(directory.resolve("elder")));
+        p.openInvestigation();
+        p.door("exit_to_m01", "M01", "from_pharmacy");
+        p.enterElderHome();
+        p.talkActor("elder", "q03_start");
+        p.enter("exit_elder_home");
+        p.assertSpawn("M01", "from_elder_home");
+        assertArrival(p, "elder", new TilePosition(10, 7));
+        p.talkActor("merchant", "q03_inquire");
+        p.talkActor("merchant", "q03_accept");
+        p.talkActor("elder", "q03_deliver");
+        p.enter("elder_home_door");
+        p.assertSpawn("M08", "player");
+        assertArrival(p, "elder", new TilePosition(4, 3));
+        p.talkActor("elder", "elder_chat");
+        p.repeatDialogue("elder", "npc_q03_elder_delivered", "信我收着呢");
+    }
 }
