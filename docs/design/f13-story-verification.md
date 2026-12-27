@@ -84,3 +84,23 @@ saveReload
 `./gradlew storyBrowser` 在原事件详情内展示演出时间线。动作路径保留分支、并行子序号。并行延迟相对于该组起点，等待、画面、特效显示配置秒数。对白显示绑定身份、表情和输入等待。顶层显式离场后同 ID 引用、未复位的姿态、镜头、环境和黑屏仅供复查，跨图继承及引擎自动恢复可能合理。超过 40 个码点提示检查换行，实际字号、窗口、DPI 和渲染效果仍需集中试玩。离线页不请求外部服务，外置包不使用内置包回执。
 
 版本变更先用 storyDiff 查变更，再用 storyCompatibility 检查固定样本。编写剧情时用 storyAudit、storyBrowser 和 storyReplay，最后从原 playtest 入口集中试玩。新增工具及场景文件均纳入产品 JAR 泄漏检查。保留历史回归和全部暂缓项。
+
+### 04–08 工程验收与交接
+
+| PR | base | head / 预合并 | PR CI | main | Main CI | 实测 |
+| --- | --- | --- | --- | --- | --- | --- |
+| [#257](https://github.com/valuetodays/rpg-next/pull/257) | dcdef3e2 | 0e480042 / aabdeb77 | [#733](https://github.com/valuetodays/rpg-next/actions/runs/52122950755) | 6695c14a | [#734](https://github.com/valuetodays/rpg-next/actions/runs/52123477521) | FULL 各 671/671 |
+
+工程提交 [6695c14a](https://github.com/valuetodays/rpg-next/commit/6695c14a5fa458a6042c23ebb654fdf9167878bc)。两轮均核对实际 checkout、plan、scope-audit 和 required build，errors 为空。分别解析 144 份 XML，engine-core 49 份 270 项、engine-gdx 95 份 401 项，失败、错误及跳过均为 0。两轮测试名称集合一致，相对 Main #725 保留 660 项，新增 11 项，其中 01–03 五项、04–08 六项。
+
+| 证据 | 两轮结果 |
+| --- | --- |
+| F13_REPLAY | 内置纸鸢样本 37 步到 M04，外置中文含空格文件 5 步，章末 12 步含取消、读档、重试确认及完成档读回。未知操作、错误参数、错误条件及非法检查点均有拒绝回归。 |
+| F13_ACCESS | 08 仓房战前，包装纸入口 CROSSES_ENTER。09 战后 CLEAR，短刀男子不在场。另验药铺柜台隔断、柳退场、客栈老板优先分支与真实调度一致。 |
+| F13_TIMELINE / STORY_DOM_PASS | 正式 131 事件生成，Chrome 核对首诊时间线、输入提示和既有筛选、跳转及覆盖操作。两轮均正常清理。 |
+| F13_DIFF / F13_BINDINGS / F13_COMPAT | 新增一处 D 绑定失效，清理后 360 句具名对白，90 句同屏保留。七组各十个读档断言及战斗、再入回归通过。 |
+| STORY_CLEANUP_PASS / PLAYTEST_ISOLATION_PASS | 隔离候选 112/128、246 条关联、10 条提示、4 个地图入口风险。产品 JAR 检查通过，既有内容更新和回退门禁保留。 |
+
+工程验收覆盖 Java 入口或对应方法，未逐条手工启动 Gradle 命令。重放以第一章正式包和现有测试驱动为界。选择分支实测为章末 CONFIRM 的取消及确认，未将其他测试的多选覆盖归入该样本。路径分析仅限真实时点快照。桌面回执 BLOCKED_ENVIRONMENT，不能确认实际美术、DPI、键盘、窗口及演出观感。后续仍合并到[第一章统一试玩](chapter-01-integrated-playtest.md)收集反馈，附加观察 V 面板在药铺或客栈面前的分支解释。不要求单独试玩。
+
+F13.01–08 工程完成。正式 v22 仍为 112/131，综合试玩仍为 chapter-01-integrated-01。候选不转正，未新增章节、发布或关闭玩家反馈。下一轮研发范围另定。
