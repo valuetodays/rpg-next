@@ -155,6 +155,11 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    /** Package-private companion to development(), for a desktop host after create(). */
+    GameSession liveSession() {
+        return startupError == null ? session : null;
+    }
+
     public boolean smokePassed() { return smokePassed && smokeDisposed; }
     public String smokeRevision() { return smokeRevision; }
     public String smokeAudio() { return smokeAudio; }

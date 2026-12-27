@@ -85,18 +85,32 @@ public final class IntegratedPlaytest {
 
     public static void main(String[] args) throws Exception {
         boolean check = args.length == 1 && args[0].equals("--check");
-        if (!check && args.length != 0) {
-            throw new IllegalArgumentException("Expected no arguments or --check");
+        var entry = check ? null : args.length == 0 ? PlaytestEntry.choose() : PlaytestEntry.parse(args);
+        if (!check && entry == null) {
+            return;
         }
         long start = System.nanoTime();
         System.out.println("START " + Instant.now());
         Path run = Files.createTempDirectory("rpg-next-integrated-");
         try {
+            if (!check) {
+                System.out.println("PLAYTEST_ENTRY=" + entry);
+                if (entry.id().equals("11")) {
+                    DebugRoomLauncher.main(new String[0]);
+                    return;
+                }
+            }
             Path parent = Path.of("").toAbsolutePath().resolveSibling("rpg-next-art").resolve("integration-candidates");
             Path output = run.resolve("content-pack");
-            assemble(output, candidates(parent, System.getenv("RPG_NEXT_ART_PACK")), inventory());
-            if (!check) {
-                DebugWalkLauncher.main(new String[] {output.toString()});
+            var bundle = assemble(output, candidates(parent, System.getenv("RPG_NEXT_ART_PACK")), inventory());
+            if (check || entry.map() != null) {
+                var saves = PlaytestEntry.prepare(bundle, run.resolve("route"));
+                System.out.println("PLAYTEST_CHECKPOINTS=" + saves.size());
+                if (!check) {
+                    DebugWalkLauncher.launch(output, run, saves.get(Integer.parseInt(entry.id())));
+                }
+            } else {
+                DebugWalkLauncher.launch(output, run, null);
             }
         } finally {
             try (var paths = Files.walk(run)) {
