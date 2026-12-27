@@ -60,6 +60,7 @@ class StoryCoverageTest {
             "M02/npc_xuyan_default",
             "M02/xuyan_interview_retry",
             "M03/next_day_visit_retry",
+            "M03/npc_herbalist_default",
             "M03/npc_liuqinghe_default",
             "M03/npc_liuqinghe_treated",
             "M04/enter_warehouse_locked",

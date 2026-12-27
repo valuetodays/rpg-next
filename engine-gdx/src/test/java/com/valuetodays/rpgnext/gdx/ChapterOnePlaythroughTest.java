@@ -2788,7 +2788,12 @@ class ChapterOnePlaythroughTest {
                 p.door("pharmacy_door", "M03", "player");
                 p.talkActor("child_family", "npc_child_family_default");
                 p.talkActor("fever_child", "npc_fever_child_default");
-                p.talkActor("herbalist", "npc_herbalist_default");
+                // The counter provides a shop even when collision separates the NPC from the floor.
+                assertSeparatedByCollision(p, "herbalist");
+                p.interactRegion("pharmacy_shop");
+                assertEquals(GameSession.Mode.SHOP, p.game.mode());
+                p.game.closeShop();
+                p.observe("");
                 p.talkActor("liuqinghe", "patient_scene");
                 p.talkActor("child_family", "npc_child_family_treated");
                 p.talkActor("fever_child", "npc_fever_child_treated");
@@ -2871,6 +2876,26 @@ class ChapterOnePlaythroughTest {
         }
         p.observe("");
         assertTrue(p.game.canSave(), probe);
+    }
+
+    private static void assertSeparatedByCollision(Playthrough p, String actor) {
+        // Ignore other actors and automatic triggers, allowing even more tiles than normal movement.
+        var runtime = p.game.runtime();
+        var target = runtime.movement().position(actor);
+        var seen = new HashSet<TilePosition>();
+        var queue = new ArrayDeque<TilePosition>();
+        seen.add(p.player());
+        queue.add(p.player());
+        while (!queue.isEmpty()) {
+            var tile = queue.removeFirst();
+            for (var direction : Direction.values()) {
+                var next = Playthrough.front(tile, direction);
+                assertNotEquals(target, next, "Review reachable actor " + actor + " from " + tile);
+                if (runtime.map().collision().isWalkable(next) && seen.add(next)) {
+                    queue.addLast(next);
+                }
+            }
+        }
     }
 
     private static void revisitAfterVictory(Playthrough p, Path work) throws Exception {
