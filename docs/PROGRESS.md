@@ -2,7 +2,11 @@
 
 Updated: 2026-12-27
 
-## 当前交接 · 第一章综合体验完善 计划
+## 当前交接 · 第一章综合体验完善 01
+
+[阶段计划与集中验收](design/chapter-01-integrated-playtest.md)。计划 #237 / Main #688 DOCS SUCCESS。使用根目录 ./gradlew playtest 自动复用 D、C24、C 或 B5a 美术。继续实施 F10.12、C3-19、自查和整合，不单独要求玩家验收。
+
+## 历史交接 · 第一章综合体验完善 计划
 
 [阶段计划与集中验收](design/chapter-01-integrated-playtest.md)。用户授权按计划持续实施，先简化试玩。每项自动回归后继续，阶段末仅一次集中试玩，C3-24 与 D 一起验收。普通缺陷不要求玩家重复操作。
 
