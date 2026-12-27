@@ -1585,6 +1585,12 @@ class ChapterOnePlaythroughTest {
         System.out.println("B5_ROUTE_PASS " + bundle.manifest().revision());
     }
 
+    @Test void integratedChapterFromLocalArtToEnding() throws Exception {
+        var bundle = IntegratedPlaytestTest.assembled(directory);
+        consolidatedRoute(new Playthrough(bundle), true, true);
+        System.out.println("INTEGRATED_ROUTE_PASS " + bundle.manifest().revision());
+    }
+
     @Test void presentationCandidateCompletesConsolidatedRouteAndEnding() throws Exception {
         String external = System.getenv("RPG_NEXT_D_PACK");
         var bundle = external == null || external.isBlank()

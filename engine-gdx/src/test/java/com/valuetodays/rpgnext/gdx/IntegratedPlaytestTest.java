@@ -14,6 +14,12 @@ class IntegratedPlaytestTest {
     @TempDir Path root;
 
     @Test void previousArtReceivesCurrentScriptAndOriginalStaysIntact() throws Exception {
+        var next = assembled(root);
+        var p = new ChapterOnePlaythroughTest.Playthrough(next);
+        p.openInvestigation();
+    }
+
+    static StoryContentBundle assembled(Path root) throws Exception {
         var paths = IntegratedPlaytest.candidates(root.resolve("含 空格"), null);
         Path source = paths.get(2);
         assertTrue(source.toString().contains("09c3-c"));
@@ -33,10 +39,9 @@ class IntegratedPlaytestTest {
         }
         assertEquals(51, inventory.size());
         var next = IntegratedPlaytest.assemble(root.resolve("new"), paths, inventory);
-        assertEquals("chapter-01-art-d26-09c3-d", next.manifest().revision());
+        assertEquals("chapter-01-integrated-01", next.manifest().revision());
         assertEquals("obsolete", Files.readString(chapter));
-        var p = new ChapterOnePlaythroughTest.Playthrough(next);
-        p.openInvestigation();
+        return next;
     }
 
     @Test void damagedCandidateCannotMixWithAnotherOrFallbackToBundled() throws Exception {

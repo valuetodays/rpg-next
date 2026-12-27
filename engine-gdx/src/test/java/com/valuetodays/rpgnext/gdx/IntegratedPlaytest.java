@@ -67,7 +67,15 @@ public final class IntegratedPlaytest {
 
     static StoryContentBundle assemble(Path output, List<Path> sources, List<String> inventory) throws Exception {
         // Replay the same checked-in map deltas, bindings and script hashes as the D regression.
-        QuestHandoffTest.presentationCandidate(output);
+        var current = QuestHandoffTest.presentationCandidate(output);
+        Path art = output.resolve(current.manifest().art());
+        try (var in = Objects.requireNonNull(IntegratedPlaytest.class.getResourceAsStream("/playtest/dialogue.properties"))) {
+            Files.writeString(art, "\n" + new String(in.readAllBytes(), StandardCharsets.UTF_8),
+                java.nio.file.StandardOpenOption.APPEND);
+        }
+        Path manifest = output.resolve("content-pack.properties");
+        Files.writeString(manifest, Files.readString(manifest).replace("chapter-01-art-d26-09c3-d",
+            "chapter-01-integrated-01"));
         Path source = installArt(sources, inventory, output);
         var bundle = StoryContentBundle.load(output);
         System.out.println("PLAYTEST_ART=" + source + " files=" + inventory.size());
