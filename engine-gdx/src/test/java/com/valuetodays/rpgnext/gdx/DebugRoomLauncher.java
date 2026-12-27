@@ -39,14 +39,14 @@ public final class DebugRoomLauncher {
         try (var run = new IsolatedStoryRun(content())) {
             System.out.println("DEBUG_ROOM_SAVE_DIR=" + run.saveDirectory());
             var config = new Lwjgl3ApplicationConfiguration();
-            config.setTitle("RPG Next - Debug Room (isolated)");
+            config.setTitle("RPG Next - Debug Room (isolated) | V Events | G Grid");
             config.setWindowedMode(1280, 720);
             config.setResizable(true);
             config.useVsync(false);
             config.setForegroundFPS(60);
             config.setHdpiMode(HdpiMode.Pixels);
-            new Lwjgl3Application(StoryGame.development(DebugRoomLauncher::contentScale, null, run,
-                DebugWalkLauncher::sampleTiming), config);
+            new Lwjgl3Application(new PlaytestWindow(StoryGame.development(DebugRoomLauncher::contentScale, null, run,
+                DebugWalkLauncher::sampleTiming), null), config);
         }
     }
     /** Same GLFW logical content scale as the normal desktop launcher. */

@@ -160,6 +160,10 @@ public final class StoryGame extends ApplicationAdapter {
         return startupError == null ? session : null;
     }
 
+    // Actual world center after tracking, neighbor clamping and screen shake.
+    float worldCenterX() { return mapCamera.position.x; }
+    float worldCenterY() { return mapCamera.position.y; }
+
     public boolean smokePassed() { return smokePassed && smokeDisposed; }
     public String smokeRevision() { return smokeRevision; }
     public String smokeAudio() { return smokeAudio; }

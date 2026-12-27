@@ -7,6 +7,7 @@ import com.valuetodays.rpgnext.core.content.GameSave;
 final class PlaytestWindow extends ApplicationAdapter {
     private final StoryGame game;
     private final GameSave start;
+    private PlaytestOverlay overlay;
 
     PlaytestWindow(StoryGame game, GameSave start) {
         this.game = game;
@@ -18,11 +19,20 @@ final class PlaytestWindow extends ApplicationAdapter {
         if (start != null) {
             PlaytestEntry.resume(game.liveSession(), start);
         }
+        overlay = new PlaytestOverlay();
     }
 
     @Override public void resize(int width, int height) { game.resize(width, height); }
-    @Override public void render() { game.render(); }
+    @Override public void render() {
+        game.render();
+        overlay.draw(game);
+    }
     @Override public void pause() { game.pause(); }
     @Override public void resume() { game.resume(); }
-    @Override public void dispose() { game.dispose(); }
+    @Override public void dispose() {
+        if (overlay != null) {
+            overlay.dispose();
+        }
+        game.dispose();
+    }
 }
