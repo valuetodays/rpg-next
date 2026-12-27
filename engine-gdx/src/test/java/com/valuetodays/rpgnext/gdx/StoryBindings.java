@@ -19,6 +19,13 @@ final class StoryBindings {
         return result;
     }
 
+    static Set<String> newlyBroken(StoryIndex before, StoryIndex after) throws IOException {
+        // D also depends on the C handoff rewrite. Existing differences from v22 are not new damage.
+        var lost = orphans(after);
+        lost.removeAll(orphans(before));
+        return lost;
+    }
+
     static Set<String> orphans(StoryIndex target) throws IOException {
         var lines = lines(target);
         var lost = new TreeSet<String>();

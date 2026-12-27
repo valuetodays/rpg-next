@@ -24,7 +24,7 @@ class StoryVerificationTest {
         StoryCleanup.REMOVED.forEach(key -> expected.add("EVENT- " + key));
         assertEquals(expected, new TreeSet<>(rows));
         assertEquals(Set.of("M03/npc_liuqinghe_treated#1"),
-            StoryBindings.orphans(StoryIndex.from(trial.bundle())));
+            StoryBindings.newlyBroken(StoryIndex.from(source.bundle()), StoryIndex.from(trial.bundle())));
         assertEquals(3, StoryDiff.compare(trial, source).stream().filter(r -> r.startsWith("EVENT+")).count());
         StoryDiff.main(new String[0]);
         System.out.println("F13_DIFF removed=3 orphan=1 persistedChanges=0");
@@ -68,7 +68,8 @@ class StoryVerificationTest {
         assertTrue(StoryBindings.compare(baseline, after, StoryIndex.from(before), StoryIndex.from(after.bundle()))
             .contains("REVIEW_TEXT M03/patient_scene#15"));
         Files.writeString(file, original + "\nmap.M03.event.missing.action.1.portraitActor=char_b\n");
-        var error = assertThrows(IllegalArgumentException.class, () -> StoryContentBundle.load(pack));
+        var error = assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(pack));
+        assertInstanceOf(IllegalArgumentException.class, error.getCause());
         assertTrue(error.getMessage().contains("missing"));
     }
 

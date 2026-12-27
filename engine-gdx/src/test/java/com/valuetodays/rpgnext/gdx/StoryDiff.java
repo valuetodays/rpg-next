@@ -165,7 +165,7 @@ public final class StoryDiff {
             var changes = compare(a, b);
             changes.forEach(System.out::println);
             if (args.length == 0) {
-                StoryBindings.orphans(StoryIndex.from(b.bundle())).forEach(k -> System.out.println("D_BINDING " + k));
+                StoryBindings.newlyBroken(StoryIndex.from(a.bundle()), StoryIndex.from(b.bundle())).forEach(k -> System.out.println("D_BINDING " + k));
             }
             System.out.println("DIFF_ROWS=" + changes.size());
         } finally {

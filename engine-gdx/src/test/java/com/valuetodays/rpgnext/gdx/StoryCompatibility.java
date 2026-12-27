@@ -40,6 +40,8 @@ public final class StoryCompatibility {
         var b = StoryDiff.Pack.open(copy);
         var left = StoryIndex.from(original);
         var right = StoryIndex.from(trial);
+        assertTrue(StoryBindings.orphans(left).isEmpty());
+        assertEquals(java.util.Set.of("M03/npc_liuqinghe_treated#1"), StoryBindings.orphans(right));
         assertEquals(361, bound(left));
         assertEquals(360, bound(right));
         assertEquals(128, PlaytestAudit.inspect(trial).events());
