@@ -1,6 +1,6 @@
 # F14 · 剧情条件、整数变量与存档设计
 
-2026-12-27 · 分阶段实施，进展见文末。承接 [F12 剧情编排](f12-story-authoring.md)、[F13 工程验收](f13-story-verification.md)。现行语法以[引擎剧情指令参考手册](engine-instruction-reference.md)为准。示例仅供隔离测试。01B 支持 when，02B / 05B 接入整数变量。
+2026-12-27 · 首批工程验收完成，范围和证据见 §8。承接 [F12 剧情编排](f12-story-authoring.md)、[F13 工程验收](f13-story-verification.md)。现行语法以[引擎剧情指令参考手册](engine-instruction-reference.md)为准。示例仅供隔离测试。01B 支持 when，02B / 05B 接入整数变量。
 
 ## 1. 要解决的两个编写问题
 
@@ -208,7 +208,7 @@ NOT 交换真假，未知仍为未知。AND 遇假、OR 遇真可短路，但加
 
 [PR #262](https://github.com/valuetodays/rpg-next/pull/262)，base 7656aafc，head 21e5dd74，预合并 db79a6e9，PR CI [#744](https://github.com/valuetodays/rpg-next/actions/runs/52131109827)，main 18d639d9，Main CI [#745](https://github.com/valuetodays/rpg-next/actions/runs/52131635342)。两轮 FULL，审计 errors 为空，各 149 份 XML、695/695，无失败、错误、跳过，保留前轮全部测试。托管桌面 BLOCKED_ENVIRONMENT。
 
-变量表由章节地图内容声明。所有条件和动作先校验引用，重复 ID、同名标记、未知变量、非法操作数和不安全的动作组合在加载期拒绝。队列入场和最终变量写入前各自读取最新值。取消、失去资格和算术失败不计为完成。旧版指令、v22 文件以及 F12.08 候选不变。
+变量表由章节地图内容声明。所有条件和动作先校验引用，重复 ID、同名标记、未知变量、非法操作数和不安全的动作组合在加载期拒绝。NPC 交互入队、事件开始和最终变量写入前各自读取最新值。区域候选仍在执行时核对条件。取消、失去资格和算术失败不计为完成。旧版指令、v22 文件以及 F12.08 候选不变。
 
 验证入口如下。各命令从仓库根目录独立执行。
 
@@ -216,3 +216,27 @@ NOT 交换真假，未知仍为未知。AND 遇假、OR 遇真可短路，但加
 - `./gradlew :engine-gdx:storyCompatibility` 保留 F13 七组十档对照，并检查 v4 升级、初值变化、增加和删除 ID、缩小范围及旧会话不变。
 - `./gradlew :engine-gdx:storyReplay --args="practice.story trial-pack"` 使用作者自己的 UTF-8 断言脚本和外置目录。省略第二个参数时仍然使用内置内容。只读断言 var 不写变量。
 - storyDiff 报告声明新增、删除、初值和范围变更。storyAudit 识别恒真与恒假比较。storyBrowser 列出变量来源和声明范围。V 展示实际值、阈值与短路。计数依赖本身不判为循环。
+
+## 8. F14.01 / 02 / 05 / 06 · 工程验收完成
+
+工程基线 97ce12c5，PR #263 的 CI #746 与 Main #747 FULL 各 706/706，审计无错误。when、ifvar 与三种变量写入已接入，旧包 v4 保留，变量包用独立 v5 槽。F14.03 和 04 尚未实施，F12.08 仍隔离。
+
+### 8.1 逐次核验
+
+下面列出合并所用的提交与对应 main push。每行的 XML 文件数与测试数是每轮实测值，PR 和主线未相加。
+
+| PR | base | head / 预合并 | PR CI | main | Main CI | XML | Core + GDX |
+| --- | --- | --- | --- | --- | --- | ---: | --- |
+| [#260](https://github.com/valuetodays/rpg-next/pull/260) | 9b705bac | acb86a4d / fc40f86f | [#739](https://github.com/valuetodays/rpg-next/actions/runs/52127673070) | f377ee49 | [#740](https://github.com/valuetodays/rpg-next/actions/runs/52128330177) | 145 | 276 + 401 = 677 |
+| [#261](https://github.com/valuetodays/rpg-next/pull/261) | f377ee49 | 8f1c80ec / 92bf82d5 | [#742](https://github.com/valuetodays/rpg-next/actions/runs/52129679625) | 7656aafc | [#743](https://github.com/valuetodays/rpg-next/actions/runs/52130353039) | 147 | 280 + 405 = 685 |
+| [#262](https://github.com/valuetodays/rpg-next/pull/262) | 7656aafc | 21e5dd74 / db79a6e9 | [#744](https://github.com/valuetodays/rpg-next/actions/runs/52131109827) | 18d639d9 | [#745](https://github.com/valuetodays/rpg-next/actions/runs/52131635342) | 149 | 290 + 405 = 695 |
+| [#263](https://github.com/valuetodays/rpg-next/pull/263) | 18d639d9 | 886d747a / d0239604 | [#746](https://github.com/valuetodays/rpg-next/actions/runs/52132270117) | 97ce12c5 | [#747](https://github.com/valuetodays/rpg-next/actions/runs/52132921146) | 150 | 295 + 411 = 706 |
+
+以上八轮均为 FULL，核对了 plan 和 audit 中的事件、base、head、checkout、文件列表和执行模式。审计 errors 为空，required build 成功。按测试类与方法名逐项核对 XML，PR 与对应主线用例集合一致，零失败、错误、跳过。相对 #734 的 671 项新增 35 项，未移除旧项。另有 [#741](https://github.com/valuetodays/rpg-next/actions/runs/52129023820) 的同伴穿戴夹具失败，原因和修正见 01B，未作为合并依据。
+
+### 8.2 主线实测
+
+- 代码提交 [97ce12c5](https://github.com/valuetodays/rpg-next/commit/97ce12c57ed8ffd1976c34a1d619242f4ec9ed70)。周师傅隔离场景共 22 步。取消保持 0，第一次确认到 1，进客栈、磁盘读档和返回后为 1，第二次确认到 2，第三次交谈进入日常分支，读档仍为 2。另有赋值、减法、越界失败后重试及 ONCE 和 ONCE_PER_MAP_LOAD 用例。
+- v4 固定样本逐字节一致。变量包首次从 v4 恢复，再存 v5 后原档保持不变。初值变化未覆盖显式零值。新增 ID 取声明初值，删除已有 ID 或旧值越过新范围时拒绝，原会话可继续使用。F13 七组共 70 个存档对照仍通过。
+- 8 条路线、8 个片段。正式 v22 覆盖 112/131，F12.08 候选 112/128。正式版和综合版索引各 131 个事件、255 条依赖、13 条审查提示。候选仍有 10 条提示、4 项可达性风险。综合版未改，候选对照仍显示绑定 361→360，19 个事件的 90 条双人演出提示保持一致。
+- Chrome DOM、调试隔离、桌面分发安装、JAR 及原生启动器的内容更新与回退均通过。托管图形检查结果为 BLOCKED_ENVIRONMENT，未替代玩家实机验收。从设计基线 9b705bac 到工程基线仅变更 Java 和 Markdown，未改正式资源、CI、Ruleset 或发布物，未关闭反馈 Issue。
