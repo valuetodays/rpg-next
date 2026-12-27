@@ -186,6 +186,10 @@ public final class GameSession {
         }
     }
 
+    public boolean usesStoryVariables() {
+        return !activeCatalog().variables().definitions().isEmpty();
+    }
+
     private EventCatalog activeCatalog() {
         if (chapterMapContent != null) {
             return chapterMapContent.catalog();
@@ -436,7 +440,7 @@ public final class GameSession {
             var flags = journal.migrate(world.flags());
             journal.validateState(flags);
             world = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
-                flags, world.completedOnce(), world.completedPerLoad(), world.worldNpcs(), world.localRoutines());
+                flags, world.completedOnce(), world.completedPerLoad(), world.worldNpcs(), world.localRoutines(), world.variables());
         }
         var nextRoster = new PartyRoster();
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();

@@ -604,7 +604,7 @@ public final class RuntimeCoordinator {
         this.actorIdentities = Objects.requireNonNull(actorIdentities);
         this.mapLeader = Objects.requireNonNull(mapLeader);
         actorIdentities.validateCatalog(catalog);
-        this.progress = new GameProgress(beforeFlagCommit);
+        this.progress = new GameProgress(beforeFlagCommit, catalog.variables());
         this.catalog = Objects.requireNonNull(catalog);
         worldNpcs.putAll(catalog.worldNpcHomes());
         if (mapLeader.get() != null && worldNpcs.containsKey(mapLeader.get())) {
@@ -674,7 +674,15 @@ public final class RuntimeCoordinator {
     public record Snapshot(String mapId, Map<String, TilePosition> positions, Map<String, Direction> facing,
                            Map<String, Boolean> flags, Set<GameProgress.EventKey> completedOnce,
                            Set<String> completedPerLoad, Map<String, WorldNpc.State> worldNpcs,
-                           Map<String, NpcRoutine.CursorState> localRoutines) {
+                           Map<String, NpcRoutine.CursorState> localRoutines,
+                           Map<String, Integer> variables) {
+        public Snapshot(String mapId, Map<String, TilePosition> positions, Map<String, Direction> facing,
+                        Map<String, Boolean> flags, Set<GameProgress.EventKey> completedOnce,
+                        Set<String> completedPerLoad, Map<String, WorldNpc.State> worldNpcs,
+                        Map<String, NpcRoutine.CursorState> localRoutines) {
+            this(mapId, positions, facing, flags, completedOnce, completedPerLoad, worldNpcs, localRoutines, Map.of());
+        }
+
         public Snapshot(String mapId, Map<String, TilePosition> positions, Map<String, Direction> facing,
                         Map<String, Boolean> flags, Set<GameProgress.EventKey> completedOnce,
                         Set<String> completedPerLoad) {
@@ -690,6 +698,11 @@ public final class RuntimeCoordinator {
             completedPerLoad = Set.copyOf(completedPerLoad);
             worldNpcs = Map.copyOf(worldNpcs);
             localRoutines = Map.copyOf(localRoutines);
+            variables = Map.copyOf(variables);
+            if (variables.size() > StoryVariables.LIMIT) {
+                throw new IllegalArgumentException("Too many saved variables");
+            }
+            variables.keySet().forEach(StoryVariables::requireId);
             worldNpcs.keySet().forEach(WorldNpc::requireIdentity);
         }
     }
@@ -713,7 +726,7 @@ public final class RuntimeCoordinator {
             }
         }
         return new Snapshot(map().id(), movement().positions(), current.facing, progress.flags(),
-            progress.completedOnce(), current.scheduler.completedPerLoad(), worldNpcs, localRoutines);
+            progress.completedOnce(), current.scheduler.completedPerLoad(), worldNpcs, localRoutines, progress.variables());
     }
 
     public static RuntimeCoordinator restore(EventCatalog catalog, Snapshot saved) {
@@ -819,7 +832,7 @@ public final class RuntimeCoordinator {
         }
         var result = new RuntimeCoordinator(catalog, saved.mapId(), (destination, spawn) -> {}, resources,
             beforeFlagCommit, actorIdentities, mapLeader, eventFinished, sceneTailCheck);
-        result.progress.restore(saved.flags(), saved.completedOnce());
+        result.progress.restore(saved.flags(), saved.completedOnce(), saved.variables());
         result.worldNpcs.clear();
         result.worldNpcs.putAll(saved.worldNpcs());
         var positions = new HashMap<>(saved.positions());

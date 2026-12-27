@@ -271,7 +271,7 @@ public final class StoryGame extends ApplicationAdapter {
 
     private void save(boolean automatic) {
         try {
-            SaveFile.write(saveDirectory.resolve(automatic ? "auto.sav" : "manual.sav"), session.snapshot());
+            SaveFile.write(slot(automatic, true), session.snapshot());
             if (!automatic) {
                 saveMessage = "存档成功";
             }
@@ -281,9 +281,14 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    private Path slot(boolean automatic, boolean writing) {
+        return SaveFile.slot(saveDirectory, automatic,
+            session.usesStoryVariables(), writing);
+    }
+
     private void load(boolean automatic) {
         try {
-            session.restore(SaveFile.read(saveDirectory.resolve(automatic ? "auto.sav" : "manual.sav")));
+            session.restore(SaveFile.read(slot(automatic, false)));
             autoPending = false;
             saveMessage = "";
         } catch (IOException | RuntimeException failure) {
@@ -1056,7 +1061,7 @@ public final class StoryGame extends ApplicationAdapter {
                 }
                 var snapshot = session.snapshot();
                 save(false);
-                Path file = saveDirectory.resolve("manual.sav");
+                Path file = slot(false, true);
                 if (!snapshot.equals(SaveFile.read(file))) {
                     throw new IllegalStateException("Smoke disk save mismatch");
                 }
@@ -2168,6 +2173,8 @@ public final class StoryGame extends ApplicationAdapter {
             try {
                 Files.deleteIfExists(saveDirectory.resolve("manual.sav"));
                 Files.deleteIfExists(saveDirectory.resolve("auto.sav"));
+                Files.deleteIfExists(saveDirectory.resolve("manual-v5.sav"));
+                Files.deleteIfExists(saveDirectory.resolve("auto-v5.sav"));
                 Files.delete(saveDirectory);
                 smokeDisposed = true;
             } catch (IOException failure) {

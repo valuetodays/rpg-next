@@ -9,9 +9,14 @@ import com.valuetodays.rpgnext.core.TilePosition;
 import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 
 /** Validates cross-map references and destination spawn geometry before runtime use. */
-public record EventCatalog(Map<String, EventMap> maps) {
+public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables) {
+    public EventCatalog(Map<String, EventMap> maps) {
+        this(maps, StoryVariables.EMPTY);
+    }
+
     public EventCatalog {
         maps = Map.copyOf(maps);
+        java.util.Objects.requireNonNull(variables);
         if (maps.isEmpty()) {
             throw new IllegalArgumentException("No maps");
         }

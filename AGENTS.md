@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F14.01B · 事件、提示与内容工具
+## Current handoff · F14.02A / 05A · 整数模型与存档编解码
+
+[F14 剧情条件、整数变量与存档设计](docs/design/f14-story-conditions-and-variables.md)。01B 已通过 PR #742、Main #743 FULL 各 685/685，旧版写入器产出的固定 v4 样本已核对。新增整数声明模型、比较、范围校验和按变量表选用 v4 或 v5 的存档读写。无变量包继续使用原存档。尚未开放变量脚本。 正式 v22、综合版 01 和既定延期项保持不变。人工集中试玩暂缓。
+
+## Historical handoff · F14.01B · 事件、提示与内容工具
 
 [F14 剧情条件、整数变量与存档设计](docs/design/f14-story-conditions-and-variables.md)。01A 已通过 #739 / #740 FULL 各 677/677。when 接入事件、投影和预览，调试 V 展示短路原因，剧情索引区分必需和可选依赖。新增隔离 NPC、队列复查和固定 v4 字节样本。后续先做变量模型和编解码。 正式 v22、综合版 01 和既定延期项保持不变。人工集中试玩暂缓。
 

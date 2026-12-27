@@ -21,13 +21,35 @@ public final class GameProgress {
     }
 
     GameProgress(java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit) {
+        this(beforeFlagCommit, StoryVariables.EMPTY);
+    }
+
+    private final StoryVariables schema;
+    private Map<String, Integer> variables;
+
+    GameProgress(java.util.function.Consumer<Map<String, Boolean>> beforeFlagCommit, StoryVariables schema) {
         this.beforeFlagCommit = java.util.Objects.requireNonNull(beforeFlagCommit);
+        this.schema = schema;
+        this.variables = schema.restore(Map.of());
+    }
+
+    public Map<String, Integer> variables() {
+        return variables;
+    }
+
+    void change(StoryVariables.Change change) {
+        variables = schema.apply(variables, change);
     }
 
     private final Map<String, Boolean> flags = new HashMap<>();
     private final Set<EventKey> completed = new HashSet<>();
 
     void restore(Map<String, Boolean> savedFlags, Set<EventKey> savedCompleted) {
+        restore(savedFlags, savedCompleted, Map.of());
+    }
+
+    void restore(Map<String, Boolean> savedFlags, Set<EventKey> savedCompleted, Map<String, Integer> savedVariables) {
+        variables = schema.restore(savedVariables);
         flags.clear();
         flags.putAll(savedFlags);
         completed.clear();

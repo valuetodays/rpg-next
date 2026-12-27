@@ -81,7 +81,7 @@ public record StaticNpcRelocations(List<Rule> rules) {
             positions.remove(actor);
             facing.remove(actor);
             return new RuntimeCoordinator.Snapshot(saved.mapId(), positions, facing, saved.flags(),
-                saved.completedOnce(), saved.completedPerLoad(), saved.worldNpcs(), saved.localRoutines());
+                saved.completedOnce(), saved.completedPerLoad(), saved.worldNpcs(), saved.localRoutines(), saved.variables());
         }
         return saved;
     }
