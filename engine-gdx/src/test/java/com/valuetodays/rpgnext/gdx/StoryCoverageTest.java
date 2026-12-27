@@ -35,6 +35,45 @@ class StoryCoverageTest {
             System.out.println("NOT_OBSERVED " + metric + " " + data.rows(metric).entrySet().stream()
                 .filter(e -> e.getValue().isEmpty()).map(java.util.Map.Entry::getKey).toList());
         }
+        var warnings = StoryAudit.check(bundle, index);
+        assertEquals(13, warnings.size());
+        assertEquals(10, warnings.stream().filter(w -> w.code().equals("CYCLE")).count());
+        assertEquals(3, warnings.stream().filter(w -> w.code().equals("NPC")).count());
+        for (var w : warnings) {
+            assertEquals(w.code().equals("NPC"), data.rows(EVENT).get(w.event()).isEmpty(), w.event());
+            System.out.println("STORY_REVIEW " + w.code() + " " + w.event() + " " + data.rows(EVENT).get(w.event()));
+        }
+        assertTrue(html.contains("完成回执"));
+        assertTrue(html.contains("片段·村中走访"));
+        assertEquals(Set.of("none"), data.rows(EVENT).get("M03/pharmacy_evidence_after"));
+        assertEquals(Set.of("none"), data.rows(EVENT).get("M04/dock_evidence_after"));
+        assertEquals(Set.of("none"), data.rows(EVENT).get("M03/pharmacy_evidence_followup"));
+        assertEquals(Set.of("none"), data.rows(EVENT).get("M04/dock_evidence_followup"));
+        assertEquals(Set.of("none"), data.rows(EVENT).get("M05/warehouse_supply_chest"));
+        assertEquals(Set.of("perimeter"), data.rows(EVENT).get("M05/npc_club_default"));
+        // v22 review ledger. Reassess individual entries if reachability changes.
+        assertEquals(Set.of(
+            "M01/npc_liuqinghe_default",
+            "M02/npc_innkeeper_default",
+            "M02/npc_messenger_default",
+            "M02/npc_xuyan_after_report",
+            "M02/npc_xuyan_default",
+            "M02/xuyan_interview_retry",
+            "M03/next_day_visit_retry",
+            "M03/npc_herbalist_default",
+            "M03/npc_liuqinghe_default",
+            "M03/npc_liuqinghe_treated",
+            "M04/enter_warehouse_locked",
+            "M04/npc_liuqinghe_default",
+            "M04/thug_default",
+            "M05/npc_club_defeated",
+            "M05/npc_liuqinghe_default",
+            "M05/npc_shortknife_default",
+            "M05/npc_shortknife_defeated",
+            "M07/npc_innkeeper_default",
+            "M08/npc_liuqinghe_default"),
+            data.rows(EVENT).entrySet().stream().filter(e -> e.getValue().isEmpty())
+                .map(java.util.Map.Entry::getKey).collect(java.util.stream.Collectors.toSet()));
     }
 
     @Test void declaredEventsAndIdlePollingDoNotProduceCompletionEvidence() throws Exception {
