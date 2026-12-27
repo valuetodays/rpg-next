@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · 第一章综合体验完善 02–06
+## Current handoff · F11 研发效率与内容质量保障 · 计划
+
+[F11 实施与验收](docs/design/f11-playtest-and-content-quality.md)。第一章综合版 #239，PR #694 / Main #695 FULL 635/635。玩家授权按 01–06 连续研发，计划合并并核验 main 后实施。仅在隔离试玩中开放调试，沿用真实剧情与存读档。全阶段结束再与第一章综合体验一起集中验收，保留未验收 Issue 和暂缓范围。
+
+## Historical handoff · 第一章综合体验完善 02–06
 
 [阶段计划与集中验收](docs/design/chapter-01-integrated-playtest.md)。入口 #238 / Main #692 FULL 631/631。综合版 chapter-01-integrated-01 集成 F10.12 与 C3-19，沿用 C24 和 D。仅需一次阶段末试玩。暂缓事项不变。
 
