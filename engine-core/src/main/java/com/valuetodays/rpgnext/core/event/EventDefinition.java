@@ -57,7 +57,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Condition permits FlagCondition, ActorInRegion, MoneyCondition, ItemCondition, PartyMemberCondition {}
+    public sealed interface Condition permits FlagCondition, ActorInRegion, MoneyCondition, ItemCondition, HeroEquipmentCondition, PartyMemberCondition {}
     public record FlagCondition(String flagId, boolean expected) implements Condition {
         public FlagCondition {
             requireId(flagId);
@@ -90,6 +90,12 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     /** Checks current party membership, not leadership, life status or acquired character history. */
+    /** Permanent protagonist only, independent of the map leader and shared inventory. */
+    public record HeroEquipmentCondition(String itemId) implements Condition {
+        public HeroEquipmentCondition {
+            requireId(itemId);
+        }
+    }
     public record PartyMemberCondition(String characterId, boolean expected) implements Condition {
         public PartyMemberCondition {
             if (characterId == null || !characterId.matches("char_[a-z]+")) {

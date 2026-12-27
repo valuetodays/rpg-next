@@ -2,6 +2,8 @@ package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ItemCondition;
+import com.valuetodays.rpgnext.core.event.EventDefinition.HeroEquipmentCondition;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
 import com.valuetodays.rpgnext.core.event.EventDefinition.PartyMemberCondition;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ItemChange;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ExperienceGain;
@@ -164,6 +166,9 @@ public record ContentPack(String title, String playerName, String initialMap,
         for (var map : catalog.maps().values()) {
             for (var event : map.events()) {
                 for (var condition : event.conditions()) {
+                    if (condition instanceof HeroEquipmentCondition gear && !(inventory.item(gear.itemId()) instanceof Equipment)) {
+                        throw new IllegalArgumentException(map.id() + "/" + event.id() + " expected equipment: " + gear.itemId());
+                    }
                     if (condition instanceof ItemCondition item) {
                         validateOrdinaryItem(inventory, item.itemId());
                     }
