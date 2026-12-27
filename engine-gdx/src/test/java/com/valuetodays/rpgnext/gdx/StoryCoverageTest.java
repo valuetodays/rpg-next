@@ -12,10 +12,16 @@ class StoryCoverageTest {
         var bundle = StoryContentBundle.load((Path) null);
         var index = StoryIndex.from(bundle);
         var data = StoryCoverage.run(bundle, index, work);
+        String html = new StoryBrowser(bundle, index, data).render();
+        assertTrue(html.contains("M01/kite_repair_pay#4/cancel"));
+        assertTrue(html.contains("读档检查点　9/9"));
+        StoryBrowserTest.checkInChrome(work, html);
         assertEquals(index.nodes().size(), data.rows(EVENT).size());
         assertEquals("8/8", data.summary(MAP));
         assertEquals("9/9", data.summary(SAVE));
         assertEquals("5/5", data.summary(BATTLE));
+        assertEquals("4/4", data.summary(BRANCH));
+        assertEquals(Set.of("full"), data.rows(BRANCH).get("M01/kite_repair_pay#4/cancel"));
         assertEquals(StoryCoverage.ROUTES.keySet(), data.rows(EVENT).get("M01/chapter_finish"));
         assertEquals(Set.of("none"), data.rows(EVENT).get("M05/warehouse_battle_none"));
         assertEquals(Set.of("dock"), data.rows(EVENT).get("M05/warehouse_battle_dock"));
