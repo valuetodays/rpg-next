@@ -108,6 +108,15 @@ public final class BattleCommandSelection {
         return List.copyOf(byId.values());
     }
 
+    /** Read-only cursor projection. Group commands have no individual target. */
+    public String highlightedTargetId() {
+        if (stage() != Stage.TARGET) {
+            return null;
+        }
+        var targets = targetOptions();
+        return menuCursor < targets.size() ? targets.get(menuCursor).command().targetId() : null;
+    }
+
     private List<Option> targetOptions() {
         var available = categoryOptions();
         if (category == Kind.ATTACK) {

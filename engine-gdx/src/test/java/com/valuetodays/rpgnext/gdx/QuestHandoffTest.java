@@ -150,6 +150,28 @@ class QuestHandoffTest {
         p.repeatDialogue("q02_customer", "npc_q02_customer_delivered", "药拿到了");
     }
 
+    static StoryContentBundle presentationCandidate(Path root) throws Exception {
+        var base = arrivalCandidate(root).manifest();
+        Path manifest = root.resolve("content-pack.properties");
+        String updated = Files.readString(manifest).replace("chapter-01-art-d26-09c3-c24", "chapter-01-art-d26-09c3-d");
+        assertEquals("108af73ee68cada86ccb7315f5e34745e820264cc170fa528e0408d8095eff04", digest(updated));
+        Files.writeString(manifest, updated);
+        Path chapter = root.resolve(base.chapter());
+        var script = new StringBuilder(Files.readString(chapter));
+        try (var stream = Objects.requireNonNull(QuestHandoffTest.class.getResourceAsStream("/c3-d/bindings.csv"))) {
+            for (String row : new String(stream.readAllBytes(), StandardCharsets.UTF_8).lines().toList()) {
+                String[] fields = row.split(",");
+                for (int i = 3; i < fields.length; i++) {
+                    script.append("map.").append(fields[0]).append(".event.").append(fields[1])
+                        .append(".action.").append(fields[i]).append(".portraitActor=").append(fields[2]).append('\n');
+                }
+            }
+        }
+        assertEquals("d04febfbb65a1d818a34da369feb40c3d3f7df99cea77524cb278f8bafe499b0", digest(script.toString()));
+        Files.writeString(chapter, script);
+        return StoryContentBundle.load(root);
+    }
+
     static StoryContentBundle arrivalCandidate(Path root) throws Exception {
         var base = candidate(root).manifest();
         Path manifest = root.resolve("content-pack.properties");

@@ -32,11 +32,12 @@ final class BattleActorArt implements AutoCloseable {
     }
 
     boolean draw(SpriteBatch batch, String actor, BattleActorAssets.State state,
-                 float footX, float footY, boolean facingLeft) {
+                 float footX, float footY, boolean facingLeft, float scale) {
         var draw = assets.draw(actor, state, footX, footY, facingLeft);
         if (draw == null) {
             return false;
         }
+        draw = BattleStageLayout.stage(draw, footX, footY, scale);
         var frame = draw.frame();
         batch.draw(textures.get(draw.image()), draw.x(), draw.y(), draw.width(), draw.height(),
             frame.x(), frame.y(), frame.width(), frame.height(), draw.flipX(), false);

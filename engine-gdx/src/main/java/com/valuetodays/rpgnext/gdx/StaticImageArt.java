@@ -41,6 +41,20 @@ final class StaticImageArt implements AutoCloseable {
         draw(batch, assets.contain(id, x, y, width, height));
     }
 
+    void speaker(SpriteBatch batch, CharacterArtPlan.SpeakerArt art, float bottom) {
+        if (!art.bust()) {
+            contain(batch, art.image(), 54, bottom, 174, 174);
+            return;
+        }
+        var image = assets.require(art.image());
+        var region = image.region();
+        int height = Math.max(1, Math.round(region.height() * .56f));
+        float scale = Math.min(286f / region.width(), 230f / height);
+        float width = region.width() * scale;
+        batch.draw(textures.get(image.path()), 24 + (286 - width) / 2, bottom, width, height * scale,
+            region.x(), region.y(), region.width(), height, false, false);
+    }
+
     private void draw(SpriteBatch batch, StaticImageAssets.Draw draw) {
         var region = draw.region();
         batch.draw(textures.get(draw.path()), draw.x(), draw.y(), draw.width(), draw.height(),

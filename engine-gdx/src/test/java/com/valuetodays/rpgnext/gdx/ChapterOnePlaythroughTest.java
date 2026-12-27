@@ -1585,6 +1585,16 @@ class ChapterOnePlaythroughTest {
         System.out.println("B5_ROUTE_PASS " + bundle.manifest().revision());
     }
 
+    @Test void presentationCandidateCompletesConsolidatedRouteAndEnding() throws Exception {
+        String external = System.getenv("RPG_NEXT_D_PACK");
+        var bundle = external == null || external.isBlank()
+            ? QuestHandoffTest.presentationCandidate(directory.resolve("D 表现候选"))
+            : StoryContentBundle.load(Path.of(external));
+        assertEquals("chapter-01-art-d26-09c3-d", bundle.manifest().revision());
+        consolidatedRoute(new Playthrough(bundle), true, true);
+        System.out.println("D_ROUTE_PASS " + bundle.manifest().revision());
+    }
+
     @Test void arrivalCandidateCompletesConsolidatedRouteAndEnding() throws Exception {
         String external = System.getenv("RPG_NEXT_C24_PACK");
         var bundle = external == null || external.isBlank()
