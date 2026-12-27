@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F14 · 剧情条件、整数变量与存档详细设计
+## Current handoff · F14.01A · 组合条件解析与纯求值
+
+[F14 剧情条件、整数变量与存档设计](docs/design/f14-story-conditions-and-variables.md)。抽取旧条件解码器，增加不可变表达式树、三值短路求值和全叶子遍历。覆盖优先级、别名、非法输入、列号、深度与数量边界。只在内核测试使用，外置 when 留至 01B，ifvar 继续拒绝。 正式 v22、综合版 01 和既定延期项保持不变。人工集中试玩暂缓。
+
+## Historical handoff · F14 · 剧情条件、整数变量与存档详细设计
 
 [F14 剧情条件、整数变量与存档设计](docs/design/f14-story-conditions-and-variables.md)。已记录设计，尚未实现。下一步 F14.01A 旧条件组合与纯求值。F13 工程基线 6695c14a，Main #734 FULL 671/671。当前正式 v22、综合版 01 和存档 v4 保持不变。人工集中试玩及既定延期项继续暂缓。
 

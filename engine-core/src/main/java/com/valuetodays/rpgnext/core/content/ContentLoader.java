@@ -591,33 +591,7 @@ public final class ContentLoader {
         }
         var conditions = new ArrayList<Condition>();
         for (String value : list(take(prefix + "conditions"), ";")) {
-            if (value.startsWith("ifequip ") || value.startsWith("ifitem ")) {
-                var words = parts(value, "\\s+", 2);
-                if (words[0].equals("ifequip")) {
-                    conditions.add(new HeroEquipmentCondition(words[1]));
-                } else {
-                    conditions.add(new ItemCondition(words[1], 1, true));
-                }
-                continue;
-            }
-            if (value.startsWith("ITEM_AT_LEAST:") || value.startsWith("ITEM_BELOW:")) {
-                var fields = parts(value, ":", 3);
-                conditions.add(new ItemCondition(fields[1], Integer.parseInt(fields[2]), fields[0].equals("ITEM_AT_LEAST")));
-                continue;
-            }
-            var pair = parts(value, ":", 2);
-            switch (pair[0]) {
-                case "IFEQUIP" -> conditions.add(new HeroEquipmentCondition(pair[1]));
-                case "IFITEM" -> conditions.add(new ItemCondition(pair[1], 1, true));
-                case "FLAG_TRUE" -> conditions.add(new FlagCondition(pair[1], true));
-                case "FLAG_FALSE" -> conditions.add(new FlagCondition(pair[1], false));
-                case "REGION" -> conditions.add(new ActorInRegion(pair[1]));
-                case "PARTY_HAS", "PARTY_LACKS" -> conditions.add(
-                    new PartyMemberCondition(pair[1], pair[0].equals("PARTY_HAS")));
-                case "MONEY_AT_LEAST", "MONEY_BELOW" -> conditions.add(
-                    new MoneyCondition(Long.parseLong(pair[1]), pair[0].equals("MONEY_AT_LEAST")));
-                default -> throw new IllegalArgumentException("Unknown condition: " + value);
-            }
+            conditions.add(condition(value));
         }
         int count = Integer.parseInt(take(prefix + "actions"));
         if (count < 1 || count > 256) {
@@ -632,6 +606,34 @@ public final class ContentLoader {
         return new EventDefinition(id, triggers, conditions, actions, Eligibility.PLAYER,
             Repeat.valueOf(take(prefix + "repeat")), Integer.parseInt(take(prefix + "priority")),
             LockScope.valueOf(take(prefix + "lock")), hint == null ? TaskHint.NONE : TaskHint.valueOf(hint));
+    }
+
+    static Condition condition(String value) {
+        if (value.startsWith("ifequip ") || value.startsWith("ifitem ")) {
+            var words = parts(value, "\\s+", 2);
+            if (words[0].equals("ifequip")) {
+                return new HeroEquipmentCondition(words[1]);
+            } else {
+                return new ItemCondition(words[1], 1, true);
+            }
+        }
+        if (value.startsWith("ITEM_AT_LEAST:") || value.startsWith("ITEM_BELOW:")) {
+            var fields = parts(value, ":", 3);
+            return new ItemCondition(fields[1], Integer.parseInt(fields[2]), fields[0].equals("ITEM_AT_LEAST"));
+        }
+        var pair = parts(value, ":", 2);
+        return switch (pair[0]) {
+            case "IFEQUIP" -> new HeroEquipmentCondition(pair[1]);
+            case "IFITEM" -> new ItemCondition(pair[1], 1, true);
+            case "FLAG_TRUE" -> new FlagCondition(pair[1], true);
+            case "FLAG_FALSE" -> new FlagCondition(pair[1], false);
+            case "REGION" -> new ActorInRegion(pair[1]);
+            case "PARTY_HAS", "PARTY_LACKS" ->
+                new PartyMemberCondition(pair[1], pair[0].equals("PARTY_HAS"));
+            case "MONEY_AT_LEAST", "MONEY_BELOW" ->
+                new MoneyCondition(Long.parseLong(pair[1]), pair[0].equals("MONEY_AT_LEAST"));
+            default -> throw new IllegalArgumentException("Unknown condition: " + value);
+        };
     }
 
     private Action action(String key, MapSpatialCatalog spatialCatalog) {
