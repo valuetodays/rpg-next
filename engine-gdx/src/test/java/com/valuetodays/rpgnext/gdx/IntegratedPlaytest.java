@@ -32,6 +32,7 @@ public final class IntegratedPlaytest {
     }
 
     static Path installArt(List<Path> sources, List<String> inventory, Path output) throws Exception {
+        PlaytestAudit.inventory(inventory);
         var errors = new ArrayList<String>();
         var sha = MessageDigest.getInstance("SHA-256");
         for (Path source : sources) {
@@ -76,8 +77,11 @@ public final class IntegratedPlaytest {
         Path manifest = output.resolve("content-pack.properties");
         Files.writeString(manifest, Files.readString(manifest).replace("chapter-01-art-d26-09c3-d",
             "chapter-01-integrated-01"));
+        // Reject partial inventories before a fixture image can masquerade as installed art.
+        PlaytestAudit.matchImages(current.manifest().assets(), inventory);
         Path source = installArt(sources, inventory, output);
         var bundle = StoryContentBundle.load(output);
+        System.out.println("PLAYTEST_AUDIT=" + PlaytestAudit.inspect(bundle));
         System.out.println("PLAYTEST_ART=" + source + " files=" + inventory.size());
         System.out.println("PLAYTEST_REVISION=" + bundle.manifest().revision());
         return bundle;
