@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F13 · 实施计划
+## Current handoff · F13.01–03 · 版本与存档验证
+
+[F13 剧情模拟与内容生产验证](docs/design/f13-story-verification.md)。计划已通过 #728 / #729。storyDiff 比较定义与绑定，storyCompatibility 重放隔离的版本矩阵。保持 v22 和综合版 01，未正式迁移。后续 04–08，人工集中试玩暂缓。
+
+## Historical handoff · F13 · 实施计划
 
 [F13 剧情模拟与内容生产验证](docs/design/f13-story-verification.md)。先做 01–03，使用隔离候选验证差异、演出和存档。后续 04–08。正式 v22 与默认综合版不变，人工试玩暂缓，保留反馈。
 
