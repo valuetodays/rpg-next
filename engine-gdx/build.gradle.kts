@@ -96,3 +96,9 @@ val verifyPlaytestIsolation by tasks.registering {
     }
 }
 tasks.named("check") { dependsOn(verifyPlaytestIsolation) }
+
+// Only the test task consumes the reference and parser source.
+tasks.processTestResources {
+    from(rootProject.file("docs/design/engine-instruction-reference.md")) { into("instruction-contract") }
+    from(rootProject.file("engine-core/src/main/java/com/valuetodays/rpgnext/core/content/ContentLoader.java")) { into("instruction-contract") }
+}

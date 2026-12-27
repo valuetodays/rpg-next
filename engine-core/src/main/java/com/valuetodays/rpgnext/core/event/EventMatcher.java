@@ -96,7 +96,12 @@ public final class EventMatcher {
         };
     }
 
-    public record Resources(long silver, Map<String, Integer> bag, Set<String> activeParty) {
+    public record Resources(long silver, Map<String, Integer> bag, Set<String> activeParty,
+                            Set<String> heroEquipment) {
+        public Resources(long silver, Map<String, Integer> bag, Set<String> activeParty) {
+            this(silver, bag, activeParty, Set.of());
+        }
+
         public Resources(long silver, Map<String, Integer> bag) {
             this(silver, bag, null);
         }
@@ -106,6 +111,7 @@ public final class EventMatcher {
                 throw new IllegalArgumentException("Negative wallet");
             }
             bag = Map.copyOf(bag);
+            heroEquipment = Set.copyOf(heroEquipment);
             activeParty = activeParty == null ? null : Set.copyOf(activeParty);
         }
     }
@@ -134,6 +140,7 @@ public final class EventMatcher {
                 && (resources.silver() >= c.amount()) == c.atLeast();
             case ItemCondition c -> resources != null
                 && (resources.bag().getOrDefault(c.itemId(), 0) >= c.quantity()) == c.atLeast();
+            case HeroEquipmentCondition c -> resources != null && resources.heroEquipment().contains(c.itemId());
             case PartyMemberCondition c -> resources != null && resources.activeParty() != null
                 && resources.activeParty().contains(c.characterId()) == c.expected();
         });

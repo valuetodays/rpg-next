@@ -25,3 +25,9 @@
 ## 门禁
 
 按顺序交付关联增量。计划先文档 PR，随后每个工程 PR 必须核对准确 head、base、合并预览、FULL、审计与实际 XML。合并后确认 push 对应的 Main CI 再推进，纯文档沿用 DOCS。保留现有测试和保护规则。更新 AGENTS、PROGRESS、指令参考和本页。无须逐项实机验收，未实际验收的反馈不关闭。
+
+## F12.01 实施
+
+计划 #245 合并于 29bb5556（PR #706、Main #707 DOCS 成功）。[当前指令手册](engine-instruction-reference.md)列出 5 个触发、11 个条件、39 个动作关键字。用 JUnit 比对 ContentLoader 各解析段的关键字与文档首表，保留历史清单。配置示例为 `conditions=ifequip sword11` 与 `conditions=ifitem sword11`，另支持 `IFEQUIP:sword11`、`IFITEM:sword11`。对无资源快照的旧调用保持安全拒绝。
+
+隔离测试在正式包副本添加周师傅对白，实际走近交互、换装、读档与卸下；另用布衣验证同伴穿戴不算主角，背包副本与穿戴可同时满足。错误引用、非装备及错误参数拒绝。正式内容未添加 sword11。

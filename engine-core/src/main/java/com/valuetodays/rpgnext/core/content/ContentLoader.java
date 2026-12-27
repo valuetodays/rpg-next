@@ -591,6 +591,15 @@ public final class ContentLoader {
         }
         var conditions = new ArrayList<Condition>();
         for (String value : list(take(prefix + "conditions"), ";")) {
+            if (value.startsWith("ifequip ") || value.startsWith("ifitem ")) {
+                var words = parts(value, "\\s+", 2);
+                if (words[0].equals("ifequip")) {
+                    conditions.add(new HeroEquipmentCondition(words[1]));
+                } else {
+                    conditions.add(new ItemCondition(words[1], 1, true));
+                }
+                continue;
+            }
             if (value.startsWith("ITEM_AT_LEAST:") || value.startsWith("ITEM_BELOW:")) {
                 var fields = parts(value, ":", 3);
                 conditions.add(new ItemCondition(fields[1], Integer.parseInt(fields[2]), fields[0].equals("ITEM_AT_LEAST")));
@@ -598,6 +607,8 @@ public final class ContentLoader {
             }
             var pair = parts(value, ":", 2);
             switch (pair[0]) {
+                case "IFEQUIP" -> conditions.add(new HeroEquipmentCondition(pair[1]));
+                case "IFITEM" -> conditions.add(new ItemCondition(pair[1], 1, true));
                 case "FLAG_TRUE" -> conditions.add(new FlagCondition(pair[1], true));
                 case "FLAG_FALSE" -> conditions.add(new FlagCondition(pair[1], false));
                 case "REGION" -> conditions.add(new ActorInRegion(pair[1]));

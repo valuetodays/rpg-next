@@ -1,5 +1,86 @@
 # RPG Next — 引擎剧情指令参考手册
 
+## F12.01 · 当前可配置指令索引
+
+本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、11 个条件关键字、39 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
+
+### 主角装备与背包
+
+以下各行是独立示例，同一事件只保留一行 conditions。原样支持玩家提出的 `ifequip sword11`；sword11 须先在物品表声明为装备，正式第一章可用 sword 测试。
+
+```properties
+map.M01.event.example.conditions=ifequip sword11
+map.M01.event.example.conditions=ifitem sword11
+map.M01.event.example.conditions=IFEQUIP:sword;ITEM_AT_LEAST:herb:2
+map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
+```
+
+- 小写空格写法和大写冒号写法等价。主角由 heroGrowth 确定，换领队或由同伴穿戴均不算。ifitem 是 ITEM_AT_LEAST:item:1 的简写。只数共享背包，不累计身上穿戴的装备。任务物品按原剧情标记判断。
+- 分号表示所有条件同时成立。穿戴一把剑且背包另有一把时，两种判断可同时通过。判定本身不消耗、不发奖、不记录 ONCE，资格不满足时走正常优先级和兜底对白。未提供装备上下文时不满足装备条件。
+- 事件提示和调度共用 EventMatcher。合法存档保留装备槽和背包，恢复后重新计算。活动事件不允许保存，原格式不变。不可将条件写为动作，不能使用任意脚本表达式或嵌套 CHOICE。暂未增加独立习武或其他新玩法。
+
+### 外置语法对照
+
+| 类别 | 关键字 | 参数 | 含义 |
+| --- | --- | --- | --- |
+| 触发 | `ENTER` | `region` | 进入地块 |
+| 触发 | `LEAVE` | `region` | 离开地块 |
+| 触发 | `REGION` | `region` | 面向区域交互 |
+| 触发 | `ACTOR` | `actor` | 面向在场演员交互 |
+| 触发 | `CONTINUATION` | `event` | 跨图续接来源 |
+| 条件 | `FLAG_TRUE` | `flag` | 标记为真 |
+| 条件 | `FLAG_FALSE` | `flag` | 标记为假或未设置 |
+| 条件 | `REGION` | `region` | 触发者站在区域中 |
+| 条件 | `PARTY_HAS` | `character` | 队伍包含永久角色 |
+| 条件 | `PARTY_LACKS` | `character` | 队伍不含永久角色 |
+| 条件 | `MONEY_AT_LEAST` | `amount` | 银两达到阈值 |
+| 条件 | `MONEY_BELOW` | `amount` | 银两不足阈值 |
+| 条件 | `ITEM_AT_LEAST` | `item:quantity` | 共享背包数量达到阈值 |
+| 条件 | `ITEM_BELOW` | `item:quantity` | 共享背包数量低于阈值 |
+| 条件 | `IFEQUIP` | `equipment` | 主角本人已穿戴 |
+| 条件 | `IFITEM` | `item` | 共享背包至少一份 |
+| 动作 | `PARALLEL` | `count,[skippable],parallel.N.delay,parallel.N.type` | 2～32步并行，不可嵌套 |
+| 动作 | `SAY` | `speaker,text,[portraitActor,expression,gaze]` | 对白与角色表现 |
+| 动作 | `SET_FLAG` | `flag,value` | 设置单个标记 |
+| 动作 | `COMMIT_FLAGS` | `expected,updates` | 校验并提交多标记 |
+| 动作 | `WAIT` | `seconds` | 逻辑等待 |
+| 动作 | `PLAY_ANIMATION` | `actor,clip` | 播放指定演员动画 |
+| 动作 | `PLAY_SOUND` | `sound` | 剧情音效 |
+| 动作 | `SET_ENVIRONMENT` | `[weather,light,music,ambience,reset]` | 环境覆盖或恢复 |
+| 动作 | `SCREEN_CUE` | `kind,seconds,strength` | 屏幕效果 |
+| 动作 | `PLAY_EFFECT` | `effect,seconds,[actor,at,screen]` | 特效及定位 |
+| 动作 | `FOCUS_CAMERA` | `actor` | 镜头跟随 |
+| 动作 | `FOCUS_TILE` | `at` | 镜头定位 |
+| 动作 | `POSE` | `actor,pose` | 切换姿态 |
+| 动作 | `SHOW_PROP` | `style,title,text,[image]` | 展示物件 |
+| 动作 | `SPAWN_ACTOR` | `actor,at,direction` | 临时入场 |
+| 动作 | `ENTER_COMPANION` | `actor,targets,direction,[speed]` | 同伴入场 |
+| 动作 | `DESPAWN_ACTOR` | `actor` | 临时离场 |
+| 动作 | `FACE` | `actor,direction` | 转向 |
+| 动作 | `MOVE` | `actor,direction,steps,[speed]` | 定向移动 |
+| 动作 | `MOVE_TO` | `actor,targets,[speed]` | 按合法路径行走 |
+| 动作 | `NPC_CROSS` | `identity,route` | 跨地图转移NPC |
+| 动作 | `NPC_CROSS_COMMIT` | `identity,route,expected,updates,[dialogueTail,sceneTail]` | 受保护转移 |
+| 动作 | `CHOICE` | `prompt,count,option.N.id/label/actions/action.M.type` | 2～4选项，不嵌套 |
+| 动作 | `CONFIRM` | `prompt` | 确认或取消 |
+| 动作 | `BATTLE` | `encounter,[excluded]` | 遭遇与临时参战限制 |
+| 动作 | `SHOP` | `shop` | 交易 |
+| 动作 | `REST` | `price` | 休息 |
+| 动作 | `SET_MAP_LEADER` | `scope,target` | 指定地图领队 |
+| 动作 | `RESTORE_MAP_LEADER` | `scope` | 恢复领队 |
+| 动作 | `GAIN_MONEY` | `amount,[守卫]` | 增加银两 |
+| 动作 | `SPEND_MONEY` | `amount,[守卫]` | 支出银两 |
+| 动作 | `GAIN_ITEM` | `item,quantity,[守卫]` | 取得背包物品 |
+| 动作 | `TAKE_ITEM` | `item,quantity,[守卫]` | 移除背包物品 |
+| 动作 | `GAIN_EXP` | `target,amount,[守卫]` | 增加经验 |
+| 动作 | `RECOVER` | `target,hp,mp,curePoison,revive,[守卫]` | 恢复状态 |
+| 动作 | `GAIN_ATTRIBUTE` | `target,hp,mp,attack,defense,speed,[守卫]` | 永久属性 |
+| 动作 | `LOOT` | `items,silver` | 组合奖励 |
+| 动作 | `TRANSFER` | `map,spawn,[arrivalFacing]` | 普通切图 |
+| 动作 | `SCENE_TRANSFER` | `map,spawn,nextEvent,[carryBlackout,carryEnvironment,arrivalFacing]` | 连续演出 |
+
+## 历史契约与增量示例
+
 文档阶段 D24.09，2026-12-17。源码基线 main `b86afc70b95a229e964f5c2841b54739fb9e7b78`，P2 PR #9 / [CI #218](https://github.com/valuetodays/rpg-next/actions/runs/50045012932) SUCCESS。合并 CI #219 / 50045530140：completed/success（本次查询）。 本手册是该基线已经实现的配置契约，不是未来功能清单，不是最终引擎冻结声明。
 
 ## 1. 编写内容前先读
