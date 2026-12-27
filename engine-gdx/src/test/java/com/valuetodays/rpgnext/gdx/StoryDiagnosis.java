@@ -16,7 +16,7 @@ final class StoryDiagnosis {
             hero.equipment().values().forEach(item -> worn.add(item.id()));
         }
         return new EventMatcher.Resources(game.silver(), game.bag().counts(),
-            game.party().stream().map(c -> c.growth().id()).collect(Collectors.toSet()), worn);
+            game.party().stream().map(c -> c.growth().id()).collect(Collectors.toSet()), worn, game.runtime().progress().variables());
     }
 
     static List<String> blockers(GameSession game, EventDefinition event) {
@@ -38,6 +38,7 @@ final class StoryDiagnosis {
                 event.eligibility(), event.repeat(), event.priority(), event.lockScope(), event.taskHint());
             if (!EventMatcher.conditionsHold(r.map(), single, "player", r.movement().positions(), r.progress().flags(), res)) {
                 reasons.add(switch (condition) {
+                    case VariableCondition c -> "variable " + c.id() + "=" + res.variables().get(c.id());
                     case When w -> "when failed " + w.source();
                     case FlagCondition c -> c.flagId() + "=" + r.progress().flag(c.flagId()) + " need " + c.expected();
                     case MoneyCondition c -> "silver=" + res.silver() + (c.atLeast() ? " need >= " : " need < ") + c.amount();
@@ -67,6 +68,7 @@ final class StoryDiagnosis {
                 case PartyMemberCondition p -> "active=" + res.activeParty().contains(p.characterId());
                 case HeroEquipmentCondition h -> "hero=" + res.heroEquipment().contains(h.itemId());
                 case ActorInRegion a -> "position=" + pos;
+                case VariableCondition v -> "value=" + res.variables().get(v.id());
                 case When nested -> throw new IllegalStateException();
             };
             seen.put(c, actual + " " + detail);

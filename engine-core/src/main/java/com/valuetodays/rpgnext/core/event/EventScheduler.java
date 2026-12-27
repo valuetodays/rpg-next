@@ -380,7 +380,7 @@ public final class EventScheduler {
             var actorBranches = EventMatcher.actorBranches(candidates, interaction);
             if (!actorBranches.isEmpty()) {
                 EventMatcher.currentlyEligible(map, actorBranches, fact, context.positions(), progress.flags(),
-                    context.resources(), this::eligibleRepeat).findFirst().ifPresent(branch -> enqueue(branch, fact));
+                    EventMatcher.Resources.bind(context.resources(), progress), this::eligibleRepeat).findFirst().ifPresent(branch -> enqueue(branch, fact));
                 return;
             }
         }
@@ -404,7 +404,7 @@ public final class EventScheduler {
         }
         var target = candidates.getFirst();
         if (!eligibleRepeat(target) || !EventMatcher.conditionsHold(map, target, fact.actorId(),
-            context.positions(), progress.flags(), context.resources())) {
+            context.positions(), progress.flags(), EventMatcher.Resources.bind(context.resources(), progress))) {
             throw new IllegalStateException("Ineligible scene continuation: " + eventId);
         }
         enqueue(target, fact);
@@ -498,7 +498,7 @@ public final class EventScheduler {
                 if (!actorEligible(e)
                     || (e.fact instanceof TriggerFact.Interaction i && !context.interactionValid(i))
                     || !EventMatcher.conditionsHold(map, e.definition, e.fact.actorId(),
-                        context.positions(), progress.flags(), context.resources())) {
+                        context.positions(), progress.flags(), EventMatcher.Resources.bind(context.resources(), progress))) {
                     finish(State.CANCELLED, "execution eligibility, interaction or condition no longer valid");
                     continue;
                 }
@@ -593,6 +593,18 @@ public final class EventScheduler {
                         log(e, Outcome.RUNNING, "parallel group started");
                     }
                     case ShowMessage message -> actionSucceeded(e, message.message());
+                    case ChangeVariable write -> {
+                        if (!actorEligible(e)
+                                || (e.fact instanceof TriggerFact.Interaction i && !context.interactionValid(i))
+                                || !EventMatcher.conditionsHold(map, e.definition, e.fact.actorId(),
+                                context.positions(), progress.flags(), EventMatcher.Resources.bind(context.resources(), progress))) {
+                            finish(State.CANCELLED, "variable condition no longer satisfied");
+                            continue;
+                        }
+                        progress.change(write.change());
+                        actionSucceeded(e, write.change().id());
+                        finish(State.COMPLETED, "variable committed");
+                    }
                     case SetFlag flag -> {
                         progress.setFlag(flag.flagId(), flag.value());
                         actionSucceeded(e, flag.flagId() + "=" + flag.value());
@@ -1075,6 +1087,7 @@ public final class EventScheduler {
             case SetMapLeader ignored -> "SET_MAP_LEADER";
             case RestoreMapLeader ignored -> "RESTORE_MAP_LEADER";
             case RestParty ignored -> "REST_PARTY";
+            case ChangeVariable write -> write.change().op().name();
             case SetFlag ignored -> "SET_FLAG";
             case CommitFlags ignored -> "COMMIT_FLAGS";
             case Wait ignored -> "WAIT";

@@ -26,6 +26,18 @@ class InstructionReferenceTest {
         verify("动作", source.substring(source.indexOf("private Action action("), source.indexOf("Unknown action type:")), doc);
     }
 
+    @Test void expressionOnlyAtomAndOperatorsAreDocumentedSeparately() throws Exception {
+        String doc = read("engine-instruction-reference.md").split("## 历史契约与增量示例", 2)[0];
+        assertEquals(1, doc.lines().filter(row -> row.startsWith("| 表达式 | `ifvar` |")).count());
+        for (String op : java.util.List.of("==", "!=", "<", "<=", ">", ">=")) {
+            assertNotNull(com.valuetodays.rpgnext.core.event.StoryVariables.Comparison.parse(op));
+            assertTrue(doc.contains("`" + op + "`"), op);
+        }
+        for (var op : com.valuetodays.rpgnext.core.event.StoryVariables.Operation.values()) {
+            assertTrue(doc.contains("| 动作 | `" + op.name() + "` |"));
+        }
+    }
+
     private static void verify(String category, String parser, String doc) {
         var actual = new TreeSet<String>();
         var literals = Pattern.compile("\"([A-Z_]+):?\"").matcher(parser);

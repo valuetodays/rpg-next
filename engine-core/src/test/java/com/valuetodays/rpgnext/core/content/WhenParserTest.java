@@ -70,6 +70,24 @@ class WhenParserTest {
             .getMessage().contains("column 16:"));
     }
 
+    @Test void variableComparisonsRequireDeclaredIdsAndFourTokensEvenOnSkippedBranches() {
+        var schema = new com.valuetodays.rpgnext.core.event.StoryVariables(java.util.Map.of(
+            "visits", new com.valuetodays.rpgnext.core.event.StoryVariables.Definition(0, -1, 2)));
+        for (var op : List.of("==", "!=", "<", "<=", ">", ">=")) {
+            String expression = "NOT(ifvar visits " + op + " -1) OR ifvar visits == 2";
+            var tree = WhenParser.parse(KEY, expression, schema);
+            assertEquals(2, tree.atoms().count());
+            var c = assertInstanceOf(VariableCondition.class, tree.atoms().findFirst().orElseThrow().condition());
+            assertEquals(-1, c.threshold());
+            assertEquals("visits", c.id());
+        }
+        for (var bad : List.of("ifvar visits=1", "ifvar visits = 1", "ifvar visits <2", "ifvar visits == 3.5",
+                "ifvar visits < 1 + 2", "ifvar visits != 2147483648", "ifvar missing > 1")) {
+            assertThrows(IllegalArgumentException.class,
+                () -> WhenParser.parse(KEY, "FLAG_FALSE:a OR " + bad, schema), bad);
+        }
+    }
+
     @Test void limitsCheckedAtExactBoundaries() {
         String atom = "FLAG_TRUE:a";
         String full = atom + " ".repeat(4096 - atom.length());

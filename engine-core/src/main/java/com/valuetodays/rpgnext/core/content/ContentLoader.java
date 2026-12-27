@@ -6,6 +6,7 @@ import com.valuetodays.rpgnext.core.MapSpatialData;
 import com.valuetodays.rpgnext.core.TileMap;
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.event.EventCatalog;
+import com.valuetodays.rpgnext.core.event.StoryVariables;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventMap;
 import com.valuetodays.rpgnext.core.event.GridRegion;
@@ -36,6 +37,7 @@ public final class ContentLoader {
     private final Map<String, String> data = new HashMap<>();
     private final Map<String, SceneAnimation> animations = new HashMap<>();
 
+    private StoryVariables variables = StoryVariables.EMPTY;
     private String source = "base.properties";
 
     private ContentLoader() {}
@@ -174,8 +176,38 @@ public final class ContentLoader {
         return new ContentPack(title, player, initial, new EventCatalog(maps), views, objectives, battle, inventory, ending);
     }
 
+    private StoryVariables readVariables() {
+        if (!data.containsKey("variables")) {
+            return StoryVariables.EMPTY;
+        }
+        var names = ids("variables");
+        if (names.isEmpty() || names.size() > StoryVariables.LIMIT) {
+            throw new IllegalArgumentException("Expected 1.." + StoryVariables.LIMIT + " variables");
+        }
+        var definitions = new HashMap<String, StoryVariables.Definition>();
+        for (var id : names) {
+            StoryVariables.requireId(id);
+            String key = "variable." + id + ".";
+            try {
+                definitions.put(id, new StoryVariables.Definition(integer(take(key + "initial")),
+                    integer(take(key + "min")), integer(take(key + "max"))));
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException(source + " " + key + ": " + ex.getMessage(), ex);
+            }
+        }
+        return new StoryVariables(definitions);
+    }
+
+    static int integer(String value) {
+        if (!value.matches("-?[0-9]+")) {
+            throw new IllegalArgumentException("Expected signed decimal integer: " + value);
+        }
+        return Integer.parseInt(value);
+    }
+
     private ChapterOneMapContent parseChapterMaps(MapSpatialCatalog spatialCatalog) {
         Objects.requireNonNull(spatialCatalog);
+        variables = readVariables();
         if (!take("format").equals("1")) {
             throw new IllegalArgumentException("Unsupported chapter map content format");
         }
@@ -280,7 +312,7 @@ public final class ContentLoader {
                 }
             }
         }
-        return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps), views, journal, environment,
+        return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps, variables), views, journal, environment,
             com.valuetodays.rpgnext.core.event.SceneActorIdentities.empty(), new MapObjectCatalog(objects), relocations);
     }
 
@@ -614,7 +646,7 @@ public final class ContentLoader {
         String expression = data.remove(prefix + "when");
         if (expression != null) {
             String key = source + " " + prefix + "when";
-            conditions.add(new When(key, expression, WhenParser.parse(key, expression)));
+            conditions.add(new When(key, expression, WhenParser.parse(key, expression, variables)));
         }
         int count = Integer.parseInt(take(prefix + "actions"));
         if (count < 1 || count > 256) {
@@ -683,6 +715,16 @@ public final class ContentLoader {
                 case "SAY" -> new Say(take(key + "speaker"), take(key + "text"),
                     data.remove(key + "portraitActor"), data.remove(key + "expression"),
                     data.containsKey(key + "gaze") ? ids(key + "gaze") : List.of());
+                case "SET_VAR", "ADD_VAR", "SUB_VAR" -> {
+                    try {
+                        var change = new StoryVariables.Change(take(key + "id"),
+                            StoryVariables.Operation.valueOf(type), integer(take(key + "value")));
+                        variables.validate(change);
+                        yield new ChangeVariable(change);
+                    } catch (IllegalArgumentException ex) {
+                        throw new IllegalArgumentException(source + " " + key + ": " + ex.getMessage(), ex);
+                    }
+                }
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
                 case "COMMIT_FLAGS" -> new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));

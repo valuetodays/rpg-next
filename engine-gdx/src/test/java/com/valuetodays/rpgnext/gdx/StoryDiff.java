@@ -105,12 +105,37 @@ public final class StoryDiff {
         return keys;
     }
 
+    static List<String> variables(StoryContentBundle a, StoryContentBundle b) {
+        var left = a.chapter().catalog().variables().definitions();
+        var right = b.chapter().catalog().variables().definitions();
+        var out = new ArrayList<String>();
+        for (String id : union(left.keySet(), right.keySet())) {
+            var old = left.get(id);
+            var next = right.get(id);
+            if (old == null) {
+                out.add("VARIABLE+ " + id + " " + next);
+            } else if (next == null) {
+                out.add("VARIABLE- " + id + " old saves containing it will be rejected");
+            } else {
+                if (old.initial() != next.initial()) {
+                    out.add("INITIAL " + id + " " + old.initial() + " -> " + next.initial());
+                }
+                if (old.min() != next.min() || old.max() != next.max()) {
+                    out.add("RANGE " + id + " " + old + " -> " + next
+                        + (next.min() > old.min() || next.max() < old.max() ? " check saved values" : ""));
+                }
+            }
+        }
+        return out;
+    }
+
     static List<String> compare(Pack a, Pack b) throws IOException {
         var x = a.bundle().manifest();
         var y = b.bundle().manifest();
         var left = StoryIndex.from(a.bundle());
         var right = StoryIndex.from(b.bundle());
         var result = events(left, right);
+        result.addAll(variables(a.bundle(), b.bundle()));
         for (var file : union(x.files(), y.files())) {
             if (!x.files().contains(file)) {
                 result.add("FILE+ " + file);
