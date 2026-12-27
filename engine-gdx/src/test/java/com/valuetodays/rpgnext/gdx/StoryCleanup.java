@@ -19,10 +19,15 @@ final class StoryCleanup {
     static StoryContentBundle candidate(Path destination) throws IOException {
         StoryContentBundle.exportBundled(destination);
         var source = StoryContentBundle.load(destination);
-        var original = StoryIndex.from(source);
         if (!source.manifest().revision().equals("chapter-01-classified-v22")) {
             throw new IllegalStateException("Revisit F12.08 for " + source.manifest().revision());
         }
+        return pruneCopy(destination, source, REVISION);
+    }
+
+    // Called only on the fresh bundled export or the temporary integrated fixture.
+    static StoryContentBundle pruneCopy(Path destination, StoryContentBundle source, String revision) throws IOException {
+        var original = StoryIndex.from(source);
         var expected = new LinkedHashMap<>(original.nodes());
         var conflicts = StoryAudit.check(source, original).stream().filter(w -> w.code().equals("NPC"))
             .map(StoryAudit.Finding::event).collect(Collectors.toSet());
@@ -50,10 +55,10 @@ final class StoryCleanup {
         Files.write(chapter, lines);
         var manifest = destination.resolve(StoryContentBundle.MANIFEST);
         Files.writeString(manifest, Files.readString(manifest)
-            .replace("revision=" + source.manifest().revision(), "revision=" + REVISION));
+            .replace("revision=" + source.manifest().revision(), "revision=" + revision));
         var candidate = StoryContentBundle.load(destination);
         var actual = StoryIndex.from(candidate);
-        if (!candidate.manifest().revision().equals(REVISION)
+        if (!candidate.manifest().revision().equals(revision)
             || !new ArrayList<>(expected.values()).equals(new ArrayList<>(actual.nodes().values()))) {
             throw new IllegalStateException("Unexpected candidate changes");
         }
