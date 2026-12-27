@@ -165,7 +165,7 @@ public record ContentPack(String title, String playerName, String initialMap,
         battle.companions().forEach(c -> targets.add(c.growth().id()));
         for (var map : catalog.maps().values()) {
             for (var event : map.events()) {
-                for (var condition : event.conditions()) {
+                event.validateConditions(condition -> {
                     if (condition instanceof HeroEquipmentCondition gear && !(inventory.item(gear.itemId()) instanceof Equipment)) {
                         throw new IllegalArgumentException(map.id() + "/" + event.id() + " expected equipment: " + gear.itemId());
                     }
@@ -175,7 +175,7 @@ public record ContentPack(String title, String playerName, String initialMap,
                     if (condition instanceof PartyMemberCondition member && !targets.contains(member.characterId())) {
                         throw new IllegalArgumentException("Unknown party condition character: " + member.characterId());
                     }
-                }
+                });
                 for (var action : event.actions()) {
                     if (action instanceof StartBattle start && !start.excluded().isEmpty()) {
                         if (!targets.containsAll(start.excluded())

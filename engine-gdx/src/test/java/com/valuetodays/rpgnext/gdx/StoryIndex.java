@@ -2,6 +2,7 @@ package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventMap;
+import com.valuetodays.rpgnext.core.event.ConditionExpression;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -23,6 +24,17 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                 List<Flag> needs, List<Flag> guards, List<Flag> writes) {
         String key() { return map + "/" + event.id(); }
 
+        Set<Flag> possibleFlags() {
+            var result = new LinkedHashSet<Flag>();
+            for (var c : event.conditions()) {
+                if (c instanceof When w) {
+                    result.addAll(flags(w.expression(), true, false));
+                }
+            }
+            result.removeAll(needs);
+            return result;
+        }
+
         String searchText() {
             return key() + " " + actors + " " + event.triggers() + " " + event.conditions()
                 + " " + needs + " " + guards + " " + writes + " " + steps;
@@ -42,6 +54,29 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
         return new StoryIndex(Collections.unmodifiableMap(nodes), dependencies(nodes));
     }
 
+    // De Morgan pushes negation down without constructing a disjunctive normal form.
+    private static Set<Flag> flags(ConditionExpression expr, boolean desired, boolean required) {
+        var result = new LinkedHashSet<Flag>();
+        switch (expr) {
+            case ConditionExpression.Atom a -> {
+                if (a.condition() instanceof FlagCondition f) {
+                    result.add(new Flag(f.flagId(), desired == f.expected()));
+                }
+            }
+            case ConditionExpression.Not n -> result.addAll(flags(n.operand(), !desired, required));
+            case ConditionExpression.Binary b -> {
+                result.addAll(flags(b.left(), desired, required));
+                var right = flags(b.right(), desired, required);
+                if (required && (b.operator() == ConditionExpression.Operator.AND) != desired) {
+                    result.retainAll(right);
+                } else {
+                    result.addAll(right);
+                }
+            }
+        }
+        return result;
+    }
+
     static Node describe(String map, EventDefinition event) {
         var actors = new LinkedHashSet<String>();
         var needs = new LinkedHashSet<Flag>();
@@ -54,7 +89,14 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
             }
         }
         for (var condition : event.conditions()) {
-            if (condition instanceof FlagCondition flag) {
+            if (condition instanceof When w) {
+                needs.addAll(flags(w.expression(), true, true));
+                w.expression().atoms().forEach(a -> {
+                    if (a.condition() instanceof PartyMemberCondition member) {
+                        actors.add(member.characterId());
+                    }
+                });
+            } else if (condition instanceof FlagCondition flag) {
                 needs.add(new Flag(flag.flagId(), flag.expected()));
             } else if (condition instanceof PartyMemberCondition member) {
                 actors.add(member.characterId());
@@ -123,6 +165,9 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
         for (var node : nodes.values()) {
             for (var flag : node.needs()) {
                 connect(writers, edges, node, flag, "条件 ");
+            }
+            for (var flag : node.possibleFlags()) {
+                connect(writers, edges, node, flag, "候选分支 ");
             }
             for (var flag : node.guards()) {
                 connect(writers, edges, node, flag, "提交校验 ");

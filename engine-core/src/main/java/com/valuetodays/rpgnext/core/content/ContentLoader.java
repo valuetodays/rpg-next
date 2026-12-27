@@ -36,6 +36,8 @@ public final class ContentLoader {
     private final Map<String, String> data = new HashMap<>();
     private final Map<String, SceneAnimation> animations = new HashMap<>();
 
+    private String source = "base.properties";
+
     private ContentLoader() {}
 
     public static ContentPack load(Reader reader) throws IOException {
@@ -77,7 +79,13 @@ public final class ContentLoader {
     /** Load map identities and events while taking all spatial facts from Tiled. */
     public static ChapterOneMapContent loadChapterMaps(Reader reader,
                                                        MapSpatialCatalog spatialCatalog) throws IOException {
+        return loadChapterMaps(reader, spatialCatalog, "chapter-map-content.properties");
+    }
+
+    public static ChapterOneMapContent loadChapterMaps(Reader reader, MapSpatialCatalog spatialCatalog,
+                                                       String source) throws IOException {
         var loader = new ContentLoader();
+        loader.source = source;
         loader.read(reader);
         return loader.parseChapterMaps(spatialCatalog);
     }
@@ -254,6 +262,16 @@ public final class ContentLoader {
         environment.validateReferences(maps, declaredFlags);
         for (var map : maps.values()) {
             for (var event : map.events()) {
+                for (var c : event.conditions()) {
+                    if (c instanceof When w) {
+                        w.expression().atoms().forEach(a -> {
+                            if (a.condition() instanceof FlagCondition f && !declaredFlags.contains(f.flagId())) {
+                                throw new IllegalArgumentException(w.key() + " column " + a.column()
+                                    + ": unknown flag " + f.flagId());
+                            }
+                        });
+                    }
+                }
                 for (var action : event.actions()) {
                     CommitFlags commit = guardedTransition(action);
                     if (commit != null && !declaredFlags.containsAll(commit.expected().keySet())) {
@@ -592,6 +610,11 @@ public final class ContentLoader {
         var conditions = new ArrayList<Condition>();
         for (String value : list(take(prefix + "conditions"), ";")) {
             conditions.add(condition(value));
+        }
+        String expression = data.remove(prefix + "when");
+        if (expression != null) {
+            String key = source + " " + prefix + "when";
+            conditions.add(new When(key, expression, WhenParser.parse(key, expression)));
         }
         int count = Integer.parseInt(take(prefix + "actions"));
         if (count < 1 || count > 256) {

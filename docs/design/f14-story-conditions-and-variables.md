@@ -1,6 +1,6 @@
 # F14 · 剧情条件、整数变量与存档设计
 
-2026-12-27 · 分阶段实施，进展见文末。承接 [F12 剧情编排](f12-story-authoring.md)、[F13 工程验收](f13-story-verification.md)。现行语法以[引擎剧情指令参考手册](engine-instruction-reference.md)为准。本文示例仅供后续隔离测试，当前加载器会拒绝新键。
+2026-12-27 · 分阶段实施，进展见文末。承接 [F12 剧情编排](f12-story-authoring.md)、[F13 工程验收](f13-story-verification.md)。现行语法以[引擎剧情指令参考手册](engine-instruction-reference.md)为准。示例仅供隔离测试。01B 开放 when 组合条件，整数变量待 02B / 05B 接入。
 
 ## 1. 要解决的两个编写问题
 
@@ -185,3 +185,9 @@ NOT 交换真假，未知仍为未知。AND 遇假、OR 遇真可短路，但加
 ### F14.01A · 组合条件解析与纯求值
 
 抽取旧条件解码器，增加不可变表达式树、三值短路求值和全叶子遍历。覆盖优先级、别名、非法输入、列号、深度与数量边界。只在内核测试使用，外置 when 留至 01B，ifvar 继续拒绝。
+
+### F14.01B · 事件、提示与内容工具
+
+01A 已通过 #739 / #740 FULL 各 677/677。when 接入事件、投影和预览，调试 V 展示短路原因，剧情索引区分必需和可选依赖。新增隔离 NPC、队列复查和固定 v4 字节样本。后续先做变量模型和编解码。
+
+[PR #260](https://github.com/valuetodays/rpg-next/pull/260)，base 9b705bac，head acb86a4d，预合并 fc40f86f，PR CI [#739](https://github.com/valuetodays/rpg-next/actions/runs/52127673070)，main f377ee49，Main CI [#740](https://github.com/valuetodays/rpg-next/actions/runs/52128330177)。两轮 FULL，审计 errors 为空，各 145 份 XML、677/677，无失败、错误、跳过，保留前轮全部测试。托管桌面 BLOCKED_ENVIRONMENT。

@@ -6,6 +6,17 @@
 
 可用 [F12 事件索引、逻辑审查和离线浏览器](f12-story-authoring.md) 追查条件读写与真实路线覆盖。
 
+### F14.01 · 组合事件条件
+
+保留必填的 conditions 行，可为空。可选的 when 与原有条件同时生效。示例片段要求 char_a 在队，并且永久主角装备了剑或共享背包有剑，且尚未帮助孩子。
+
+```properties
+map.M01.event.example.conditions=PARTY_HAS:char_a
+map.M01.event.example.when=(ifequip sword OR ifitem sword) AND NOT FLAG_TRUE:child_helped
+```
+
+括号明确分组，默认优先级 NOT、AND、OR。二元运算符两侧留空白，NOT 后加空白或左括号。when 内不使用分号。每条最多 4096 字符、256 节点、32 层括号与取反嵌套。加载时核对所有引用。缺失上下文得到未知，取反仍未知，只有最终为真才执行。保留无条件 NPC 兜底和 ENTER 战斗在 conditions 中的正向 REGION。详见 [F14 设计与限制](f14-story-conditions-and-variables.md)。
+
 ### 主角装备与背包
 
 以下各行是独立示例，同一事件只保留一行 conditions。原样支持玩家提出的 `ifequip sword11`；sword11 须先在物品表声明为装备，正式第一章可用 sword 测试。

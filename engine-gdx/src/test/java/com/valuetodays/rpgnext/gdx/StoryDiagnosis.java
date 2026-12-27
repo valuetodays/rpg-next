@@ -38,6 +38,7 @@ final class StoryDiagnosis {
                 event.eligibility(), event.repeat(), event.priority(), event.lockScope(), event.taskHint());
             if (!EventMatcher.conditionsHold(r.map(), single, "player", r.movement().positions(), r.progress().flags(), res)) {
                 reasons.add(switch (condition) {
+                    case When w -> "when failed " + w.source();
                     case FlagCondition c -> c.flagId() + "=" + r.progress().flag(c.flagId()) + " need " + c.expected();
                     case MoneyCondition c -> "silver=" + res.silver() + (c.atLeast() ? " need >= " : " need < ") + c.amount();
                     case ItemCondition c -> c.itemId() + "=" + res.bag().getOrDefault(c.itemId(), 0)
@@ -49,6 +50,33 @@ final class StoryDiagnosis {
             }
         }
         return reasons;
+    }
+
+    static List<String> explain(GameSession game, When w) {
+        var r = game.runtime();
+        var res = resources(game);
+        var flags = r.progress().flags();
+        var pos = r.movement().position("player");
+        var seen = new IdentityHashMap<Condition, String>();
+        var value = w.expression().evaluate(c -> {
+            var actual = EventMatcher.evaluate(c, r.map(), pos, flags, res);
+            String detail = switch (c) {
+                case FlagCondition f -> "actual=" + flags.getOrDefault(f.flagId(), false);
+                case MoneyCondition m -> "silver=" + res.silver();
+                case ItemCondition i -> "bag=" + res.bag().getOrDefault(i.itemId(), 0);
+                case PartyMemberCondition p -> "active=" + res.activeParty().contains(p.characterId());
+                case HeroEquipmentCondition h -> "hero=" + res.heroEquipment().contains(h.itemId());
+                case ActorInRegion a -> "position=" + pos;
+                case When nested -> throw new IllegalStateException();
+            };
+            seen.put(c, actual + " " + detail);
+            return actual;
+        });
+        var lines = new ArrayList<String>();
+        lines.add("when " + value + " " + w.source());
+        w.expression().atoms().forEach(a -> lines.add("@" + a.column() + " " + a.condition()
+            + " " + seen.getOrDefault(a.condition(), "SKIPPED")));
+        return lines;
     }
 
     static List<String> front(GameSession game, TilePosition target) {
@@ -78,6 +106,11 @@ final class StoryDiagnosis {
             }
             rows.add("? " + e.id());
             rows.addAll(why);
+            for (var condition : e.conditions()) {
+                if (condition instanceof When w) {
+                    rows.addAll(explain(game, w));
+                }
+            }
         }
         return rows;
     }

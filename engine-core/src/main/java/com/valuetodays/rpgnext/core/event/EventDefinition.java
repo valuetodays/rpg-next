@@ -57,7 +57,36 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Condition permits FlagCondition, ActorInRegion, MoneyCondition, ItemCondition, HeroEquipmentCondition, PartyMemberCondition {}
+    public sealed interface Condition permits When, FlagCondition, ActorInRegion, MoneyCondition, ItemCondition, HeroEquipmentCondition, PartyMemberCondition {}
+    public record When(String key, String source, ConditionExpression expression) implements Condition {
+        public When {
+            Objects.requireNonNull(key);
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(expression);
+            if (expression.atoms().anyMatch(a -> a.condition() instanceof When)) {
+                throw new IllegalArgumentException("Nested when wrapper");
+            }
+        }
+    }
+
+    /** Eager reference checks include unreachable arms and identify the defective source atom. */
+    public void validateConditions(java.util.function.Consumer<Condition> check) {
+        for (var c : conditions) {
+            if (c instanceof When w) {
+                w.expression().atoms().forEach(a -> {
+                    try {
+                        check.accept(a.condition());
+                    } catch (IllegalArgumentException ex) {
+                        throw new IllegalArgumentException(w.key() + " column " + a.column()
+                            + ": " + ex.getMessage(), ex);
+                    }
+                });
+            } else {
+                check.accept(c);
+            }
+        }
+    }
+
     public record FlagCondition(String flagId, boolean expected) implements Condition {
         public FlagCondition {
             requireId(flagId);

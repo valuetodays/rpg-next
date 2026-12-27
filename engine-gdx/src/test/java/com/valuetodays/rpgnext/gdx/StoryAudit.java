@@ -39,6 +39,7 @@ final class StoryAudit {
         }
         for (var n : index.nodes().values()) {
             validate(n);
+            n.possibleFlags().forEach(flag -> knownReads.add(flag.id()));
             n.needs().forEach(flag -> knownReads.add(flag.id()));
             n.guards().forEach(flag -> knownReads.add(flag.id()));
             producers.addAll(n.writes());
@@ -138,6 +139,9 @@ final class StoryAudit {
         var lower = new HashMap<String, Long>();
         var upper = new HashMap<String, Long>();
         var states = new HashMap<String, Boolean>();
+        for (var f : n.needs()) {
+            require(states, n.key(), "flag/" + f.id(), f.value());
+        }
         for (var c : n.event().conditions()) {
             switch (c) {
                 case FlagCondition f -> require(states, n.key(), "flag/" + f.flagId(), f.expected());
