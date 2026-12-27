@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F13.01–03 · 版本与存档验证
+## Current handoff · F13.04–08 · 场景重放与触发诊断
+
+[F13 剧情模拟与内容生产验证](docs/design/f13-story-verification.md)。01–03 的 #731 与 #732 第 2 次 FULL 各 665/665，七组存档互读通过。开发工具扩展 V、storyBrowser 和 storyReplay。正式 v22、历史美术和默认综合版维持原状，人工集中试玩暂缓。
+
+## Historical handoff · F13.01–03 · 版本与存档验证
 
 [F13 剧情模拟与内容生产验证](docs/design/f13-story-verification.md)。计划已通过 #728 / #729。storyDiff 比较定义与绑定，storyCompatibility 重放隔离的版本矩阵。保持 v22 和综合版 01，未正式迁移。后续 04–08，人工集中试玩暂缓。
 
