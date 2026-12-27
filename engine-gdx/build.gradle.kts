@@ -1,3 +1,5 @@
+import java.util.zip.ZipFile
+
 plugins { `java-library` }
 
 dependencies {
@@ -72,3 +74,25 @@ tasks.register<JavaExec>("playtest") {
         languageVersion.set(JavaLanguageVersion.of(25))
     })
 }
+
+// Check the actual production archive, independently of the test runtime classpath.
+val verifyPlaytestIsolation by tasks.registering {
+    group = "verification"
+    val archive = tasks.named<Jar>("jar").flatMap { it.archiveFile }
+    inputs.file(archive)
+    doLast {
+        val tools = setOf("IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
+            "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
+            "DebugWalkLauncher", "DebugRoomLauncher")
+        ZipFile(archive.get().asFile).use { jar ->
+            val leaks = jar.entries().asSequence().map { it.name }.filter { path ->
+                path.startsWith("playtest/") || path.startsWith("debug-room/") ||
+                    (path.endsWith(".class") && path.substringAfterLast('/').removeSuffix(".class")
+                        .substringBefore('$') in tools)
+            }.toList()
+            check(leaks.isEmpty()) { "Development content in product JAR: $leaks" }
+            println("PLAYTEST_ISOLATION_PASS")
+        }
+    }
+}
+tasks.named("check") { dependsOn(verifyPlaytestIsolation) }
