@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F11.06 · 工程完成，待集中试玩
+## Current handoff · F12 · 剧情编排与内容生产工具计划
+
+[F12 剧情编排与验收](docs/design/f12-story-authoring.md)。第一章与 F11 人工验收暂缓。用户授权按 01–06 推进，新增主角装备与共享背包事件条件。保留 v22、综合试玩、现有 CI 及未验收 Issue。
+
+## Historical handoff · F11.06 · 工程完成，待集中试玩
 
 [F11 实施与验收](docs/design/f11-playtest-and-content-quality.md)。工程基线 a403f02d（#243，PR #702 / Main #703 FULL，644/644，审计无错误，产品 JAR 隔离通过）。正式 v22、综合版 chapter-01-integrated-01。根目录 ./gradlew playtest，01 正常流程，02–10 实际剧情档，11 调试小屋。V 事件、B/N 翻页、G 地图、左 Shift 加速。F11 与此前第一章综合体验仅一次集中验收。托管图形受限，实机待确认，未关闭反馈。交易与当铺、村西出口、轻功、第二章、正式美术迁移、RC2 继续暂缓。
 
