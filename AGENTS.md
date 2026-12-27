@@ -1,6 +1,10 @@
 # RPG Next — AI Engineering Instructions
 
-## Current handoff · F12.02–04 · 事件索引、依赖与审查
+## Current handoff · F12.05 · 多路线剧情覆盖
+
+[F12 剧情编排与验收](docs/design/f12-story-authoring.md)。F12.02–04 #247 / PR #710 / Main #711 FULL 653/653。正式与综合各 131 事件、255 关联、13 条复查提示。F12.05 在正式包记录八条完整路线；下一步离线浏览器。玩家暂缓实机。
+
+## Historical handoff · F12.02–04 · 事件索引、依赖与审查
 
 [F12 剧情编排与验收](docs/design/f12-story-authoring.md)。F12.01 #246 / PR #708 / Main #709 FULL 649/649。./gradlew storyAudit 可审查正式包或外置包，冲突阻断，潜在风险提示。后续多路线覆盖与离线浏览器，集中试玩暂缓。
 
