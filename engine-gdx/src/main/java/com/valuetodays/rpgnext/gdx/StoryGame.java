@@ -1848,8 +1848,8 @@ public final class StoryGame extends ApplicationAdapter {
             text("Enter / Space  确认     Esc  取消", 44, 60, 872, Align.left, Color.WHITE);
         } else if (line != null) {
             var event = r.activeEvent();
-            var cue = event == null ? null : new DialogueStage.Cue(r.map().id(), event.eventId(), event.actionIndex());
-            var stage = artPlan.dialogueStage().frame(artPlan.characterArt(), cue,
+            var dialogueCue = event == null ? null : new DialogueStage.Cue(r.map().id(), event.eventId(), event.actionIndex());
+            var stage = artPlan.dialogueStage().frame(artPlan.characterArt(), dialogueCue,
                 artPlan.identityForActor(line.portraitActor()), line.expression());
             if (stage != null && extra <= 100) {
                 staticImageArt.figure(batch, stage.left(), false, 129 + extra);
