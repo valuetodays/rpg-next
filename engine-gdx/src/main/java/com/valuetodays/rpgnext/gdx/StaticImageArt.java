@@ -41,18 +41,25 @@ final class StaticImageArt implements AutoCloseable {
         draw(batch, assets.contain(id, x, y, width, height));
     }
 
-    void speaker(SpriteBatch batch, CharacterArtPlan.SpeakerArt art, float bottom) {
-        if (!art.bust()) {
-            contain(batch, art.image(), 54, bottom, 174, 174);
+    void figure(SpriteBatch batch, DialogueStage.Figure figure, boolean right, float bottom) {
+        if (figure == null) {
             return;
         }
+        var art = figure.art();
         var image = assets.require(art.image());
         var region = image.region();
-        int height = Math.max(1, Math.round(region.height() * .56f));
-        float scale = Math.min(286f / region.width(), 230f / height);
+        int height = art.bust() ? Math.max(1, Math.round(region.height() * .56f)) : region.height();
+        float scale = Math.min((art.bust() ? 286f : 174f) / region.width(), (art.bust() ? 230f : 174f) / height);
         float width = region.width() * scale;
-        batch.draw(textures.get(image.path()), 24 + (286 - width) / 2, bottom, width, height * scale,
-            region.x(), region.y(), region.width(), height, false, false);
+        float tint = figure.speaking() ? 1f : .57f;
+        float saved = batch.getPackedColor();
+        try {
+            batch.setColor(tint, tint, tint, 1);
+            batch.draw(textures.get(image.path()), (right ? 793 : 167) - width / 2, bottom, width, height * scale,
+                region.x(), region.y(), region.width(), height, right, false);
+        } finally {
+            batch.setPackedColor(saved);
+        }
     }
 
     private void draw(SpriteBatch batch, StaticImageAssets.Draw draw) {

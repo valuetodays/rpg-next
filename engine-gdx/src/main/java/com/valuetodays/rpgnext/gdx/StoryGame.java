@@ -642,6 +642,33 @@ public final class StoryGame extends ApplicationAdapter {
     }
 
     private void itemDetails(com.valuetodays.rpgnext.core.item.ItemDefinition item, float x, float y, float spacing) {
+        if (item instanceof Equipment gear) {
+            var rows = EquipmentRows.details(session, gear, false);
+            var data = font.getData();
+            float sx = data.scaleX;
+            float sy = data.scaleY;
+            try {
+                for (float scale = 1; ; scale *= .9f) {
+                    data.setScale(sx * scale, sy * scale);
+                    boolean fits = true;
+                    for (var row : rows) {
+                        if (equipmentRowHeight(row, scale) > spacing && scale > .45f) {
+                            fits = false;
+                            break;
+                        }
+                    }
+                    if (fits) {
+                        for (var row : rows) {
+                            drawEquipmentRow(row, x, y, scale, Color.LIGHT_GRAY);
+                            y -= spacing;
+                        }
+                        return;
+                    }
+                }
+            } finally {
+                data.setScale(sx, sy);
+            }
+        }
         for (var line : ItemPresentation.styledDetails(session, item)) {
             richText(line, x, y, 450, Align.left, Color.LIGHT_GRAY);
             y -= spacing;
@@ -1374,13 +1401,45 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    private float equipmentRowHeight(EquipmentRows.Row row, float scale) {
+        float height = 0;
+        for (int i = 0; i < row.cells().size(); i++) {
+            var cell = row.cells().get(i);
+            height = Math.max(height, equipmentTextHeight(cell.text().markup(), row.width(i, scale), true));
+            if (cell.mark() != null) {
+                height = Math.max(height, 18 * scale);
+            }
+        }
+        return height;
+    }
+
+    private void drawEquipmentRow(EquipmentRows.Row row, float x, float top, float scale, Color color) {
+        for (int i = 0; i < row.cells().size(); i++) {
+            var cell = row.cells().get(i);
+            float left = x + i * row.stride();
+            var mark = cell.mark();
+            if (mark != null) {
+                Color tint = Color.valueOf(mark.color);
+                float unit = 2.5f * scale;
+                for (int y = 0; y < 7; y++) {
+                    for (int col = 0; col < 7; col++) {
+                        if ((mark.pixels[y] & (64 >> col)) != 0) {
+                            rect(left + col * unit, top - (y + 1) * unit, unit, unit, tint);
+                        }
+                    }
+                }
+            }
+            richText(cell.text(), left + row.inset(i, scale), top, row.width(i, scale), Align.left, color);
+        }
+    }
+
     private void drawEquipmentSelection(CharacterState member, Slot slot, List<GameSession.ItemOption> options) {
         int selected = Math.min(gearCursor, options.size() - 1);
         var option = options.get(selected);
         var gear = (Equipment) session.content().inventory().item(option.itemId());
         String heading = "选择" + ItemPresentation.slot(slot) + "  (" + (selected + 1) + "/" + options.size() + ")";
-        var details = ItemPresentation.equipmentSelectionDetails(session, gear);
-        var preview = ItemPresentation.styledEquipmentPreview(member, gear, option.unequip());
+        var details = EquipmentRows.details(session, gear, true);
+        var preview = EquipmentRows.preview(ItemPresentation.styledEquipmentPreview(member, gear, option.unequip()));
         var data = font.getData();
         float originalX = data.scaleX;
         float originalY = data.scaleY;
@@ -1389,11 +1448,12 @@ public final class StoryGame extends ApplicationAdapter {
             // Only unusually tall content needs a smaller font within this panel.
             for (float scale = 1f; ; scale *= .9f) {
                 data.setScale(originalX * scale, originalY * scale);
+                float rowScale = scale;
                 var layout = EquipmentPanelLayout.plan(options.size(), selected,
                     equipmentTextHeight(heading, 450, false),
                     i -> equipmentOptionHeight(options.get(i)),
-                    details.stream().map(line -> equipmentTextHeight(line.markup(), 450, true)).toList(),
-                    preview.stream().map(line -> equipmentTextHeight(line.markup(), 450, true)).toList());
+                    details.stream().map(line -> equipmentRowHeight(line, rowScale)).toList(),
+                    preview.stream().map(line -> equipmentRowHeight(line, rowScale)).toList());
                 if (layout.isEmpty()) {
                     continue;
                 }
@@ -1410,10 +1470,10 @@ public final class StoryGame extends ApplicationAdapter {
                         468, row.top(), 450, Color.WHITE);
                 }
                 for (int i = 0; i < details.size(); i++) {
-                    richText(details.get(i), 468, panel.details().get(i).top(), 450, Align.left, Color.LIGHT_GRAY);
+                    drawEquipmentRow(details.get(i), 468, panel.details().get(i).top(), scale, Color.LIGHT_GRAY);
                 }
                 for (int i = 0; i < preview.size(); i++) {
-                    richText(preview.get(i), 468, panel.preview().get(i).top(), 450, Align.left, Color.valueOf("eacb92"));
+                    drawEquipmentRow(preview.get(i), 468, panel.preview().get(i).top(), scale, Color.valueOf("eacb92"));
                 }
                 break;
             }
@@ -1749,8 +1809,6 @@ public final class StoryGame extends ApplicationAdapter {
         drawWeather();
         drawSceneArt(r, grid, SceneArtPlan.Layer.SCREEN);
         var line = r.dialogue();
-        var speakerArt = line == null ? null
-            : artPlan.characterArt().speaker(artPlan.identityForActor(line.portraitActor()), line.expression());
         float extra = 0;
         if (line != null && r.prop() == null && r.choicePrompt() == null) {
             layoutDialogue(UiRichText.dialogue(line.text()), 872);
@@ -1789,9 +1847,14 @@ public final class StoryGame extends ApplicationAdapter {
             text(r.choicePrompt().prompt(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  确认     Esc  取消", 44, 60, 872, Align.left, Color.WHITE);
         } else if (line != null) {
-            if (speakerArt != null && extra <= 100) {
-                staticImageArt.speaker(batch, speakerArt, 129 + extra);
-                rect(24, 127 + extra, 286, 2, Color.valueOf("bda26e"));
+            var event = r.activeEvent();
+            var dialogueCue = event == null ? null : new DialogueStage.Cue(r.map().id(), event.eventId(), event.actionIndex());
+            var stage = artPlan.dialogueStage().frame(artPlan.characterArt(), dialogueCue,
+                artPlan.identityForActor(line.portraitActor()), line.expression());
+            if (stage != null && extra <= 100) {
+                staticImageArt.figure(batch, stage.left(), false, 129 + extra);
+                staticImageArt.figure(batch, stage.right(), true, 129 + extra);
+                rect(stage.left().speaking() ? 24 : 650, 127 + extra, 286, 2, Color.valueOf("bda26e"));
             }
             text(line.speaker(), 44, 112 + extra, 872, Align.left, Color.valueOf("eacb92"));
             font.draw(batch, dialogueTextLayout, 44, 81 + extra);

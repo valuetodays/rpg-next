@@ -30,13 +30,14 @@ final class StoryArtPlan {
     private final CharacterArtPlan characterArt;
     private final IconArtPlan iconArt;
     private final SceneArtPlan sceneArt;
+    private final DialogueStage dialogueStage;
 
     private StoryArtPlan(Map<String, Theme> themes, Map<String, Role> roles, Map<String, String> actorIdentities, Map<String, String> actorNames,
                          ActorSpriteAssets.Plan spritePlan,
                          BattlePresentationPlan battlePresentation, Map<String, BattleEffectAssets.Clip> battleEffects,
                          StoryAudioAssets.Plan audioPlan, Map<BattleActorAssets.Key, BattleActorAssets.Clip> battleActors,
                          Map<String, StaticImageAssets.Definition> staticImages, CharacterArtPlan characterArt,
-                         IconArtPlan iconArt, SceneArtPlan sceneArt) {
+                         IconArtPlan iconArt, SceneArtPlan sceneArt, DialogueStage dialogueStage) {
         this.themes = Map.copyOf(themes);
         this.roles = Map.copyOf(roles);
         this.actorIdentities = Map.copyOf(actorIdentities);
@@ -50,6 +51,7 @@ final class StoryArtPlan {
         this.characterArt = characterArt;
         this.iconArt = iconArt;
         this.sceneArt = sceneArt;
+        this.dialogueStage = dialogueStage;
     }
 
     static StoryArtPlan load(ContentPack pack, Reader reader) throws IOException {
@@ -147,13 +149,14 @@ final class StoryArtPlan {
         // A legacy base map may also introduce a valid identity; no display name inference.
         pack.catalog().maps().values().forEach(map -> known.addAll(map.npcSpawns().keySet()));
         var characterArt = CharacterArtPlan.parse(p, known, staticImages);
+        var dialogueStage = DialogueStage.parse(p, catalog, characterArt, actorIdentities);
         var iconArt = IconArtPlan.parse(p, pack, staticImages);
         var sceneArt = SceneArtPlan.parse(p, catalog, journal, staticImages);
         if (!p.isEmpty()) {
             throw new IllegalArgumentException("Unreferenced art keys: " + p.keySet());
         }
         return new StoryArtPlan(themes, roles, actorIdentities, actorNames, spritePlan, battlePresentation, battleEffects, audioPlan,
-            battleActors, staticImages, characterArt, iconArt, sceneArt);
+            battleActors, staticImages, characterArt, iconArt, sceneArt, dialogueStage);
     }
 
     private static void readRole(Properties p, Map<String, Role> roles, String id) {
@@ -178,6 +181,7 @@ final class StoryArtPlan {
     Map<String, StaticImageAssets.Definition> staticImages() { return staticImages; }
     CharacterArtPlan characterArt() { return characterArt; }
     IconArtPlan iconArt() { return iconArt; }
+    DialogueStage dialogueStage() { return dialogueStage; }
     SceneArtPlan sceneArt() { return sceneArt; }
 
     Map<String, String> actorIdentities() { return actorIdentities; }

@@ -2,7 +2,11 @@
 
 Updated: 2026-12-27
 
-## 当前交接 · 第一章综合体验完善 01
+## 当前交接 · 第一章综合体验完善 02–06
+
+[阶段计划与集中验收](design/chapter-01-integrated-playtest.md)。入口 #238 / Main #692 FULL 631/631。综合版 chapter-01-integrated-01 集成 F10.12 与 C3-19，沿用 C24 和 D。仅需一次阶段末试玩。暂缓事项不变。
+
+## 历史交接 · 第一章综合体验完善 01
 
 [阶段计划与集中验收](design/chapter-01-integrated-playtest.md)。计划 #237 / Main #688 DOCS SUCCESS。使用根目录 ./gradlew playtest 自动复用 D、C24、C 或 B5a 美术。继续实施 F10.12、C3-19、自查和整合，不单独要求玩家验收。
 

@@ -86,6 +86,37 @@ class ItemPresentationTest {
         assertTrue(game.heroState().equipment().isEmpty());
     }
 
+    @Test void equipmentMarksKeepTextAndSignedChangesInSeparateMeasuredCells() throws Exception {
+        var game = game();
+        var gear = (Equipment) game.content().inventory().item("sword");
+        for (boolean choice : List.of(false, true)) {
+            var rows = EquipmentRows.details(game, gear, choice);
+            assertEquals(choice ? 5 : 4, rows.size());
+            var marks = rows.stream().flatMap(row -> row.cells().stream()).map(EquipmentRows.Cell::mark)
+                .filter(java.util.Objects::nonNull).toList();
+            assertEquals(List.of(EquipmentRows.Mark.values()), marks);
+            for (var mark : marks) {
+                assertEquals(7, mark.pixels.length);
+                assertTrue(java.util.Arrays.stream(mark.pixels).allMatch(n -> n >= 0 && n < 128));
+            }
+            for (var row : rows) {
+                for (int i = 0; i < row.cells().size(); i++) {
+                    assertTrue(row.width(i, 1) + row.inset(i, 1) <= row.stride());
+                    assertFalse(row.cells().get(i).text().plainText().isBlank());
+                }
+            }
+        }
+        for (boolean remove : List.of(false, true)) {
+            var member = remove ? game.heroState().equip(gear) : game.heroState();
+            var rows = EquipmentRows.preview(ItemPresentation.styledEquipmentPreview(member, gear, remove));
+            var attack = rows.get(2).cells().getFirst();
+            assertEquals(EquipmentRows.Mark.ATTACK, attack.mark());
+            assertEquals(remove ? Tone.NEGATIVE : Tone.POSITIVE, attack.text().spans().getLast().tone());
+            assertTrue(attack.text().plainText().endsWith(remove ? "(-3)" : "(+3)"));
+            assertEquals(Tone.ZERO, rows.get(3).cells().getFirst().text().spans().getLast().tone());
+        }
+    }
+
     @Test void equipmentChangeColorsOnlyParenthesizedDeltaAndLeavesValuesUnchanged() throws Exception {
         var game = game();
         var member = game.heroState();
