@@ -205,3 +205,35 @@ F11 及此前第一章人工集中体验按玩家决定继续暂缓。归档前�
 - 以合成地图验证斜角、障碍、自动触发区、多格目标和多出生点，再对正式包、综合版核对药铺、装备铺和仓房。
 - 正式版与候选版分别从新游戏运行八条通关与八个片段，逐项比较七类指标的来源集合。只允许移除上述三条无回执记录，保留其他提示。分母变化不计为新的剧情覆盖。
 - PR 和 Main 依次核验 FULL、范围审计、XML、Chrome 交互与产品 JAR 隔离。玩家实机暂缓，未验收反馈保留。
+
+### F12.08 工程验收结果
+
+[PR #253](https://github.com/valuetodays/rpg-next/pull/253) 已合并。基线 `c39fc0cd43075201cd9edfd4fa626f3886a72afa`。两轮 FULL 的范围审计均通过，errors 为空。
+
+| 工作流 | 核验提交 | 实测 |
+| --- | --- | --- |
+| [PR #724](https://github.com/valuetodays/rpg-next/actions/runs/52115045674) | head `5ea21bce3e503c860165d12dcad0882379b12fe0`，预合并 `99dd99845d78d02e88a4bd7efdb4ca3cfd219042` | 660/660 |
+| [Main #725](https://github.com/valuetodays/rpg-next/actions/runs/52115590867) | push 与检出 `0cd35d69876e5b22ca02b01ca42c3d8bdfc5a7bd` | 660/660 |
+
+两轮各 142 份 XML，engine-core 270、engine-gdx 390。新增 StoryAccessTest 三项，零失败、错误、跳过。两轮均见 STORY_CLEANUP_PASS、STORY_DOM_PASS 和 PLAYTEST_ISOLATION_PASS。Chrome 覆盖正式版离线浏览器，测试直接调用候选生成与路线方法。未单独执行候选 Gradle 命令。LWJGL 桌面仍为 BLOCKED_ENVIRONMENT，实机集中试玩暂缓。
+
+| 对照项 | 正式 v22 | 隔离候选 |
+| --- | --- | --- |
+| 事件及关联 | 131、255 | 128、246 |
+| 观测完成 / 未观测 | 112 / 19 | 112 / 16 |
+| 在场冲突 / 循环提示 | 3 / 10 | 0 / 10 |
+| 地图交互提示 | 5 | 4 |
+
+两包各自通过八条通关和八个片段。除删除的三条空记录外，七类指标逐项来源完全一致。正式版 StoryCoverageTest 输出与 #721 一致。候选的覆盖分母变小，完成事件数未增加，正式版仍保留三条冲突定义。
+
+正式与综合版的地图交互提示相同，以下按触发入口分列。它们和剧情条件提示可重叠，不能直接相加为缺陷数。
+
+| 入口 | 结论 |
+| --- | --- |
+| M03/npc_herbalist_default | 掌柜静态位置与可行走区域隔开。柜台交互与角色交谈分开核对，商店可用。 |
+| M05/packaging_paper | 调查点需经过战斗区，战后调查已有完成回执。 |
+| M05/npc_liuqinghe_default | 锚点在战斗区内，正常流程入场时还受组队标记限制。 |
+| M05/npc_shortknife_default | 战前四邻格均在战斗区内，战后演员离场。 |
+| M05/npc_shortknife_defeated | 与上一项共用锚点，另有在场冲突。仅隔离候选删除该触发入口。 |
+
+正式迁移仍需单独处理内容版本、综合版演出绑定和历史存档回归。未改正式资源和默认试玩流程，未关闭用户反馈。
