@@ -1,0 +1,183 @@
+# F14 · 剧情条件、整数变量与存档设计
+
+2026-12-27 · 设计稿，尚未实现。承接 [F12 剧情编排](f12-story-authoring.md)、[F13 工程验收](f13-story-verification.md)。现行语法以[引擎剧情指令参考手册](engine-instruction-reference.md)为准。本文示例仅供后续隔离测试，当前加载器会拒绝新键。
+
+## 1. 要解决的两个编写问题
+
+1. 同一件物品可能在主角身上，也可能在共享背包。作者希望两种情况都能触发同一事件，同时要求同伴在队、指定剧情尚未完成。复制两个事件会产生两个完成键，也会使优先级和后续维护变复杂。
+2. 一个 NPC 根据已完成的交谈次数切换台词。作者需要有限范围的整数、比较和安全的加减操作。换图、存读档后计数应延续。打开提示、阅读调试面板、取消交谈不能增加次数。
+
+首批范围为 F14.01 条件组合、F14.02 整数变量、F14.05 持久化及对应的 F14.06 自动化验证。F14.03 更多角色、任务条件与 F14.04 条件化选项留作独立增量。声望、好感、门派和武学只是潜在用途，本次不确定其数值、奖励或玩法。
+
+**保持基线。** [main 6a051cf9](https://github.com/valuetodays/rpg-next/commit/6a051cf9dafe773002e9e3cc985502ecd142f583) 对应 [Main #736 DOCS](https://github.com/valuetodays/rpg-next/actions/runs/52124328840)。代码基线 [Main #734 FULL](https://github.com/valuetodays/rpg-next/actions/runs/52123477521) 实测 144 份 XML、671/671。正式 v22、综合版 chapter-01-integrated-01、SaveFile v4、5 类触发器、11 个条件关键字及 39 个动作关键字维持现状。F12.08 继续隔离。
+
+## 2. 作者怎么写
+
+### 2.1 条件组合
+
+保留每个事件原有必填的 `conditions`。新增可选的 `when`，两者同时声明时，最终条件为原有条件全部成立且整条 when 成立。只用表达式时仍保留空的 conditions 行。下面两行是同一事件的条件片段。
+
+```properties
+map.M01.event.practice.conditions=PARTY_HAS:char_b;FLAG_FALSE:practice_done
+map.M01.event.practice.when=(ifequip sword OR ifitem sword) AND NOT FLAG_TRUE:lesson_closed
+```
+
+这里的 sword 是现有装备 ID。示意标记需由测试内容声明来源。主角换领队后，ifequip 仍检查永久主角。若剑只穿在同伴身上且背包没有副本，两项均为假。两项都为真也只产生一个候选、一次执行和一个原事件完成键。
+
+### 2.2 可重放的计数示例
+
+在临时章节脚本中声明变量，向已有 map.M01.events 列表**追加** practice_visit，保留周师傅现有日常兜底。示例的优先级只用于夹具。测试初始状态应排除其他优先剧情干扰。
+
+```properties
+variables=practice_visits
+variable.practice_visits.initial=0
+variable.practice_visits.min=0
+variable.practice_visits.max=2
+
+map.M01.event.practice_visit.triggers=ACTOR:zhou
+map.M01.event.practice_visit.conditions=
+map.M01.event.practice_visit.when=ifvar practice_visits < 2
+map.M01.event.practice_visit.actions=3
+map.M01.event.practice_visit.action.1.type=SAY
+map.M01.event.practice_visit.action.1.speaker=周师傅
+map.M01.event.practice_visit.action.1.text=今天也来练手吗？
+map.M01.event.practice_visit.action.2.type=CONFIRM
+map.M01.event.practice_visit.action.2.prompt=记下这次练习吗？
+map.M01.event.practice_visit.action.3.type=ADD_VAR
+map.M01.event.practice_visit.action.3.id=practice_visits
+map.M01.event.practice_visit.action.3.value=1
+map.M01.event.practice_visit.repeat=REPEATABLE
+map.M01.event.practice_visit.priority=200
+map.M01.event.practice_visit.lock=ALL
+```
+
+| 实际输入 | 计数 | 对后续的影响 |
+| --- | ---: | --- |
+| 新游戏，反复开关提示或调试面板 | 0 | 可以练习 |
+| 与周师傅交谈并取消 | 0 | 原事件可以重试 |
+| 再次交谈并确认 | 1 | 当前触发事实结束，不立即重入 |
+| 切图、存盘、重建会话并读回 | 1 | 仍可练习一次 |
+| 第二次确认 | 2 | 下次交互跳过练习事件 |
+| 第三次交互 | 2 | 选择下一条符合条件的分支，不能再次加一 |
+
+## 3. F14.01 · 解析和判定
+
+### 3.1 语法和兼容
+
+现行 [ContentLoader](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/content/ContentLoader.java) 以首个等号拆分严格的 UTF-8 行式配置。v22 有 131 个事件，其中 39 个 conditions 为空，25 个包含 REGION。旧分号列表、空值、大小写别名及解析错误行为保持不变，不把已有 ID 中的文本当运算符。
+
+```ebnf
+expression = conjunction { "OR" conjunction }
+conjunction = unary { "AND" unary }
+unary = "NOT" unary | "(" expression ")" | atom
+atom = existingCondition | variableComparison
+variableComparison = "ifvar" id comparator integer
+comparator = "==" | "!=" | "<" | "<=" | ">" | ">="
+```
+
+- 优先级由高到低为括号、NOT、AND、OR。同级按书写顺序。二元逻辑关键字必须是独立大写词，左右用空白分隔。NOT 后接空白或左括号。括号内外可留空白。ifvar 的四段用空白分隔。整数采用十进制，可带前置负号。单个等号不作比较。
+- 原子沿用现有事件条件，包括 `ifequip sword`、`IFITEM:sword`、`ITEM_AT_LEAST:herb:2`。when 不接受分号、赋值、函数调用、脚本、算术和隐式拼接。保留旧 conditions 的分号 AND。首批 ifvar 只用于 when。
+- 未写 when 等价于无附加约束。显式空串、空括号、悬空运算符、多余 token、未知关键字和无效引用均拒绝。报错含文件、地图、事件、键、表达式内从 1 起的列和原因。
+- 建议首版限制为每条 when 最多 4096 个字符、256 个语法树节点、32 层括号与连续 NOT 嵌套。解析下降前检查深度，覆盖边界及超限。加载时构建不可变表达式树，运行期间复用，禁止逐帧解析或展开全部真值组合。
+- 范围仅限事件的触发资格。NPC 在场、地图物件、环境、任务、队伍入离条件及 COMMIT_FLAGS 的 expected/updates 继续使用各自原有契约。保留无条件、可重复、无副作用的 NPC 兜底。任何带 when 的事件都不能充当兜底或无条件章节开场，即使该表达式恒真。
+
+### 3.2 三种判定结果
+
+[EventMatcher](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/event/EventMatcher.java) 目前分完整位置判定和忽略空间条件的预筛。增加 NOT 后，缺失的装备上下文若先返回 false 再取反，就会错误放行。内部区分真、假和未知，诊断保留未知原因。
+
+| 输入 | AND | OR |
+| --- | --- | --- |
+| 真、真 | 真 | 真 |
+| 真、假 | 假 | 真 |
+| 假、假 | 假 | 假 |
+| 真、未知 | 未知 | 真 |
+| 假、未知 | 假 | 未知 |
+| 未知、未知 | 未知 | 未知 |
+
+NOT 交换真假，未知仍为未知。AND 遇假、OR 遇真可短路，但加载时必须遍历每个分支校验资源。缺省布尔标记沿用 false，合法的空背包数量为 0，缺少整个资源上下文则为未知。未声明的变量在加载时失败，不回退为零。
+
+- 完整判定只允许结果为真。实际执行、面前可交互提示和调试预览使用同一求值器。空间叶子读取触发者已提交的位置。缺失所需位置不能靠 NOT 获得资格。
+- 仅进行可达性搜索或提示预筛时，将暂不评估的 REGION 作为空间未知，允许保留可能符合的候选，再用真实或明确投影的站位做完整判定。静态候选不能直接标为可执行。资源缺失也不能作为空间待定显示为就绪。
+- 继续要求战斗 ENTER 事件在旧 conditions 顶层具有对应的正向 REGION。不得用 OR 的某一支或反向条件绕开这个结构约束。原有区域提示投影、触发优先级、触发资格、重复策略和锁不变。
+- [EventScheduler](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/event/EventScheduler.java) 接收一次 NPC 交互只取首个合格分支。执行前重新检查，失效则取消，不能改选第二个 NPC 分支。普通区域队列保留原顺序，每项执行前按最新状态判断。跨图续接预检和到达后复查都必须携带同一会话的变量上下文。
+
+## 4. F14.02 · 整数变量和提交边界
+
+### 4.1 声明与所有权
+
+| 项目 | 首版设计 |
+| --- | --- |
+| 定义 | 章节脚本顶层可选 variables 列表，逗号分隔。每个 ID 必须声明 initial、min、max。旧包未给列表时为无变量。 |
+| ID | 建议使用 `[a-z][a-z0-9_]{0,63}`，同一内容包唯一，采用稳定的业务名。列表内重复、孤立定义、缺字段以及同名布尔标记冲突均报错。 |
+| 类型 | 有符号 32 位整数，闭区间 min ≤ initial ≤ max。上限 4096 个变量，沿用现有存档集合数量限制。单项上下限、声明数量和文件总大小分别校验。 |
+| 生命周期 | 当前新游戏会话独立。换图、战后、切换领队不重置。再次新游戏使用声明初值，读档从原档重建。无进程全局、账号或地图局部变量。 |
+| 读取 | ifvar 支持六种比较。合法但落在声明区间外的比较阈值由审查工具提示恒真或恒假，禁止将越界写入裁剪成合法值。 |
+
+静态定义随章节目录加载，运行值由 [GameProgress](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/event/GameProgress.java) 持有。新游戏、读档、地图切换都从同一份只读定义取得约束。求值读取同一时点的不可变值快照，重复读取不得修改状态或触发事件。正式引擎不依赖调试工具、第一章 ID 或某个具体角色的中文名。
+
+### 4.2 写入动作
+
+沿用 action.N.type、action.N.id、action.N.value。三个动作使用同一检查和提交流程。
+
+| type | value | 候选值 |
+| --- | --- | --- |
+| SET_VAR | 声明范围内整数 | 直接赋值 |
+| ADD_VAR | 0 到 2147483647 的增量 | 当前值加增量 |
+| SUB_VAR | 0 到 2147483647 的减量 | 当前值减减量 |
+
+1. 校验 ID 和操作数。先用更宽的整数计算，再校验 32 位范围及变量声明区间。不允许溢出回绕、自动饱和或未声明变量的隐式创建。
+2. 首版每个写变量事件只有一个写动作，放在顶层最后一步。PLAYER 触发、ALL 锁。前面可有 SAY、WAIT、PLAY_SOUND、CONFIRM。与其他持久写入、战斗、切图、并行、选择子动作不混排。这个约束保证一次失败不需要回滚已发放的奖励，后续如需联合结算再单独设计。
+3. 执行到最后一步按最新值计算，先校验再提交。变量变更与 ONCE 或 ONCE_PER_MAP_LOAD 完成记录在同一同步完成路径内生效。二者之间不开放输入、快照、其他事件调度或可能失败的业务回调。对话取消、资格失效、关闭队列、写入越界均保留原值与原完成集合，解锁并记录 CANCELLED 或 FAILED 及原因。
+4. 成功的同值 SET、加减 0 也消耗该次正常完成资格。REPEATABLE 可以在新的交互事实中再次执行。重复渲染、读档、查询提示和重放旧回执不得再次写值。只在稳定边界保存，不能把正在等待确认的事件序号持久化。
+
+## 5. F14.05 · 存档和回退
+
+### 5.1 兼容策略
+
+[SaveFile](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/content/SaveFile.java) 当前只接受 v4，拒绝尾部多余字节。不能在 v4 尾部悄悄增加字段。本轮不改格式。未来启用变量时，建议新引擎支持读取 v4、v5，并根据实际变量表选择写出版本。无变量的 v22 保持 v4 原字节布局。
+
+| 输入与目标 | 行为 | 再保存 |
+| --- | --- | --- |
+| v4 → 无变量包 | 沿用当前恢复检查 | v4 |
+| v4 → 新增变量包 | 旧剧情、队伍、地图先校验，变量按声明初值补齐 | v5，保留 v4 原件用于回退 |
+| v5 → 同定义包 | 逐个 ID 还原，含等于初值的项 | v5 |
+| v5 → 只新增变量的包 | 已存 ID 使用存档值，新增 ID 使用目标初值 | v5 |
+| v5 → 删除或改名某个已存 ID 的包 | 明确拒绝，列出未知 ID，禁止丢弃状态 | 不写入 |
+| v5 → 收窄范围的包 | 所有已存值仍在新范围内才允许恢复 | 成功时 v5 |
+| v5 → 无变量 v22 或旧引擎 | 分别因未声明变量或不支持版本而拒绝 | 用升级前保留的 v4 档回退 |
+
+这套规则只描述变量兼容性。原有地图、角色、任务、队伍、装备和完成键检查仍须全部通过。F13 的七组回归均使用无变量内容，不能作为 v5 通过的证据。开发期不承担任意历史档永久迁移。
+
+### 5.2 数据布局与恢复顺序
+
+- 旧包声明为空时，Snapshot 的变量表为空。声明非空时，运行快照必须携带所有值，包括初值和零值，不能凭“是否曾修改”选择编码。v5 沿用原魔数，版本字段为 5。现有 v4 正文字段顺序保持，在 leaderScopes 后、完整性摘要前追加正整数 count 和按 ID 字典序排列的 count 个 `writeUTF(id)`、`writeInt(value)`。摘要覆盖头、版本和完整正文。
+- 读取先检查现有 1 MiB 文件上限和摘要，再按版本分派。拒绝未知版本、空的 v5 表、负数或超量计数、非法或重复 ID、截断及尾随字节。反序列化负责结构合法，目标内容负责引用、初值和范围。v5 中未记录的声明按新增处理，不能只凭存档判断该声明首次出现的历史版本。
+- [RuntimeCoordinator.Snapshot](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/event/RuntimeCoordinator.java) 增加不可变变量表。特别核对 [StaticNpcRelocations.normalize](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/content/StaticNpcRelocations.java) 以及 [GameSession.restore](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/content/GameSession.java) 的任务标记迁移，两处都会重建快照。旧构造入口可委托空表，复制已有快照时必须显式透传变量。
+- 在候选会话完成迁移、声明合并、原有恢复检查和变量恢复后再整体替换。失败时活动会话、手动槽及原始档字节完全不变。读档本身不写盘，升级首次写 v5 使用独立槽或先保留可验证的 v4 原件。保留原临时文件和原子替换写法。无可用回退副本时不得自动覆盖唯一的旧档。
+
+## 6. 内容工具与旧包约束
+
+| 接入点 | 需要保持的契约 |
+| --- | --- |
+| 加载与定义 | 复用旧叶子解析和引用校验。可将 when 作为一个组合条件加入原有顶层 AND 列表，保持旧事件结构和顺序。遍历所有叶子检查物品、装备、队员、区域、变量引用。禁止条件组合绕过 NPC 兜底、战斗、章节入口及事件安全检查。 |
+| 运行时 | 完整位置判定、非空间预筛、交互投影、任务和战斗等标记、续接、调度均接入共享规则。无条件的旧事件仍按原策略运行。 |
+| storyAudit / StoryIndex | 区分“所有分支要求”和“任一分支可能要求”。例如 `A OR NOT A` 不应触发同一合取中的标记冲突。保留分组、取反、变量读写来源及初值，不把计数器自增直接判作死循环。 |
+| storyBrowser / V 面板 | 按树展示每个分支的实际值、阈值、未知原因及短路位置。V 的只读查询不提交写入。未访问的分支标记为未求值，不能误报为失败。 |
+| storyDiff / storyCompatibility | 列出变量新增、删除、范围和初值变化。区分“可能影响旧档”和“给定档已验证”。保留 F13 全部 70 次原有读档对照，再加真实变量包矩阵。 |
+| storyReplay | 增加只读断言 `var practice_visits 1`。由事件获得目标值，不提供直接写入指令。用隔离包的真实输入完成两次确认、一次取消和存读。 |
+| 指令手册与测试 | 代码落地时同步更新 [InstructionReferenceTest](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/InstructionReferenceTest.java) 和手册。当前测试按 ContentLoader 源文件区段匹配 token。拆出解析器时保留旧关键字全量比对，另测表达式运算符和新动作，不能只改总数。 |
+
+## 7. 可独立合并的研发顺序
+
+| 顺序 | 增量 | 关键验收 |
+| --- | --- | --- |
+| 1 · F14.01A | 旧条件组合、语法树和纯求值 | 旧分号和两个空格别名，优先级、括号、短路、未知取反，错误定位和复杂度上限。未实现变量时拒绝 ifvar。 |
+| 2 · F14.01B | 触发、标记、预览和工具贯通 | 以隔离 NPC 验证主角穿戴、仅背包、仅同伴、两者都有、两者都无。验证 OR 分支同时成立也只完成一次。验证区域队列后项看到最新状态。 |
+| 3 · F14.02A | 变量定义、比较和运算内核 | 纯模型先行，正负数、上下界、整数溢出、同值操作、重复与未知 ID。尚未具备读写闭环时不对外开放可保存的变量内容。 |
+| 4 · F14.05A | v4/v5 编解码和快照透传 | 先冻结当前引擎生成的可复现 v4 测试样本。核对旧档字节、排序稳定、零值、截断、重复、未知版本、上限、校验失败和回退。构造结构错误档时同步生成合法摘要，确保实际走到目标检查。 |
+| 5 · F14.02B / 05B | 接入外置声明、ifvar、三个写动作和加载恢复 | 临时包从新局走 0→取消→0→确认→1→换图读档→1→确认→2。另测 ONCE、每图一次、失败重试、重复排队、读档不重发、跨版本新增与删除。 |
+| 6 · F14.06 | 工具回归和统一交接 | 对照原 8 条通关、8 个片段、112/131 与候选 112/128 的逐项来源，保留 F13 存档矩阵、Chrome DOM、JAR 隔离、安装更新及回退证据。新样本与正式覆盖分开统计。 |
+
+以上为计划验收，尚未执行 F14 工程测试。每个增量按原 Ruleset 走 PR，核对 base、head、预合并 SHA、plan、审计 errors、required build 和实际 main push。工程 FULL 逐份核验 XML 和旧测试标识，纯文档 DOCS 不新增测试结论。小功能无需逐项人工试玩。
+
+不修改正式剧情、数值、高清母稿或历史美术候选，不关闭未验收反馈。交易与当铺、村西出口、轻功加速、第二章、正式美术迁移和 RC2 继续暂缓。
