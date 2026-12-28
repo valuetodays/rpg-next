@@ -41,3 +41,12 @@ F16.02：整理最新工程基线下的集中验收入口及清单（正式包/�
 ## 4. 决策与门禁
 
 当前 F16.00 为文档评估及排序，F16.01 是普通工程验证，不需要新产品决策；后续正式美术/音频迁移、F12.08 正式迁移、正式难度/数值、成品/发布标准或任何延期功能均不在授权实施边界。交易与当铺、村西出口、轻功移动加速、第二章、RC2 继续暂缓。保留所有历史测试、母稿、原美术候选，Java if 必须多行块结构，剧情通过外置内容配置。沿用 CI/Ruleset，不关闭 Issue，不将自动化验收当成人工体验。F16.00 仅 DOCS，F16.01 工程变更先独立 PR FULL 核对精确 base/head/preview、plan、audit、required build 和真实 XML，再核对独立 Main FULL；归档仅文档走 DOCS。
+
+
+## 5. F16.00 正式工程计划门禁
+
+[PR #281](https://github.com/valuetodays/rpg-next/pull/281) base 22b6bf6f4c7d9a6fbcc575d10b511c5ae730314a、head 198301efda1785ed510290aa056c85d38014876b、preview bffe2f5a8906e4b2f0e6922fde8142f40c41d03b；[PR #786](https://github.com/valuetodays/rpg-next/actions/runs/52241669307) 与 [Main #787](https://github.com/valuetodays/rpg-next/actions/runs/52241798879)（main 93aba54ed36309cab4d2e2ddadef1ff13e491672）均 DOCS SUCCESS，实际 plan/audit artifacts PR 18027029098 / 18027458130、main 18027609189 / 18028351729；范围审计 errors=[]，required build 成功。仅三份文档，无新 XML；仍以 #783 的 740/740 为工程基线。
+
+## 6. F16.01A 候选实施边界
+
+实际 #783 XML 复查败北、存档拒绝与恢复、剧情完成相关测试。保留全部原用例，新增一项 ChapterOnePlaythroughTest.warehouseDefeatReloadsCurrentDiskSaveAndCanFinishChapter：复用现有 playToExit 的八号检查点位置与通关断言（只加可选测试 hook，旧调用默认空操作）。真实 v22 M05 稳定战前独立临时磁盘档，真实亏损通过防御直至 DEFEAT；无奖励、标题 runtime/battle 清除，原事件未提交且存档字节保持不变。由同一个 GameSession 从 TITLE 调用现有 restore，核对完整 GameSave；重新触发原战斗并复用既有胜利/奖励、重返仓房、剧情推进和结局断言，章末磁盘往返。同类纸鸢路径与额外失败机制不在首个增量内，先检验是否有必要。仅测试侧一个新增用例，预计 741（Core 302、GDX 439），实际以 FULL PR/Main XML 与 audit 为准。未改生产代码、正式包、存档结构、CI/Ruleset，不等同于 GUI 标题键盘/玩家验收。

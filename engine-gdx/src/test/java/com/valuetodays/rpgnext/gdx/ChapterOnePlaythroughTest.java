@@ -187,6 +187,57 @@ class ChapterOnePlaythroughTest {
         assertFalse(runtime.progress().completedOnce().contains(new EventKey("M05", "warehouse_battle_none")));
     }
 
+    @Test void warehouseDefeatReloadsCurrentDiskSaveAndCanFinishChapter() throws Exception {
+        var p = new Playthrough();
+        Path slot = directory.resolve("warehouse-before-defeat.sav");
+        playToExit(p, false, false, true, false, ignored -> {}, trial -> assertDoesNotThrow(() -> {
+            assertEquals("M05", trial.map());
+            assertTrue(trial.game.canSave());
+            var before = trial.game.snapshot();
+            SaveFile.write(slot, before);
+            byte[] saved = Files.readAllBytes(slot);
+            assertEquals(before, SaveFile.read(slot));
+
+            trial.enter("warehouse_battle");
+            trial.expectEvent("warehouse_battle_none");
+            trial.drain();
+            assertEquals(GameSession.Mode.BATTLE, trial.game.mode());
+            assertEquals("chapter_hired", trial.game.runtime().battleRequest().encounterId());
+            assertFalse(trial.game.canSave());
+            var defeatedRuntime = trial.game.runtime();
+            trial.resolveFight(false);
+            assertEquals(BattleEngine.Result.DEFEAT, trial.game.battle().result());
+            assertNull(trial.game.reward());
+            var input = new BattleReturnInput();
+            input.acknowledge(trial.game);
+            assertTrue(input.filterConfirm(trial.game, true));
+            assertEquals(GameSession.Mode.TITLE, trial.game.mode());
+            assertNull(trial.game.runtime());
+            assertNull(trial.game.battle());
+            assertFalse(defeatedRuntime.progress().flag("warehouse_resolved"));
+            assertFalse(defeatedRuntime.progress().flag("story_finished"));
+            assertFalse(defeatedRuntime.progress().flag("copper_token_acquired"));
+            assertFalse(defeatedRuntime.progress().completedOnce()
+                .contains(new EventKey("M05", "warehouse_battle_none")));
+            assertArrayEquals(saved, Files.readAllBytes(slot));
+
+            // Restore through the very same session from TITLE; no flag or resource injection.
+            trial.game.restore(SaveFile.read(slot));
+            assertEquals(GameSession.Mode.EXPLORING, trial.game.mode());
+            assertEquals(before, trial.game.snapshot());
+            assertArrayEquals(saved, Files.readAllBytes(slot));
+            trial.speed();
+        }));
+        // Existing full route assertions cover exactly-once XP, no reward duplication on revisit,
+        // handoffs and ending guards after the second real fight.
+        finishChapter(p, false);
+        assertTrue(p.game.completed());
+        p.roundTrip(directory.resolve("warehouse-recovery-ending.sav"));
+        assertEquals(GameSession.Mode.ENDING, p.game.mode());
+        assertTrue(p.game.completed());
+        System.out.println("F16_RECOVERY encounter=chapter_hired defeat=TITLE restore=EXPLORING retry=VICTORY ending=RESTORED");
+    }
+
     @Test void kiteVictoryRequiresClearRenderedDialogueAndFreshConfirmationBeforeSprint() throws Exception {
         var p = new Playthrough();
         p.openInvestigation();
@@ -1359,6 +1410,12 @@ class ChapterOnePlaythroughTest {
 
     private void playToExit(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints,
                             boolean lateSideQuest, Consumer<Playthrough> afterInvestigation) throws Exception {
+        playToExit(p, dock, pharmacy, checkpoints, lateSideQuest, afterInvestigation, ignored -> {});
+    }
+
+    private void playToExit(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints,
+                            boolean lateSideQuest, Consumer<Playthrough> afterInvestigation,
+                            Consumer<Playthrough> beforeWarehouseBattle) throws Exception {
         assertEquals("在青溪村落脚，去药铺看看。", p.game.objective());
         assertTrue(p.game.storyItems().isEmpty());
         if (checkpoints) {
@@ -1419,6 +1476,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(dock, p.game.runtime().progress().flag("dock_investigated"));
         assertEquals(pharmacy, p.game.runtime().progress().flag("pharmacy_investigated"));
         p.checkpoint(8);
+        beforeWarehouseBattle.accept(p);
         var encounterRegion = p.game.runtime().map().regions().get("warehouse_battle").tiles();
         assertEquals(70, encounterRegion.size());
         assertEquals(List.of(new GameSession.Marker("chapter_hired", "仓房里的两名男子", encounterRegion)),
