@@ -2,15 +2,18 @@ package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
+import com.valuetodays.rpgnext.core.battle.SkillDefinition;
 import com.valuetodays.rpgnext.core.character.GrowthDefinition;
 import com.valuetodays.rpgnext.core.character.CharacterState;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.HashSet;
+import java.util.HashMap;
 
 /** Initial party and encounter definitions, independent of session HP/MP and reward totals. */
-public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions) {
+public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions,
+                            Map<String, SkillDefinition> skills) {
 
     /** The roster is independent of the existing three-person battle layout. */
     public static final int MAX_ROSTER = 99;
@@ -44,11 +47,27 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
         }
     }
 
+    /** Direct construction retains the catalog of referenced definitions. Loaded content supplies the full catalog. */
+    public BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> encounters, List<Companion> companions) {
+        this(heroGrowth, encounters, companions, referencedSkills(heroGrowth, encounters, companions));
+    }
+
     public BattleContent {
         Objects.requireNonNull(heroGrowth);
         var hero = CharacterState.start(heroGrowth, 1).battleEntry();
         encounters = Map.copyOf(encounters);
         companions = List.copyOf(companions);
+        skills = Map.copyOf(skills);
+        for (var entry : skills.entrySet()) {
+            if (!entry.getKey().equals(entry.getValue().id())) {
+                throw new IllegalArgumentException("Mismatched skill catalog ID: " + entry.getKey());
+            }
+        }
+        for (var entry : referencedSkills(heroGrowth, encounters, companions).entrySet()) {
+            if (!entry.getValue().equals(skills.get(entry.getKey()))) {
+                throw new IllegalArgumentException("Missing or conflicting referenced skill: " + entry.getKey());
+            }
+        }
         if (companions.size() >= MAX_ROSTER) {
             throw new IllegalArgumentException("Character roster exceeds " + MAX_ROSTER);
         }
@@ -70,6 +89,32 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
                 throw new IllegalArgumentException("Enemy and hero ID collision");
             }
         }
+    }
+
+    private static Map<String, SkillDefinition> referencedSkills(GrowthDefinition hero, Map<String, Encounter> encounters,
+                                                                 List<Companion> companions) {
+        var result = new HashMap<String, SkillDefinition>();
+        hero.levels().forEach(level -> level.learn().forEach(skill -> addSkill(result, skill)));
+        companions.forEach(companion -> companion.growth().levels()
+            .forEach(level -> level.learn().forEach(skill -> addSkill(result, skill))));
+        encounters.values().forEach(encounter -> encounter.enemies()
+            .forEach(enemy -> enemy.skills().forEach(skill -> addSkill(result, skill))));
+        return result;
+    }
+
+    private static void addSkill(Map<String, SkillDefinition> catalog, SkillDefinition skill) {
+        var existing = catalog.putIfAbsent(skill.id(), skill);
+        if (existing != null && !existing.equals(skill)) {
+            throw new IllegalArgumentException("Conflicting skill definitions: " + skill.id());
+        }
+    }
+
+    public SkillDefinition skill(String id) {
+        var found = skills.get(id);
+        if (found == null) {
+            throw new IllegalArgumentException("Unknown skill: " + id);
+        }
+        return found;
     }
 
     private static void requireCharacterId(String id) {

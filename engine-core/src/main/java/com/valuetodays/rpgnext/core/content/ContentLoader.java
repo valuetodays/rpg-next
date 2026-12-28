@@ -939,7 +939,7 @@ public final class ContentLoader {
                 throw new IllegalArgumentException("Duplicate encounter definition: " + id);
             }
         }
-        return new BattleContent(hero, encounters, companions);
+        return new BattleContent(hero, encounters, companions, skills);
     }
 
     private GrowthDefinition growth(String id, String name, boolean controlled, String prefix,

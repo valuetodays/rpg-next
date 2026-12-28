@@ -48,3 +48,17 @@
 ## 6. F18.01 · 内核实现候选
 
 计划 PR #286 已合并，实际 main `35e4fdf03f235e6ffa1851c7be3e89142add2e43`，[PR #796](https://github.com/valuetodays/rpg-next/actions/runs/52252224716) / [Main #797](https://github.com/valuetodays/rpg-next/actions/runs/52252416899) DOCS SUCCESS，实际 plan/audit artifacts PR 18032770660/18031713289、main 18032896519/18033295036；[归档](https://github.com/valuetodays/rpg-next/pull/286#issuecomment-8143592766)。本次修改仅 CharacterState、CharacterStateTest 及本计划/交接文档。新增不可变 learnedSkills、99 上限、skills/hasSkill/learnSkill，原构造入口默认空列表；未独立习得时沿用旧成长列表。成长优先、独立获取顺序稳定、未来成长同 ID 同定义可提前学习且升级去重，冲突拒绝。所有已有 afterBattle、gainExperience、gainPermanent、equip、unequip、restoredAtCamp、recover、use 状态转换保留独立列表。新测试四项：学习不改变其他状态/原对象与重复拒绝；未来成长学习去重；战后、成长/装备、恢复/道具转换；不可变性、不同定义冲突、重复、列表上限和 null 拒绝。预计总 745（Core306、GDX439），以实际 FULL XML 为准。当前执行环境无 javac，无 Java25 本地编译或通过声明；依正式 GitHub FULL 门禁验收。尚未接入武学目录/存档/外置指令/真实玩家操作，不宣称完整学习功能完成；正式 v22、图片及旧候选不变。
+
+## 7. F18.01 · 工程验收完成
+
+PR [#287](https://github.com/valuetodays/rpg-next/pull/287) 已合并，实际 main `ffa01a0dc3d622e2e350463c22d0112d353d52b6`。精确 [PR CI #798](https://github.com/valuetodays/rpg-next/actions/runs/52252672450) （head 282edbcdfbb61531c22724f186792bbdf8448107，预览 cdf9e4ba14b6a6bbec9bf317ec02338df86f2ad1）及独立 [Main CI #799](https://github.com/valuetodays/rpg-next/actions/runs/52253652689) FULL SUCCESS，required build 完成。实际 artifacts：PR test XML 18033815129、plan 18032142686、audit 18032193883、desktop 18033690424；Main test XML 18033186768、plan 18032971757、audit 18031634268、desktop 18031584966。两轮各 156 份 XML（Core 54 份 306/306、GDX 102 份 439/439），零失败、错误、跳过。原 #789 741 项全部保留，新增四项；PR/main 的全部 745 用例标识和 F15 205 条输出一致，scope audit errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT、Unicode self-check PASS，不等同玩家实际验收。[归档](https://github.com/valuetodays/rpg-next/pull/287#issuecomment-8143874745)。本阶段仅独立学习领域状态通过。
+
+## 8. F18.02A · 完整武学目录候选
+
+实际 ContentLoader 已从 legacy properties 和分类规则统一进入 battle 解析，但构造 BattleContent 时丢弃完整 skills map。此次保留不可变稳定 ID→SkillDefinition 目录，允许内容中定义但从未分配给成长或敌人的武学，不因此授予任何角色；显式目录检查 key/definition ID 一致并覆盖各等级与敌人所引用的完整定义，同 ID 不同定义拒绝。既有三参构造根据引用推导目录，保持使用习惯；未知 skill(id) 拒绝。没有改变正式 v22、数值、剧情、资源、美术、正式 UI 或脚本。
+
+新增三项测试：隔离 legacy 追加未分配习得候选、分类规则入口对照，不自动授予且未知拒绝/目录不可修改；既有构造入口推导与显式缺失、冲突、错误 key 拒绝；目录防御性复制、原主角不变。预计 748（Core309、GDX439），实际 FULL XML 为准；当前无 javac/Java25 本地编译，走 GitHub 门禁。
+
+### 8.1 F18.02B 后续持久化契约（尚未实施）
+
+GameSave.Person 记录独立学习 ID 列表，不写技能数值，恢复由 BattleContent 解析，所有角色（含已离队）状态在原会话替换前验证。现有 v4/v5 无独立学习时继续使用原契约（保留测试，非新增跨版兼容专项）；拟 v6 仅在至少一名角色具有独立学习时启用，变量表允许为空，随后有界有序 ID 列表，拒绝空记录、未知/重复角色、重复/未知技能、超限及尾随数据，保留 SHA-256 与原子写入，现有存档槽位不新增迁移策略。新局清空、离队保留、同版本磁盘往返及损坏拒绝实际验证，后续才接 F18.03 脚本/条件/工具。F17.B 与所有图片研发、人工集中试玩和全部延期项维持暂停。
