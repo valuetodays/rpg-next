@@ -118,7 +118,7 @@ class StoryLearnSkillTest {
         assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(
             valid.replace(EVENT + "lock=ALL", EVENT + "lock=PARTICIPANTS"))));
         assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(
-            fixture(action("char_a", "trial_study", "briefed:false"), "type=WAIT\nseconds=0.2")))));
+            fixture(action("char_a", "trial_study", "briefed:false"), "type=WAIT\nseconds=0.2"))));
         assertTrue(ContentLoader.load(new StringReader(valid)).catalog().map("village").events().stream()
             .filter(event -> event.id().equals("briefing"))
             .flatMap(event -> event.actions().stream()).anyMatch(LearnSkill.class::isInstance));
