@@ -9,6 +9,9 @@ public interface EventContext {
     Map<String, TilePosition> positions();
     boolean idle(String actorId);
 
+    /** Additional effective terrain constraint; static geometry is checked by the planner. */
+    default boolean terrainAllows(TilePosition tile) { return true; }
+
     /** An admitted event freezes new routine work and settles every accepted routine step. */
     default boolean routineStepsSettled() { return true; }
 

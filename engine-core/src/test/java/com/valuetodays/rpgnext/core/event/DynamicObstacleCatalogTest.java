@@ -3,6 +3,7 @@ package com.valuetodays.rpgnext.core.event;
 import com.valuetodays.rpgnext.core.CollisionMap;
 import com.valuetodays.rpgnext.core.DynamicObstacles;
 import com.valuetodays.rpgnext.core.TileMap;
+import com.valuetodays.rpgnext.core.MovementResult;
 import com.valuetodays.rpgnext.core.TilePosition;
 import java.util.ArrayList;
 import java.util.List;
@@ -149,9 +150,118 @@ class DynamicObstacleCatalogTest {
     @Test void runtimeRejectsUnwiredMetadataRatherThanSilentlyIgnoringCollision() {
         var a = map("a", List.of(group(FLAG, GATE)), List.of());
         var catalog = new EventCatalog(Map.of("a", a));
-        assertEquals("Dynamic obstacle runtime is not enabled",
-            assertThrows(IllegalArgumentException.class, () -> new RuntimeCoordinator(catalog, "a")).getMessage());
+        // A's temporary admission guard is superseded by real effective collision.
+        var runtime = new RuntimeCoordinator(catalog, "a");
+        assertFalse(runtime.movement().isWalkable(GATE));
+        assertTrue(runtime.map().collision().isWalkable(GATE));
+        assertThrows(IllegalArgumentException.class, () -> runtime.resetMap("a", GATE));
+        assertEquals(t(0, 0), runtime.movement().position(EventMap.PLAYER_ID));
         var legacy = new EventCatalog(Map.of("a", map("a", List.of(), List.of())));
         assertDoesNotThrow(() -> new RuntimeCoordinator(legacy, "a"));
+    }
+
+    private static RuntimeCoordinator restored(EventCatalog catalog, String mapId, TilePosition player,
+                                                Map<String, Boolean> flags) {
+        return RuntimeCoordinator.restore(catalog, new RuntimeCoordinator.Snapshot(mapId,
+            Map.of(EventMap.PLAYER_ID, player), Map.of(EventMap.PLAYER_ID, RIGHT), flags, Set.of(), Set.of()));
+    }
+
+    private static final RuntimeCoordinator.Input PRESS_RIGHT =
+        new RuntimeCoordinator.Input(RIGHT, null, false, false, List.of());
+    private static final RuntimeCoordinator.Input INTERACT =
+        new RuntimeCoordinator.Input(null, null, true, false, List.of());
+
+    @Test void realInputAndRestorationUseSavedFlagsAndMapReloadProjection() {
+        var a = map("a", List.of(group(FLAG, GATE)), List.of());
+        var catalog = catalog(a, map("b", List.of(), List.of()));
+        var closed = restored(catalog, "a", t(2, 3), Map.of());
+        closed.advanceFrame(0, RuntimeCoordinator.Input.NONE);
+        closed.advanceFrame(1, PRESS_RIGHT);
+        assertEquals(MovementResult.DYNAMIC_BLOCKED, closed.lastRequest(EventMap.PLAYER_ID).result());
+        assertEquals(t(2, 3), closed.movement().position(EventMap.PLAYER_ID));
+        assertTrue(closed.movement().reservations().isEmpty());
+
+        var open = restored(catalog, "a", t(2, 3), Map.of(FLAG, true));
+        open.advanceFrame(0, RuntimeCoordinator.Input.NONE);
+        open.advanceFrame(1, PRESS_RIGHT);
+        assertEquals(GATE, open.movement().position(EventMap.PLAYER_ID));
+        var saved = open.snapshot();
+        var loaded = RuntimeCoordinator.restore(catalog, saved);
+        assertEquals(saved, loaded.snapshot());
+        loaded.resetMap("b", t(0, 0));
+        loaded.resetMap("a", t(0, 0));
+        assertTrue(loaded.movement().isWalkable(GATE));
+        assertFalse(new RuntimeCoordinator(catalog, "a").movement().isWalkable(GATE));
+
+        assertThrows(IllegalArgumentException.class, () -> restored(catalog, "a", GATE, Map.of(FLAG, false)));
+        assertThrows(IllegalArgumentException.class, () -> restored(catalog, "a", t(2, 3), Map.of("unknown", true)));
+    }
+
+    @Test void actualScriptWalkDetoursAroundClosedGateAndUsesDirectOpenRoute() {
+        var walk = interaction("walk", List.of(new WalkTo(EventMap.PLAYER_ID, List.of(t(4, 3)), 1)));
+        var a = map("a", List.of(group(FLAG, GATE)), List.of(walk));
+        var catalog = new EventCatalog(Map.of("a", a));
+        var closed = restored(catalog, "a", t(2, 3), Map.of());
+        closed.advanceFrame(0, INTERACT);
+        assertNotNull(closed.activeEvent());
+        assertFalse(closed.movement().reservations().containsKey(GATE));
+        closed.advanceFrame(5, RuntimeCoordinator.Input.NONE);
+        assertEquals(t(4, 3), closed.movement().position(EventMap.PLAYER_ID));
+        assertTrue(closed.progress().completedOnce().contains(new GameProgress.EventKey("a", "walk")));
+
+        var open = restored(catalog, "a", t(2, 3), Map.of(FLAG, true));
+        open.advanceFrame(0, INTERACT);
+        assertTrue(open.movement().reservations().containsKey(GATE));
+        open.advanceFrame(5, RuntimeCoordinator.Input.NONE);
+        assertEquals(t(4, 3), open.movement().position(EventMap.PLAYER_ID));
+    }
+
+    @Test void routineWaitsAtBlockedWaypointInsteadOfSkippingOrEnteringIt() {
+        var routine = new NpcRoutine(List.of(new NpcRoutine.Move(GATE), new NpcRoutine.Wait(.1)));
+        var a = new EventMap("a", COLLISION, t(0, 0), Map.of("npc", t(2, 3)), REGIONS, List.of(),
+            Map.of(), Set.of(), Map.of("npc", routine), Set.of(), Map.of(), List.of(group(FLAG, GATE)));
+        var catalog = new EventCatalog(Map.of("a", a));
+        var closed = new RuntimeCoordinator(catalog, "a");
+        closed.advanceFrame(2, RuntimeCoordinator.Input.NONE);
+        assertEquals(t(2, 3), closed.movement().position("npc"));
+        assertTrue(closed.movement().reservations().isEmpty());
+        var saved = closed.snapshot();
+        var open = RuntimeCoordinator.restore(catalog, new RuntimeCoordinator.Snapshot(saved.mapId(),
+            saved.positions(), saved.facing(), Map.of(FLAG, true), saved.completedOnce(),
+            saved.completedPerLoad(), saved.worldNpcs(), saved.localRoutines(), saved.variables()));
+        open.advanceFrame(2, RuntimeCoordinator.Input.NONE);
+        assertEquals(GATE, open.movement().position("npc"));
+    }
+
+    @Test void interactionMarkerUsesEffectiveStandingTilesButAllowsClosedTarget() {
+        var read = interaction("read", List.of(new Wait(0)));
+        var a = map("a", List.of(group(FLAG, GATE)), List.of(read));
+        var runtime = restored(new EventCatalog(Map.of("a", a)), "a", t(2, 3), Map.of());
+        var markers = InteractionTargets.collect(runtime, null, event -> true);
+        assertEquals(GATE, markers.getFirst().readyTile());
+        var surround = new DynamicObstacles.Group("gate", List.of(t(2, 3), t(4, 3), t(3, 2), t(3, 4)), FLAG, false);
+        var b = map("b", List.of(surround), List.of(read));
+        var catalog = new EventCatalog(Map.of("b", b));
+        assertTrue(InteractionTargets.collect(new RuntimeCoordinator(catalog, "b"), null, event -> true).isEmpty());
+        var open = restored(catalog, "b", t(2, 3), Map.of(FLAG, true));
+        assertEquals(GATE, InteractionTargets.collect(open, null, event -> true).getFirst().readyTile());
+    }
+
+    @Test void offMapWorldNpcPositionIsValidatedAgainstSavedObstacleState() {
+        var a = map("a", List.of(), List.of());
+        var b = new EventMap("b", COLLISION, t(0, 0), Map.of("worker", t(2, 2)), REGIONS, List.of(),
+            Map.of(), Set.of(), Map.of(), Set.of(), Map.of("worker", new WorldNpc.Slot("char_z", true)),
+            List.of(group(FLAG, GATE)));
+        var catalog = catalog(a, b);
+        var snapshot = new RuntimeCoordinator(catalog, "a").snapshot();
+        var ledger = Map.of("char_z", new WorldNpc.State("b", GATE, DOWN, NpcRoutine.CursorState.START));
+        var closed = new RuntimeCoordinator.Snapshot("a", snapshot.positions(), snapshot.facing(),
+            Map.of(), Set.of(), Set.of(), ledger, Map.of());
+        assertThrows(IllegalArgumentException.class, () -> RuntimeCoordinator.restore(catalog, closed));
+        var open = new RuntimeCoordinator.Snapshot("a", snapshot.positions(), snapshot.facing(),
+            Map.of(FLAG, true), Set.of(), Set.of(), ledger, Map.of());
+        var runtime = RuntimeCoordinator.restore(catalog, open);
+        runtime.resetMap("b", t(0, 0));
+        assertEquals(GATE, runtime.movement().position("worker"));
     }
 }

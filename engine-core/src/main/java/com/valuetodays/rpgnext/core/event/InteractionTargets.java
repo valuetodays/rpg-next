@@ -79,7 +79,7 @@ public final class InteractionTargets {
                     var origin = front(target, direction);
                     String occupant = movement.occupantAt(origin);
                     String reserved = movement.reservedBy(origin);
-                    if (!map.collision().isWalkable(origin)
+                    if (!movement.isWalkable(origin)
                         || (occupant != null && !EventMap.PLAYER_ID.equals(occupant))
                         || (reserved != null && !EventMap.PLAYER_ID.equals(reserved))) {
                         continue;

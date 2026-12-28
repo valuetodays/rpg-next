@@ -131,7 +131,7 @@ public final class RuntimeCoordinator {
             if (actorIdentities.conflicts(mapLeader.get(), positions.keySet())) {
                 throw new IllegalArgumentException("Duplicate map leader representation");
             }
-            movement = new GridMovement(map.collision(), positions);
+            movement = new GridMovement(map.dynamicObstacles(), positions, progress::flag);
             movement.setConfig(config);
             for (String id : movement.positions().keySet()) {
                 facing.put(id, Direction.DOWN);
@@ -194,6 +194,11 @@ public final class RuntimeCoordinator {
         @Override
         public Map<String, TilePosition> positions() {
             return movement.positions();
+        }
+
+        @Override
+        public boolean terrainAllows(TilePosition tile) {
+            return movement.isWalkable(tile);
         }
 
         @Override
@@ -296,7 +301,7 @@ public final class RuntimeCoordinator {
             };
             for (Direction side : candidates) {
                 var tile = front(leaderTile, side);
-                if (!map.collision().isWalkable(tile) || movement.occupantAt(tile) != null
+                if (!movement.isWalkable(tile) || movement.occupantAt(tile) != null
                     || action.targets().contains(tile)) {
                     continue;
                 }
@@ -305,7 +310,7 @@ public final class RuntimeCoordinator {
                 java.util.ArrayDeque<EventDefinition.MoveActor> route;
                 try {
                     route = SceneBlocking.plan(map, proposed,
-                        new EventDefinition.WalkTo(id, action.targets(), action.speed()));
+                        new EventDefinition.WalkTo(id, action.targets(), action.speed()), Set.of(), movement::isWalkable);
                 } catch (IllegalStateException blocked) {
                     continue;
                 }
@@ -474,6 +479,10 @@ public final class RuntimeCoordinator {
             if ((!departing && !arriving) || state == null || !state.mapId().equals(passage.fromMap())) {
                 return false;
             }
+            if (catalog.map(passage.fromMap()).dynamicObstacles().isBlocked(passage.exit(), progress::flag)
+                || catalog.map(passage.toMap()).dynamicObstacles().isBlocked(passage.arrival(), progress::flag)) {
+                return false;
+            }
             String source = catalog.worldNpcSlot(passage.fromMap(), identity);
             String target = catalog.worldNpcSlot(passage.toMap(), identity);
             if (departing) {
@@ -603,10 +612,6 @@ public final class RuntimeCoordinator {
         this.sceneTailCheck = Objects.requireNonNull(sceneTailCheck);
         this.actorIdentities = Objects.requireNonNull(actorIdentities);
         this.mapLeader = Objects.requireNonNull(mapLeader);
-        if (!catalog.obstacleFlags().isEmpty()) {
-            // F20.02A: fail closed until live routes and dedicated flag commits are connected.
-            throw new IllegalArgumentException("Dynamic obstacle runtime is not enabled");
-        }
         actorIdentities.validateCatalog(catalog);
         this.progress = new GameProgress(beforeFlagCommit, catalog.variables());
         this.catalog = Objects.requireNonNull(catalog);
@@ -774,7 +779,7 @@ public final class RuntimeCoordinator {
                                              java.util.function.Consumer<Boolean> eventFinished,
                                              SceneTailCheck sceneTailCheck) {
         var map = catalog.map(saved.mapId());
-        catalog.validateWorldNpcs(saved.worldNpcs());
+        catalog.validateWorldNpcs(saved.worldNpcs(), saved.flags());
         var actors = new HashSet<>(actorIdentities.activeNpcSpawns(map, saved.flags(), mapLeader.get()).keySet());
         actors.add(PLAYER_ID);
         for (var entry : map.worldNpcs().entrySet()) {
@@ -814,7 +819,7 @@ public final class RuntimeCoordinator {
             throw new IllegalArgumentException("Saved local routine actors differ from map");
         }
         saved.localRoutines().forEach((actor, cursor) -> NpcRoutine.validateCursor(map.npcRoutines().get(actor), cursor));
-        var flags = new HashSet<String>();
+        var flags = new HashSet<>(catalog.obstacleFlags());
         var once = new HashSet<GameProgress.EventKey>();
         var perLoad = new HashSet<String>();
         for (var definition : catalog.maps().values()) {
@@ -843,7 +848,7 @@ public final class RuntimeCoordinator {
         var directions = new HashMap<>(saved.facing());
         if (!actors.equals(savedActors)) {
             // Validate the legacy occupancy before pruning actors no longer present.
-            new GridMovement(map.collision(), saved.positions());
+            new GridMovement(map.dynamicObstacles(), saved.positions(), result.progress::flag);
             positions.keySet().retainAll(actors);
             directions.keySet().retainAll(actors);
         }

@@ -88,7 +88,7 @@ final class NpcRoutineRuntime {
         avoided.addAll(movement.reservations().keySet());
         try {
             var route = SceneBlocking.plan(map, movement.positions(),
-                new EventDefinition.WalkTo(actor, List.of(move.target()), 1), avoided);
+                new EventDefinition.WalkTo(actor, List.of(move.target()), 1), avoided, movement::isWalkable);
             direction = route.getFirst().direction();
         } catch (IllegalStateException blocked) {
             // No route currently exists. Do not skip the waypoint or teleport.
