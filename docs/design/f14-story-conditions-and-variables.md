@@ -240,3 +240,58 @@ NOT 交换真假，未知仍为未知。AND 遇假、OR 遇真可短路，但加
 - v4 固定样本逐字节一致。变量包首次从 v4 恢复，再存 v5 后原档保持不变。初值变化未覆盖显式零值。新增 ID 取声明初值，删除已有 ID 或旧值越过新范围时拒绝，原会话可继续使用。F13 七组共 70 个存档对照仍通过。
 - 8 条路线、8 个片段。正式 v22 覆盖 112/131，F12.08 候选 112/128。正式版和综合版索引各 131 个事件、255 条依赖、13 条审查提示。候选仍有 10 条提示、4 项可达性风险。综合版未改，候选对照仍显示绑定 361→360，19 个事件的 90 条双人演出提示保持一致。
 - Chrome DOM、调试隔离、桌面分发安装、JAR 及原生启动器的内容更新与回退均通过。托管图形检查结果为 BLOCKED_ENVIRONMENT，未替代玩家实机验收。从设计基线 9b705bac 到工程基线仅变更 Java 和 Markdown，未改正式资源、CI、Ruleset 或发布物，未关闭反馈 Issue。
+
+
+## 9. F14.03 / 04 / 06 · 第二批详细实施设计（2026-12-28）
+
+用户授权连续实施，先记录设计，再按顺序通过独立 PR 验收。基线 main `ef42db181ee05a122c5a5bfdaa6994e3a0ba97a7`（#264，Main #749 DOCS success）；最近工程 #747 FULL 706/706、150 XML，详见 §8。正式 v22、综合版 01、候选 F12.08 相互隔离。此节是计划，不宣称功能已经实现。
+
+### 9.1 F14.03 · 复用现有状态，不创建新的业务状态
+
+源码核查：CharacterState 已提供 level()、hp()、statuses()；仅 POISON 是当前允许的持久异常，战斗内临时异常不进入地图剧情。GameSession 已有 activeParty、角色状态表和当前地图领队；StoryJournal.Task.view(flags) 已从同一标记表导出 NOT_STARTED、ACTIVE、COMPLETE 和当前目标。PARTY_HAS/PARTY_LACKS 已实现，禁止重复增加别名。战斗排除名单仅属于单次战斗，不建永久参战开关。
+
+新增只读原子（沿用旧 conditions 和 when 的通用叶子解析）：
+
+| 条件 | 含义 |
+| --- | --- |
+| CHARACTER_LEVEL_AT_LEAST:char_a:3 / CHARACTER_LEVEL_BELOW:char_a:3 | 指定在队角色的实际等级，与正整数比较 |
+| CHARACTER_ALIVE:char_a / CHARACTER_FALLEN:char_a | HP > 0 / HP = 0 |
+| CHARACTER_STATUS:char_a:POISON | 指定在队角色持久异常；首版只接受 POISON |
+| LEADER_IS:char_a | 当前有效地图领队，含作用域和永久主角回退 |
+| TASK_STATE:task_id:ACTIVE | NOT_STARTED、ACTIVE、COMPLETE 三种既有状态 |
+| TASK_STAGE:task_id:2 | ACTIVE 且当前待完成步骤为 2；从 1 开始，不以目标文字作为 ID |
+
+角色 ID 必须属于当前内容定义；已知角色未在队时，角色状态叶子为 UNKNOWN（NOT 不能将缺席变成满足生命、等级或异常要求）；PARTY_LACKS 用来判断缺席。领队条件是对当前有效领队的直接比较。任务 ID 和阶段范围在加载时检查；阶段直接使用 StoryJournal 的有序步骤与已完成标记，不增加第二套状态，不改变任务迁移、存档版本或字节。任务已完成/未开始时阶段匹配为 FALSE。缺少完整上下文为 UNKNOWN，不把缺失数据当成等级 0、死亡或未开始。地图域只读，不查询战斗内部。
+
+扩充 EventMatcher.Resources 的不可变上下文，旧构造入口保留未知语义；GameSession 每次获取真实名单、角色和领队投影，任务条件使用同一求值时点的 flags 和现有 journal 定义。特别核对 RuntimeCoordinator 预检、EventScheduler 入队/执行、任务标记投影、只读预览及读档恢复，不依赖正式 char_a 等具体 ID。完整引用校验遍历短路和 NOT 内部，任务定义关联在章节日志可用之后检查。任务读依赖展开到 startFlag 和有序 doneFlag，作为可能依赖而非所有标记必为真；角色读依赖列出 ID，不能伪造角色状态的写入来源。审查、浏览器、V、重放沿用共享求值及只读诊断。
+
+### 9.2 F14.04 · 条件化对白
+
+现行 CHOICE 2..4 个稳定 ID、单层、每项 1..16 个 SAY/WAIT/SET_FLAG 子动作。保留这些约束，不开启嵌套、奖励、变量写入、转图、战斗或其他副作用组合。为每项增加可选 when（共享 F14 表达式语法，禁止 REGION，允许非空间叶子、组合和变量）、unavailable=HIDE 或 DISABLE（默认 HIDE）、reason（DISABLE 时必须提供单行可显示原因）；CHOICE 可选 default=<option id>，缺省首个可用选项。未知同假一样不可选，但开发诊断明确列出 UNKNOWN。
+
+```properties
+# 在隔离内容已有 CHOICE 片段内追加，示例 ID 须由实际包定义
+action.2.option.1.when=PARTY_HAS:char_b AND (ifequip sword OR ifitem sword)
+action.2.option.1.unavailable=DISABLE
+action.2.option.1.reason=需要同伴在队并持有指定装备
+action.2.option.2.when=ifvar practice_visits >= 1 OR TASK_STATE:practice:COMPLETE
+action.2.option.2.unavailable=HIDE
+action.2.default=leave
+```
+
+- 没写 when 的原有选项保持原样。隐藏项不显示、不占行、不消耗选择索引；不可选项显示灰色、附原因、不能执行。仅可用项可获得键盘焦点，支持首尾循环。默认 ID 必须存在，但运行时不满足则回退至首个可用，不自动确认。不改变取消行为。
+- 进入提示时根据此刻状态计算显示投影，确认时以最新状态重新验证稳定 ID。不可将过滤后的索引误用于原始列表。状态变化时重新计算：如果原选择不可用，停留提示并重新选中默认或首个可用，禁止本次确认自动执行其他项。只扩展确认项的子动作；未确认/取消不写该项标记。
+- 条件化 CHOICE 应包含至少一个无条件可用兜底项，加载时拒绝无兜底或非法默认/原因配置；即使异常运行时无可用项，也必须明确取消/失败并释放锁，不计完成、不执行选项子动作。与旧 CHOICE 一样仅允许安全的顶层前置呈现，不能承诺撤销已经提交的无关副作用。
+- 提示绘制和重放共用运行时投影：不可用提示须可读且不截断，旧对白布局保持不变；V 浏览事务无写操作。剧情浏览器显示原始 ID、条件、默认、隐藏/禁用策略与原因。事件索引把选项读取标作分支依赖而非事件准入必需条件。审查不能把互斥选项的条件或写入直接合并为冲突。所有选项引用在加载时校验，包括永远隐藏的项。重放选择以稳定 ID 操作，对不可用 ID 给出明确断言失败。
+
+### 9.3 分批门禁
+
+| 增量 | 自动化验收 |
+| --- | --- |
+| F14.03A | 纯模型、解析、三值逻辑、旧 Resources 构造兼容、等级边界、倒地/复活、POISON、领队、任务 3 状态和阶段；非法角色/任务/阶段/异常拒绝。 |
+| F14.03B | 真实 GameSession、调度/标记/预览、引用校验、依赖及审查、只读重放；用隔离包验证换领队、离队、战后/恢复、任务推进、存读档后的条件。 |
+| F14.04A | CHOICE 模型、解析与引用、稳定 ID 投影、隐藏/禁用/default/兜底、失效确认/取消及子动作互斥；旧构造和外置对白兼容。 |
+| F14.04B | GDX 显示和输入、浏览器/V/索引/审查、重放；隔离真实交互覆盖条件变化和取消/重进，不改正式内容。 |
+| F14.06 | 两轮 FULL 实际 XML/audit、核对原 706 测试标识均保留；正式 8 路线+8 片段及 112/131，候选 112/128；原 v4 固定字节、v5 和 F13 70 档矩阵，Chrome DOM、产品 JAR 隔离、安装更新与回退；新覆盖单列。 |
+
+按精确 PR base/head/预合并、plan、audit、required build 和主线 push 验收；工程与集中实机试玩分开。Java 禁止单行 if；隔离夹具不得写回正式资源。不改 CI/Ruleset/数值/高清稿/历史候选、不关未验收 Issue，不推进交易与当铺、村西、轻功、第二章、美术迁移或 RC2。F14 工程闭环后才评估 F15 战斗模拟及平衡自动化，不直接调数值。
