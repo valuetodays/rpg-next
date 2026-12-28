@@ -83,7 +83,12 @@ class LearnedSkillSaveTest {
         assertFalse(g.characterByIdentity(departed.growth().id()).isPresent());
         g.restore(SaveFile.read(path));
         assertEquals(saved, g.snapshot());
+        // Restore deliberately suppresses directional input until a real all-up sample.
+        assertTrue(g.runtime().suppressingArrows());
+        g.update(0, RuntimeCoordinator.Input.NONE);
+        assertFalse(g.runtime().suppressingArrows());
         g.update(.2, new RuntimeCoordinator.Input(Direction.RIGHT, null, false, false, List.of()));
+        assertEquals(Direction.RIGHT, g.runtime().facing("player"));
         g.update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
         assertTrue(g.isActiveIdentity(departed.growth().id()));
         assertEquals(departed, g.characterByIdentity(departed.growth().id()).orElseThrow());

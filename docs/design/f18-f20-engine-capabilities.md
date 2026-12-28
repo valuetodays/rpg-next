@@ -72,3 +72,7 @@ GameSave.Person 记录独立学习 ID 列表，不写技能数值，恢复由 Ba
 实现 §8.1：GameSave.Person 新增不可变且有序的 stable skill ID 列表，既有构造默认空，最大值复用 CharacterState.MAX_LEARNED_SKILLS；拒绝空白/重复/超限。GameSave.Person.of 写入独立记录（不写成长习得列表、不序列化技能定义）；GameSession.restore 对每个已获取角色含离队角色按当前 BattleContent 目录解析完整定义，在替换当前会话之前验证。SaveFile VERSION=6：没有独立学习记录时继续原 v4/v5 编码，以保留现有固定样本测试；至少一名角色有非空独立记录才写 v6；在原有 leader scopes 后写变量表（v6 允许 0 项），随后写记录角色数（1–99）、按 ID 排序的角色 UTF、技能数（1–99）、按学习顺序的技能 UTF 列表。拒绝未知记录角色、重复记录角色、重复/空白技能 ID、非法计数、截断、尾随数据，保持 SHA-256 与现有原子写入；实际内容中未知技能由 restore 拒绝，不替换现行会话。原 manual/auto 及变量槽位选择不变；未增加旧档迁移策略，不承诺旧引擎读取 v6。
 
 新增五项 LearnedSkillSaveTest：实际磁盘往返主角和离队角色、重存字节一致、新游戏清空、隔离剧情事件再次入队保留学习状态；变量+独立 ID 的固定字节后缀、顺序及重写一致；99 上限实测磁盘往返、不可变/重复/空白/超限；有效校验和的畸形表和尾随数据拒绝；未知技能（在队及离队角色）拒绝且当前会话不变。已有 v4/v5 测试原样保留。预计 753（Core314、GDX439），实际 FULL XML 为准；当前环境无 javac/Java25 本地编译，必须过精确 PR 和独立 Main FULL，不能以候选宣称完成。仅隔离 fixture，无正式剧情、正式数值、图片、脚本及实际玩家验收；F18.03 后续接剧情学习指令/条件/工具。
+
+### 10.1 PR #289 首轮实测失败及修正候选
+
+精确 head `d9b093a691cfaac0db293b38e91e647fb6df80e7` 的 [PR CI #802](https://github.com/valuetodays/rpg-next/actions/runs/52256259718) FULL FAILURE。实际 test-reports artifact 18033213110 含 158 XML，Core 56 份 314 项中 1 failure、GDX 102 份 439 项无失败；总 752/753，0 error/skip。LearnedSkillSaveTest.activeAndDepartedCharactersRestoreFromDiskAndNewGameClearsSkills 在第 88 行再次入队断言失败，此前磁盘恢复和新游戏清空断言已通过，其他四项新增测试均通过。实际 RuntimeCoordinator.restore 将 suppressArrows=true；advanceFrame 要求先观测 held/pressed 都为空的真实 all-up sample，随后才接收新的方向键。测试恢复后直接按 RIGHT，未释放输入，故未转向面前的 NPC。修正仅在该测试补 Input.NONE 与抑制解除/方向断言，再执行原入队及存档断言；未改引擎、未删测试或放宽验收，须重新精确 FULL PR 与独立 Main FULL。未合并失败提交。
