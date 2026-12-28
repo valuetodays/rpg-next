@@ -106,7 +106,7 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 动作 | `MOVE_TO` | `actor,targets,[speed]` | 按合法路径行走 |
 | 动作 | `NPC_CROSS` | `identity,route` | 跨地图转移NPC |
 | 动作 | `NPC_CROSS_COMMIT` | `identity,route,expected,updates,[dialogueTail,sceneTail]` | 受保护转移 |
-| 动作 | `CHOICE` | `prompt,count,option.N.id/label/actions/action.M.type` | 2～4选项，不嵌套 |
+| 动作 | `CHOICE` | `prompt,count,option.N.id/label/actions/action.M.type`；可选 `default,option.N.when/unavailable/reason` | 2～4选项，不嵌套；至少一项无条件兜底 |
 | 动作 | `CONFIRM` | `prompt` | 确认或取消 |
 | 动作 | `BATTLE` | `encounter,[excluded]` | 遭遇与临时参战限制 |
 | 动作 | `SHOP` | `shop` | 交易 |
@@ -123,6 +123,10 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 动作 | `LOOT` | `items,silver` | 组合奖励 |
 | 动作 | `TRANSFER` | `map,spawn,[arrivalFacing]` | 普通切图 |
 | 动作 | `SCENE_TRANSFER` | `map,spawn,nextEvent,[carryBlackout,carryEnvironment,arrivalFacing]` | 连续演出 |
+
+### F14.04 条件化选项
+
+选项 `when` 使用同一条件表达式（不允许 REGION）；不满足或 UNKNOWN 时默认 HIDE，也可用 `unavailable=DISABLE` 并提供 1～32 字符单行 `reason`。无 when 的旧选项无条件可用。CHOICE 必须有无条件兜底，`default` 指定已声明稳定 ID，若不可用则选择首个启用项。方向键只遍历启用项，确认重新验证该 ID；条件失效时保留提示并重新选择，不替玩家确认。子动作限制与原 CHOICE 相同。
 
 ## 历史契约与增量示例
 

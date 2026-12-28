@@ -78,19 +78,34 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
 
     /** Eager reference checks include unreachable arms and identify the defective source atom. */
     public void validateConditions(java.util.function.Consumer<Condition> check) {
-        for (var c : conditions) {
-            if (c instanceof When w) {
-                w.expression().atoms().forEach(a -> {
-                    try {
-                        check.accept(a.condition());
-                    } catch (IllegalArgumentException ex) {
-                        throw new IllegalArgumentException(w.key() + " column " + a.column()
-                            + ": " + ex.getMessage(), ex);
+        conditions.forEach(c -> validateCondition(c, check));
+    }
+
+    /** Choice predicates are branch reads, never event-admission requirements. */
+    public void validateOptionConditions(java.util.function.Consumer<Condition> check) {
+        for (var action : actions) {
+            if (action instanceof DialogueChoice choice) {
+                for (var option : choice.options()) {
+                    if (option.when() != null) {
+                        validateCondition(option.when(), check);
                     }
-                });
-            } else {
-                check.accept(c);
+                }
             }
+        }
+    }
+
+    private static void validateCondition(Condition c, java.util.function.Consumer<Condition> check) {
+        if (c instanceof When w) {
+            w.expression().atoms().forEach(a -> {
+                try {
+                    check.accept(a.condition());
+                } catch (IllegalArgumentException ex) {
+                    throw new IllegalArgumentException(w.key() + " column " + a.column()
+                        + ": " + ex.getMessage(), ex);
+                }
+            });
+        } else {
+            check.accept(c);
         }
     }
 
@@ -472,8 +487,15 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             requireId(prompt);
         }
     }
+    public enum ChoiceUnavailable { HIDE, DISABLE }
+
     /** Single-layer authored conversation; each option has a stable content ID. */
-    public record DialogueOption(String id, String label, List<Action> actions) {
+    public record DialogueOption(String id, String label, List<Action> actions, When when,
+                                 ChoiceUnavailable unavailable, String reason) {
+        public DialogueOption(String id, String label, List<Action> actions) {
+            this(id, label, actions, null, ChoiceUnavailable.HIDE, null);
+        }
+
         public DialogueOption {
             if (id == null || !id.matches("[a-zA-Z][a-zA-Z0-9_-]{0,39}")) {
                 throw new IllegalArgumentException("Invalid dialogue option ID: " + id);
@@ -486,10 +508,29 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             if (actions.isEmpty() || actions.size() > 16 || actions.stream().anyMatch(action -> !simpleChoiceAction(action))) {
                 throw new IllegalArgumentException("Dialogue option requires 1..16 plain SAY/WAIT/SET_FLAG actions");
             }
+            Objects.requireNonNull(unavailable);
+            if (when == null && (unavailable != ChoiceUnavailable.HIDE || reason != null)) {
+                throw new IllegalArgumentException("Option availability requires when");
+            }
+            if (when != null && when.expression().atoms().anyMatch(a -> a.condition() instanceof ActorInRegion)) {
+                throw new IllegalArgumentException(when.key() + ": REGION is not allowed in dialogue options");
+            }
+            if (unavailable == ChoiceUnavailable.DISABLE) {
+                if (reason == null || reason.isBlank() || reason.codePointCount(0, reason.length()) > 32
+                    || reason.contains("\n") || reason.contains("\r")) {
+                    throw new IllegalArgumentException("Disabled dialogue option requires a single-line reason (1..32 characters)");
+                }
+            } else if (reason != null) {
+                throw new IllegalArgumentException("Only DISABLE options accept a reason");
+            }
         }
     }
 
-    public record DialogueChoice(String prompt, List<DialogueOption> options) implements Action {
+    public record DialogueChoice(String prompt, List<DialogueOption> options, String defaultId) implements Action {
+        public DialogueChoice(String prompt, List<DialogueOption> options) {
+            this(prompt, options, null);
+        }
+
         public DialogueChoice {
             requireId(prompt);
             if (prompt.codePointCount(0, prompt.length()) > 32 || prompt.contains("\n") || prompt.contains("\r")) {
@@ -499,6 +540,12 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             if (options.size() < 2 || options.size() > 4
                 || options.stream().map(DialogueOption::id).distinct().count() != options.size()) {
                 throw new IllegalArgumentException("Dialogue choice requires 2..4 unique option IDs");
+            }
+            if (options.stream().noneMatch(o -> o.when() == null)) {
+                throw new IllegalArgumentException("Dialogue choice requires an unconditional fallback option");
+            }
+            if (defaultId != null && options.stream().noneMatch(o -> o.id().equals(defaultId))) {
+                throw new IllegalArgumentException("Unknown default dialogue option: " + defaultId);
             }
         }
     }

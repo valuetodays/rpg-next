@@ -304,6 +304,11 @@ public final class ContentLoader {
                         });
                     }
                 }
+                event.validateOptionConditions(c -> {
+                    if (c instanceof FlagCondition f && !declaredFlags.contains(f.flagId())) {
+                        throw new IllegalArgumentException("Unknown option flag: " + f.flagId());
+                    }
+                });
                 for (var action : event.actions()) {
                     CommitFlags commit = guardedTransition(action);
                     if (commit != null && !declaredFlags.containsAll(commit.expected().keySet())) {
@@ -804,9 +809,19 @@ public final class ContentLoader {
                             }
                             children.add(action(child, spatialCatalog));
                         }
-                        options.add(new DialogueOption(id, label, children));
+                        String expression = data.remove(option + "when");
+                        String policy = data.remove(option + "unavailable");
+                        String reason = data.remove(option + "reason");
+                        if (expression == null && (policy != null || reason != null)) {
+                            throw new IllegalArgumentException("Option availability requires when: " + option);
+                        }
+                        String conditionKey = source + " " + option + "when";
+                        When gate = expression == null ? null
+                            : new When(conditionKey, expression, WhenParser.parse(conditionKey, expression, variables));
+                        options.add(new DialogueOption(id, label, children, gate,
+                            policy == null ? ChoiceUnavailable.HIDE : ChoiceUnavailable.valueOf(policy), reason));
                     }
-                    yield new DialogueChoice(prompt, options);
+                    yield new DialogueChoice(prompt, options, data.remove(key + "default"));
                 }
                 case "CONFIRM" -> new ConfirmChoice(take(key + "prompt"));
                 case "BATTLE" -> {

@@ -303,3 +303,14 @@ action.2.default=leave
 内核 [PR #266](https://github.com/valuetodays/rpg-next/pull/266)：base dc9e01bd41ba6501416c07c78c9f4fbf9c305314，head 3a94e26d584bd40ef17f74a6098fa42dff5ab097，预合并 cbd0c67b714a80cfe0b09c7e5305d58cfb42e1b2；[PR #753](https://github.com/valuetodays/rpg-next/actions/runs/52199540637)，main 73644cc57bb4d0acc0e4af9d70204bdfd7905cec，[Main #754](https://github.com/valuetodays/rpg-next/actions/runs/52200320637)。实际 plan/audit/XML artifacts：PR 18011227489 / 18012336706 / 18011369191，main 18012062315 / 18012731027 / 18012362356，CRC 正常、FULL、audit errors=[]、五阶段成功、required build SUCCESS、desktop BLOCKED_ENVIRONMENT。两轮各 151 份 XML、710/710（Core 299、GDX 411），零失败、错误、跳过；相对 #747 原 706 项全部保留、新增四项，PR/main 标识完全一致。#752 的浏览器新增类型引用及模式变量遮蔽编译失败已修复，未作为合并依据。
 
 03A 仅内核，不开放外置语法。03B 接入真实会话、外置加载、任务依赖及作者工具，候选工程证据待独立 FULL。旧存档、正式资源、CI/Ruleset 未变，集中试玩仍暂缓。
+
+
+### 9.5 F14.03B · 会话与工具工程验收
+
+[PR #267](https://github.com/valuetodays/rpg-next/pull/267)：base 73644cc57bb4d0acc0e4af9d70204bdfd7905cec，head e107c05a8d6d1ac1b4736fe189d2c85a72ae02f5，预合并 32033c1fbdf0ea2f81d8cdb0c21eaec470bd1fc8；[PR CI #755](https://github.com/valuetodays/rpg-next/actions/runs/52201241232)，main 820f5812c98f19e5f551937c84f441c39f2f4ee0，[Main CI #756](https://github.com/valuetodays/rpg-next/actions/runs/52203438573)。实际 plan/audit/XML artifacts：PR 18011469393 / 18013330368 / 18011479760，main 18014110009 / 18014350138 / 18013217229。ZIP CRC 正常，FULL、audit errors=[]、五阶段及 required build 成功，desktop BLOCKED_ENVIRONMENT。两轮实际 152 份 XML、712/712（Core 299、GDX 413），零失败、错误、跳过；PR/main 测试标识一致，比 #754 新增两项，保留全部旧项。
+
+03B 已接入真实角色与任务上下文、引用校验、任务分支存读档、只读诊断及依赖工具。F14.03 工程验收完成，不代表玩家实机验收。
+
+### 9.6 F14.04A · 实施边界
+
+为避免原始选项索引与过滤后可见行错位，在内核批次同步迁移 GDX 基础绘制、字体覆盖及重放选择到共享的稳定 ID 投影；F14.04B 继续实现作者工具、只读诊断、分支依赖与隔离交互回归。此节记录实现边界，工程结果以独立 CI 实测为准。

@@ -112,6 +112,15 @@ public record ContentPack(String title, String playerName, String initialMap,
                 }
             }
         }
+        for (var map : catalog.maps().values()) {
+            for (var event : map.events()) {
+                event.validateOptionConditions(c -> {
+                    if (c instanceof FlagCondition f && !flags.contains(f.flagId())) {
+                        throw new IllegalArgumentException("Unknown option flag: " + f.flagId());
+                    }
+                });
+            }
+        }
         if (!flags.contains(ending.flag())) {
             throw new IllegalArgumentException("Unknown ending flag: " + ending.flag());
         }
@@ -172,7 +181,7 @@ public record ContentPack(String title, String playerName, String initialMap,
         battle.companions().forEach(c -> targets.add(c.growth().id()));
         for (var map : catalog.maps().values()) {
             for (var event : map.events()) {
-                event.validateConditions(condition -> {
+                java.util.function.Consumer<com.valuetodays.rpgnext.core.event.EventDefinition.Condition> check = condition -> {
                     if (condition instanceof com.valuetodays.rpgnext.core.event.StoryStateCondition state) {
                         state.validateReferences(targets, tasks);
                     }
@@ -185,7 +194,9 @@ public record ContentPack(String title, String playerName, String initialMap,
                     if (condition instanceof PartyMemberCondition member && !targets.contains(member.characterId())) {
                         throw new IllegalArgumentException("Unknown party condition character: " + member.characterId());
                     }
-                });
+                };
+                event.validateConditions(check);
+                event.validateOptionConditions(check);
                 for (var action : event.actions()) {
                     if (action instanceof StartBattle start && !start.excluded().isEmpty()) {
                         if (!targets.containsAll(start.excluded())

@@ -32,7 +32,7 @@ public final class EventScheduler {
         final EventDefinition definition;
         final TriggerFact fact;
         List<Action> actions;
-        int selectedOption;
+        String selectedOptionId;
         State state = State.PENDING;
         Phase phase = Phase.READY;
         int index;
@@ -257,8 +257,39 @@ public final class EventScheduler {
         return null;
     }
 
+    /** Authored index retained for old callers; player rendering uses the visible projection. */
     public int dialogueChoiceIndex() {
-        return dialogueChoice() == null ? -1 : active.selectedOption;
+        var choice = dialogueChoice();
+        if (choice == null) {
+            return -1;
+        }
+        return choice.options().stream().map(DialogueOption::id).toList().indexOf(active.selectedOptionId);
+    }
+
+    public DialogueChoiceView dialogueChoiceView() {
+        var choice = dialogueChoice();
+        return choice == null ? null : project(choice, active.selectedOptionId);
+    }
+
+    private DialogueChoiceView project(DialogueChoice choice, String preferred) {
+        return DialogueChoiceView.project(choice, preferred, progress.flags(),
+            EventMatcher.Resources.bind(context.resources(), progress));
+    }
+
+    /** A lost selection must not make the same confirmation execute a different branch. */
+    private boolean revalidateSelection(DialogueChoice choice, Execution e) {
+        var view = project(choice, e.selectedOptionId);
+        if (view.selectedId() == null) {
+            finish(State.CANCELLED, "no available dialogue option");
+            return false;
+        }
+        if (!Objects.equals(e.selectedOptionId, view.selectedId())) {
+            e.selectedOptionId = view.selectedId();
+            e.confirmed = false;
+            log(e, Outcome.RUNNING, "dialogue option no longer available; choose again");
+            return false;
+        }
+        return true;
     }
 
     public boolean moveDialogueChoice(int delta) {
@@ -266,7 +297,13 @@ public final class EventScheduler {
         if (choice == null || active.confirmed || (delta != -1 && delta != 1)) {
             return false;
         }
-        active.selectedOption = Math.floorMod(active.selectedOption + delta, choice.options().size());
+        var view = project(choice, active.selectedOptionId);
+        if (view.selectedId() == null) {
+            finish(State.CANCELLED, "no available dialogue option");
+            return false;
+        }
+        var enabled = view.enabledIds();
+        active.selectedOptionId = enabled.get(Math.floorMod(enabled.indexOf(view.selectedId()) + delta, enabled.size()));
         return true;
     }
 
@@ -562,7 +599,11 @@ public final class EventScheduler {
                     return;
                 }
                 if (e.actions.get(e.index) instanceof DialogueChoice choice) {
-                    var option = choice.options().get(e.selectedOption);
+                    if (!revalidateSelection(choice, e)) {
+                        return;
+                    }
+                    var option = choice.options().stream().filter(o -> o.id().equals(e.selectedOptionId))
+                        .findFirst().orElseThrow();
                     var expanded = new ArrayList<>(e.actions);
                     expanded.addAll(e.index + 1, option.actions());
                     e.actions = List.copyOf(expanded);
@@ -776,10 +817,14 @@ public final class EventScheduler {
                         e.phase = Phase.MOVE_WAIT;
                         log(e, Outcome.RUNNING, "scene movement started");
                     }
-                    case DialogueChoice ignored -> {
-                        e.selectedOption = 0;
-                        e.phase = Phase.CONFIRM_WAIT;
-                        log(e, Outcome.RUNNING, "awaiting dialogue option");
+                    case DialogueChoice choice -> {
+                        e.selectedOptionId = project(choice, null).selectedId();
+                        if (e.selectedOptionId == null) {
+                            finish(State.CANCELLED, "no available dialogue option");
+                        } else {
+                            e.phase = Phase.CONFIRM_WAIT;
+                            log(e, Outcome.RUNNING, "awaiting dialogue option");
+                        }
                     }
                     case ConfirmChoice ignored -> {
                         e.phase = Phase.CONFIRM_WAIT;
@@ -1006,6 +1051,10 @@ public final class EventScheduler {
             return true;
         }
         if (active == null || active.phase != Phase.CONFIRM_WAIT || active.confirmed) {
+            return false;
+        }
+        var choice = dialogueChoice();
+        if (choice != null && !revalidateSelection(choice, active)) {
             return false;
         }
         active.confirmed = true;
