@@ -59,7 +59,7 @@ final class StoryAudit {
         for (var edge : index.links()) {
             // A counter has an initial value. Its writer is not a prerequisite for reading it.
             if (edge.via().startsWith("整数变量 ") || edge.via().startsWith("任务状态 ")
-                || edge.via().startsWith("对白分支 ")) {
+                || edge.via().startsWith("对白分支 ") || edge.via().startsWith("武学可能来源 ")) {
                 continue;
             }
             graph.computeIfAbsent(edge.from(), ignored -> new HashSet<>()).add(edge.to());
@@ -187,6 +187,7 @@ final class StoryAudit {
                         case POISON -> { }
                     }
                 }
+                case StoryStateCondition.SkillCondition state -> require(states, n.key(), "party/" + state.characterId(), true);
                 case StoryStateCondition.LeaderCondition state -> require(states, n.key(), "party/" + state.characterId(), true);
                 default -> { }
             }

@@ -22,6 +22,16 @@ public sealed interface StoryStateCondition extends EventDefinition.Condition {
         }
     }
 
+    record SkillCondition(String characterId, String skillId) implements StoryStateCondition {
+        public SkillCondition {
+            requireCharacter(characterId);
+            EventDefinition.requireId(skillId);
+        }
+        @Override public String toString() {
+            return "CHARACTER_HAS_SKILL:" + characterId + ":" + skillId;
+        }
+    }
+
     record LeaderCondition(String characterId) implements StoryStateCondition {
         public LeaderCondition {
             requireCharacter(characterId);
@@ -44,8 +54,12 @@ public sealed interface StoryStateCondition extends EventDefinition.Condition {
         }
     }
 
-    record CharacterFacts(int level, int hp, boolean poisoned) {
+    record CharacterFacts(int level, int hp, boolean poisoned, Set<String> skillIds) {
+        public CharacterFacts(int level, int hp, boolean poisoned) {
+            this(level, hp, poisoned, null);
+        }
         public CharacterFacts {
+            skillIds = skillIds == null ? null : Set.copyOf(skillIds);
             if (level < 1 || hp < 0) {
                 throw new IllegalArgumentException("Invalid character facts");
             }
@@ -70,7 +84,7 @@ public sealed interface StoryStateCondition extends EventDefinition.Condition {
     static StoryStateCondition parse(String value) {
         String[] words = value.split(":", -1);
         int expected = switch (words[0]) {
-            case "CHARACTER_LEVEL_AT_LEAST", "CHARACTER_LEVEL_BELOW", "CHARACTER_STATUS", "TASK_STATE", "TASK_STAGE" -> 3;
+            case "CHARACTER_LEVEL_AT_LEAST", "CHARACTER_LEVEL_BELOW", "CHARACTER_STATUS", "CHARACTER_HAS_SKILL", "TASK_STATE", "TASK_STAGE" -> 3;
             case "CHARACTER_ALIVE", "CHARACTER_FALLEN", "LEADER_IS" -> 2;
             default -> throw new IllegalArgumentException("Unknown story state condition: " + value);
         };
@@ -88,6 +102,7 @@ public sealed interface StoryStateCondition extends EventDefinition.Condition {
                 }
                 yield new CharacterCondition(words[1], Kind.POISON, 0);
             }
+            case "CHARACTER_HAS_SKILL" -> new SkillCondition(words[1], words[2]);
             case "LEADER_IS" -> new LeaderCondition(words[1]);
             case "TASK_STATE" -> new TaskStateCondition(words[1], StoryJournal.TaskState.valueOf(words[2]));
             case "TASK_STAGE" -> new TaskStageCondition(words[1], Integer.parseInt(words[2]));
@@ -96,7 +111,17 @@ public sealed interface StoryStateCondition extends EventDefinition.Condition {
     }
 
     default void validateReferences(Set<String> characters, Map<String, StoryJournal.Task> tasks) {
+        validateReferences(characters, tasks, Set.of());
+    }
+
+    default void validateReferences(Set<String> characters, Map<String, StoryJournal.Task> tasks, Set<String> skills) {
         switch (this) {
+            case SkillCondition c -> {
+                requireKnownCharacter(characters, c.characterId());
+                if (!skills.contains(c.skillId())) {
+                    throw new IllegalArgumentException("Unknown skill: " + c.skillId());
+                }
+            }
             case CharacterCondition c -> requireKnownCharacter(characters, c.characterId());
             case LeaderCondition c -> requireKnownCharacter(characters, c.characterId());
             case TaskStateCondition c -> requireKnownTask(tasks, c.taskId());
@@ -140,6 +165,11 @@ public sealed interface StoryStateCondition extends EventDefinition.Condition {
                     case FALLEN -> state.hp() == 0;
                     case POISON -> state.poisoned();
                 });
+            }
+            case SkillCondition c -> {
+                var state = facts.characters().get(c.characterId());
+                yield state == null || state.skillIds() == null ? Truth.UNKNOWN
+                    : Truth.of(state.skillIds().contains(c.skillId()));
             }
             case LeaderCondition c -> facts.leader() == null ? Truth.UNKNOWN : Truth.of(facts.leader().equals(c.characterId()));
             case TaskStateCondition c -> {

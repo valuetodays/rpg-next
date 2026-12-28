@@ -2,6 +2,9 @@ package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.event.EventDefinition.LearnSkill;
 import com.valuetodays.rpgnext.core.event.EventScheduler;
+import com.valuetodays.rpgnext.core.event.EventMatcher;
+import com.valuetodays.rpgnext.core.event.StoryStateCondition;
+import static com.valuetodays.rpgnext.core.event.ConditionExpression.Truth.*;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.io.StringReader;
@@ -122,5 +125,28 @@ class StoryLearnSkillTest {
         assertTrue(ContentLoader.load(new StringReader(valid)).catalog().map("village").events().stream()
             .filter(event -> event.id().equals("briefing"))
             .flatMap(event -> event.actions().stream()).anyMatch(LearnSkill.class::isInstance));
+    }
+
+    @Test void loadedSkillConditionsTrackLearningAndRejectUnknownReferences() throws Exception {
+        String raw = fixture(action("char_a", "trial_study", "briefed:false"));
+        String source = raw.replace(EVENT + "lock=ALL", EVENT + "lock=ALL\n"
+            + EVENT + "when=CHARACTER_HAS_SKILL:char_a:slash AND NOT CHARACTER_HAS_SKILL:char_a:trial_study");
+        var g = game(source);
+        var learn = StoryStateCondition.parse("CHARACTER_HAS_SKILL:char_a:trial_study");
+        var absent = StoryStateCondition.parse("CHARACTER_HAS_SKILL:char_b:trial_study");
+        assertEquals(FALSE, EventMatcher.evaluate(learn, null, null, g.runtime().progress().flags(), g.conditionResources()));
+        assertEquals(UNKNOWN, EventMatcher.evaluate(absent, null, null, g.runtime().progress().flags(), g.conditionResources()));
+        interact(g);
+        assertTrue(g.heroState().hasSkill("trial_study"));
+        assertEquals(TRUE, EventMatcher.evaluate(learn, null, null, g.runtime().progress().flags(), g.conditionResources()));
+        for (String replacement : List.of("CHARACTER_HAS_SKILL:char_zz:slash", "CHARACTER_HAS_SKILL:char_a:missing_skill")) {
+            String bad = source.replace("CHARACTER_HAS_SKILL:char_a:slash", replacement);
+            assertThrows(IllegalArgumentException.class, () -> ContentLoader.load(new StringReader(bad)));
+        }
+        String direct = raw.replace(EVENT + "conditions=FLAG_FALSE:briefed",
+            EVENT + "conditions=FLAG_FALSE:briefed;CHARACTER_HAS_SKILL:char_a:slash");
+        var directGame = game(direct);
+        interact(directGame);
+        assertTrue(directGame.heroState().hasSkill("trial_study"));
     }
 }

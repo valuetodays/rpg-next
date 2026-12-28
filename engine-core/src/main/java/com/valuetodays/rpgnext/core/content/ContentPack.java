@@ -184,7 +184,7 @@ public record ContentPack(String title, String playerName, String initialMap,
             for (var event : map.events()) {
                 java.util.function.Consumer<com.valuetodays.rpgnext.core.event.EventDefinition.Condition> check = condition -> {
                     if (condition instanceof com.valuetodays.rpgnext.core.event.StoryStateCondition state) {
-                        state.validateReferences(targets, tasks);
+                        state.validateReferences(targets, tasks, battle.skills().keySet());
                     }
                     if (condition instanceof HeroEquipmentCondition gear && !(inventory.item(gear.itemId()) instanceof Equipment)) {
                         throw new IllegalArgumentException(map.id() + "/" + event.id() + " expected equipment: " + gear.itemId());

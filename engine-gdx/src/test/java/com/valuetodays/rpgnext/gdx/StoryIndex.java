@@ -147,6 +147,8 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
         event.validateConditions(condition -> {
             if (condition instanceof StoryStateCondition.CharacterCondition c) {
                 actors.add(c.characterId());
+            } else if (condition instanceof StoryStateCondition.SkillCondition c) {
+                actors.add(c.characterId());
             } else if (condition instanceof StoryStateCondition.LeaderCondition c) {
                 actors.add(c.characterId());
             }
@@ -155,6 +157,7 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
             switch (condition) {
                 case PartyMemberCondition c -> actors.add(c.characterId());
                 case StoryStateCondition.CharacterCondition c -> actors.add(c.characterId());
+                case StoryStateCondition.SkillCondition c -> actors.add(c.characterId());
                 case StoryStateCondition.LeaderCondition c -> actors.add(c.characterId());
                 default -> { }
             }
@@ -187,6 +190,7 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                 case PoseActor a -> actors.add(a.actorId());
                 case FocusCamera a -> actors.add(a.actorId());
                 case SetMapLeader a -> actors.add(a.target());
+                case LearnSkill a -> actors.add(a.target());
                 case StartBattle a -> actors.addAll(a.excluded());
                 default -> { }
             }
@@ -217,8 +221,15 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
 
     private static List<Link> dependencies(Map<String, Node> nodes, Map<String, StoryJournal.Task> tasks) {
         var variableSources = new LinkedHashMap<String, List<String>>();
+        var skillSources = new LinkedHashMap<StoryStateCondition.SkillCondition, List<String>>();
         var writers = new LinkedHashMap<Flag, List<String>>();
         for (var node : nodes.values()) {
+            for (var step : node.steps()) {
+                if (step.action() instanceof LearnSkill learn) {
+                    var skill = new StoryStateCondition.SkillCondition(learn.target(), learn.skillId());
+                    skillSources.computeIfAbsent(skill, ignored -> new ArrayList<>()).add(node.key());
+                }
+            }
             for (var write : node.variableWrites()) {
                 variableSources.computeIfAbsent(write.change().id(), ignored -> new ArrayList<>()).add(node.key());
             }
@@ -229,6 +240,9 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
         var edges = new LinkedHashSet<Link>();
         for (var node : nodes.values()) {
             node.event().validateConditions(condition -> {
+                if (condition instanceof StoryStateCondition.SkillCondition skill) {
+                    connectSkill(skillSources, edges, node, skill, "武学可能来源 ");
+                }
                 String taskId = switch (condition) {
                     case StoryStateCondition.TaskStateCondition c -> c.taskId();
                     case StoryStateCondition.TaskStageCondition c -> c.taskId();
@@ -259,6 +273,9 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                         for (String from : variableSources.getOrDefault(v.id(), List.of())) {
                             edges.add(new Link(from, node.key(), prefix + "整数变量 " + v.id()));
                         }
+                    }
+                    if (condition instanceof StoryStateCondition.SkillCondition skill) {
+                        connectSkill(skillSources, edges, node, skill, prefix + "武学可能来源 ");
                     }
                     String taskId = switch (condition) {
                         case StoryStateCondition.TaskStateCondition c -> c.taskId();
@@ -304,6 +321,13 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
             }
         }
         return List.copyOf(edges);
+    }
+
+    private static void connectSkill(Map<StoryStateCondition.SkillCondition, List<String>> sources, Set<Link> edges,
+                                     Node node, StoryStateCondition.SkillCondition skill, String prefix) {
+        for (String from : sources.getOrDefault(skill, List.of())) {
+            edges.add(new Link(from, node.key(), prefix + skill));
+        }
     }
 
     private static void connect(Map<Flag, List<String>> writers, Set<Link> edges, Node node,
