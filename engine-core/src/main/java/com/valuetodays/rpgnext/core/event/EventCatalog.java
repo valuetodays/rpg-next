@@ -60,6 +60,9 @@ public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables)
                 event.validateConditions(check);
                 event.validateOptionConditions(check);
                 for (var action : event.actions()) {
+                    if (action instanceof SetObstacle obstacle) {
+                        entry.getValue().dynamicObstacles().group(obstacle.obstacleId());
+                    }
                     if (action instanceof ChangeVariable write) {
                         variables.validate(write.change());
                     }

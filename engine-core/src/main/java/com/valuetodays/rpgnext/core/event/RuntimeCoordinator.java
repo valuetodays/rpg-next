@@ -266,6 +266,37 @@ public final class RuntimeCoordinator {
         }
 
         @Override
+        public String setObstacle(EventDefinition.SetObstacle action) {
+            if (current != this || !locks.containsAll(movement.positions().keySet())
+                || !movement.positions().keySet().stream().allMatch(this::idle)) {
+                throw new IllegalStateException("Obstacle change requires the active settled ALL lock");
+            }
+            var change = movement.prepareObstacleChange(action.obstacleId(), action.blocked());
+            if (change.status() == GridMovement.ObstacleChangeStatus.UNCHANGED) {
+                return "obstacle " + action.obstacleId() + " blocked=" + action.blocked() + " unchanged";
+            }
+            if (change.status() != GridMovement.ObstacleChangeStatus.PREPARED) {
+                throw new IllegalStateException("Obstacle " + action.obstacleId() + " " + change.status()
+                    + " at " + change.blockingTile() + " by " + change.blockingEntity());
+            }
+            if (action.blocked()) {
+                var group = map.dynamicObstacles().group(action.obstacleId());
+                // A committed off-grid world NPC owns its ledger tile even while not rendered.
+                // Live actors are already checked by movement; their ledger position may be stale.
+                for (var entry : map.worldNpcs().entrySet()) {
+                    var state = worldNpcs.get(entry.getValue().identity());
+                    if (!movement.positions().containsKey(entry.getKey()) && state.mapId().equals(map.id())
+                        && group.tiles().contains(state.tile())) {
+                        throw new IllegalStateException("Obstacle " + action.obstacleId()
+                            + " OCCUPIED by off-grid world NPC " + entry.getValue().identity());
+                    }
+                }
+            }
+            progress.setFlag(change.flag(), change.value());
+            return "obstacle " + action.obstacleId() + " blocked=" + action.blocked();
+        }
+
+        @Override
         public void spawnSceneActor(EventDefinition.SpawnActor action) {
             String id = action.actorId();
             if (!locks.contains(PLAYER_ID) || !map.npcSpawns().containsKey(id)

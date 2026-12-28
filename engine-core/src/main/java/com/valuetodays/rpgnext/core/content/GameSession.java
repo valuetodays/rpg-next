@@ -178,6 +178,11 @@ public final class GameSession {
         }
         route = chapterMapContent == null ? ChapterRoute.single() : chapterMapContent.journal().route();
         endingFlag = route.endingFlag(content.ending().flag());
+        var obstacleFlags = activeCatalog().obstacleFlags();
+        if (obstacleFlags.contains(content.ending().flag()) || obstacleFlags.contains(endingFlag)
+            || content.battle().companions().stream().anyMatch(c -> obstacleFlags.contains(c.membershipFlag()))) {
+            throw new IllegalArgumentException("Obstacle flag cannot control party membership or ending");
+        }
         this.choice = Objects.requireNonNull(choice);
         if (chapterMapContent != null) {
             ContentPack.validateResourceReferences(chapterMapContent.catalog(), content.battle(), content.inventory(), chapterMapContent.journal());

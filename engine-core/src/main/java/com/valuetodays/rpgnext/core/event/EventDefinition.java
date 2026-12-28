@@ -155,7 +155,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Action permits ChangeVariable, ShowMessage, Say, SetFlag, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange, MapLeaderChange,
+    public sealed interface Action permits ChangeVariable, ShowMessage, Say, SetFlag, SetObstacle, Wait, WaitForConfirm, TransferMap, StartBattle, OpenShop, GrantLoot, RestParty, ResourceChange, MapLeaderChange,
         FaceActor, MoveActor, WalkTo, CrossNpc, ConfirmChoice, DialogueChoice, CommitFlags, SpawnActor, EnterCompanion, DespawnActor, PoseActor, ShowProp, PlayAnimation, FocusCamera, FocusTile, PlaySound, PlayEffect, ScreenCue, Parallel, EnvironmentCue {}
     public record ChangeVariable(StoryVariables.Change change) implements Action {
         public ChangeVariable {
@@ -200,6 +200,13 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             requireId(flagId);
         }
     }
+    /** Explicit map-local obstacle state; never a toggle or arbitrary flag write. */
+    public record SetObstacle(String obstacleId, boolean blocked) implements Action {
+        public SetObstacle {
+            requireId(obstacleId);
+        }
+    }
+
     /** Compare every guard, then publish the entire final flag change together. */
     public record CommitFlags(Map<String, Boolean> expected, Map<String, Boolean> updates) implements Action {
         public CommitFlags {
@@ -813,6 +820,12 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
                     || actions.subList(0, i).stream().anyMatch(a -> !(a instanceof Say
                         || a instanceof Wait || a instanceof PlaySound || a instanceof ConfirmChoice)))) {
                 throw new IllegalArgumentException("Variable change requires a final, exclusive PLAYER/ALL write: " + id);
+            }
+            if (actions.get(i) instanceof SetObstacle && (i != actions.size() - 1
+                    || eligibility != Eligibility.PLAYER || lockScope != LockScope.ALL
+                    || actions.subList(0, i).stream().anyMatch(a -> !(a instanceof Say
+                        || a instanceof Wait || a instanceof PlaySound || a instanceof ConfirmChoice)))) {
+                throw new IllegalArgumentException("Obstacle change requires a final, exclusive PLAYER/ALL write: " + id);
             }
             if (actions.get(i) instanceof ResourceChange resource) {
                 // Only guarded, once-only payouts may follow blocking scene movement.

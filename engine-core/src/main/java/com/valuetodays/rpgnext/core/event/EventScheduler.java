@@ -646,6 +646,17 @@ public final class EventScheduler {
                         actionSucceeded(e, write.change().id());
                         finish(State.COMPLETED, "variable committed");
                     }
+                    case SetObstacle obstacle -> {
+                        if (!actorEligible(e)
+                            || (e.fact instanceof TriggerFact.Interaction i && !context.interactionValid(i))
+                            || !EventMatcher.conditionsHold(map, e.definition, e.fact.actorId(),
+                                context.positions(), progress.flags(), EventMatcher.Resources.bind(context.resources(), progress))) {
+                            finish(State.CANCELLED, "obstacle condition no longer satisfied");
+                            continue;
+                        }
+                        actionSucceeded(e, context.setObstacle(obstacle));
+                        finish(State.COMPLETED, "obstacle state committed");
+                    }
                     case SetFlag flag -> {
                         progress.setFlag(flag.flagId(), flag.value());
                         actionSucceeded(e, flag.flagId() + "=" + flag.value());
@@ -1140,6 +1151,7 @@ public final class EventScheduler {
             case RestParty ignored -> "REST_PARTY";
             case ChangeVariable write -> write.change().op().name();
             case SetFlag ignored -> "SET_FLAG";
+            case SetObstacle ignored -> "SET_OBSTACLE";
             case CommitFlags ignored -> "COMMIT_FLAGS";
             case Wait ignored -> "WAIT";
             case WaitForConfirm ignored -> "WAIT_FOR_CONFIRM";

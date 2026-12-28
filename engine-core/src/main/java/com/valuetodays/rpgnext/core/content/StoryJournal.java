@@ -116,6 +116,26 @@ public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> m
         return new StoryJournal(List.of(), List.of());
     }
 
+    void validateObstacleFlags(Set<String> obstacleFlags) {
+        for (var item : items) {
+            if (obstacleFlags.contains(item.acquiredFlag())
+                || item.releasedFlag() != null && obstacleFlags.contains(item.releasedFlag())) {
+                throw new IllegalArgumentException("Obstacle flag cannot control story item: " + item.id());
+            }
+        }
+        for (var task : tasks) {
+            if (task.startFlag() != null && obstacleFlags.contains(task.startFlag())
+                || task.steps().stream().anyMatch(step -> obstacleFlags.contains(step.doneFlag()))) {
+                throw new IllegalArgumentException("Obstacle flag cannot control task: " + task.id());
+            }
+        }
+        for (var migration : migrations) {
+            if (obstacleFlags.contains(migration.source()) || obstacleFlags.contains(migration.target())) {
+                throw new IllegalArgumentException("Obstacle flag cannot participate in migration");
+            }
+        }
+    }
+
     public void validateReferences(Set<String> declaredFlags) {
         var required = new HashSet<String>();
         for (var item : items) {

@@ -5,6 +5,9 @@ import com.valuetodays.rpgnext.core.DynamicObstacles;
 import com.valuetodays.rpgnext.core.TileMap;
 import com.valuetodays.rpgnext.core.MovementResult;
 import com.valuetodays.rpgnext.core.TilePosition;
+import com.valuetodays.rpgnext.core.content.ChapterOneMapContent;
+import com.valuetodays.rpgnext.core.content.ContentPack;
+import com.valuetodays.rpgnext.core.content.StoryJournal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -263,5 +266,169 @@ class DynamicObstacleCatalogTest {
         var runtime = RuntimeCoordinator.restore(catalog, open);
         runtime.resetMap("b", t(0, 0));
         assertEquals(GATE, runtime.movement().position("worker"));
+    }
+
+    private static EventDefinition toggleEvent(String id, String region, boolean blocked, boolean expectedFlag) {
+        return new EventDefinition(id, List.of(new RegionInteraction(region)),
+            List.of(new FlagCondition(FLAG, expectedFlag)), List.of(new SetObstacle("gate", blocked)),
+            Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.ALL);
+    }
+
+    @Test void dedicatedActionConfirmsCancelsAndIsIdempotentWithoutExtraFlagWrites() {
+        var event = new EventDefinition("open", List.of(new RegionInteraction("gate")), List.of(),
+            List.of(new ConfirmChoice("Open?"), new SetObstacle("gate", false)),
+            Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.ALL);
+        var a = map("a", List.of(group(FLAG, GATE)), List.of(event));
+        var catalog = new EventCatalog(Map.of("a", a));
+        var saved = new RuntimeCoordinator.Snapshot("a", Map.of(EventMap.PLAYER_ID, t(2, 3)),
+            Map.of(EventMap.PLAYER_ID, RIGHT), Map.of(), Set.of(), Set.of());
+        var commits = new ArrayList<Map<String, Boolean>>();
+        var runtime = RuntimeCoordinator.restore(catalog, saved, () -> null, commits::add);
+        runtime.advanceFrame(0, INTERACT);
+        assertNotNull(runtime.choicePrompt());
+        runtime.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertFalse(runtime.progress().flag(FLAG));
+        assertTrue(commits.isEmpty());
+        assertFalse(runtime.movement().isWalkable(GATE));
+
+        var confirm = new RuntimeCoordinator.Input(null, null, false, true, List.of());
+        runtime.advanceFrame(0, INTERACT);
+        runtime.advanceFrame(0, confirm);
+        assertTrue(runtime.movement().isWalkable(GATE));
+        assertEquals(List.of(Map.of(FLAG, true)), commits);
+        runtime.advanceFrame(0, INTERACT);
+        runtime.advanceFrame(0, confirm);
+        assertEquals(1, commits.size());
+        assertTrue(runtime.history().stream().anyMatch(trace -> "SET_OBSTACLE".equals(trace.actionType())
+            && trace.outcome() == EventScheduler.Outcome.SUCCESS && trace.detail().contains("unchanged")));
+        var restored = RuntimeCoordinator.restore(catalog, runtime.snapshot());
+        assertTrue(restored.movement().isWalkable(GATE));
+    }
+
+    @Test void closeRejectsAnNpcOnAnyGroupTileAndOnceCanRetryAfterItLeaves() {
+        var second = t(3, 4);
+        var group = new DynamicObstacles.Group("gate", List.of(GATE, second), FLAG, false);
+        var close = interaction("close", List.of(new SetObstacle("gate", true)));
+        var a = new EventMap("a", COLLISION, t(0, 0), Map.of("npc", t(4, 4)), REGIONS, List.of(close),
+            Map.of(), Set.of(), Map.of(), Set.of(), Map.of(), List.of(group));
+        var catalog = new EventCatalog(Map.of("a", a));
+        var saved = new RuntimeCoordinator.Snapshot("a",
+            Map.of(EventMap.PLAYER_ID, t(2, 3), "npc", second),
+            Map.of(EventMap.PLAYER_ID, RIGHT, "npc", UP), Map.of(FLAG, true), Set.of(), Set.of());
+        var runtime = RuntimeCoordinator.restore(catalog, saved);
+        runtime.advanceFrame(0, INTERACT);
+        assertTrue(runtime.progress().flag(FLAG));
+        assertTrue(runtime.movement().isWalkable(GATE));
+        assertTrue(runtime.movement().isWalkable(second));
+        assertTrue(runtime.progress().completedOnce().isEmpty());
+        assertTrue(runtime.history().stream().anyMatch(trace -> "SET_OBSTACLE".equals(trace.actionType())
+            && trace.outcome() == EventScheduler.Outcome.FAILED && trace.detail().contains("OCCUPIED")));
+
+        runtime.advanceFrame(1, new RuntimeCoordinator.Input(null, null, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", UP))));
+        assertEquals(t(3, 5), runtime.movement().position("npc"));
+        runtime.advanceFrame(0, INTERACT);
+        assertFalse(runtime.progress().flag(FLAG));
+        assertFalse(runtime.movement().isWalkable(GATE));
+        assertFalse(runtime.movement().isWalkable(second));
+        assertTrue(runtime.progress().completedOnce().contains(new GameProgress.EventKey("a", "close")));
+    }
+
+    @Test void defaultOpenPolarityUsesExplicitStateAndPersistsAcrossReload() {
+        var group = new DynamicObstacles.Group("gate", List.of(GATE), FLAG, true);
+        // Region interaction queues all candidates; use two separate control regions.
+        // The opening control is a solid wall switch so facing it cannot enter its tile.
+        var collision = new CollisionMap(new TileMap(8, 8, 32), Set.of(t(7, 7), t(1, 3)));
+        var regions = Map.of("gate", GridRegion.tile("gate", GATE), "switch", GridRegion.tile("switch", t(1, 3)));
+        var a = new EventMap("a", collision, t(0, 0), Map.of(), regions,
+            List.of(toggleEvent("close", "gate", true, false), toggleEvent("open", "switch", false, true)),
+            Map.of(), Set.of(), Map.of(), Set.of(), Map.of(), List.of(group));
+        var catalog = catalog(a, map("b", List.of(), List.of()));
+        var runtime = restored(catalog, "a", t(2, 3), Map.of());
+        assertTrue(runtime.movement().isWalkable(GATE));
+        runtime.advanceFrame(0, INTERACT);
+        assertFalse(runtime.movement().isWalkable(GATE));
+        assertTrue(runtime.progress().flag(FLAG));
+        runtime = RuntimeCoordinator.restore(catalog, runtime.snapshot());
+        runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
+        runtime.advanceFrame(0, new RuntimeCoordinator.Input(LEFT, null, false, false, List.of()));
+        assertEquals(t(2, 3), runtime.movement().position(EventMap.PLAYER_ID));
+        assertEquals(LEFT, runtime.facing(EventMap.PLAYER_ID));
+        runtime.advanceFrame(0, INTERACT);
+        assertTrue(runtime.movement().isWalkable(GATE));
+        assertFalse(runtime.progress().flag(FLAG));
+        runtime.resetMap("b", t(0, 0));
+        runtime.resetMap("a", t(0, 0));
+        assertTrue(runtime.movement().isWalkable(GATE));
+    }
+
+    @Test void prospectiveFlagRejectionDoesNotPublishOrConsumeOnce() {
+        var a = map("a", List.of(group(FLAG, GATE)),
+            List.of(interaction("open", List.of(new SetObstacle("gate", false)))));
+        var catalog = new EventCatalog(Map.of("a", a));
+        var saved = new RuntimeCoordinator.Snapshot("a", Map.of(EventMap.PLAYER_ID, t(2, 3)),
+            Map.of(EventMap.PLAYER_ID, RIGHT), Map.of(), Set.of(), Set.of());
+        var runtime = RuntimeCoordinator.restore(catalog, saved, () -> null, flags -> {
+            throw new IllegalStateException("test rejects prospective state");
+        });
+        runtime.advanceFrame(0, INTERACT);
+        assertEquals(saved, runtime.snapshot());
+        assertFalse(runtime.movement().isWalkable(GATE));
+        assertTrue(runtime.history().stream().anyMatch(trace -> "SET_OBSTACLE".equals(trace.actionType())
+            && trace.outcome() == EventScheduler.Outcome.FAILED));
+    }
+
+    @Test void dedicatedActionRequiresLocalGroupAndExclusiveTerminalPlayerAllEvent() {
+        var action = new SetObstacle("gate", false);
+        assertThrows(IllegalArgumentException.class, () -> new SetObstacle(" ", false));
+        assertThrows(IllegalArgumentException.class, () -> interaction("bad", List.of(action, new Wait(0))));
+        assertThrows(IllegalArgumentException.class, () -> interaction("bad", List.of(new SetFlag("unrelated", true), action)));
+        assertThrows(IllegalArgumentException.class, () -> new EventDefinition("bad",
+            List.of(new RegionInteraction("gate")), List.of(), List.of(action), Eligibility.PLAYER,
+            Repeat.REPEATABLE, 0, LockScope.PARTICIPANTS));
+        assertThrows(IllegalArgumentException.class, () -> new DialogueOption("bad", "Bad", List.of(action)));
+        var a = map("a", List.of(group(FLAG, GATE)), List.of());
+        var b = map("b", List.of(), List.of(interaction("bad", List.of(action))));
+        assertThrows(IllegalArgumentException.class, () -> catalog(a, b));
+    }
+
+    @Test void reservedFlagCannotBeJournalItemTaskOrMigrationState() {
+        var a = map("a", List.of(group(FLAG, GATE)), List.of());
+        var catalog = new EventCatalog(Map.of("a", a));
+        var views = Map.of("a", new ContentPack.MapView("A", Map.of()));
+        var item = new StoryJournal.Item("item", "Item", StoryJournal.Kind.ITEM, FLAG, null);
+        var task = new StoryJournal.Task("task", "Task", true, null, List.of(new StoryJournal.Step(FLAG, "Done")));
+        for (var journal : List.of(new StoryJournal(List.of(item), List.of()),
+                new StoryJournal(List.of(), List.of(task)),
+                new StoryJournal(List.of(), List.of(), List.of(new StoryJournal.Migration("legacy", FLAG))),
+                new StoryJournal(List.of(), List.of(), List.of(new StoryJournal.Migration(FLAG, "legacy"))))) {
+            assertThrows(IllegalArgumentException.class,
+                () -> new ChapterOneMapContent("Test", "Player", "a", catalog, views, journal));
+        }
+        assertDoesNotThrow(() -> new ChapterOneMapContent("Test", "Player", "a", catalog, views));
+    }
+
+    @Test void closeWaitsForAcceptedNpcStepAndRejectsItsSettledOccupancy() {
+        var a = new EventMap("a", COLLISION, t(0, 0), Map.of("npc", t(3, 2)), REGIONS,
+            List.of(interaction("close", List.of(new SetObstacle("gate", true)))),
+            Map.of(), Set.of(), Map.of(), Set.of(), Map.of(), List.of(group(FLAG, GATE)));
+        var catalog = new EventCatalog(Map.of("a", a));
+        var saved = new RuntimeCoordinator.Snapshot("a",
+            Map.of(EventMap.PLAYER_ID, t(2, 3), "npc", t(3, 2)),
+            Map.of(EventMap.PLAYER_ID, RIGHT, "npc", UP), Map.of(FLAG, true), Set.of(), Set.of());
+        var runtime = RuntimeCoordinator.restore(catalog, saved);
+        runtime.advanceFrame(0, new RuntimeCoordinator.Input(null, null, false, false,
+            List.of(new RuntimeCoordinator.MoveInput("npc", UP))));
+        assertTrue(runtime.movement().reservations().containsKey(GATE));
+        runtime.advanceFrame(0, INTERACT);
+        assertNotNull(runtime.activeEvent());
+        assertTrue(runtime.progress().flag(FLAG));
+        runtime.advanceFrame(1, RuntimeCoordinator.Input.NONE);
+        assertEquals(GATE, runtime.movement().position("npc"));
+        assertTrue(runtime.movement().reservations().isEmpty());
+        assertTrue(runtime.progress().flag(FLAG));
+        assertTrue(runtime.history().stream().anyMatch(trace -> "SET_OBSTACLE".equals(trace.actionType())
+            && trace.outcome() == EventScheduler.Outcome.FAILED));
+        assertTrue(runtime.progress().completedOnce().isEmpty());
     }
 }

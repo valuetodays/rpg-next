@@ -107,3 +107,18 @@ F20.02B1 候选：内部构造的障碍地图接通 GameProgress 有效碰撞、
 - 使用 GridMovement 的单一实时旗标读者；路线规划额外接收 effective terrain predicate，静态几何仍为下限，NPC 的占用/预留及步进规则不变；交互只过滤非法站位，不过滤关闭的目标本身，标签仍按静态几何固定。
 - 恢复时专用旗标允许作为已知状态，按存档旗标验证活动实体与所有地图的世界 NPC ledger；拒绝关闭格上的已保存位置，静态重定位不得掩盖非法输入，并保护其旧锚点和 formerBlocked。跨图落点重新按当前旗标构建 movement，NPC passage 双端仍检查。
 - B1 仅开放 Java 内部地图结构（测试初始状态/同版本 snapshot），不提供外置语法或动作，普通剧情写入仍被 EventCatalog 拒绝；B2 继续验证 off-grid ledger 占用、原子提交、会话及外置专用角色隔离，在完整门禁通过前不公开配置。原 A 临时构造拒绝测试从临时 gate 转为实际 runtime fail-closed 碰撞和非法落点拒绝，保留 test ID；无删测或跳过。
+
+## 15. F20.02B1 · 独立工程验收
+
+F20.02B1 [PR #302](https://github.com/valuetodays/rpg-next/pull/302) 已合并，精确 [PR CI #832](https://github.com/valuetodays/rpg-next/actions/runs/52323572433) 与独立 [Main CI #833](https://github.com/valuetodays/rpg-next/actions/runs/52327002319) FULL SUCCESS；实际 main `f857f9a8fd97e663fc0b2f24912c24a0d97b7d29`，两轮实际 165 XML / 805/805（Core 61 XML/358、GDX 104 XML/447），零失败、错误、跳过；保留旧 800 个 test IDs，新五项，PR/Main 805 IDs 与 F15 205 条输出完全一致，scope audit errors=[]。[PR 实证](https://github.com/valuetodays/rpg-next/pull/302#issuecomment-8155318247) / [Main 实证](https://github.com/valuetodays/rpg-next/pull/302#issuecomment-8155494234)。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，非玩家验收。
+
+PR head `c79faabe08b2839c6247d4187c357988746d6925` / preview `a80521377270cdc62c1c05d36cb3267928532444`；PR XML 18061482608 / plan 18059779536 / audit 18061512760 / desktop 18060983417；Main XML 18063038511 / plan 18061294336 / audit 18064720660 / desktop 18063797189。
+
+## 16. F20.02B2a · 专用障碍状态动作候选
+
+F20.02B2a 候选：内部 Java SetObstacle 专用终止动作、当前地图/PLAYER/ALL 独占校验、实际占用与预留保护、off-grid NPC ledger 检查、显式开关及幂等、失败和取消不消耗 ONCE、终止动作 trace、旗标角色隔离（任务/物品/迁移、会话成员与结局）。仍不开放外置配置，普通旗标写入门禁不变。新增七项 Core 隔离回归，预计 165 XML / 812（Core365、GDX447），未本地运行；待精确 PR 和独立 Main FULL 实测。F20.02B2b 扩展严格外置解析、完整内容引用和跨图路线保护；F20.03 工具、F20.04 综合后才启动 F21 实验。正式 v22、数值、图片、剧情、人工集中试玩及既定延期项不变。
+
+将 B2 细分为 B2a（内部事件动作、原子运行时及封闭角色）和 B2b（完整外置配置/语法、作者入口和剩余引用检查）。B2a 仅支持 Java 内部构造，不允许 ContentLoader 解析新动作或障碍字段；在完成 B2b 全部门禁前不开放剧情作者配置。
+
+- SetObstacle(obstacleId, blocked) 只引用本地图组；不是任意 flag 写入，不能放在 CHOICE/并行、不能与其他变更混合，仅允许前置 SAY/WAIT/CONFIRM/PLAY_SOUND，必须为 PLAYER/ALL 顶层末项。终止前按既有逻辑重新判断资格、交互、条件。锁定并等待已接受移动稳定；不强行取消行走，不先修改任何旗标。GridMovement.prepareObstacleChange 再检查完整组当前占用及预留；未显示的当前图世界 NPC ledger 亦不能被关闭覆盖，活跃 NPC 按真实位置而不是过期 ledger 判断。
+- UNCHANGED 不写入；PREPARED 在同一逻辑线程调用 GameProgress 的既有前置校验及一次旗标提交。拒绝以实际 SET_OBSTACLE FAILED trace 记录，不标记 ONCE 成功；取消为 CANCELLED；动作成功在当前图生效。会话与 journal 保证专用旗标不能用于成员、任务、物品、迁移及结局，避免无关副作用。B2b 再完成所有内容解析和引用检查（包括跨章入口保护）；F20.03 补作者诊断和回放。
