@@ -174,3 +174,7 @@ F19.01 已通过 [PR #294](https://github.com/valuetodays/rpg-next/pull/294)（P
 F19.02 候选接入 RESOURCE_TRANSACTION、严格连续子操作解析、引用校验、真实 GameSession 同步提交、失败提示与原有 trace；六项隔离测试覆盖确认取消、成功只一次、费用不足、后续武学/守卫拒绝、溢出/容量、无效配置与终止边界。预计 162 XML / 778（Core335、GDX443），待精确 PR 与独立 Main FULL。工具扩展在 F19.03，综合回归在 F19.04；正式内容 v22、数值、图片、人工集中试玩及既定延期项不变。
 
 沿 §18 契约复用 ResourceChange 与终止动作守卫；只解析白名单 operand，拒绝多余字段、间断编号或超过上限。ContentPack 遍历每个操作校验目录引用。GameSession 先执行已存在的旗标与队伍预检，再以不可变输入准备资源、学习投影与反馈数据，最后同步发布资源并沿已有路径提交守卫及 ONCE。所有准备失败均不发布资源或完成标记，无补偿回滚；技能学习不会改变成员、装备或生存状态。正式指令手册补充语法，完整工具语义留 F19.03。当前未在本地运行 Java25 完整编译，不把候选或预计测试数量当作实测。
+
+### 22.1 首轮编译修正
+
+精确 [PR CI #818](https://github.com/valuetodays/rpg-next/actions/runs/52273065222) 失败于 `:engine-core:compileJava`：事务物品子操作构造调用漏传 item ID，未进入测试。本次补齐 `take(child + "item")`，沿用原 ItemChange 四参数契约，同时消耗该必填配置键；不放宽测试、守卫或 CI。重新等待精确 FULL 门禁。

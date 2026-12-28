@@ -889,7 +889,7 @@ public final class ContentLoader {
             ResourceChange operation = switch (type) {
                 case "GAIN_MONEY", "SPEND_MONEY" -> new MoneyChange(type.equals("GAIN_MONEY"),
                     Long.parseLong(take(child + "amount")), null);
-                case "GAIN_ITEM", "TAKE_ITEM" -> new ItemChange(type.equals("GAIN_ITEM"),
+                case "GAIN_ITEM", "TAKE_ITEM" -> new ItemChange(type.equals("GAIN_ITEM"), take(child + "item"),
                     Integer.parseInt(take(child + "quantity")), null);
                 case "LEARN_SKILL" -> new LearnSkill(take(child + "target"), take(child + "skill"), null);
                 default -> throw new IllegalArgumentException("Unsupported transaction operation: " + child + type);
