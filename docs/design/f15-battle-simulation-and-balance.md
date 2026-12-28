@@ -127,3 +127,18 @@ BASIC_V1 每个实际场景独立 seed=0..99、上限 128 回合；每组重复�
 compare 使用八条既有完整路线（真实新局，route/encounter 首个实际战前场景），每个来源同样的初始状态分别独立运行 BASIC_V1、TACTICAL_V1，按相同 seed 与回合上限配对；无触发/未观测定义保留路线与状态，不生成样本。比较格式 battle-sim-compare-v1：metadata 记录真实 Git、内容来源、revision、策略、参数、路线及定义/来源/样本/配对计数；encounters 每 route/encounter 一行；summary、samples 保持原字段但以 scenario 和 policy 区分；额外 pair-summary 每场景一行（配对数、结束类型变化数、平均回合/结束 HP/MP/倒地差与累计药品单位差），pair-samples 每场景每 seed 一行（双终态和各项差）。所有差为 TACTICAL 减 BASIC，数值仅开发观测；不汇总混合路线或以固定策略推断玩家最优行动。不假定不同策略动作序列消耗相同随机数。绑定源 ID、seed、回合上限与初始 HP/MP 校验，异常整次失败。
 
 沿用单次新报告目录、路径重叠与重定向拒绝、临时档和失败清理、文本 CSV 公式防护，外置内容只读，未触发及失败不伪作数据。两项新增回归：compare 参数、八路线行数、六份报告重复一致、逐 seed 关联双原始样本与重算每组差值；外置包 compare 全文件哈希不变以及重叠拒绝。目标 738 项，以两轮 FULL XML 为准。03C 才评估隔离候选数值实验，不直接调整正式产品数值。
+
+
+### 7.12 F15.03B2 最终工程验收
+
+[PR #278](https://github.com/valuetodays/rpg-next/pull/278) base d1173a16102f67e2f53e629745489513e5d3bf31、head aa218e867462ca629fdbd9a6fce70d5c7e54e419、preview 146700a533778b9e60d2a87a91850212712378f7；[PR #780](https://github.com/valuetodays/rpg-next/actions/runs/52233109675) 与 [Main #781](https://github.com/valuetodays/rpg-next/actions/runs/52233719875)（main 9896693e41c74446884c7fcf4ad77f0da8d6282c）均 FULL SUCCESS。实际 plan/audit/XML artifacts：PR 18023953619 / 18025346268 / 18025052610；main 18025810512 / 18024134011 / 18025906242。两轮各 156 XML、738/738（Core 302、GDX 436），零失败、错误、跳过；旧 736 项全部保留、新增 2，PR/main 测试标识及 168 条 F15 统计输出完全一致。五阶段、required build 成功，audit errors=[]，desktop BLOCKED_ENVIRONMENT。
+
+实际 F15_COMPARE_CSV 八路线、64 条定义记录、12 个实际来源、48 样本、24 配对，逐 seed 关联与差值重算一致，六份 CSV 重复完全一致；F15_COMPARE_EXTERNAL 26 项文件/目录快照不变、重叠拒绝；外置模式 24 样本、12 配对。原 02B 单场报告回归保留。工程证据非人工玩家验收。
+
+### 7.13 F15.03C 单因素隔离候选实验
+
+先采用最小可解释实验，而非自动搜寻或调整难度。正式 v22 的 chapter_hired / chapter_shortknife 原始攻击 8，使用两个独立导出的临时内容包将单项值分别设为 6、10（仅实验扰动 ±2，不是数值调整提案或玩家体验目标）。从临时包 manifest 定位 encounters JSON，按 encounter/enemy ID 精确修改一个字段并生成独立 revision 后经原 StoryContentBundle.load 实际加载。比较分类规则完整扁平映射，含奖励与掉落，严格只允许一个键变化；逐文件 SHA-256 严格只允许 manifest、encounters 文件变化，其他遭遇加载定义不变。候选是 JUnit 临时目录内容，不提交候选包或修改正式资源；测试 ID 仅在开发侧。
+
+对未改动的基线外置包，使用既有八条完整路线真实 round-zero 观测，选择每条路线该遭遇的首个来源。冻结参与队伍、HP/MP、装备属性、状态、技能、共享背包、药品与逃跑规则；候选通过实际内容加载取得该遭遇敌方 Entry，构造反事实战斗。保留路线/地图/事件 ID，候选 scenario 绑定独立 revision。不得以修改过的候选重跑剧情假装已完成路线；不得回写原始路线或存档。基线及两候选各用 BASIC_V1、TACTICAL_V1，seed 0..19，最大 128 回合；八来源 × 两策略 × 三版本 × 20 = 960 个计数样本，两个候选分别与同源同策略基线配对 = 640 配对；确定性重跑不计入样本数。所有终态含超时，输出双端结束计数、结束类型变化数、平均回合、结束 HP/MP 差、累计倒地与药品消耗单位差（候选减基线）。不从有限策略和 seed 推断玩家胜率，也不要求攻击变化必然单调改善每个指标；不同路径可能消耗不同随机数，不据此做正式产品难度决定。
+
+新增 2 项回归：临时包差异与真实加载、八条路线冻结输入及同 seed 配对 / 候选重跑一致 / 实验后三个包完整文件哈希不变。预计 740 项（Core 302、GDX 438），实际以两轮 FULL XML 为准。先验证该方法，不新增 CLI、生产 Java、正式内容、数值、存档或 CI/Ruleset 变更；可复用候选报告入口是否需要另行评估。

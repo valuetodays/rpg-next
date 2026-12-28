@@ -187,4 +187,173 @@ class BattleObservationsTest {
         assertThrows(IllegalArgumentException.class, () -> BattleObservations.simulate(scenario, Policy.BASIC_V1, 0, 1001, 1));
         assertThrows(ArithmeticException.class, () -> BattleObservations.simulate(scenario, Policy.BASIC_V1, Long.MAX_VALUE, 2, 1));
     }
+
+    private static final String EXPERIMENT_ENCOUNTER = "chapter_hired";
+    private static final String EXPERIMENT_ENEMY = "chapter_shortknife";
+
+    private static Map<String, String> snapshot(Path root) throws Exception {
+        var result = new java.util.TreeMap<String, String>();
+        try (var paths = java.nio.file.Files.walk(root)) {
+            for (Path path : paths.filter(java.nio.file.Files::isRegularFile).toList()) {
+                result.put(root.relativize(path).toString().replace('\\', '/'),
+                    java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(java.nio.file.Files.readAllBytes(path))));
+            }
+        }
+        return result;
+    }
+
+    private static com.badlogic.gdx.utils.JsonValue byId(com.badlogic.gdx.utils.JsonValue array, String id) {
+        var matches = ClassifiedRuleFiles.array(array).stream()
+            .filter(value -> id.equals(value.getString("id"))).toList();
+        assertEquals(1, matches.size(), "Expected exactly one definition: " + id);
+        return matches.getFirst();
+    }
+
+    private static StoryContentBundle attackCandidate(Path path, StoryContentBundle baseline, Path baselinePath,
+                                                       String encounterId, String enemyId, int attack) throws Exception {
+        StoryContentBundle.exportBundled(path);
+        String rules = baseline.manifest().rules().get("encounters");
+        var root = ClassifiedRuleFiles.readJson(rules, StoryContentBundle.directory(path));
+        var encounter = byId(root.get("encounters"), encounterId);
+        var enemy = byId(encounter.get("enemies"), enemyId);
+        int original = enemy.getInt("attack");
+        assertNotEquals(original, attack);
+        enemy.remove("attack");
+        enemy.addChild("attack", new com.badlogic.gdx.utils.JsonValue((long) attack));
+        java.nio.file.Files.writeString(path.resolve(rules),
+            root.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json));
+        Path manifest = path.resolve(StoryContentBundle.MANIFEST);
+        String revision = baseline.manifest().revision();
+        String candidateRevision = revision + "-f15-atk-" + attack;
+        String originalManifest = java.nio.file.Files.readString(manifest);
+        assertTrue(originalManifest.lines().anyMatch(line -> line.equals("revision=" + revision)));
+        java.nio.file.Files.writeString(manifest,
+            originalManifest.replace("revision=" + revision, "revision=" + candidateRevision));
+        var candidate = StoryContentBundle.load(path);
+        assertEquals(candidateRevision, candidate.manifest().revision());
+        // Compare the complete flattened rule contract, including rewards, not just the target enemy.
+        var expected = new java.util.HashMap<>(ClassifiedRuleFiles.load(baseline.manifest().rules(),
+            StoryContentBundle.directory(baselinePath)));
+        String key = "encounter." + encounterId + ".enemy." + enemyId + ".attack";
+        assertEquals(Integer.toString(original), expected.put(key, Integer.toString(attack)));
+        assertEquals(expected, ClassifiedRuleFiles.load(candidate.manifest().rules(), StoryContentBundle.directory(path)));
+        var before = snapshot(baselinePath);
+        var after = snapshot(path);
+        assertEquals(before.keySet(), after.keySet());
+        assertEquals(java.util.Set.of(StoryContentBundle.MANIFEST, rules),
+            before.keySet().stream().filter(file -> !before.get(file).equals(after.get(file)))
+                .collect(java.util.stream.Collectors.toSet()));
+        var loaded = candidate.base().battle().encounter(encounterId).enemies().stream()
+            .filter(entry -> entry.definition().id().equals(enemyId)).findFirst().orElseThrow();
+        assertEquals(attack, loaded.definition().attack());
+        for (var entry : baseline.base().battle().encounters().entrySet()) {
+            if (!entry.getKey().equals(encounterId)) {
+                assertEquals(entry.getValue(), candidate.base().battle().encounter(entry.getKey()));
+            }
+        }
+        System.out.println("F15_CANDIDATE_ISOLATION revision=" + candidateRevision + " encounter=" + encounterId
+            + " enemy=" + enemyId + " attack=" + original + "->" + attack + " files=" + before.size()
+            + " changedFiles=2 changedRuleKeys=1");
+        return candidate;
+    }
+
+    private static BattleObservations.Source frozenCandidate(BattleObservations.Source source,
+                                                                StoryContentBundle candidate) {
+        var original = source.scenario();
+        var encounter = candidate.base().battle().encounter(source.encounter());
+        var entries = new java.util.ArrayList<>(original.entries().stream()
+            .filter(entry -> entry.definition().side() == CombatantDefinition.Side.PARTY).toList());
+        entries.addAll(encounter.enemies());
+        assertEquals(original.escapeChance(), encounter.escapeChance());
+        var scenario = new Scenario(original.id() + "/" + candidate.manifest().revision(), entries,
+            original.bag(), original.medicines(), original.escapeChance());
+        return new BattleObservations.Source(source.encounter(), source.route(), source.map(), source.event(), scenario);
+    }
+
+    @Test void isolatedCandidateChangesOnlyOneClassifiedRuleAndItsRevision() throws Exception {
+        Path path = work.resolve("baseline");
+        StoryContentBundle.exportBundled(path);
+        var baseline = StoryContentBundle.load(path);
+        var before = snapshot(path);
+        var enemy = baseline.base().battle().encounter(EXPERIMENT_ENCOUNTER).enemies().stream()
+            .filter(entry -> entry.definition().id().equals(EXPERIMENT_ENEMY)).findFirst().orElseThrow();
+        assertEquals(8, enemy.definition().attack());
+        attackCandidate(work.resolve("low"), baseline, path, EXPERIMENT_ENCOUNTER, EXPERIMENT_ENEMY, 6);
+        attackCandidate(work.resolve("high"), baseline, path, EXPERIMENT_ENCOUNTER, EXPERIMENT_ENEMY, 10);
+        assertEquals(before, snapshot(path));
+        assertEquals(baseline.base().battle(), StoryContentBundle.load((Path) null).base().battle());
+    }
+
+    @Test void isolatedCandidatesUseFrozenRealRouteStatesAndEqualSeedPairs() throws Exception {
+        Path path = work.resolve("baseline");
+        StoryContentBundle.exportBundled(path);
+        var baseline = StoryContentBundle.load(path);
+        var before = snapshot(path);
+        var candidates = List.of(
+            attackCandidate(work.resolve("low"), baseline, path, EXPERIMENT_ENCOUNTER, EXPERIMENT_ENEMY, 6),
+            attackCandidate(work.resolve("high"), baseline, path, EXPERIMENT_ENCOUNTER, EXPERIMENT_ENEMY, 10));
+        var lowBefore = snapshot(work.resolve("low"));
+        var highBefore = snapshot(work.resolve("high"));
+        var catalogs = BattleObservations.captureEachRoute(baseline, work.resolve("routes"));
+        int sources = 0;
+        int samples = 0;
+        int pairCount = 0;
+        for (var catalog : catalogs) {
+            var source = catalog.observed().get(EXPERIMENT_ENCOUNTER);
+            assertNotNull(source);
+            sources++;
+            for (var policy : List.of(Policy.BASIC_V1, Policy.TACTICAL_V1)) {
+                var base = BattleObservations.simulate(source.scenario(), policy, 0, 20, 128);
+                samples += base.samples().size();
+                for (var candidate : candidates) {
+                    var variant = frozenCandidate(source, candidate);
+                    var first = source.scenario().newBattle(0);
+                    var next = variant.scenario().newBattle(0);
+                    assertEquals(first.combatants().stream().filter(v -> v.definition().side()
+                        == CombatantDefinition.Side.PARTY).toList(), next.combatants().stream()
+                        .filter(v -> v.definition().side() == CombatantDefinition.Side.PARTY).toList());
+                    assertEquals(first.bag(), next.bag());
+                    assertEquals(first.medicines(), next.medicines());
+                    assertEquals(first.awaitingCommands(), next.awaitingCommands());
+                    var batch = BattleObservations.simulate(variant.scenario(), policy, 0, 20, 128);
+                    assertEquals(batch, BattleObservations.simulate(variant.scenario(), policy, 0, 20, 128));
+                    var pairs = BattleObservations.pair(source, base, variant, batch);
+                    assertEquals(20, pairs.size());
+                    for (var pair : pairs) {
+                        assertEquals(pair.baseline().hpBefore(), pair.comparison().hpBefore());
+                        assertEquals(pair.baseline().mpBefore(), pair.comparison().mpBefore());
+                    }
+                    assertEquals(20, batch.counts().values().stream().mapToInt(Integer::intValue).sum());
+                    samples += batch.samples().size();
+                    pairCount += pairs.size();
+                    long changed = pairs.stream().filter(pair -> pair.baseline().end() != pair.comparison().end()).count();
+                    double rounds = pairs.stream().mapToInt(pair -> pair.comparison().rounds()
+                        - pair.baseline().rounds()).average().orElseThrow();
+                    double hp = pairs.stream().mapToLong(pair -> pair.comparison().hpAfter()
+                        - pair.baseline().hpAfter()).average().orElseThrow();
+                    double mp = pairs.stream().mapToLong(pair -> pair.comparison().mpAfter()
+                        - pair.baseline().mpAfter()).average().orElseThrow();
+                    long fallen = pairs.stream().mapToLong(pair -> pair.comparison().fallen()
+                        - pair.baseline().fallen()).sum();
+                    long consumed = batch.samples().stream().flatMap(row -> row.consumed().values().stream())
+                        .mapToLong(Integer::longValue).sum() - base.samples().stream()
+                        .flatMap(row -> row.consumed().values().stream()).mapToLong(Integer::longValue).sum();
+                    System.out.println("F15_CANDIDATE_PAIR revision=" + candidate.manifest().revision()
+                        + " scenario=" + source.scenario().id() + " policy=" + policy + " n=" + pairs.size()
+                        + " base=" + base.counts() + " candidate=" + batch.counts() + " changedEnd=" + changed
+                        + " meanRoundDelta=" + rounds + " meanHpEndDelta=" + hp + " meanMpEndDelta=" + mp
+                        + " fallenDelta=" + fallen + " medicineUnitsDelta=" + consumed);
+                }
+            }
+        }
+        assertEquals(8, sources);
+        assertEquals(960, samples);
+        assertEquals(640, pairCount);
+        assertEquals(before, snapshot(path));
+        assertEquals(lowBefore, snapshot(work.resolve("low")));
+        assertEquals(highBefore, snapshot(work.resolve("high")));
+        System.out.println("F15_CANDIDATE_MATRIX routes=" + catalogs.size() + " sources=" + sources
+            + " policies=2 candidates=2 samples=" + samples + " pairs=" + pairCount + " packsUnchanged=true");
+    }
 }
