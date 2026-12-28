@@ -166,7 +166,18 @@ final class StoryBrowser {
                 put("<b>", esc(say.speaker()), "</b>　", esc(say.text()));
             } else if (a instanceof DialogueChoice choice) {
                 put("<b>选择</b>　", esc(choice.prompt()));
-                choice.options().forEach(option -> put("<br>", esc(option.id()), "　", esc(option.label())));
+                if (choice.defaultId() != null) {
+                    put("<br>默认　", esc(choice.defaultId()));
+                }
+                for (var option : choice.options()) {
+                    put("<br>", esc(option.id()), "　", esc(option.label()));
+                    if (option.when() != null) {
+                        put("　", esc(option.when().source()), "　", esc(option.unavailable().name()));
+                        if (option.reason() != null) {
+                            put("　", esc(option.reason()));
+                        }
+                    }
+                }
             } else if (a instanceof ConfirmChoice confirm) {
                 put("<b>确认</b>　", esc(confirm.prompt()));
             } else if (a instanceof Parallel group) {

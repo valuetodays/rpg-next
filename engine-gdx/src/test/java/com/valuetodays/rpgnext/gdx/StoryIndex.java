@@ -22,6 +22,7 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
         @Override public String toString() { return id + "=" + value; }
     }
     record Link(String from, String to, String via) {}
+    record Branch(String path, DialogueOption option) {}
     record Node(String map, EventDefinition event, List<Step> steps, List<String> actors,
                 List<Flag> needs, List<Flag> guards, List<Flag> writes) {
         String key() { return map + "/" + event.id(); }
@@ -34,6 +35,28 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                 }
             }
             result.removeAll(needs);
+            return result;
+        }
+
+        List<Branch> conditionalBranches() {
+            var branches = new ArrayList<Branch>();
+            for (var step : steps) {
+                if (step.action() instanceof DialogueChoice choice) {
+                    for (var option : choice.options()) {
+                        if (option.when() != null) {
+                            branches.add(new Branch(step.path() + "." + option.id(), option));
+                        }
+                    }
+                }
+            }
+            return List.copyOf(branches);
+        }
+
+        Set<Flag> branchFlags() {
+            var result = new LinkedHashSet<Flag>();
+            for (var branch : conditionalBranches()) {
+                result.addAll(flags(branch.option().when().expression(), true, false));
+            }
             return result;
         }
 
@@ -128,6 +151,14 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                 actors.add(c.characterId());
             }
         });
+        event.validateOptionConditions(condition -> {
+            switch (condition) {
+                case PartyMemberCondition c -> actors.add(c.characterId());
+                case StoryStateCondition.CharacterCondition c -> actors.add(c.characterId());
+                case StoryStateCondition.LeaderCondition c -> actors.add(c.characterId());
+                default -> { }
+            }
+        });
         flatten(event.actions(), "", steps);
         for (var step : steps) {
             var action = step.action();
@@ -216,6 +247,38 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                     }
                 }
             });
+            for (var branch : node.conditionalBranches()) {
+                String prefix = "对白分支 " + branch.path() + " ";
+                var expression = branch.option().when().expression();
+                for (var flag : flags(expression, true, false)) {
+                    connect(writers, edges, node, flag, prefix);
+                }
+                for (var atom : expression.atoms().toList()) {
+                    var condition = atom.condition();
+                    if (condition instanceof VariableCondition v) {
+                        for (String from : variableSources.getOrDefault(v.id(), List.of())) {
+                            edges.add(new Link(from, node.key(), prefix + "整数变量 " + v.id()));
+                        }
+                    }
+                    String taskId = switch (condition) {
+                        case StoryStateCondition.TaskStateCondition c -> c.taskId();
+                        case StoryStateCondition.TaskStageCondition c -> c.taskId();
+                        default -> null;
+                    };
+                    var task = taskId == null ? null : tasks.get(taskId);
+                    if (task != null) {
+                        var observed = new LinkedHashSet<String>();
+                        if (task.startFlag() != null) {
+                            observed.add(task.startFlag());
+                        }
+                        task.steps().forEach(step -> observed.add(step.doneFlag()));
+                        for (String flag : observed) {
+                            connect(writers, edges, node, new Flag(flag, true), prefix + "任务状态 " + taskId + " ");
+                            connect(writers, edges, node, new Flag(flag, false), prefix + "任务状态 " + taskId + " ");
+                        }
+                    }
+                }
+            }
             for (var read : node.variableReads()) {
                 for (var from : variableSources.getOrDefault(read.id(), List.of())) {
                     edges.add(new Link(from, node.key(), "整数变量 " + read.id()));

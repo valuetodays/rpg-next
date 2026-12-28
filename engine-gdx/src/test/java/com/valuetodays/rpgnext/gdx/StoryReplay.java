@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public final class StoryReplay {
     private static final Map<String, Integer> ARITY = Map.ofEntries(
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
-        Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("battle", 1), Map.entry("saveReload", 0),
+        Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("saveReload", 0),
         Map.entry("state", 2), Map.entry("var", 2), Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
         Map.entry("bag", 2), Map.entry("equip", 2), Map.entry("silver", 1), Map.entry("party", 2),
         Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("task", 2), Map.entry("complete", 1));
@@ -96,6 +96,17 @@ public final class StoryReplay {
                     }
                     case "drain" -> p.drain();
                     case "choose" -> choose(p, a[1]);
+                    case "choice" -> {
+                        var r = awaitChoice(p);
+                        var authored = r.dialogueChoice();
+                        assertNotNull(authored, "Expected CHOICE");
+                        assertTrue(authored.options().stream().anyMatch(o -> o.id().equals(a[1])), "Unknown option");
+                        var view = r.dialogueChoiceView();
+                        var visible = view.options().stream().filter(o -> o.id().equals(a[1])).findFirst().orElse(null);
+                        String actual = visible == null ? "HIDDEN" : !visible.enabled() ? "DISABLED"
+                            : a[1].equals(view.selectedId()) ? "SELECTED" : "ENABLED";
+                        assertEquals(a[2], actual);
+                    }
                     case "battle" -> {
                         assertEquals(GameSession.Mode.BATTLE, game.mode());
                         assertEquals(a[1], game.runtime().battleRequest().encounterId());
@@ -145,29 +156,33 @@ public final class StoryReplay {
         System.out.println("F13_REPLAY " + name + " steps=" + count + " map=" + p.map());
     }
 
-    private static void choose(ChapterOnePlaythroughTest.Playthrough p, String option) {
+    private static RuntimeCoordinator awaitChoice(ChapterOnePlaythroughTest.Playthrough p) {
         for (int step = 0; step < 16384; step++) {
             var r = p.game.runtime();
             assertNotNull(r.activeEvent(), "No active choice");
             if (r.choicePrompt() != null || r.dialogueChoice() != null) {
-                boolean cancel = option.equals("cancel");
-                if (!cancel && r.dialogueChoice() != null) {
-                    var ids = r.dialogueChoiceView().enabledIds();
-                    assertTrue(ids.contains(option), "Unknown or unavailable option: " + option);
-                    for (int i = 0; i < ids.size() && !option.equals(r.dialogueChoiceView().selectedId()); i++) {
-                        p.update(0, new RuntimeCoordinator.Input(Direction.DOWN, null, false, false, List.of()));
-                    }
-                    assertEquals(option, r.dialogueChoiceView().selectedId());
-                } else if (!cancel) {
-                    assertEquals("confirm", option);
-                }
-                p.update(0, new RuntimeCoordinator.Input(null, null, false, !cancel, List.of(), cancel));
-                return;
+                return r;
             }
             assertEquals(GameSession.Mode.EXPLORING, p.game.mode());
             p.update(.01, new RuntimeCoordinator.Input(null, null, false, r.dialogue() != null || r.prop() != null, List.of()));
         }
-        fail("Choice did not appear");
+        return fail("Choice did not appear");
+    }
+
+    private static void choose(ChapterOnePlaythroughTest.Playthrough p, String option) {
+        var r = awaitChoice(p);
+        boolean cancel = option.equals("cancel");
+        if (!cancel && r.dialogueChoice() != null) {
+            var ids = r.dialogueChoiceView().enabledIds();
+            assertTrue(ids.contains(option), "Unknown or unavailable option: " + option);
+            for (int i = 0; i < ids.size() && !option.equals(r.dialogueChoiceView().selectedId()); i++) {
+                p.update(0, new RuntimeCoordinator.Input(Direction.DOWN, null, false, false, List.of()));
+            }
+            assertEquals(option, r.dialogueChoiceView().selectedId());
+        } else if (!cancel) {
+            assertEquals("confirm", option);
+        }
+        p.update(0, new RuntimeCoordinator.Input(null, null, false, !cancel, List.of(), cancel));
     }
 
     public static void main(String[] args) throws Exception {

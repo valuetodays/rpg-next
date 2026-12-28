@@ -93,6 +93,33 @@ final class StoryDiagnosis {
         };
     }
 
+    static List<String> choices(GameSession game, EventDefinition event) {
+        var flags = game.runtime().progress().flags();
+        var res = resources(game);
+        var rows = new ArrayList<String>();
+        for (var action : event.actions()) {
+            if (action instanceof DialogueChoice choice) {
+                if (choice.options().stream().noneMatch(option -> option.when() != null)) {
+                    continue;
+                }
+                var view = DialogueChoiceView.project(choice, null, flags, res);
+                rows.add("choice " + choice.prompt() + " selected=" + view.selectedId());
+                for (var option : choice.options()) {
+                    var truth = option.when() == null ? ConditionExpression.Truth.TRUE
+                        : EventMatcher.evaluate(option.when(), null, null, flags, res);
+                    var state = truth == ConditionExpression.Truth.TRUE ? "ENABLED"
+                        : option.unavailable().name();
+                    rows.add("option " + option.id() + " " + truth + " " + state
+                        + (option.reason() == null ? "" : " " + option.reason()));
+                    if (option.when() != null) {
+                        rows.addAll(explain(game, option.when()));
+                    }
+                }
+            }
+        }
+        return rows;
+    }
+
     static List<String> front(GameSession game, TilePosition target) {
         var r = game.runtime();
         var positions = r.movement().positions();
@@ -125,6 +152,7 @@ final class StoryDiagnosis {
                     rows.addAll(explain(game, w));
                 }
             }
+            rows.addAll(choices(game, e));
         }
         return rows;
     }
