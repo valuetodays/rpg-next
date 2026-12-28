@@ -93,3 +93,17 @@ F20.01 [PR #300](https://github.com/valuetodays/rpg-next/pull/300) 已合并，�
 F20.02 拆为 A（内部元数据及静态安全校验）与 B（使能运行时、外置配置和指令；必要时可进一步细分但在完整安全路径之前不开放配置）。EventMap record 保存不可变 List，以保持值相等语义；dynamicObstacles() 按该地图静态碰撞建立索引，不保存旗标状态。旧 11 参数构造及其更短重载委托空 List。保护格无论默认开关都拒绝；临时显式 SpawnActor 校验通过展开动作扫描，跨图 TransferMap 双端及世界 NPC crossing 包括 routine 复用现有目录校验。动态 waypoint 与普通可交互目标不是永久出生或传送落点，不一律禁止。
 
 EventCatalog 先收集全局专用旗标再检查任意地图的写入，复用已有 writtenFlags（包括嵌套 CHOICE、COMMIT_FLAGS、CROSS_NPC、RESOURCE_TRANSACTION）。当前批没有专用写入者，B 批仅允许实际 SET_OBSTACLE 写入，继续检查 ContentPack/ChapterOneMapContent 成员、任务、结局及静态重定位等额外语义冲突，补齐实际存读档与工具识别。RuntimeCoordinator 当前明确拒绝非空障碍组的目录，避免未启用功能悄悄按静态碰撞运行；该门禁只在 B 的完整安全路径验收候选中移除，此阶段不可供剧情作者使用。既有正式配置和 runtime 路径无变化。
+
+## 13. F20.02A · 独立工程验收
+
+F20.02A [PR #301](https://github.com/valuetodays/rpg-next/pull/301) 已合并，精确 [PR CI #830](https://github.com/valuetodays/rpg-next/actions/runs/52309546600) 与独立 [Main CI #831](https://github.com/valuetodays/rpg-next/actions/runs/52319667596) FULL SUCCESS，实际 main `fa28c86a0568c97b945b0410d7bab9283d0bb8fc`。两轮实际 165 XML / 800/800（Core 61 XML/353、GDX 104 XML/447），零失败、错误、跳过；全部 test IDs 及 F15 205 条输出一致，scope audit errors=[]。[独立实证](https://github.com/valuetodays/rpg-next/pull/301#issuecomment-8154645939)。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，非玩家验收。
+
+PR head `bc1c6d0651ccf0107d0e4df48f5fc4eb18304b02`，PR XML 18054884012；Main XML 18061246321 / audit 18060417760 / plan 18058604076 / desktop 18059972900。
+
+## 14. F20.02B1 · 运行时有效通行投影候选
+
+F20.02B1 候选：内部构造的障碍地图接通 GameProgress 有效碰撞、脚本 WalkTo、队员入场、NPC 日程、交互站位、跨图与同版本 runtime snapshot（含 off-map NPC、静态重定位入档校验）。不开放外置解析或专用旗标动作，普通旗标写入限制保持。原 A 临时 fail-closed 测试 ID 保留，契约改为运行时实际阻挡及非法落点拒绝；增加五项 Core 隔离回归，预计 165 XML / 805（Core358、GDX447），未本地运行，待精确 PR 与独立 Main FULL 实测。F20.02B2 补齐 SET_OBSTACLE、角色/旗标冲突校验、外置配置及原子关闭后方可开放作者功能；F20.03 工具、F20.04 综合回归后才启动 F21 实验。正式 v22、数值、图片、剧情、人工集中试玩和既定延期项不变。
+
+- 使用 GridMovement 的单一实时旗标读者；路线规划额外接收 effective terrain predicate，静态几何仍为下限，NPC 的占用/预留及步进规则不变；交互只过滤非法站位，不过滤关闭的目标本身，标签仍按静态几何固定。
+- 恢复时专用旗标允许作为已知状态，按存档旗标验证活动实体与所有地图的世界 NPC ledger；拒绝关闭格上的已保存位置，静态重定位不得掩盖非法输入，并保护其旧锚点和 formerBlocked。跨图落点重新按当前旗标构建 movement，NPC passage 双端仍检查。
+- B1 仅开放 Java 内部地图结构（测试初始状态/同版本 snapshot），不提供外置语法或动作，普通剧情写入仍被 EventCatalog 拒绝；B2 继续验证 off-grid ledger 占用、原子提交、会话及外置专用角色隔离，在完整门禁通过前不公开配置。原 A 临时构造拒绝测试从临时 gate 转为实际 runtime fail-closed 碰撞和非法落点拒绝，保留 test ID；无删测或跳过。

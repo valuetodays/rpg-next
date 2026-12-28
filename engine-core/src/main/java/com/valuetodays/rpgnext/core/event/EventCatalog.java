@@ -197,7 +197,7 @@ public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables)
                 new IllegalArgumentException("No world NPC slot: " + mapId + "/" + identity));
     }
 
-    void validateWorldNpcs(Map<String, WorldNpc.State> states) {
+    void validateWorldNpcs(Map<String, WorldNpc.State> states, Map<String, Boolean> flags) {
         if (!worldNpcHomes().keySet().equals(states.keySet())) {
             throw new IllegalArgumentException("Saved world NPC identities differ from content");
         }
@@ -205,7 +205,8 @@ public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables)
             var state = entry.getValue();
             var map = map(state.mapId());
             String slot = worldNpcSlot(map.id(), entry.getKey());
-            if (!map.collision().isWalkable(state.tile())) {
+            if (!map.collision().isWalkable(state.tile())
+                || map.dynamicObstacles().isBlocked(state.tile(), id -> flags.getOrDefault(id, false))) {
                 throw new IllegalArgumentException("Invalid saved world NPC tile: " + entry.getKey());
             }
             NpcRoutine.validateCursor(map.npcRoutines().get(slot), state.cursor());

@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /** Blocking for settled ALL-lock scenes. No direct position writes. */
 final class SceneBlocking {
@@ -45,6 +46,11 @@ final class SceneBlocking {
 
     static ArrayDeque<MoveActor> plan(EventMap map, Map<String, TilePosition> positions, WalkTo walk,
                                       Set<TilePosition> keepClear) {
+        return plan(map, positions, walk, keepClear, tile -> true);
+    }
+
+    static ArrayDeque<MoveActor> plan(EventMap map, Map<String, TilePosition> positions, WalkTo walk,
+                                      Set<TilePosition> keepClear, Predicate<TilePosition> terrainAllows) {
         var start = positions.get(walk.actorId());
         if (start == null) {
             throw new IllegalStateException("Missing walking actor: " + walk.actorId());
@@ -78,7 +84,8 @@ final class SceneBlocking {
                     case DOWN -> new TilePosition(tile.x(), tile.y() - 1);
                 };
                 if (!previous.containsKey(next) && !occupied.contains(next)
-                    && map.collision().grid().contains(next.x(), next.y()) && map.collision().isWalkable(next)) {
+                    && map.collision().grid().contains(next.x(), next.y()) && map.collision().isWalkable(next)
+                    && terrainAllows.test(next)) {
                     previous.put(next, new Step(tile, direction, distance));
                     queue.addLast(next);
                 }

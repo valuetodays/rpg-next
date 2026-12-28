@@ -55,6 +55,8 @@ public record StaticNpcRelocations(List<Rule> rules) {
                     !map.id().equals(to.id()) && map.npcSpawns().containsKey(actor))
                 || !from.collision().isWalkable(rule.fromTile())
                 || from.npcSpawns().containsValue(rule.fromTile())
+                || from.obstacleGroups().stream().anyMatch(group -> group.tiles().contains(rule.fromTile())
+                    || group.tiles().stream().anyMatch(rule.formerBlocked()::contains))
                 || rule.formerBlocked().stream().anyMatch(tile -> !from.collision().isWalkable(tile))) {
                 throw new IllegalArgumentException("Invalid static NPC relocation target: " + actor);
             }
@@ -75,7 +77,8 @@ public record StaticNpcRelocations(List<Rule> rules) {
                 throw new IllegalArgumentException("Saved static NPC relocation shape differs: " + actor);
             }
             // Check the entire incoming occupancy before removing anything, including the obsolete actor.
-            new GridMovement(catalog.map(saved.mapId()).collision(), saved.positions());
+            new GridMovement(catalog.map(saved.mapId()).dynamicObstacles(), saved.positions(),
+                id -> saved.flags().getOrDefault(id, false));
             var positions = new HashMap<>(saved.positions());
             var facing = new HashMap<>(saved.facing());
             positions.remove(actor);

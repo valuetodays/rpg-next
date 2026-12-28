@@ -798,7 +798,7 @@ public final class EventScheduler {
                         actionSucceeded(e, "faced " + face.actorId() + " " + face.direction());
                     }
                     case WalkTo walk -> {
-                        var route = SceneBlocking.plan(map, context.positions(), walk);
+                        var route = SceneBlocking.plan(map, context.positions(), walk, Set.of(), context::terrainAllows);
                         if (route.isEmpty()) {
                             actionSucceeded(e, "already at scene destination");
                         } else {
