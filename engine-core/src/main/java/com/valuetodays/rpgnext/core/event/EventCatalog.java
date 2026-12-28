@@ -20,17 +20,34 @@ public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables)
         if (maps.isEmpty()) {
             throw new IllegalArgumentException("No maps");
         }
+        var obstacleFlags = new HashSet<String>();
+        for (var map : maps.values()) {
+            for (var group : map.obstacleGroups()) {
+                if (!obstacleFlags.add(group.flag()) || variables.definitions().containsKey(group.flag())) {
+                    throw new IllegalArgumentException("Duplicate obstacle flag or variable: " + map.id() + "/" + group.flag());
+                }
+            }
+        }
         var links = new HashMap<GameProgress.EventKey, GameProgress.EventKey>();
         for (var entry : maps.entrySet()) {
             if (!entry.getKey().equals(entry.getValue().id())) {
                 throw new IllegalArgumentException("Map key mismatch");
             }
+            for (var conditions : entry.getValue().npcPresence().values()) {
+                for (var condition : conditions) {
+                    if (obstacleFlags.contains(condition.flagId())) {
+                        throw new IllegalArgumentException("Obstacle flag cannot control NPC presence: " + condition.flagId());
+                    }
+                }
+            }
             for (var event : entry.getValue().events()) {
-                if (!variables.definitions().isEmpty()) {
-                    for (var flag : event.actions().stream().flatMap(a -> EventDefinition.writtenFlags(a).stream()).toList()) {
-                        if (variables.definitions().containsKey(flag)) {
-                            throw new IllegalArgumentException("Duplicate flag/variable ID: " + flag);
-                        }
+                for (var flag : event.actions().stream().flatMap(a -> EventDefinition.writtenFlags(a).stream()).toList()) {
+                    if (variables.definitions().containsKey(flag)) {
+                        throw new IllegalArgumentException("Duplicate flag/variable ID: " + flag);
+                    }
+                    if (obstacleFlags.contains(flag)) {
+                        throw new IllegalArgumentException("Ordinary action cannot write obstacle flag: " + entry.getKey()
+                            + "/" + event.id() + "/" + flag);
                     }
                 }
                 java.util.function.Consumer<Condition> check = c -> {
@@ -62,6 +79,7 @@ public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables)
                             throw new IllegalArgumentException("Unknown destination: " + transfer.mapId());
                         }
                         destination.initialPositions(transfer.spawn());
+                        destination.requireObstacleFree(transfer.spawn(), "transfer arrival " + entry.getKey() + "/" + event.id());
                         if (transfer.arrivalFacing() != null) {
                             var position = (PositionTrigger) event.triggers().getFirst();
                             var source = entry.getValue();
@@ -71,6 +89,7 @@ public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables)
                                 throw new IllegalArgumentException("Directed door requires a walkable single-tile cross-map entry: "
                                     + source.id() + "/" + event.id());
                             }
+                            source.requireObstacleFree(tiles.iterator().next(), "directed door entry " + event.id());
                         }
                         if (transfer.nextEvent() != null) {
                             var next = destination.events().stream()
@@ -133,6 +152,7 @@ public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables)
         if (map == null) {
             throw new IllegalArgumentException("Unknown NPC passage map: " + mapId);
         }
+        map.requireObstacleFree(tile, "world NPC passage " + identity);
         var slot = map.worldNpcs().entrySet().stream().filter(e -> e.getValue().identity().equals(identity))
             .map(Map.Entry::getKey).findFirst().orElseThrow(() ->
                 new IllegalArgumentException("NPC passage requires a slot: " + mapId + "/" + identity));
@@ -140,6 +160,11 @@ public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables)
             || routineKeepClear(maps, map, slot).contains(tile)) {
             throw new IllegalArgumentException("NPC passage tile conflicts with protected geometry: " + mapId + "/" + tile);
         }
+    }
+
+    public Set<String> obstacleFlags() {
+        return maps.values().stream().flatMap(map -> map.obstacleGroups().stream())
+            .map(group -> group.flag()).collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
     public Map<String, WorldNpc.State> worldNpcHomes() {

@@ -81,3 +81,15 @@ F20.00 [PR #299](https://github.com/valuetodays/rpg-next/pull/299) 已合并，�
 - GridMovement 新构造直接使用目录自带 CollisionMap 以防几何不一致，接收只读 Predicate<String>（调用方按 GameProgress 缺失 false）；旧构造使用空目录。DYNAMIC_BLOCKED 追加到 MovementResult，保留既有枚举顺序；现有 RuntimeCoordinator/NpcRoutineRuntime 消费 ACCEPTED 或失败，不需要 switch 分支修改。有效地形查询不混入实体占用；静态失败优先，动态失败不创建预留。
 - 关闭预检同步遍历整组，返回拒绝的格和实体（先遇到的冲突），不修改旗标、占用或移动过程；PREPARED 含专用旗标和目标值，调用方必须在同一 owner thread、无中间移动/旗标动作的边界立即提交，不允许缓存/异步使用预检结果。幂等 UNCHANGED 不写入。当前批只提供纯预检，真实旗标写入的独占性与终止事件成功语义在 F20.02 校验；测试使用隔离 Map 模拟提交而非实际剧情执行。
 - 所有新增 Java if 使用块结构；现有测试不变。尚不接入路线、存档、指令、正式内容或图像，因此不能宣称动态障碍已可在正式游戏中使用。
+
+## 11. F20.01 · 独立工程验收
+
+F20.01 [PR #300](https://github.com/valuetodays/rpg-next/pull/300) 已合并，精确 [PR CI #828](https://github.com/valuetodays/rpg-next/actions/runs/52288349854) 与独立 [Main CI #829](https://github.com/valuetodays/rpg-next/actions/runs/52289557650) FULL SUCCESS，实际 main `4f3229e5de9299c236ec654668e9e213880168b9`。两轮实际 164 XML / 792/792（Core 60 XML/345、GDX 104 XML/447），零失败、错误、跳过；保留 785 个旧 test IDs、新增 7，PR/Main IDs 与 205 条 F15 输出完全一致，scope audit errors=[]。[PR 实证](https://github.com/valuetodays/rpg-next/pull/300#issuecomment-8149371874) / [Main 实证](https://github.com/valuetodays/rpg-next/pull/300#issuecomment-8152438219)。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，非玩家验收。 PR head `8e8e85f599a5f9316a37a903984310a7d027b204` / preview `f93fb780eb7162bdff2474507dc51f16e0b1cf16`；PR XML 18046977849 / plan 18046189656 / audit 18046334809 / desktop 18047586301；Main XML 18048576370 / plan 18048520694 / audit 18046398919 / desktop 18047302764。
+
+## 12. F20.02A · 内部地图元数据及安全校验候选
+
+ F20.02A 候选：EventMap 不可变障碍组元数据与既有构造、EventCatalog 全局专用旗标（禁止普通/嵌套/资源事务写入、整数变量和 NPC presence 冲突）、默认/NPC/显式临时出生格、地图跨图落点、定向门入口及世界 NPC 跨图双端保护。普通交互区域、普通条件与巡逻 waypoint 仍允许。为避免未接通的动态状态被忽略，本批 RuntimeCoordinator 对非空障碍目录 fail closed；不解析外置障碍和 SET_OBSTACLE。8 项 Core 隔离回归，预计 165 XML / 800（Core353、GDX447），未本地编译运行（当前环境无 JDK 编译器），以两轮 FULL 实际 XML 为准。F20.02B 接通有效碰撞/全部运行时路线、存档和专用旗标事务后方可开放外置配置；F20.03 工具、F20.04 综合后才启动 F21 实验。正式 v22、战斗数值、图片、剧情、人工集中试玩及既定延期项不变。
+
+F20.02 拆为 A（内部元数据及静态安全校验）与 B（使能运行时、外置配置和指令；必要时可进一步细分但在完整安全路径之前不开放配置）。EventMap record 保存不可变 List，以保持值相等语义；dynamicObstacles() 按该地图静态碰撞建立索引，不保存旗标状态。旧 11 参数构造及其更短重载委托空 List。保护格无论默认开关都拒绝；临时显式 SpawnActor 校验通过展开动作扫描，跨图 TransferMap 双端及世界 NPC crossing 包括 routine 复用现有目录校验。动态 waypoint 与普通可交互目标不是永久出生或传送落点，不一律禁止。
+
+EventCatalog 先收集全局专用旗标再检查任意地图的写入，复用已有 writtenFlags（包括嵌套 CHOICE、COMMIT_FLAGS、CROSS_NPC、RESOURCE_TRANSACTION）。当前批没有专用写入者，B 批仅允许实际 SET_OBSTACLE 写入，继续检查 ContentPack/ChapterOneMapContent 成员、任务、结局及静态重定位等额外语义冲突，补齐实际存读档与工具识别。RuntimeCoordinator 当前明确拒绝非空障碍组的目录，避免未启用功能悄悄按静态碰撞运行；该门禁只在 B 的完整安全路径验收候选中移除，此阶段不可供剧情作者使用。既有正式配置和 runtime 路径无变化。
