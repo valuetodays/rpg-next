@@ -4,6 +4,7 @@ import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Status;
 import com.valuetodays.rpgnext.core.character.Attributes;
+import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.event.WorldNpc;
@@ -23,7 +24,8 @@ import java.util.*;
  */
 public final class SaveFile {
     private static final int MAGIC = 0x5250474e;
-    public static final int VERSION = 5;
+    public static final int VERSION = 6;
+    private static final int WITH_VARIABLES = 5;
     private static final int WITHOUT_VARIABLES = 4;
     private static final int MAX_BYTES = 1024 * 1024;
     private static final int MAX_ENTRIES = 4096;
@@ -45,8 +47,10 @@ public final class SaveFile {
         var bytes = new ByteArrayOutputStream();
         try (var out = new DataOutputStream(bytes)) {
             out.writeInt(MAGIC);
-            out.writeInt(save.world().variables().isEmpty() ? WITHOUT_VARIABLES : VERSION);
-            encode(out, save);
+            int version = save.characters().values().stream().anyMatch(person -> !person.learnedSkillIds().isEmpty())
+                ? VERSION : save.world().variables().isEmpty() ? WITHOUT_VARIABLES : WITH_VARIABLES;
+            out.writeInt(version);
+            encode(out, save, version);
         }
         byte[] payload = bytes.toByteArray();
         if (payload.length > MAX_BYTES - 32) {
@@ -86,7 +90,7 @@ public final class SaveFile {
         try (var in = new DataInputStream(new ByteArrayInputStream(payload))) {
             int magic = in.readInt();
             int version = in.readInt();
-            if (magic != MAGIC || (version != WITHOUT_VARIABLES && version != VERSION)) {
+            if (magic != MAGIC || (version != WITHOUT_VARIABLES && version != WITH_VARIABLES && version != VERSION)) {
                 throw new IOException("Unsupported save format");
             }
             var save = decode(in, version);
@@ -107,7 +111,7 @@ public final class SaveFile {
         }
     }
 
-    private static void encode(DataOutputStream out, GameSave save) throws IOException {
+    private static void encode(DataOutputStream out, GameSave save, int version) throws IOException {
         var w = save.world();
         out.writeUTF(w.mapId());
         out.writeInt(w.positions().size());
@@ -182,11 +186,30 @@ public final class SaveFile {
             out.writeUTF(assignment.scope());
             out.writeUTF(assignment.identity());
         }
-        if (!w.variables().isEmpty()) {
+        if (version >= WITH_VARIABLES) {
             out.writeInt(w.variables().size());
             for (var entry : new TreeMap<>(w.variables()).entrySet()) {
                 out.writeUTF(entry.getKey());
                 out.writeInt(entry.getValue());
+            }
+        }
+        if (version == VERSION) {
+            var learned = new TreeMap<String, GameSave.Person>();
+            save.characters().forEach((id, person) -> {
+                if (!person.learnedSkillIds().isEmpty()) {
+                    learned.put(id, person);
+                }
+            });
+            if (learned.size() > BattleContent.MAX_ROSTER) {
+                throw new IOException("Too many learned skill characters");
+            }
+            out.writeInt(learned.size());
+            for (var entry : learned.entrySet()) {
+                out.writeUTF(entry.getKey());
+                out.writeInt(entry.getValue().learnedSkillIds().size());
+                for (var id : entry.getValue().learnedSkillIds()) {
+                    out.writeUTF(id);
+                }
             }
         }
     }
@@ -248,13 +271,35 @@ public final class SaveFile {
             scopes.add(new GameSave.LeaderScope(in.readUTF(), in.readUTF()));
         }
         var variables = new HashMap<String, Integer>();
-        if (version == VERSION) {
+        if (version >= WITH_VARIABLES) {
             int size = count(in);
-            if (size == 0) {
+            if (version == WITH_VARIABLES && size == 0) {
                 throw new IOException("Empty variable table");
             }
             for (int i = 0; i < size; i++) {
                 unique(variables, in.readUTF(), in.readInt());
+            }
+        }
+        if (version == VERSION) {
+            int size = count(in);
+            if (size == 0 || size > BattleContent.MAX_ROSTER) {
+                throw new IOException("Invalid learned skill character count");
+            }
+            var seen = new HashSet<String>();
+            for (int i = 0; i < size; i++) {
+                String who = in.readUTF();
+                unique(seen, who);
+                var person = people.get(who);
+                int skills = count(in);
+                if (person == null || skills == 0 || skills > CharacterState.MAX_LEARNED_SKILLS) {
+                    throw new IOException("Invalid learned skill record");
+                }
+                var ids = new ArrayList<String>();
+                for (int k = 0; k < skills; k++) {
+                    ids.add(in.readUTF());
+                }
+                people.put(who, new GameSave.Person(person.experience(), person.permanent(), person.hp(),
+                    person.mp(), person.statuses(), person.equipment(), ids));
             }
         }
         return new GameSave(new RuntimeCoordinator.Snapshot(map, positions, facing, flags, once, perLoad,

@@ -4,7 +4,11 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F18.01 accepted / F18.02A catalog candidate
+## Current handoff · F18.02A accepted / F18.02B save candidate
+
+[F18–F20 计划及验收](docs/design/f18-f20-engine-capabilities.md)：F18.02A 工程验收完成：PR #288 / PR #800 / Main #801 FULL SUCCESS，实际 main aad0db8d891a66f58195661c49104c0004694db5，两轮各 157 XML 748/748（Core309、GDX439），原 745 项全保留、F15 205 条输出一致，审计无错误。[实际验收证据](https://github.com/valuetodays/rpg-next/pull/288#issuecomment-8144158744)。本轮 F18.02B 增加独立习得武学 ID 的同版本持久化，v6 仅用于有独立学习记录的角色存档；既有 v4/v5 契约保留，不新增跨版迁移，新增五项候选测试，待两轮 FULL。F18.03 再接剧情指令/条件及工具。正式 v22、综合版 01、图片、数值、人工集中试玩及延期项不变。
+
+## Historical handoff · F18.01 accepted / F18.02A catalog candidate
 
 [F18–F20 计划及验收](docs/design/f18-f20-engine-capabilities.md)：F18.01 工程验收完成：PR #287 / PR #798 / Main #799 FULL SUCCESS，实际 main ffa01a0dc3d622e2e350463c22d0112d353d52b6，两轮各 156 XML 745/745（Core 306、GDX 439），保留原 741 项、F15 205 条输出一致，审计无错误。[实际验收证据](https://github.com/valuetodays/rpg-next/pull/287#issuecomment-8143874745)。本轮 F18.02A 保留完整全局武学目录（包括未分配技能），新增三项测试候选，待两轮 FULL；02B 再接同版本存档。正式 v22、综合版 01、人工集中试玩、F17.B/图片及既定延期项不变。0.0.1 前不要求跨版本存档兼容。
 
