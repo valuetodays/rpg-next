@@ -474,3 +474,8 @@ PLAYER + ALL 串行场景动作；`actor` 为具永久身份绑定的临时地�
 F10.04A1 可选 `dialogueTail=true`（默认 false），须 ONCE，保留源图及 PLAYER/ALL 条件；事务成功后同一事件锁内至少一条普通 SAY（无 gaze），可有 WAIT，不允许其他尾段动作或取消选择。失败不进入尾段；正常对白完成才记录 ONCE，活动事件不可存档。见 [受保护离场后对白](f10-04a1-guarded-departure-dialogue.md)。
 
 F10.04A2b 可进一步显式启用 `sceneTail=true`（必须同时 `dialogueTail=true`）。候选尾段可 FACE（留在当前场景、锁定且 idle 的演员）、普通 SAY/WAIT；最后可 DESPAWN_ACTOR（仅本事件临时演员），再 RESTORE_MAP_LEADER（按原顺序）。跨图及旗标提交前一次预检投影后的演员和领队冲突，不允许变更当前队伍、gaze、移动、分支或其他事务，失败不提交。默认 A1 只读契约不变。见 [隔离验证](f10-04a2b-guarded-scene-tail.md)。
+
+
+### 条件对白的开发重放断言（F14.04B）
+
+开发专用 storyReplay 中，`choice <id> <HIDDEN|DISABLED|SELECTED|ENABLED>` 断言当前 CHOICE 投影中指定稳定 ID 的状态，先推进到实际等待选项输入，不确认选项；`choose <id>` 仍仅确认可用 ID，`choose cancel` 取消。未知原始 ID、不可用确认以及状态不符都会报告断言失败。该断言不属于产品剧情指令，不允许直接修改标记、任务或变量，也不改变存档。

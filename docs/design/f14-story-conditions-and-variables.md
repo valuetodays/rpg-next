@@ -314,3 +314,13 @@ action.2.default=leave
 ### 9.6 F14.04A · 实施边界
 
 为避免原始选项索引与过滤后可见行错位，在内核批次同步迁移 GDX 基础绘制、字体覆盖及重放选择到共享的稳定 ID 投影；F14.04B 继续实现作者工具、只读诊断、分支依赖与隔离交互回归。此节记录实现边界，工程结果以独立 CI 实测为准。
+
+### 9.7 F14.04A · 工程验收
+
+[PR #268](https://github.com/valuetodays/rpg-next/pull/268)：base 820f5812c98f19e5f551937c84f441c39f2f4ee0，head ce18b2b412cfa180440ca8597ea5b666c6f37d6a，预合并 c351c5189da24eddaf3703d34d3e9d59b625b6e5；[PR CI #757](https://github.com/valuetodays/rpg-next/actions/runs/52204148616)，main 6cd4268891b744a8dc92dde7a1c9a3077907a946，[Main CI #758](https://github.com/valuetodays/rpg-next/actions/runs/52204832844)。实际 plan/audit/XML artifacts：PR 18013826699 / 18012379422 / 18013188939，main 18014310744 / 18015045006 / 18014645731。CRC 正常、FULL、audit errors=[]、五阶段及 required build SUCCESS、desktop BLOCKED_ENVIRONMENT。两轮实际各 152 XML、715/715（Core 302、GDX 413），零失败、错误、跳过，PR/main 测试标识完全一致；相对 #756 原 712 项均保留、新增三项。
+
+### 9.8 F14.04B · 作者工具与隔离重放
+
+浏览器列出选项原始 ID、条件表达式、默认 ID、策略与原因。V 预览按当前只读快照展示所有条件选项（包括隐藏项）的 TRUE/FALSE/UNKNOWN、策略及默认回退，不执行其子动作。选项的角色引用加入检索；标记、任务和变量依赖具有独立的“对白分支 路径”标签，不作为事件准入条件或必经循环。审查将分支标记计入读取集合，区分选项区间恒定的变量原子提示；不把分支互斥当作事件级矛盾。
+
+重放新增只读断言 `choice <id> <HIDDEN|DISABLED|SELECTED|ENABLED>`，以现有推进至等待输入的逻辑获取投影，不提供任意变量/标记写接口。隔离练习通过正常交互开始任务、另一次事件递增变量、读档、选择默认完成项，并再次交谈观察隐藏、取消及禁止选取不可用项；另验证短路分支引用和只读诊断。上述为实施边界，实际验收证据以独立 CI 为准。正式 v22、综合版 01、F12.08 候选及存档格式不变。

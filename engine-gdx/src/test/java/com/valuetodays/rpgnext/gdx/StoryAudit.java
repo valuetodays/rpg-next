@@ -41,6 +41,7 @@ final class StoryAudit {
         for (var n : index.nodes().values()) {
             validate(n);
             n.possibleFlags().forEach(flag -> knownReads.add(flag.id()));
+            n.branchFlags().forEach(flag -> knownReads.add(flag.id()));
             n.needs().forEach(flag -> knownReads.add(flag.id()));
             n.guards().forEach(flag -> knownReads.add(flag.id()));
             producers.addAll(n.writes());
@@ -57,7 +58,8 @@ final class StoryAudit {
         var graph = new HashMap<String, Set<String>>();
         for (var edge : index.links()) {
             // A counter has an initial value. Its writer is not a prerequisite for reading it.
-            if (edge.via().startsWith("整数变量 ") || edge.via().startsWith("任务状态 ")) {
+            if (edge.via().startsWith("整数变量 ") || edge.via().startsWith("任务状态 ")
+                || edge.via().startsWith("对白分支 ")) {
                 continue;
             }
             graph.computeIfAbsent(edge.from(), ignored -> new HashSet<>()).add(edge.to());
@@ -71,6 +73,17 @@ final class StoryAudit {
                 if (read.comparison().constant(def, read.threshold())) {
                     result.add(new Finding(n.key(), "CONSTANT", read + " 在声明区间恒为 "
                         + read.comparison().test(def.initial(), read.threshold())));
+                }
+            }
+            for (var branch : n.conditionalBranches()) {
+                for (var atom : branch.option().when().expression().atoms()) {
+                    if (atom.condition() instanceof VariableCondition read) {
+                        var def = schema.require(read.id());
+                        if (read.comparison().constant(def, read.threshold())) {
+                            result.add(new Finding(n.key(), "CHOICE_CONSTANT", branch.path() + " " + read
+                                + " 在声明区间恒为 " + read.comparison().test(def.initial(), read.threshold())));
+                        }
+                    }
                 }
             }
             var reads = new HashSet<>(n.needs());
