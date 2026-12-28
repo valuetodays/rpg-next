@@ -9,6 +9,7 @@ import com.valuetodays.rpgnext.core.event.EventDefinition.ItemChange;
 import com.valuetodays.rpgnext.core.event.EventDefinition.ExperienceGain;
 import com.valuetodays.rpgnext.core.event.EventDefinition.Recovery;
 import com.valuetodays.rpgnext.core.event.EventDefinition.AttributeGain;
+import com.valuetodays.rpgnext.core.event.EventDefinition.LearnSkill;
 import com.valuetodays.rpgnext.core.event.EventDefinition.SetMapLeader;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Goods;
 import com.valuetodays.rpgnext.core.event.EventDefinition.FlagCondition;
@@ -226,10 +227,14 @@ public record ContentPack(String title, String playerName, String initialMap,
                     if (action instanceof SetMapLeader leader && !targets.contains(leader.target())) {
                         throw new IllegalArgumentException("Unknown map leader character: " + leader.target());
                     }
+                    if (action instanceof LearnSkill learn) {
+                        battle.skill(learn.skillId());
+                    }
                     String target = switch (action) {
                         case ExperienceGain xp -> xp.target();
                         case Recovery recovery -> recovery.target();
                         case AttributeGain gain -> gain.target();
+                        case LearnSkill learn -> learn.target();
                         default -> null;
                     };
                     if (target != null && !target.equals("PARTY") && !targets.contains(target)) {

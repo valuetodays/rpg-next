@@ -76,3 +76,13 @@ GameSave.Person 记录独立学习 ID 列表，不写技能数值，恢复由 Ba
 ### 10.1 PR #289 首轮实测失败及修正候选
 
 精确 head `d9b093a691cfaac0db293b38e91e647fb6df80e7` 的 [PR CI #802](https://github.com/valuetodays/rpg-next/actions/runs/52256259718) FULL FAILURE。实际 test-reports artifact 18033213110 含 158 XML，Core 56 份 314 项中 1 failure、GDX 102 份 439 项无失败；总 752/753，0 error/skip。LearnedSkillSaveTest.activeAndDepartedCharactersRestoreFromDiskAndNewGameClearsSkills 在第 88 行再次入队断言失败，此前磁盘恢复和新游戏清空断言已通过，其他四项新增测试均通过。实际 RuntimeCoordinator.restore 将 suppressArrows=true；advanceFrame 要求先观测 held/pressed 都为空的真实 all-up sample，随后才接收新的方向键。测试恢复后直接按 RIGHT，未释放输入，故未转向面前的 NPC。修正仅在该测试补 Input.NONE 与抑制解除/方向断言，再执行原入队及存档断言；未改引擎、未删测试或放宽验收，须重新精确 FULL PR 与独立 Main FULL。未合并失败提交。
+
+## 11. F18.02B · 工程验收完成
+
+[PR #289](https://github.com/valuetodays/rpg-next/pull/289) 已合并，实际 main `9bfe9cc766b2112cd2d63447a933388a7b53bec1`。精确 [PR #803](https://github.com/valuetodays/rpg-next/actions/runs/52257180529) （head a52db67eb5cd0f2967e5711756cfc2bce9bea4aa，preview 97f671d5f18bfb0fc1cf4f78a68f5b90cca0def1）和独立 [Main #804](https://github.com/valuetodays/rpg-next/actions/runs/52259302436) FULL SUCCESS，required build 完成。实际 artifacts：PR XML 18034436901、plan 18032708989、audit 18034737515、desktop 18032714545；Main XML 18035766117、plan 18035480991、audit 18035207754、desktop 18035272025。两轮各 158 XML（Core 56份 314/314、GDX 102份 439/439），零失败、错误、跳过；原 #801 748 项全部保留，新增五项，PR/main 753 用例标识与 F15 205 条输出一致，scope audit errors=[]。§10.1 首轮失败记录保留；修正仅补测试输入释放后真实再入队，全部原断言通过。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT、Unicode self-check PASS，不等于实际玩家验收。[归档](https://github.com/valuetodays/rpg-next/pull/289#issuecomment-8144754965)。
+
+## 12. F18.03A · LEARN_SKILL 剧情动作候选
+
+复用 ResourceChange 终止会话事务，外置 action.N.type=LEARN_SKILL、target=当前在队永久角色 ID（不支持 PARTY/player/NPC）、skill=全局武学 ID（允许未分配成长或敌人的目录定义），可选 expected/updates 同既有 guarded transition。限 PLAYER/ALL、ONCE、最后动作；保留既有前置 SAY/WAIT/CONFIRM/PLAY_SOUND 限制，不允许 CHOICE 子动作、并行、串联资源动作。加载验证角色/技能存在；执行前检查守卫、在队、已通过成长或独立习得，调用现有 CharacterState.learnSkill 生成不可变状态，成功才进行同步 flag/ONCE 提交，失败无状态变化且不消耗 ONCE。学习不自动加经验、恢复生命、扣钱、扣物或改变装备/数值。F19 再设计秘籍/费用组合原子事务。本轮不新增存档布局，复用已验收 F18.02B。EventScheduler 记录明确 actionType、StoryAudit 将其识别为一次性奖励；同步正式指令手册动作关键字数 43。F18.03B 后接有效武学持有条件和更全面工具/回归。
+
+新增三项隔离 StoryLearnSkillTest：取消确认无变化、成功只提交一次；重复成长技能、未入队角色和守卫不满足拒绝并保留状态；非法目标/技能、重复/锁定/非终止位置加载拒绝。预计 756（Core317、GDX439），精确 PR 与独立 Main FULL 实际 XML 为准；当前执行环境无 javac/Java25 本地编译，不将候选视作完成。正式 v22、剧情、图片、数值、人工集中试玩及既定延期项均保持。

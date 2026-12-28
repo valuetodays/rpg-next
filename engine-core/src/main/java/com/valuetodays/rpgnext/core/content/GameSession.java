@@ -958,6 +958,35 @@ public final class GameSession {
         notice = successNotice;
     }
 
+    private void learnSkill(LearnSkill learn) {
+        if (!resourceGuard(learn)) {
+            return;
+        }
+        if (!roster.activeParty.contains(learn.target())) {
+            notice = "人物不在队伍中";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        var skill = content.battle().skill(learn.skillId());
+        var member = roster.characters.get(learn.target());
+        if (member.hasSkill(skill.id())) {
+            notice = "人物已学会该武学";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        CharacterState next;
+        try {
+            next = member.learnSkill(skill);
+        } catch (IllegalArgumentException rejected) {
+            notice = "无法学习武学";
+            runtime.completeSessionAction(false);
+            return;
+        }
+        roster.characters.put(learn.target(), next);
+        runtime.completeSessionAction(true);
+        notice = "学会武学：" + skill.name();
+    }
+
     private void collect(GrantLoot loot) {
         var next = bag;
         long nextSilver;
@@ -1115,6 +1144,10 @@ public final class GameSession {
             }
             if (runtime.sessionRequest() instanceof AttributeGain gain) {
                 changeCharacter(gain, gain.target(), member -> member.gainPermanent(gain.bonus()), "人物永久属性提升");
+                return;
+            }
+            if (runtime.sessionRequest() instanceof LearnSkill learn) {
+                learnSkill(learn);
                 return;
             }
             if (runtime.sessionRequest() instanceof GrantLoot loot) {

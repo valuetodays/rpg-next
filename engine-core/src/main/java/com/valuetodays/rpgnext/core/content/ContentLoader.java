@@ -850,6 +850,7 @@ public final class ContentLoader {
                     bool(take(key + "curePoison")), bool(take(key + "revive")), optionalTransition(key));
                 case "GAIN_ATTRIBUTE" -> new AttributeGain(take(key + "target"),
                     attributes(key), optionalTransition(key));
+                case "LEARN_SKILL" -> new LearnSkill(take(key + "target"), take(key + "skill"), optionalTransition(key));
                 case "LOOT" -> new GrantLoot(quantities(key + "items"), Long.parseLong(take(key + "silver")));
                 case "TRANSFER", "SCENE_TRANSFER" -> {
                     String mapId = take(key + "map");
