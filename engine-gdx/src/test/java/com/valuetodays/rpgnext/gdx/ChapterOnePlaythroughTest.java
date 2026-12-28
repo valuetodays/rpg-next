@@ -694,11 +694,17 @@ class ChapterOnePlaythroughTest {
         p.speed();
         assertEquals(old.game.snapshot(), p.game.snapshot());
         assertEquals(Set.of("char_a"), p.game.characters().keySet());
+        assertStoryState(p, "CHARACTER_ALIVE:char_za", "UNKNOWN");
+        assertStoryState(p, "LEADER_IS:char_a", "TRUE");
         p.talkActor("net_mender", "fixture_join_a");
         assertEquals(2, p.game.characters().get("char_za").level());
+        assertStoryState(p, "CHARACTER_LEVEL_AT_LEAST:char_za:3", "FALSE");
+        assertStoryState(p, "CHARACTER_LEVEL_BELOW:char_za:3", "TRUE");
         assertEquals(10, p.game.characters().get("char_za").experience());
         p.talkActor("net_mender", "fixture_train_a");
         assertEquals(3, p.game.characters().get("char_za").level());
+        assertStoryState(p, "CHARACTER_LEVEL_AT_LEAST:char_za:3", "TRUE");
+        assertStoryState(p, "CHARACTER_LEVEL_BELOW:char_za:3", "FALSE");
         p.talkActor("net_mender", "fixture_attribute_a");
         p.talkActor("net_mender", "fixture_item_a");
         p.game.openInventory();
@@ -739,12 +745,16 @@ class ChapterOnePlaythroughTest {
         people.put("char_za", injured);
         p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(stable.world(), people, stable.bag(), stable.silver()));
         p.speed();
+        assertStoryState(p, "CHARACTER_STATUS:char_za:POISON", "TRUE");
+        assertStoryState(p, "CHARACTER_ALIVE:char_za", "TRUE");
         p.talkActor("net_mender", "fixture_swap");
         assertEquals(List.of("char_a", "char_zb", "char_zc"), partyIds(p));
         assertEquals(injured, p.game.snapshot().characters().get("char_za"));
         assertEquals(0, p.game.bag().count("coat"));
+        assertStoryState(p, "CHARACTER_STATUS:char_za:POISON", "UNKNOWN");
         p.roundTrip(directory.resolve("inactive-roster.sav"));
         assertEquals(injured, p.game.snapshot().characters().get("char_za"));
+        assertStoryState(p, "CHARACTER_LEVEL_AT_LEAST:char_za:3", "UNKNOWN");
         p.talkActor("merchant", "fixture_train_party");
         assertEquals(injured, p.game.snapshot().characters().get("char_za"));
         p.talkActor("equipment_vendor", "fixture_rejoin");
@@ -752,6 +762,8 @@ class ChapterOnePlaythroughTest {
         assertEquals(injured, p.game.snapshot().characters().get("char_za"));
         assertEquals(2, p.game.characters().get("char_zc").level());
         p.roundTrip(directory.resolve("rejoined-roster.sav"));
+        assertStoryState(p, "CHARACTER_STATUS:char_za:POISON", "TRUE");
+        assertStoryState(p, "CHARACTER_LEVEL_AT_LEAST:char_za:3", "TRUE");
         assertEquals(5, p.game.characters().size());
         assertEquals(1, p.game.characters().get("char_za").equipment().size());
         assertEquals(List.of("thrust", "wind"), p.game.characters().get("char_za").battleEntry().skills().stream()
@@ -766,6 +778,9 @@ class ChapterOnePlaythroughTest {
         p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(
             beforeLeave.world(), fallen, beforeLeave.bag(), beforeLeave.silver()));
         p.speed();
+        assertStoryState(p, "CHARACTER_ALIVE:char_a", "FALSE");
+        assertStoryState(p, "CHARACTER_FALLEN:char_a", "TRUE");
+        assertStoryState(p, "CHARACTER_ALIVE:char_za", "TRUE");
         p.talkActor("porter", "fixture_last_living");
         assertEquals(List.of("char_a", "char_za", "char_zb"), partyIds(p));
         assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "fixture_last_living")));
@@ -776,6 +791,16 @@ class ChapterOnePlaythroughTest {
         // Chapter-only flag references are required; the legacy base remains byte-for-byte unchanged.
         Files.writeString(growth, Files.readString(growth).replace("fixture_char_zd", "unknown_roster_flag"));
         assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(source));
+    }
+
+    private static void assertStoryState(Playthrough p, String atom, String expected) {
+        var condition = com.valuetodays.rpgnext.core.event.StoryStateCondition.parse(atom);
+        var before = p.game.snapshot();
+        var resources = p.game.conditionResources();
+        assertEquals(com.valuetodays.rpgnext.core.event.ConditionExpression.Truth.valueOf(expected),
+            com.valuetodays.rpgnext.core.event.EventMatcher.evaluate(condition, null, null,
+                p.game.runtime().progress().flags(), resources), atom);
+        assertEquals(before, p.game.snapshot(), "Condition must not write state: " + atom);
     }
 
     private static List<String> partyIds(Playthrough p) {
@@ -1236,12 +1261,15 @@ class ChapterOnePlaythroughTest {
         p.game.restore(new com.valuetodays.rpgnext.core.content.GameSave(trained.world(),
             damagedPeople, trained.bag(), trained.silver()));
         p.speed();
+        assertStoryState(p, "CHARACTER_STATUS:char_a:POISON", "TRUE");
         p.talkActor("fixture_keeper", "fixture_recover");
         p.flag("fixture_recovered");
         assertEquals(6, p.game.heroState().hp());
         assertEquals(3, p.game.heroState().mp());
         assertTrue(p.game.heroState().statuses().isEmpty());
+        assertStoryState(p, "CHARACTER_STATUS:char_a:POISON", "FALSE");
         p.roundTrip(directory.resolve("fixture-recovered.sav"));
+        assertStoryState(p, "CHARACTER_STATUS:char_a:POISON", "FALSE");
         var beforeTraining = p.game.heroState();
         p.interactActor("fixture_keeper");
         p.expectEvent("fixture_attribute");
@@ -2608,7 +2636,10 @@ class ChapterOnePlaythroughTest {
         });
         p.assertTrialLeader();
         p.roundTrip(directory.resolve("before-ending-retry.sav"));
+        assertStoryState(p, "LEADER_IS:char_b", "TRUE");
+        assertStoryState(p, "LEADER_IS:char_a", "FALSE");
         finishChapter(p, true);
+        assertStoryState(p, "LEADER_IS:char_a", "TRUE");
         assertEquals("char_a", p.game.mapLeaderIdentity().orElseThrow());
         assertTrue(p.game.snapshot().leaderScopes().isEmpty());
         p.roundTrip(directory.resolve("chapter-leader-ending.sav"));

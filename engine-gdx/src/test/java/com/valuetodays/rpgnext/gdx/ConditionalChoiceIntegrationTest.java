@@ -102,6 +102,38 @@ class ConditionalChoiceIntegrationTest {
         assertTrue(html.contains("默认　finish"));
     }
 
+    @Test void itemAndEquipmentOptionsRespondToRealInventoryAndDiskRestore() throws Exception {
+        for (String predicate : List.of("ifitem sword", "ifequip sword")) {
+            var p = new ChapterOnePlaythroughTest.Playthrough(fixture(predicate));
+            boolean item = predicate.startsWith("ifitem");
+            assertChoiceAndCancel(p, item ? "finish" : "begin");
+            p.game.openInventory();
+            p.game.equip("sword", "char_a");
+            p.game.closeInventory();
+            assertChoiceAndCancel(p, item ? "begin" : "finish");
+            p.roundTrip(root.resolve(item ? "item-option.sav" : "equip-option.sav"));
+            assertChoiceAndCancel(p, item ? "begin" : "finish");
+        }
+    }
+
+    private static void assertChoiceAndCancel(ChapterOnePlaythroughTest.Playthrough p, String selected) {
+        p.interactActor("zhou");
+        p.expectEvent("choice_practice");
+        var r = p.game.runtime();
+        for (int i = 0; i < 100 && r.dialogueChoiceView() == null; i++) {
+            p.update(.01, com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input.NONE);
+        }
+        var view = r.dialogueChoiceView();
+        assertNotNull(view);
+        assertEquals(selected, view.selectedId());
+        assertEquals(selected.equals("finish"), view.enabledIds().contains("finish"));
+        p.update(0, new com.valuetodays.rpgnext.core.event.RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        p.drain();
+        assertFalse(p.game.runtime().progress().flag("choice_done"));
+        assertFalse(p.game.runtime().progress().flag("choice_started"));
+        assertTrue(p.game.canSave());
+    }
+
     @Test void deadBranchReferencesStillRequireKnownTaskAndCharacter() {
         for (String atom : List.of("TASK_STATE:missing:ACTIVE", "CHARACTER_ALIVE:char_zzz", "ifvar missing == 0")) {
             assertThrows(IllegalArgumentException.class, () -> fixture("FLAG_FALSE:choice_started OR " + atom), atom);
