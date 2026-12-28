@@ -38,6 +38,7 @@ final class StoryDiagnosis {
                 event.eligibility(), event.repeat(), event.priority(), event.lockScope(), event.taskHint());
             if (!EventMatcher.conditionsHold(r.map(), single, "player", r.movement().positions(), r.progress().flags(), res)) {
                 reasons.add(switch (condition) {
+                    case StoryStateCondition c -> c + " " + EventMatcher.evaluate(c, null, null, r.progress().flags(), res);
                     case VariableCondition c -> "variable " + c.id() + "=" + res.variables().get(c.id());
                     case When w -> "when failed " + w.source();
                     case FlagCondition c -> c.flagId() + "=" + r.progress().flag(c.flagId()) + " need " + c.expected();
@@ -68,6 +69,7 @@ final class StoryDiagnosis {
                 case PartyMemberCondition p -> "active=" + res.activeParty().contains(p.characterId());
                 case HeroEquipmentCondition h -> "hero=" + res.heroEquipment().contains(h.itemId());
                 case ActorInRegion a -> "position=" + pos;
+                case StoryStateCondition state -> state.toString();
                 case VariableCondition v -> "value=" + res.variables().get(v.id());
                 case When nested -> throw new IllegalStateException();
             };

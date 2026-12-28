@@ -98,7 +98,12 @@ public final class EventMatcher {
     }
 
     public record Resources(long silver, Map<String, Integer> bag, Set<String> activeParty,
-                            Set<String> heroEquipment, Map<String, Integer> variables) {
+                            Set<String> heroEquipment, Map<String, Integer> variables, StoryStateCondition.Facts storyFacts) {
+        public Resources(long silver, Map<String, Integer> bag, Set<String> activeParty,
+                         Set<String> heroEquipment, Map<String, Integer> variables) {
+            this(silver, bag, activeParty, heroEquipment, variables, null);
+        }
+
         public Resources(long silver, Map<String, Integer> bag, Set<String> activeParty, Set<String> heroEquipment) {
             this(silver, bag, activeParty, heroEquipment, Map.of());
         }
@@ -111,7 +116,7 @@ public final class EventMatcher {
             if (other.variables() == values) {
                 return other;
             }
-            return new Resources(other.silver(), other.bag(), other.activeParty(), other.heroEquipment(), values);
+            return new Resources(other.silver(), other.bag(), other.activeParty(), other.heroEquipment(), values, other.storyFacts());
         }
 
         public Resources(long silver, Map<String, Integer> bag, Set<String> activeParty) {
@@ -153,6 +158,7 @@ public final class EventMatcher {
     public static Truth evaluate(Condition condition, EventMap map, TilePosition position,
                                  Map<String, Boolean> flags, Resources resources) {
         return switch (condition) {
+            case StoryStateCondition c -> c.evaluate(resources == null ? null : resources.storyFacts(), flags);
             case VariableCondition c -> resources == null || !resources.variables().containsKey(c.id())
                 ? Truth.UNKNOWN : Truth.of(c.comparison().test(resources.variables().get(c.id()), c.threshold()));
             case When w -> w.expression().evaluate(c -> evaluate(c, map, position, flags, resources));
