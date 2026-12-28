@@ -603,6 +603,10 @@ public final class RuntimeCoordinator {
         this.sceneTailCheck = Objects.requireNonNull(sceneTailCheck);
         this.actorIdentities = Objects.requireNonNull(actorIdentities);
         this.mapLeader = Objects.requireNonNull(mapLeader);
+        if (!catalog.obstacleFlags().isEmpty()) {
+            // F20.02A: fail closed until live routes and dedicated flag commits are connected.
+            throw new IllegalArgumentException("Dynamic obstacle runtime is not enabled");
+        }
         actorIdentities.validateCatalog(catalog);
         this.progress = new GameProgress(beforeFlagCommit, catalog.variables());
         this.catalog = Objects.requireNonNull(catalog);

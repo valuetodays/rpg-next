@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.core.event;
 
 import com.valuetodays.rpgnext.core.CollisionMap;
+import com.valuetodays.rpgnext.core.DynamicObstacles;
 import com.valuetodays.rpgnext.core.TilePosition;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,7 +18,8 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
                        List<EventDefinition> events,
                        Map<String, List<FlagCondition>> npcPresence, Set<String> sceneOnly,
                        Map<String, NpcRoutine> npcRoutines, Set<TilePosition> routineAvoid,
-                       Map<String, WorldNpc.Slot> worldNpcs) {
+                       Map<String, WorldNpc.Slot> worldNpcs,
+                       List<DynamicObstacles.Group> obstacleGroups) {
     public static final String PLAYER_ID = "player";
 
     public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
@@ -54,6 +56,15 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
             routineAvoid, Map.of());
     }
 
+    public EventMap(String id, CollisionMap collision, TilePosition defaultSpawn,
+                    Map<String, TilePosition> npcSpawns, Map<String, GridRegion> regions,
+                    List<EventDefinition> events, Map<String, List<FlagCondition>> npcPresence,
+                    Set<String> sceneOnly, Map<String, NpcRoutine> npcRoutines, Set<TilePosition> routineAvoid,
+                    Map<String, WorldNpc.Slot> worldNpcs) {
+        this(id, collision, defaultSpawn, npcSpawns, regions, events, npcPresence, sceneOnly,
+            npcRoutines, routineAvoid, worldNpcs, List.of());
+    }
+
     public EventMap {
         requireId(id);
         Objects.requireNonNull(collision);
@@ -61,6 +72,12 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
         npcSpawns = Map.copyOf(npcSpawns);
         regions = Map.copyOf(regions);
         events = List.copyOf(events);
+        obstacleGroups = List.copyOf(obstacleGroups);
+        new DynamicObstacles(collision, obstacleGroups);
+        requireObstacleFree(id, obstacleGroups, defaultSpawn, "default spawn");
+        for (var entry : npcSpawns.entrySet()) {
+            requireObstacleFree(id, obstacleGroups, entry.getValue(), "NPC anchor " + entry.getKey());
+        }
         var presence = new HashMap<String, List<FlagCondition>>();
         for (var entry : npcPresence.entrySet()) {
             if (!npcSpawns.containsKey(entry.getKey())) {
@@ -149,6 +166,7 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
             var dynamic = new HashSet<String>();
             for (var action : EventDefinition.expandedActions(event.actions())) {
                 if (action instanceof SpawnActor spawn) {
+                    requireObstacleFree(id, obstacleGroups, spawn.tile(), "scene spawn " + spawn.actorId());
                     dynamic.remove(spawn.actorId());
                     if ((!sceneOnly.contains(spawn.actorId()) && !npcPresence.containsKey(spawn.actorId()))
                         || !collision.isWalkable(spawn.tile()) || spawned.putIfAbsent(spawn.actorId(), spawn.tile()) != null) {
@@ -246,6 +264,25 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
             }
         }
         return Map.copyOf(active);
+    }
+
+    /** Build the immutable indexed geometry for use by a map runtime. */
+    public DynamicObstacles dynamicObstacles() {
+        return new DynamicObstacles(collision, obstacleGroups);
+    }
+
+    void requireObstacleFree(TilePosition tile, String role) {
+        requireObstacleFree(id, obstacleGroups, tile, role);
+    }
+
+    private static void requireObstacleFree(String mapId, List<DynamicObstacles.Group> groups,
+                                            TilePosition tile, String role) {
+        for (var group : groups) {
+            if (group.tiles().contains(tile)) {
+                throw new IllegalArgumentException("Obstacle covers protected tile: " + mapId + "/"
+                    + group.id() + "/" + tile + " (" + role + ")");
+            }
+        }
     }
 
     /** Conservative static spawn validation includes every authored NPC anchor. */
