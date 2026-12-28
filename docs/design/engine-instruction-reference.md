@@ -2,7 +2,7 @@
 
 ## F12.01 · 当前可配置指令索引
 
-本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、19 个条件关键字、1 个仅用于 when 的整数比较关键字、43 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
+本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、20 个条件关键字、1 个仅用于 when 的整数比较关键字、43 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
 
 可用 [F12 事件索引、逻辑审查和离线浏览器](f12-story-authoring.md) 追查条件读写与真实路线覆盖。
 
@@ -77,6 +77,7 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 条件 | `CHARACTER_ALIVE` | `character` | 在队且 HP 大于零 |
 | 条件 | `CHARACTER_FALLEN` | `character` | 在队且 HP 为零 |
 | 条件 | `CHARACTER_STATUS` | `character:POISON` | 在队角色持久中毒 |
+| 条件 | `CHARACTER_HAS_SKILL` | `character:skill` | 在队角色拥有有效武学（成长或独立习得） |
 | 条件 | `LEADER_IS` | `character` | 当前有效地图领队 |
 | 条件 | `TASK_STATE` | `task:NOT_STARTED/ACTIVE/COMPLETE` | 任务日志状态 |
 | 条件 | `TASK_STAGE` | `task:step` | 进行中任务的下一待完成步骤，从 1 开始 |
@@ -126,6 +127,8 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 动作 | `SCENE_TRANSFER` | `map,spawn,nextEvent,[carryBlackout,carryEnvironment,arrivalFacing]` | 连续演出 |
 
 ### F14.04 条件化选项
+
+`CHARACTER_HAS_SKILL:char_a:trial_study` 可用于 conditions、when 和对白选项 when。按稳定角色及武学 ID 查全局目录；缺角色或有效武学事实时为 UNKNOWN，NOT 不会转成满足，已在队且未获得则为 FALSE。成长学习和独立习得均可满足，离队不删除学习记录、但离队期间条件为 UNKNOWN。开发重放使用 `state CHARACTER_HAS_SKILL:char_a:trial_study TRUE`（与已有 state 断言同格式）。
 
 选项 `when` 使用同一条件表达式（不允许 REGION）；不满足或 UNKNOWN 时默认 HIDE，也可用 `unavailable=DISABLE` 并提供 1～32 字符单行 `reason`。无 when 的旧选项无条件可用。CHOICE 必须有无条件兜底，`default` 指定已声明稳定 ID，若不可用则选择首个启用项。方向键只遍历启用项，确认重新验证该 ID；条件失效时保留提示并重新选择，不替玩家确认。子动作限制与原 CHOICE 相同。
 

@@ -822,7 +822,8 @@ public final class GameSession {
         for (String id : source.activeParty) {
             var state = source.characters.get(id);
             characters.put(id, new StoryStateCondition.CharacterFacts(state.level(), state.hp(),
-                state.statuses().contains(BattleEngine.Status.POISON)));
+                state.statuses().contains(BattleEngine.Status.POISON),
+                state.skills().stream().map(skill -> skill.id()).collect(java.util.stream.Collectors.toSet())));
         }
         var tasks = chapterMapContent == null ? Map.<String, StoryJournal.Task>of()
             : chapterMapContent.journal().tasks().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(

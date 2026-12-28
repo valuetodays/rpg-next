@@ -69,4 +69,30 @@ class StoryIndexTest {
         assertTrue(index.nodes().values().stream().flatMap(n -> n.steps().stream())
             .anyMatch(s -> s.path().equals(step.path() + "." + choice.options().getFirst().id() + ".1")));
     }
+
+    @Test void skillSourcesLinkExactCharacterAndSkillWithoutClaimingMandatoryDependency() {
+        var skill = new com.valuetodays.rpgnext.core.event.StoryStateCondition.SkillCondition("char_a", "trial_study");
+        var writer = StoryIndex.describe("probe", new EventDefinition("teacher", List.of(new ActorInteraction("npc")),
+            List.of(), List.of(new LearnSkill("char_a", "trial_study", null)), Eligibility.PLAYER,
+            Repeat.ONCE, 10, LockScope.ALL));
+        var other = StoryIndex.describe("probe", new EventDefinition("other", List.of(new ActorInteraction("npc")),
+            List.of(), List.of(new LearnSkill("char_b", "trial_study", null)), Eligibility.PLAYER,
+            Repeat.ONCE, 5, LockScope.ALL));
+        var reader = node(skill);
+        assertTrue(reader.actors().contains("char_a"));
+        assertTrue(writer.actors().contains("char_a"));
+        var when = new When("choice.probe", skill.toString(),
+            new com.valuetodays.rpgnext.core.event.ConditionExpression.Atom(skill, 1));
+        var chooser = StoryIndex.describe("probe", new EventDefinition("choice", List.of(new ActorInteraction("npc")),
+            List.of(), List.of(new DialogueChoice("Ask", List.of(
+                new DialogueOption("learned", "Learned", List.of(new Say("NPC", "yes")), when, ChoiceUnavailable.HIDE, null),
+                new DialogueOption("fallback", "Leave", List.of(new Say("NPC", "bye")))))),
+            Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.ALL));
+        assertTrue(chooser.actors().contains("char_a"));
+        var links = StoryIndex.dependencies(Map.of(writer.key(), writer, reader.key(), reader,
+            other.key(), other, chooser.key(), chooser));
+        assertEquals(Set.of(new StoryIndex.Link(writer.key(), reader.key(), "武学可能来源 " + skill),
+            new StoryIndex.Link(writer.key(), chooser.key(), "对白分支 1.learned 武学可能来源 " + skill)), Set.copyOf(links));
+        assertThrows(IllegalArgumentException.class, () -> StoryAudit.validate(node(skill, new PartyMemberCondition("char_a", false))));
+    }
 }

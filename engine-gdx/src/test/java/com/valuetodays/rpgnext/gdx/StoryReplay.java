@@ -121,7 +121,7 @@ public final class StoryReplay {
                         known.add(game.content().battle().heroGrowth().id());
                         game.content().battle().companions().forEach(c -> known.add(c.growth().id()));
                         var res = game.conditionResources();
-                        condition.validateReferences(known, res.storyFacts().tasks());
+                        condition.validateReferences(known, res.storyFacts().tasks(), game.content().battle().skills().keySet());
                         assertEquals(com.valuetodays.rpgnext.core.event.ConditionExpression.Truth.valueOf(a[2]),
                             condition.evaluate(res.storyFacts(), game.runtime().progress().flags()));
                     }

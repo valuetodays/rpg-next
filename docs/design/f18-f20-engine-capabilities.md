@@ -86,3 +86,18 @@ GameSave.Person 记录独立学习 ID 列表，不写技能数值，恢复由 Ba
 复用 ResourceChange 终止会话事务，外置 action.N.type=LEARN_SKILL、target=当前在队永久角色 ID（不支持 PARTY/player/NPC）、skill=全局武学 ID（允许未分配成长或敌人的目录定义），可选 expected/updates 同既有 guarded transition。限 PLAYER/ALL、ONCE、最后动作；保留既有前置 SAY/WAIT/CONFIRM/PLAY_SOUND 限制，不允许 CHOICE 子动作、并行、串联资源动作。加载验证角色/技能存在；执行前检查守卫、在队、已通过成长或独立习得，调用现有 CharacterState.learnSkill 生成不可变状态，成功才进行同步 flag/ONCE 提交，失败无状态变化且不消耗 ONCE。学习不自动加经验、恢复生命、扣钱、扣物或改变装备/数值。F19 再设计秘籍/费用组合原子事务。本轮不新增存档布局，复用已验收 F18.02B。EventScheduler 记录明确 actionType、StoryAudit 将其识别为一次性奖励；同步正式指令手册动作关键字数 43。F18.03B 后接有效武学持有条件和更全面工具/回归。
 
 新增三项隔离 StoryLearnSkillTest：取消确认无变化、成功只提交一次；重复成长技能、未入队角色和守卫不满足拒绝并保留状态；非法目标/技能、重复/锁定/非终止位置加载拒绝。预计 756（Core317、GDX439），精确 PR 与独立 Main FULL 实际 XML 为准；当前执行环境无 javac/Java25 本地编译，不将候选视作完成。正式 v22、剧情、图片、数值、人工集中试玩及既定延期项均保持。
+
+
+### 12.1 首轮 CI 失败及修正
+
+精确 head `0784ac8810edf6ba7cccde01e4bb9adc72f44dc8` 的 [PR CI #805](https://github.com/valuetodays/rpg-next/actions/runs/52260048650) FULL FAILURE。实际 windows-full 日志 StoryLearnSkillTest.java:121 多余右括号导致 :engine-core:compileTestJava 失败，无测试 XML，不能报告通过数量。修正 commit `31410ffa7c1fbc49a7ccf56068010fbdf25b03af` 仅删除多余括号，不更改生产代码、数量、原测试断言或 CI 门禁。[过程记录](https://github.com/valuetodays/rpg-next/pull/290#issuecomment-8145020881)。
+
+## 13. F18.03A · 工程验收完成
+
+[PR #290](https://github.com/valuetodays/rpg-next/pull/290) 已合并，实际 main `abf02c8474e340debc8333f8129cb1e5256fef67`。精确 [PR #806](https://github.com/valuetodays/rpg-next/actions/runs/52261001249)（head 31410ffa7c1fbc49a7ccf56068010fbdf25b03af，preview e628f32c46cd171a75ee6c8c9ea32bc9c55acea3）及独立 [Main #807](https://github.com/valuetodays/rpg-next/actions/runs/52261805312) FULL SUCCESS，required build 完成。实际 artifacts PR XML 18036031498 / plan 18035228733 / audit 18035977606 / desktop 18034349662；Main XML 18035712890 / plan 18034883452 / audit 18035927354 / desktop 18035963290。各 159 XML（Core 57份 317/317、GDX 102份 439/439），零失败、错误、跳过；原 #804 753项全保留，新增三项全部通过，PR/main 756用例标识及 F15 205 条输出一致，scope audit errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，不等同玩家验收。[实际记录](https://github.com/valuetodays/rpg-next/pull/290#issuecomment-8145172308)。
+
+## 14. F18.03B · 有效武学条件及工具候选
+
+在 §2.4 基础上复用 F14 StoryStateCondition 的在队事实域、三值逻辑，增加 `CHARACTER_HAS_SKILL:char_a:trial_study`；直接 conditions、when、选项 when 使用同一解析/引用校验。读取当前在队角色成长与独立习得合并后的稳定技能 ID；在队但无技能为 FALSE，缺角色、未提供技能事实或缺整个事实域为 UNKNOWN，NOT 保持 UNKNOWN。离队仍保留独立学习记录但条件为 UNKNOWN，重入后恢复事实。避免改变旧角色等级/生命/状态的事实范围、存档、正式内容及数值；不增加 ifskill 别名。加载检查已知永久角色和全局技能 ID（包括非成长目录定义），拒绝任意无效引用，包括不可达 when 分支及条件化选项。StoryReplay 复用 state 断言及全技能引用检查；StoryDiagnosis 展示排序技能集合或 UNKNOWN；StoryIndex 识别条件角色、授予目标、精确角色+技能的可能来源关系（包括选项，不当必要前置条件、不用于必经循环审计）；StoryBrowser 使用现有条件字符串和可能来源显示；StoryAudit 对明确在队条件与 PARTY_LACKS 冲突沿用静态审查。升级和离队不需额外持久字段。F18.04 再验证真实条件选择、工具输出及完整战斗/存档链路。
+
+新增三个测试：有效技能事实、缺失和 NOT UNKNOWN、非法引用/语法；隔离加载 when/直接条件、真实学习前后真值变化、无效角色/技能拒绝；剧情索引精确候选来源和选项路径、在队冲突。预计 759（Core319、GDX440），实际 FULL XML 为准。无 Java25 本地完整验证声明，精确 PR/main 门禁待验。正式 v22、图片、人工集中试玩及既定延期项不变。

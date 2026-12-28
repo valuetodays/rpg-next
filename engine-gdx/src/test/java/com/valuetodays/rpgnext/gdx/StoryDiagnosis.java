@@ -83,6 +83,10 @@ final class StoryDiagnosis {
         }
         return switch (state) {
             case StoryStateCondition.CharacterCondition c -> String.valueOf(facts.characters().get(c.characterId()));
+            case StoryStateCondition.SkillCondition c -> {
+                var member = facts.characters().get(c.characterId());
+                yield member == null || member.skillIds() == null ? "UNKNOWN" : new java.util.TreeSet<>(member.skillIds()).toString();
+            }
             case StoryStateCondition.LeaderCondition c -> String.valueOf(facts.leader());
             case StoryStateCondition.TaskStateCondition c -> String.valueOf(facts.tasks().get(c.taskId()).view(flags));
             case StoryStateCondition.TaskStageCondition c -> {
