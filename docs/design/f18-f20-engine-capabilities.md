@@ -101,3 +101,17 @@ GameSave.Person 记录独立学习 ID 列表，不写技能数值，恢复由 Ba
 在 §2.4 基础上复用 F14 StoryStateCondition 的在队事实域、三值逻辑，增加 `CHARACTER_HAS_SKILL:char_a:trial_study`；直接 conditions、when、选项 when 使用同一解析/引用校验。读取当前在队角色成长与独立习得合并后的稳定技能 ID；在队但无技能为 FALSE，缺角色、未提供技能事实或缺整个事实域为 UNKNOWN，NOT 保持 UNKNOWN。离队仍保留独立学习记录但条件为 UNKNOWN，重入后恢复事实。避免改变旧角色等级/生命/状态的事实范围、存档、正式内容及数值；不增加 ifskill 别名。加载检查已知永久角色和全局技能 ID（包括非成长目录定义），拒绝任意无效引用，包括不可达 when 分支及条件化选项。StoryReplay 复用 state 断言及全技能引用检查；StoryDiagnosis 展示排序技能集合或 UNKNOWN；StoryIndex 识别条件角色、授予目标、精确角色+技能的可能来源关系（包括选项，不当必要前置条件、不用于必经循环审计）；StoryBrowser 使用现有条件字符串和可能来源显示；StoryAudit 对明确在队条件与 PARTY_LACKS 冲突沿用静态审查。升级和离队不需额外持久字段。F18.04 再验证真实条件选择、工具输出及完整战斗/存档链路。
 
 新增三个测试：有效技能事实、缺失和 NOT UNKNOWN、非法引用/语法；隔离加载 when/直接条件、真实学习前后真值变化、无效角色/技能拒绝；剧情索引精确候选来源和选项路径、在队冲突。预计 759（Core319、GDX440），实际 FULL XML 为准。无 Java25 本地完整验证声明，精确 PR/main 门禁待验。正式 v22、图片、人工集中试玩及既定延期项不变。
+
+## 15. F18.03B · 工程验收完成
+
+[PR #291](https://github.com/valuetodays/rpg-next/pull/291) 已合并，实际 main `1b73da42db991ef965db3ecf2c480a3f9293330e`。精确 [PR #808](https://github.com/valuetodays/rpg-next/actions/runs/52262797041)（head f9c20594a840cf2dd5bbd6c83129fd6965390577，preview 63719508fda81fe6e368a6719dbad1a196d420d5）及独立 [Main #809](https://github.com/valuetodays/rpg-next/actions/runs/52263468714) FULL SUCCESS，required build 完成。实际 artifacts PR XML 18035964156 / plan 18037310664 / audit 18037565207 / desktop 18037550642；Main XML 18036963218 / plan 18036397058 / audit 18036942735 / desktop 18037596836。各 159 XML（Core 57份 319/319、GDX 102份 440/440），零失败、错误、跳过；原 #807 756 项全保留，新增三项通过，PR/main 759 用例标识及 F15 205 条输出一致，scope audit errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，不等同玩家验收。[归档](https://github.com/valuetodays/rpg-next/pull/291#issuecomment-8145496827)。
+
+## 16. F18.04 · 隔离综合回归候选
+
+只新增 GDX SkillLearningIntegrationTest 和本交接文档；在临时目录导出正式内容的副本，添加无初始成长分配的全局试验武学和隔离事件，不变更正式内容或运行时。三个真实链路：
+
+1. 主角确认取消、成功学习、重复学习拒绝、提前请求成长武学；通过实际战斗选择独立技能及消耗 MP，随后成长合并、当前版本磁盘存读档、新游戏清理，验证技能来源及顺序。
+2. 实际队员加入、独立学习、离开/重入，离队事实 UNKNOWN 与选择路径、在队事实恢复、同版磁盘存读档、新游戏清理。
+3. 实际条件化对白与 StoryReplay 的学习前后、不可选、取消等路径；StoryDiagnosis / StoryIndex / StoryBrowser 检查技能事实、可能来源、索引和 HTML 输出，工具只读。
+
+预计 160 XML / 762 项（Core319、GDX443），保留 759 项，F15 输出不变；以实际精确 PR 和独立 main XML、scope audit、required build 为准。当前无 Java25 本地完整编译，不宣称候选已经通过。桌面环境结论、人工集中验收与工程验收继续分开。正式 v22、综合版 01、数值、图片、人工试玩及所有延期项均保持；F18 完成后再评估 F19。
