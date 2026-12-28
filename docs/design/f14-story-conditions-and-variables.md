@@ -338,3 +338,17 @@ action.2.default=leave
 ### 9.10 F14.06 · 第二批综合回归（待独立 CI）
 
 扩展已有外置多人队伍、恢复事件及领队路线，不改变游戏资源或实现：在真实活跃名单、升级、离队及复归、倒地、POISON 恢复、磁盘读档和结局领队清理时通过 EventMatcher 检查条件；快照前后相等证明只读。另以隔离 CHOICE 验证同一把剑在背包与主角穿戴后的 ifitem/ifequip 可用/default 投影变化、取消无标记写入及磁盘读档后重算。全量测试标识、正式及候选覆盖、v4/v5、F13 兼容矩阵、Chrome DOM、产品隔离、内容更新回退及原生验证，按 §9.3 记录真实两轮 FULL；托管图形受限不能替代玩家验收。F15 仅在此工程闭环后评估，不直接调数值。
+
+
+### 9.11 F14.06 · 第二批综合工程验收完成（2026-12-28）
+
+[PR #270](https://github.com/valuetodays/rpg-next/pull/270)：base bc19218ac63ac4d12afe2233a2c0dabb22a1491f，head baf9db973dfd846a6ddef974b22f45f5f6519149，预合并 632d46b2390524c7e833029966ace55b692eb872；[PR CI #763](https://github.com/valuetodays/rpg-next/actions/runs/52218900900)，main 051a05367de1f00b081be8546d10808a902cd678，[Main CI #764](https://github.com/valuetodays/rpg-next/actions/runs/52219670519)。实际 plan/audit/XML artifacts：PR 18018114142 / 18020205518 / 18019961597，main 18018893413 / 18020580542 / 18019643094。ZIP CRC 正常，FULL，精确 base/head/checkout，audit errors=[]，五阶段及 required build SUCCESS，desktop BLOCKED_ENVIRONMENT。两轮各 153 XML、719/719（Core 302、GDX 417），零失败、错误、跳过；PR 与 main 的 (路径, 类, 测试名) 标识完全一致；#747 的 706 项全数保留，新增 13 项，相对 #762 新增一项。
+
+实际 XML 记录：正式/综合覆盖 112/131，隔离候选 112/128；正式和综合索引各 131 事件、255 依赖、13 提示；33 步条件选项重放、Chrome DOM、七组各 9 检查点与 1 结局（70 个对照），F14 v4/v5 样本、映射回退与拒绝范围检查均通过。此处存档证据为当时实际历史结果；后续以文首 0.0.1 前最新存档策略为准。正式内容 v22、综合版 01、隔离候选未迁移，各延期项与反馈 Issue 不变。
+
+F14.01–06 已完成工程研发和自动化验收；玩家集中试玩仍未进行。下一步见 [F15 战斗模拟及数值平衡观测](f15-battle-simulation-and-balance.md)，不修改正式数值。
+
+
+### 10. 0.0.1 前存档策略重新确认的验收记录
+
+用户确认的政策见文首。[PR #271](https://github.com/valuetodays/rpg-next/pull/271) [CI #765](https://github.com/valuetodays/rpg-next/actions/runs/52220301024) 与 main c20af60669be28d6b213a080c9377b4964e55a9c 的 [Main #766](https://github.com/valuetodays/rpg-next/actions/runs/52220418167) 均 DOCS SUCCESS，plan/audit artifacts 分别为 18019736875 / 18020790077、18018858797 / 18018319977，ZIP CRC 正常，精确提交、audit errors=[]、required build SUCCESS，Windows FULL 跳过且无测试报告。4 份文档变更，无代码变更。最近 FULL 仍为 #764 的 719/719。
