@@ -36,7 +36,9 @@ class BattleSimTest {
         var a = BattleSim.run(project, options, REVISION);
         var b = BattleSim.run(project, options, REVISION);
         assertNotEquals(a, b);
-        assertTrue(a.startsWith(project.resolve("engine-gdx/build/reports/battle-sim")));
+        var expectedRoot = project.resolve("engine-gdx/build/reports/battle-sim");
+        assertTrue(Files.isSameFile(expectedRoot, a.getParent()), "Report must be a direct child of the expected directory");
+        assertTrue(Files.isSameFile(expectedRoot, b.getParent()), "Repeated run must use the same report directory");
         assertFalse(Files.exists(a.resolve("route-work")));
         for (String name : List.of("metadata.csv", "encounters.csv", "summary.csv", "samples.csv")) {
             assertEquals(Files.readString(a.resolve(name)), Files.readString(b.resolve(name)), name);
