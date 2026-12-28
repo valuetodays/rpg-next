@@ -154,3 +154,13 @@ action.3.updates=trial_learned:true
 - F19.04 隔离真实全链回归：收费学习（含秘籍）、多物品/银两任务奖励、费用不足、容量不足（总 99 含穿戴、99 种、先扣至零释放格）、银两溢出、多个技能后项失败、错误引用及非法组合、旗标/队伍预检失败、取消和重试、成功只提交一次、条件/选项变化、正常战斗及同版本实际磁盘存读/新游戏。确认原正式内容、旧动作语义、F15 输出及现有全部测试不变。
 
 每批候选保留既有测试、精确 PR FULL 与独立 Main FULL、实际 XML/plan/audit/required build 查验。详细设计先单独 DOCS 门禁；没有玩家实机验收结论。F20 仍在 F19 后。正式 v22、图片/美术、正式剧情与数值、交易/当铺、第二章、RC2 和既定延期项保持。
+
+## 19. F19.00 · 详细设计验收完成
+
+[PR #293](https://github.com/valuetodays/rpg-next/pull/293) 已合并，实际 main `4b3ea6c1d49f1317488a2049aa256e9ca4ca46be`。精确 [PR #812](https://github.com/valuetodays/rpg-next/actions/runs/52267193177)（head 4a8cc9d3866f183db0eb4f4e38a34cca34d376c0，preview e663bee370e9ad13b7e4b59a73576908da9bc5c7）与独立 [Main #813](https://github.com/valuetodays/rpg-next/actions/runs/52267412916) DOCS SUCCESS，实际 plan/audit PR 18039475013/18038692320；Main 18038186837/18038826161；required build、docs 检查及 scope audit errors=[]。按既有策略 Windows 跳过，无新 XML；最近 FULL #811 762/762 为实际工程基线。[实际记录](https://github.com/valuetodays/rpg-next/pull/293#issuecomment-8145960281)。
+
+## 20. F19.01 · 纯准备器候选
+
+新增 ResourceTransactionSpec（独立不可变配置值，不是可执行 Action），复用 MoneyChange、ItemChange、LearnSkill 参数契约，限制 16 操作、至少二项或一项加 guarded flags、同种钱/物及精确角色+技能去重、任何子级 transition 或非白名单均拒绝。ResourceTransactionPreparation 接受不可变 State、InventoryContent/BattleContent，先引用检查再费用、奖励和技能投影；只返回 Prepared（银两、背包、变更角色）或 Rejected（Reason 和失败操作，不包含临时结果），不接触实际会话、旗标、ONCE、反馈、存档或外置解析。旗标预检与同步真实提交留给 F19.02。成功后才由调用者发布，不用补偿回滚；原操作顺序保留供反馈及同角色学习顺序使用。物品容量仍含所有已记录角色装备，离队可占用但不能自动卸装备支付。实际 InventoryContent 本身最多 99 种定义，故合法目录没有可取得的第 100 种新 ID；覆盖新增第 99 种、消费腾位、单品 99 含装备限制，不为测试放宽目录约束。
+
+新增 ResourceTransactionPreparationTest 十项：多费用/奖励/多角色武学成功、不可变性与输入保留；费用不足；银两溢出/背包容量；离队装备与只扣背包；后续学习失败、成长/独立重复与未在队；非法/剧情物品、角色和技能引用；99 独立学习上限后项失败；合法 99 种/99件边界及 long 最大值；操作列表、重复净额、嵌套守卫、类型及数量上限；状态快照合法性及防御复制。预计 161 XML / 772（Core329、GDX443），保留 762 项，F15 205 条输出不变，实际精确 PR 与独立 Main FULL 为准。当前无 Java25 本地完整编译，候选尚非验收完成；无正式内容、数值、图片、交易/当铺或 CI 变更。不要求人工试玩。
