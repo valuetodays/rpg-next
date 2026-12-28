@@ -128,6 +128,57 @@ class BattleSimulationTest {
         assertEquals(3, view(noCast.terminal(), "a").mp());
     }
 
+    @Test void tacticalUsesRecoveryOnlyWhenUsefulAndRespectsSharedReservationAndSeal() {
+        var herb = new Medicine("herb", "Herb", 10, 0, true, Attributes.ZERO);
+        var strike = new SkillDefinition("strike", "Strike", 3, SkillDefinition.Effect.DAMAGE, 2);
+        var a = entry("a", PARTY, true, 20, 1, 20, 3, Set.of(), List.of(strike));
+        var b = entry("b", PARTY, true, 40, 1, 10, 3, Set.of(), List.of(strike));
+        var fixture = new Scenario("tactical-recovery", List.of(a, b, enemy(40, 1, 1)),
+            new Inventory(Map.of("herb", 2)), Map.of("herb", herb), 0);
+        var report = run(fixture, Policy.TACTICAL_V1, 20, 1);
+        assertEquals(List.of(Command.item("a", "a", "herb"), Command.skill("b", "z", "strike")),
+            report.turns().getFirst().commands());
+        assertEquals(Map.of("herb", 1), report.consumed());
+        assertEquals(2, fixture.bag().count("herb"));
+        assertEquals(report, run(fixture, Policy.TACTICAL_V1, 20, 1));
+        var basic = run(fixture, Policy.BASIC_V1, 20, 1);
+        assertEquals(report.initial(), basic.initial());
+        assertTrue(basic.consumed().isEmpty());
+        var sealed = entry("a", PARTY, true, 40, 1, 20, 3, Set.of(Status.SEAL), List.of(strike));
+        var fallback = new Scenario("sealed", List.of(sealed, enemy(40, 1, 1)),
+            fixture.bag(), fixture.medicines(), 0);
+        var sealedReport = run(fallback, Policy.TACTICAL_V1, 20, 1);
+        assertEquals(List.of(Command.attack("a", "z")), sealedReport.turns().getFirst().commands());
+        assertTrue(sealedReport.consumed().isEmpty());
+        var healthy = entry("a", PARTY, true, 40, 1, 20, 3, Set.of(), List.of(strike));
+        var healthyReport = run(new Scenario("healthy", List.of(healthy, enemy(40, 1, 1)),
+            fixture.bag(), fixture.medicines(), 0), Policy.TACTICAL_V1, 20, 2);
+        assertEquals(Kind.SKILL, healthyReport.turns().getFirst().commands().getFirst().kind());
+        assertEquals(Kind.ATTACK, healthyReport.turns().getLast().commands().getFirst().kind());
+        assertTrue(healthyReport.consumed().isEmpty());
+    }
+
+    @Test void tacticalRevivesCleansesAndDoesNotPlanRedundantGroupHealing() {
+        var revive = new SkillDefinition("revive", "Revive", 3, SkillDefinition.Effect.REVIVE, 12);
+        var heal = new SkillDefinition("heal", "Heal", 2, SkillDefinition.Effect.HEAL, 10,
+            SkillDefinition.Target.ALL_ALLIES);
+        var cleanse = new SkillDefinition("cleanse", "Cleanse", 2, SkillDefinition.Effect.CLEANSE, 0);
+        var z = enemy(40, 1, 1);
+        var a = entry("a", PARTY, true, 20, 1, 20, 3, Set.of(), List.of(heal, revive));
+        var fallen = entry("b", PARTY, true, 0, 1, 10, 3, Set.of(), List.of());
+        var revived = run(scenario(0, a, fallen, z), Policy.TACTICAL_V1, 0, 1);
+        assertEquals(List.of(Command.skill("a", "b", "revive")), revived.turns().getFirst().commands());
+        assertTrue(view(revived.terminal(), "b").hp() > 0);
+        var b = entry("b", PARTY, true, 20, 1, 10, 3, Set.of(), List.of(heal));
+        var healed = run(scenario(0, a, b, z), Policy.TACTICAL_V1, 0, 1);
+        assertEquals(List.of(Command.skill("a", null, "heal"), Command.attack("b", "z")),
+            healed.turns().getFirst().commands());
+        var poisoned = entry("a", PARTY, true, 40, 1, 20, 3, Set.of(Status.POISON), List.of(cleanse));
+        var cleaned = run(scenario(0, poisoned, z), Policy.TACTICAL_V1, 0, 1);
+        assertEquals(List.of(Command.skill("a", "a", "cleanse")), cleaned.turns().getFirst().commands());
+        assertFalse(view(cleaned.terminal(), "a").statuses().contains(Status.POISON));
+    }
+
     @Test void noPlayerCommandStillResolvesAiAndDeadMembersAreNotAsked() {
         var ai = entry("a", PARTY, false, 30, 40, 20, 0, Set.of(), List.of());
         var fallen = entry("b", PARTY, true, 0, 40, 20, 0, Set.of(), List.of());
