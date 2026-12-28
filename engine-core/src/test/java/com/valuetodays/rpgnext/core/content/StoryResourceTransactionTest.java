@@ -183,4 +183,51 @@ class StoryResourceTransactionTest {
         assertEquals(1, g.silver());
         assertTrue(g.runtime().progress().completedOnce().contains(KEY));
     }
+
+    @Test void guardedFourthMemberRejectsBeforeAnyResourceOrFlagPublication() throws Exception {
+        String transaction = TRANSACTION
+            .replace("expected=briefed:false", "expected=briefed:false;healer_joined:false;guard_joined:false;trial_joined:false")
+            .replace("updates=briefed:true", "updates=briefed:true;healer_joined:true;guard_joined:true;trial_joined:true");
+        String source = fixture(transaction);
+        String extra = source.lines().filter(line -> line.startsWith("companion.char_d."))
+            .map(line -> line.replace("companion.char_d.", "companion.char_e.")
+                .replace("guard_joined", "trial_joined").replace("陆衡", "隔离试验角色"))
+            .collect(java.util.stream.Collectors.joining("\n"));
+        assertFalse(extra.isBlank());
+        source = source.replace("companions=char_b,char_d", "companions=char_b,char_d,char_e") + "\n" + extra + "\n";
+        var g = funded(source, 30);
+        assertEquals(1, g.party().size());
+        assertRejected(g);
+        assertEquals(1, g.party().size());
+        assertFalse(g.runtime().progress().flag("healer_joined"));
+        assertFalse(g.runtime().progress().flag("guard_joined"));
+        assertFalse(g.runtime().progress().flag("trial_joined"));
+        assertFalse(g.heroState().hasSkill("trial_study"));
+        assertEquals("队伍变更不符合条件", g.notice());
+    }
+
+    @Test void secondSkillFailureDoesNotLeakTheFirstSkillOrFees() throws Exception {
+        String transaction = TRANSACTION.replace("expected=briefed:false",
+            "operation.5.type=LEARN_SKILL\noperation.5.target=char_a\noperation.5.skill=slash\nexpected=briefed:false");
+        var g = funded(fixture(transaction), 30);
+        assertRejected(g);
+        assertFalse(g.heroState().hasSkill("trial_study"));
+    }
+
+    @Test void equippedOwnershipAtNinetyNinePreventsRewardWithoutSpendingFees() throws Exception {
+        var g = funded(fixture(TRANSACTION), 30);
+        var save = g.snapshot();
+        var characters = new java.util.LinkedHashMap<>(save.characters());
+        var hero = characters.get("char_a");
+        var gear = new java.util.LinkedHashMap<>(hero.equipment());
+        gear.put(com.valuetodays.rpgnext.core.item.ItemDefinition.Slot.SHOES, "shoes");
+        characters.put("char_a", new GameSave.Person(hero.experience(), hero.permanent(), hero.hp(), hero.mp(),
+            hero.statuses(), gear, hero.learnedSkillIds()));
+        g.restore(new GameSave(save.world(), characters, save.bag().add("shoes", 98),
+            save.silver(), save.leaderScopes()));
+        g.update(0, RuntimeCoordinator.Input.NONE);
+        assertEquals(99, g.owned("shoes"));
+        assertEquals(98, g.bag().count("shoes"));
+        assertRejected(g);
+    }
 }
