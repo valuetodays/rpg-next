@@ -76,7 +76,7 @@ final class StoryAudit {
                 }
             }
             for (var branch : n.conditionalBranches()) {
-                for (var atom : branch.option().when().expression().atoms()) {
+                for (var atom : branch.option().when().expression().atoms().toList()) {
                     if (atom.condition() instanceof VariableCondition read) {
                         var def = schema.require(read.id());
                         if (read.comparison().constant(def, read.threshold())) {

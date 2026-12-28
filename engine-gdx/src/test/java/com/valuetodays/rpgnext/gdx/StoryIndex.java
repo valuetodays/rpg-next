@@ -253,7 +253,7 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                 for (var flag : flags(expression, true, false)) {
                     connect(writers, edges, node, flag, prefix);
                 }
-                for (var atom : expression.atoms()) {
+                for (var atom : expression.atoms().toList()) {
                     var condition = atom.condition();
                     if (condition instanceof VariableCondition v) {
                         for (String from : variableSources.getOrDefault(v.id(), List.of())) {
