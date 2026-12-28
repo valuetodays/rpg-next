@@ -115,3 +115,42 @@ GameSave.Person 记录独立学习 ID 列表，不写技能数值，恢复由 Ba
 3. 实际条件化对白与 StoryReplay 的学习前后、不可选、取消等路径；StoryDiagnosis / StoryIndex / StoryBrowser 检查技能事实、可能来源、索引和 HTML 输出，工具只读。
 
 预计 160 XML / 762 项（Core319、GDX443），保留 759 项，F15 输出不变；以实际精确 PR 和独立 main XML、scope audit、required build 为准。当前无 Java25 本地完整编译，不宣称候选已经通过。桌面环境结论、人工集中验收与工程验收继续分开。正式 v22、综合版 01、数值、图片、人工试玩及所有延期项均保持；F18 完成后再评估 F19。
+
+## 17. F18.04 / F18 · 整体工程验收完成
+
+[PR #292](https://github.com/valuetodays/rpg-next/pull/292) 已合并，实际 main `97924c42213be3042273e5a557ec7f5d84c001f6`。精确 [PR #810](https://github.com/valuetodays/rpg-next/actions/runs/52264853375)（head 13310b0853c821ccf7af9f194c31797c5f0a7053，preview eefed8a14ab40c51befcd881bee0716e631ea7b6）及独立 [Main #811](https://github.com/valuetodays/rpg-next/actions/runs/52265937901) FULL SUCCESS；required build、plan、windows、audit 全部成功。实际 artifacts PR XML 18037868242 / plan 18037867508 / audit 18037049516 / desktop 18037163320；Main XML 18039025311 / plan 18036889185 / audit 18038322162 / desktop 18036469140。各 160 XML（Core 57份 319/319、GDX 103份 443/443），零失败、错误、跳过；原 #809 759 项全部保留，新增三个真实隔离 SkillLearningIntegrationTest 全部通过；PR/main 762 用例标识及 F15 205 条输出一致，scope audit errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，正式 v22 保持。F18.01–04 工程完成，不等同人工试玩；未关闭反馈 Issue。[实际证据](https://github.com/valuetodays/rpg-next/pull/292#issuecomment-8145890525)。
+
+## 18. F19 · 详细设计（首期组合事务）
+
+### 18.1 现状与边界
+
+复核 F18 实际 main 的 GameSession.resourceGuard/changeMoney/changeItem/learnSkill/collect、Inventory、ContentPack.validateResourceReferences、EventDefinition.ResourceChange、EventScheduler.completeSessionAction、GameProgress.commitFlags、RuntimeCoordinator.completeSessionAction。已有 LOOT 支持多物品和银两一次性奖励，但不扣费用、不学武功；单项 ResourceChange 共用守卫/终止动作和 ONCE 边界，不能串联不可逆动作。Inventory 不可变，最多 99 种、每种 99；GameSession.owned 含所有已记录角色装备（包括离队），扣除仅背包。PartyRoster.prepareFlags 预检预期队伍、存活成员和地图领队/场景冲突；GameProgress 在 flags 发布前再次调用。F18 学习不改 HP、装备或身份，因此预检旗标后的队伍约束与技能投影一致。复用这些边界，不改旧指令、交易/当铺产品行为或存档结构。
+
+### 18.2 最小配置契约
+
+新增单一终止资源动作 RESOURCE_TRANSACTION（建议名）；仅 PLAYER/ALL/ONCE，与 LEARN_SKILL 同前置 SAY/WAIT/CONFIRM/PLAY_SOUND 约束，不能进入 CHOICE 子动作、PARALLEL、嵌套或连串资源动作，不允许与战斗、换图或其他有副作用动作组合。无需新脚本语言。拟沿用 properties 外置语法（首期上限 16 个操作，至少两个真实资源操作，或一个加非空旗标转移；既有 expected/updates 只在外层）：
+
+```properties
+action.3.type=RESOURCE_TRANSACTION
+action.3.operation.1.type=SPEND_MONEY
+action.3.operation.1.amount=20
+action.3.operation.2.type=TAKE_ITEM
+action.3.operation.2.item=trial_manual
+action.3.operation.2.quantity=1
+action.3.operation.3.type=LEARN_SKILL
+action.3.operation.3.target=char_a
+action.3.operation.3.skill=trial_study
+action.3.expected=trial_learned:false
+action.3.updates=trial_learned:true
+```
+
+首期操作白名单 SPEND_MONEY、GAIN_MONEY、TAKE_ITEM、GAIN_ITEM、LEARN_SKILL；类型可复用已有 record 的参数校验，不允许子级 expected/updates。连续编号，拒绝空、缺号、未知键/类型、非法金额/数量/ID、重复银两操作、同一物品 ID 多次操作（含相反方向）、重复角色+武学对。多角色/多武学可用明确永久 ID；不接受 PARTY、NPC 等动态目标。同种资源无净额抵销、无借用本次奖励支付，费用按进入事务时的真实持有验证。钱最多一项，若业务未来确实需要双向银两另行讨论。以普通物品（不含剧情代管）为范围；不自动卸装。当前设计不扩展经验、属性、变量或队伍直接增删操作，完成标记通过既有 guarded flags，可自然触发已有任务推进/队伍规则。
+
+### 18.3 状态与提交
+
+- F19.01 独立纯准备器：使用不可变输入银两、背包、角色表/在队 ID 和稳定目录；返回新的银两/背包、已变更角色和结构化结果；任何异常/失败均不修改输入及反馈。先费用检查与扣物/扣银，再奖励以最终背包容量检查，允许扣至零腾出背包种类后领取其他物品，不能先领取抵消费用；银两加法防 long 溢出；总拥有量含离队角色装备。所有学习使用 CharacterState.learnSkill，拒绝未入队、已有效习得、未知及上限，已习得并非成功的空操作。内部可保持原操作顺序作为反馈顺序，资源语义不依赖配置排列；所有操作对最终投影生效，且逐项成功不是提交。
+- F19.02 接入类型、严格 properties loader、ContentPack 引用校验（每个子操作）、EventScheduler actionType 及 GameSession 执行：现有 ResourceChange 守卫先检查，再只读准备所有资源，全部成功后同同步帧发布（银两/背包/独立技能、guarded flags、ONCE）；预检旗标会员变化与场景身份，禁止在预检和提交间调用异步/可重入代码。沿现有同步 ResourceChange 提交路径并验证无可见部分状态；如提交路径存在新的可失败步骤，应先修正边界，不以 catch 后继续掩盖部分提交。失败返回明确原因（银两/物品不足、容量、重复/角色不可用等），无奖励提示、ONCE 完成或旗标变更；取消 CONFIRM 不到达事务。成功后才发布现有资源反馈以及学习提示，仍不另造 UI。无新持久状态或跨版迁移。
+- F19.03 正式手册、StoryIndex/StoryAudit/StoryBrowser/诊断及 StoryReplay：递归检查有限操作列表的引用、资源读取/写入和可能武学来源，识别一次性奖励与旗标生产、展示配置和失败 trace；沿用既有资源/技能事实断言，工具只读，不把可能来源当必经依赖，避免重复计数。
+- F19.04 隔离真实全链回归：收费学习（含秘籍）、多物品/银两任务奖励、费用不足、容量不足（总 99 含穿戴、99 种、先扣至零释放格）、银两溢出、多个技能后项失败、错误引用及非法组合、旗标/队伍预检失败、取消和重试、成功只提交一次、条件/选项变化、正常战斗及同版本实际磁盘存读/新游戏。确认原正式内容、旧动作语义、F15 输出及现有全部测试不变。
+
+每批候选保留既有测试、精确 PR FULL 与独立 Main FULL、实际 XML/plan/audit/required build 查验。详细设计先单独 DOCS 门禁；没有玩家实机验收结论。F20 仍在 F19 后。正式 v22、图片/美术、正式剧情与数值、交易/当铺、第二章、RC2 和既定延期项保持。
