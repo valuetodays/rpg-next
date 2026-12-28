@@ -10,6 +10,7 @@ import com.valuetodays.rpgnext.core.event.EventDefinition.ExperienceGain;
 import com.valuetodays.rpgnext.core.event.EventDefinition.Recovery;
 import com.valuetodays.rpgnext.core.event.EventDefinition.AttributeGain;
 import com.valuetodays.rpgnext.core.event.EventDefinition.LearnSkill;
+import com.valuetodays.rpgnext.core.event.EventDefinition.ResourceTransaction;
 import com.valuetodays.rpgnext.core.event.EventDefinition.SetMapLeader;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Goods;
 import com.valuetodays.rpgnext.core.event.EventDefinition.FlagCondition;
@@ -226,6 +227,15 @@ public record ContentPack(String title, String playerName, String initialMap,
                     }
                     if (action instanceof SetMapLeader leader && !targets.contains(leader.target())) {
                         throw new IllegalArgumentException("Unknown map leader character: " + leader.target());
+                    }
+                    if (action instanceof ResourceTransaction transaction) {
+                        for (var operation : transaction.spec().operations()) {
+                            var failure = ResourceTransactionPreparation.referenceFailure(operation, inventory, battle);
+                            if (failure != null) {
+                                throw new IllegalArgumentException(map.id() + "/" + event.id()
+                                    + " invalid resource transaction operand: " + failure + " " + operation);
+                            }
+                        }
                     }
                     if (action instanceof LearnSkill learn) {
                         battle.skill(learn.skillId());

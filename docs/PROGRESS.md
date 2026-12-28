@@ -10,7 +10,11 @@ Updated: 2026-12-28
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F19 详细设计完成 / F19.01 纯准备器候选
+## 当前交接 · F19.01 工程完成 / F19.02 实际执行候选
+
+F19.01 已通过 [PR #294](https://github.com/valuetodays/rpg-next/pull/294)（PR CI #814 / Main CI #815 FULL SUCCESS），实际 161 XML、772/772（Core329、GDX443），零失败、错误、跳过；F15 205 条输出一致，scope audit errors=[]。[实际验收](https://github.com/valuetodays/rpg-next/pull/294#issuecomment-8146336480)。F21 计划 PR #295 已通过 PR #816 / Main #817 DOCS SUCCESS，当前候选基线 `787ebd71f51a87070d9598239e9ef4535b5bf2c2`。[实际记录](https://github.com/valuetodays/rpg-next/pull/295#issuecomment-8146361180)。 F19.02 候选接入 RESOURCE_TRANSACTION、严格连续子操作解析、引用校验、真实 GameSession 同步提交、失败提示与原有 trace；六项隔离测试覆盖确认取消、成功只一次、费用不足、后续武学/守卫拒绝、溢出/容量、无效配置与终止边界。预计 162 XML / 778（Core335、GDX443），待精确 PR 与独立 Main FULL。工具扩展在 F19.03，综合回归在 F19.04；正式内容 v22、数值、图片、人工集中试玩及既定延期项不变。
+
+## 历史交接 · F19 详细设计完成 / F19.01 纯准备器候选
 
 F19.00 详细设计已通过 PR #812 / Main #813 DOCS SUCCESS，实际 main 4b3ea6c1d49f1317488a2049aa256e9ca4ca46be，scope audit errors=[]。[验收证据](https://github.com/valuetodays/rpg-next/pull/293#issuecomment-8145960281)。最近 FULL #811 762/762（Core319、GDX443）。F19.01 候选新增 ResourceTransactionSpec 与纯 ResourceTransactionPreparation，白名单/上限/重复/守卫层级、只读状态投影、结构化失败及十项回归，预计 772，待精确 PR 和独立 Main FULL。未接入实际事件执行；正式 v22、图片、剧情、数值及人工试玩延期不变。
 

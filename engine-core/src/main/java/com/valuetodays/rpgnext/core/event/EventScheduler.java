@@ -1134,6 +1134,7 @@ public final class EventScheduler {
             case Recovery ignored -> "RECOVER";
             case AttributeGain ignored -> "GAIN_ATTRIBUTE";
             case LearnSkill ignored -> "LEARN_SKILL";
+            case ResourceTransaction ignored -> "RESOURCE_TRANSACTION";
             case SetMapLeader ignored -> "SET_MAP_LEADER";
             case RestoreMapLeader ignored -> "RESTORE_MAP_LEADER";
             case RestParty ignored -> "REST_PARTY";

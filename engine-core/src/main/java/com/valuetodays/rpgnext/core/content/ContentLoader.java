@@ -851,6 +851,7 @@ public final class ContentLoader {
                 case "GAIN_ATTRIBUTE" -> new AttributeGain(take(key + "target"),
                     attributes(key), optionalTransition(key));
                 case "LEARN_SKILL" -> new LearnSkill(take(key + "target"), take(key + "skill"), optionalTransition(key));
+                case "RESOURCE_TRANSACTION" -> resourceTransaction(key);
                 case "LOOT" -> new GrantLoot(quantities(key + "items"), Long.parseLong(take(key + "silver")));
                 case "TRANSFER", "SCENE_TRANSFER" -> {
                     String mapId = take(key + "map");
@@ -873,6 +874,33 @@ public final class ContentLoader {
                 }
                 default -> throw new IllegalArgumentException("Unknown action type: " + type);
         };
+    }
+
+    private ResourceTransaction resourceTransaction(String key) {
+        var operations = new ArrayList<ResourceChange>();
+        String prefix = key + "operation.";
+        // The operands are deliberately parsed without recursing into action().
+        for (int i = 1; i <= com.valuetodays.rpgnext.core.event.ResourceTransactionSpec.MAX_OPERATIONS; i++) {
+            String child = prefix + i + ".";
+            if (!data.containsKey(child + "type")) {
+                break;
+            }
+            String type = take(child + "type");
+            ResourceChange operation = switch (type) {
+                case "GAIN_MONEY", "SPEND_MONEY" -> new MoneyChange(type.equals("GAIN_MONEY"),
+                    Long.parseLong(take(child + "amount")), null);
+                case "GAIN_ITEM", "TAKE_ITEM" -> new ItemChange(type.equals("GAIN_ITEM"), take(child + "item"),
+                    Integer.parseInt(take(child + "quantity")), null);
+                case "LEARN_SKILL" -> new LearnSkill(take(child + "target"), take(child + "skill"), null);
+                default -> throw new IllegalArgumentException("Unsupported transaction operation: " + child + type);
+            };
+            operations.add(operation);
+        }
+        if (data.keySet().stream().anyMatch(field -> field.startsWith(prefix))) {
+            throw new IllegalArgumentException("Unexpected, noncontiguous or excess transaction operand: " + prefix);
+        }
+        return new ResourceTransaction(new com.valuetodays.rpgnext.core.event.ResourceTransactionSpec(operations,
+            optionalTransition(key)));
     }
 
     private CommitFlags optionalTransition(String key) {
