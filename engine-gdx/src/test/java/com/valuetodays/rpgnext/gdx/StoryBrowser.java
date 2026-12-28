@@ -180,6 +180,15 @@ final class StoryBrowser {
                 }
             } else if (a instanceof ConfirmChoice confirm) {
                 put("<b>确认</b>　", esc(confirm.prompt()));
+            } else if (a instanceof ResourceTransaction tx) {
+                put("<b>RESOURCE_TRANSACTION</b>　原子提交（", String.valueOf(tx.spec().operations().size()), " 项）");
+                for (var operand : StoryIndex.resourceOperands(step)) {
+                    put("<br><small>", esc(operand.path()), "</small>　<code>", esc(operand.description()), "</code>");
+                }
+                if (tx.transition() != null) {
+                    put("<br>守卫　", esc(new TreeMap<>(tx.transition().expected())),
+                        "<br>更新　", esc(new TreeMap<>(tx.transition().updates())));
+                }
             } else if (a instanceof Parallel group) {
                 put("并行演出　", String.valueOf(group.steps().size()), " 步");
             } else {

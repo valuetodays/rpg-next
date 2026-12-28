@@ -124,6 +124,55 @@ final class StoryDiagnosis {
         return rows;
     }
 
+    /** Current facts only; this is not a second transaction executor or a promise of success. */
+    static List<String> transactions(GameSession game, EventDefinition event) {
+        if (event.actions().stream().noneMatch(ResourceTransaction.class::isInstance)) {
+            return List.of();
+        }
+        var rows = new ArrayList<String>();
+        var r = game.runtime();
+        var res = resources(game);
+        var flags = r.progress().flags();
+        for (var step : StoryIndex.describe(r.map().id(), event).steps()) {
+            if (!(step.action() instanceof ResourceTransaction tx)) {
+                continue;
+            }
+            rows.add("RESOURCE_TRANSACTION " + step.path() + " SNAPSHOT_ONLY");
+            if (tx.transition() != null) {
+                new TreeMap<>(tx.transition().expected()).forEach((id, expected) ->
+                    rows.add("guard " + id + "=" + flags.getOrDefault(id, false) + " expected=" + expected));
+            }
+            for (var operand : StoryIndex.resourceOperands(step)) {
+                String facts = switch (operand.action()) {
+                    case MoneyChange m -> "silver=" + res.silver();
+                    case ItemChange i -> "bag=" + res.bag().getOrDefault(i.itemId(), 0)
+                        + " owned=" + game.owned(i.itemId());
+                    case LearnSkill l -> {
+                        var c = new StoryStateCondition.SkillCondition(l.target(), l.skillId());
+                        yield "active=" + game.isActiveIdentity(l.target()) + " learned="
+                            + c.evaluate(res.storyFacts(), flags);
+                    }
+                    default -> "UNKNOWN";
+                };
+                rows.add(operand.path() + " " + operand.description() + " " + facts);
+            }
+            var trace = latestTransaction(game, event.id());
+            if (trace != null) {
+                rows.add("transaction trace " + trace.outcome() + " " + trace.detail());
+            }
+        }
+        return List.copyOf(rows);
+    }
+
+    /** Trace is bounded and local to the current map load; absence is not a failure. */
+    static EventScheduler.Trace latestTransaction(GameSession game, String eventId) {
+        var r = game.runtime();
+        return r.history().stream().filter(t -> t.eventId().equals(eventId)
+            && t.fact().mapLoadId() == r.mapLoadId() && "RESOURCE_TRANSACTION".equals(t.actionType())
+            && (t.outcome() == EventScheduler.Outcome.SUCCESS || t.outcome() == EventScheduler.Outcome.FAILED))
+            .reduce((first, last) -> last).orElse(null);
+    }
+
     static List<String> front(GameSession game, TilePosition target) {
         var r = game.runtime();
         var positions = r.movement().positions();
@@ -157,6 +206,7 @@ final class StoryDiagnosis {
                 }
             }
             rows.addAll(choices(game, e));
+            rows.addAll(transactions(game, e));
         }
         return rows;
     }

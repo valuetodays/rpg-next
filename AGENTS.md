@@ -8,7 +8,11 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F19.01 accepted / F19.02 execution candidate
+## Current handoff · F19.02 accepted / F19.03 author tools candidate
+
+F19.02 已完成工程验收：[PR #296](https://github.com/valuetodays/rpg-next/pull/296)，精确 [PR CI #819](https://github.com/valuetodays/rpg-next/actions/runs/52274203947) 与独立 [Main CI #820](https://github.com/valuetodays/rpg-next/actions/runs/52277015310) FULL SUCCESS，实际 main `ee093bde4928508eb2871d58e2a543161be98347`。两轮 162 XML、778/778（Core335、GDX443），零失败、错误、跳过；原 772 项全部保留，F15 205 条输出相同，scope audit errors=[]。[验收记录](https://github.com/valuetodays/rpg-next/pull/296#issuecomment-8147622514)。 F19.03 候选：开发工具识别组合事务的子操作路径（非独立执行步）、旗标生产与习武／银两／物品可能来源；内容审查识别事务奖励、缺少物品费用来源，可能资源依赖不计入循环；剧情浏览器展示子操作、守卫和更新；即时诊断仅展示当前事实和当前 map load 最新终止 trace；StoryReplay 增加 transaction event SUCCESS|FAILED 断言，复用现有资源与技能断言。新增两项隔离回归，预计 162 XML / 780（Core335、GDX445），待精确 PR 与独立 Main FULL；F19.04 仍执行综合回归。正式 v22、战斗数值、图片、人工试玩、既定延期项不变。
+
+## Historical handoff · F19.01 accepted / F19.02 execution candidate
 
 F19.01 已通过 [PR #294](https://github.com/valuetodays/rpg-next/pull/294)（PR CI #814 / Main CI #815 FULL SUCCESS），实际 161 XML、772/772（Core329、GDX443），零失败、错误、跳过；F15 205 条输出一致，scope audit errors=[]。[实际验收](https://github.com/valuetodays/rpg-next/pull/294#issuecomment-8146336480)。F21 计划 PR #295 已通过 PR #816 / Main #817 DOCS SUCCESS，当前候选基线 `787ebd71f51a87070d9598239e9ef4535b5bf2c2`。[实际记录](https://github.com/valuetodays/rpg-next/pull/295#issuecomment-8146361180)。 F19.02 候选接入 RESOURCE_TRANSACTION、严格连续子操作解析、引用校验、真实 GameSession 同步提交、失败提示与原有 trace；六项隔离测试覆盖确认取消、成功只一次、费用不足、后续武学/守卫拒绝、溢出/容量、无效配置与终止边界。预计 162 XML / 778（Core335、GDX443），待精确 PR 与独立 Main FULL。工具扩展在 F19.03，综合回归在 F19.04；正式内容 v22、数值、图片、人工集中试玩及既定延期项不变。
 

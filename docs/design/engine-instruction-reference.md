@@ -153,6 +153,10 @@ action.3.updates=trial_learned:true
 
 以上仅语法示例，不是正式剧情配置；F19.03 继续完善剧情工具。
 
+### RESOURCE_TRANSACTION 的开发工具
+
+剧情浏览器以单个事务动作展示连续 `operation.N`、外层守卫和更新；资源与武学依赖只表示可能来源，不保证可达或足够支付。调试诊断显示 `SNAPSHOT_ONLY` 当前事实和实际终止 trace，不提前承诺事务成功。StoryReplay 可在 `drain` 后断言 `transaction event_id SUCCESS` 或 `transaction event_id FAILED`，要求当前地图当前加载内存在对应事务的终止 trace（取消确认不执行事务，不产生事务失败 trace）。可结合 `silver`、`bag`、`state CHARACTER_HAS_SKILL:char_a:trial_study TRUE`、`flag` 验证提交或失败的实际状态。它们是只读验收断言，不是游戏剧情指令。
+
 ## 历史契约与增量示例
 
 文档阶段 D24.09，2026-12-17。源码基线 main `b86afc70b95a229e964f5c2841b54739fb9e7b78`，P2 PR #9 / [CI #218](https://github.com/valuetodays/rpg-next/actions/runs/50045012932) SUCCESS。合并 CI #219 / 50045530140：completed/success（本次查询）。 本手册是该基线已经实现的配置契约，不是未来功能清单，不是最终引擎冻结声明。

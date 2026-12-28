@@ -334,4 +334,76 @@ class SkillLearningIntegrationTest {
         assertEquals(before, p.game.snapshot());
         return actual.name();
     }
+
+    @Test void transactionAuthorToolsAndReplayUseActualAtomicOutcomes() throws Exception {
+        var original = fixture();
+        Path source = root.resolve("external-skill-fixture");
+        Path chapter = source.resolve(original.manifest().chapter());
+        String raw = Files.readString(chapter);
+        String prefix = "map.M01.event.";
+        String teacher = prefix + "f18_teacher.action.2.";
+        String duplicate = prefix + "f18_duplicate.action.2.";
+        String changed = raw.replace(teacher + "type=LEARN_SKILL\n" + teacher + "target=char_a\n"
+                + teacher + "skill=trial_study",
+            teacher + "type=RESOURCE_TRANSACTION\n" + teacher + "operation.1.type=GAIN_MONEY\n"
+                + teacher + "operation.1.amount=7\n" + teacher + "operation.2.type=GAIN_ITEM\n"
+                + teacher + "operation.2.item=herb\n" + teacher + "operation.2.quantity=1\n"
+                + teacher + "operation.3.type=LEARN_SKILL\n" + teacher + "operation.3.target=char_a\n"
+                + teacher + "operation.3.skill=trial_study")
+            .replace(duplicate + "type=LEARN_SKILL\n" + duplicate + "target=char_a\n"
+                + duplicate + "skill=trial_study",
+            duplicate + "type=RESOURCE_TRANSACTION\n" + duplicate + "operation.1.type=SPEND_MONEY\n"
+                + duplicate + "operation.1.amount=1\n" + duplicate + "operation.2.type=LEARN_SKILL\n"
+                + duplicate + "operation.2.target=char_a\n" + duplicate + "operation.2.skill=trial_study");
+        assertTrue(changed.contains(teacher + "type=RESOURCE_TRANSACTION"));
+        assertTrue(changed.contains(duplicate + "type=RESOURCE_TRANSACTION"));
+        Files.writeString(chapter, changed);
+        var bundle = StoryContentBundle.load(source);
+        var index = StoryIndex.from(bundle);
+        var node = index.nodes().get("M01/f18_teacher");
+        assertEquals(2, node.steps().size());
+        assertEquals(3, node.resourceOperands().size());
+        assertTrue(index.incoming("M01/f18_choice").stream().anyMatch(e -> e.from().equals(node.key())
+            && e.via().contains("武学可能来源 " + HAS)));
+        assertTrue(index.incoming("M01/f18_duplicate").stream().anyMatch(e -> e.from().equals(node.key())
+            && e.via().startsWith("资源可能来源 silver")));
+        assertFalse(StoryAudit.check(bundle, index).stream().anyMatch(f -> f.event().equals(node.key()) && f.code().equals("CYCLE")));
+        String html = new StoryBrowser(bundle, index, null).render();
+        assertTrue(html.contains("RESOURCE_TRANSACTION"));
+        assertTrue(html.contains("2.operation.3"));
+        assertTrue(html.contains("LEARN_SKILL char_a trial_study"));
+
+        var p = new ChapterOnePlaythroughTest.Playthrough(bundle);
+        p.approachActor("net_mender");
+        var before = p.game.snapshot();
+        long silver = before.silver();
+        int herbs = before.bag().count("herb");
+        var rows = StoryDiagnosis.front(p.game, p.game.runtime().movement().position("net_mender"));
+        assertTrue(rows.stream().anyMatch(r -> r.contains("RESOURCE_TRANSACTION 2 SNAPSHOT_ONLY")), rows.toString());
+        assertTrue(rows.stream().anyMatch(r -> r.contains("GAIN_MONEY 7 silver=" + silver)), rows.toString());
+        assertTrue(rows.stream().anyMatch(r -> r.contains("LEARN_SKILL char_a trial_study active=true learned=FALSE")), rows.toString());
+        assertEquals(before, p.game.snapshot());
+        assertNull(StoryDiagnosis.latestTransaction(p.game, "f18_teacher"));
+        p.interactActor("net_mender");
+        p.expectEvent("f18_teacher");
+        assertNotNull(p.game.runtime().choicePrompt());
+        p.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertTrue(p.game.canSave());
+        assertEquals(before, p.game.snapshot());
+        assertNull(StoryDiagnosis.latestTransaction(p.game, "f18_teacher"), "Cancel never reaches the transaction");
+        p.talkActor("net_mender", "f18_teacher");
+        assertEquals(EventScheduler.Outcome.SUCCESS, StoryDiagnosis.latestTransaction(p.game, "f18_teacher").outcome());
+        assertEquals(silver + 7, p.game.silver());
+        assertEquals(herbs + 1, p.game.bag().count("herb"));
+        p.talkActor("net_mender", "f18_duplicate");
+        assertEquals(EventScheduler.Outcome.FAILED, StoryDiagnosis.latestTransaction(p.game, "f18_duplicate").outcome());
+        assertEquals(silver + 7, p.game.silver());
+        assertFalse(p.game.runtime().progress().flag("f18_duplicate_done"));
+
+        StoryReplay.run("f19-transaction-tools", List.of(
+            "talk net_mender f18_teacher", "drain", "transaction f18_teacher SUCCESS",
+            "silver " + (silver + 7), "bag herb " + (herbs + 1), "state " + HAS + " TRUE",
+            "talk net_mender f18_duplicate", "drain", "transaction f18_duplicate FAILED",
+            "silver " + (silver + 7), "flag f18_duplicate_done false"), root, bundle);
+    }
 }

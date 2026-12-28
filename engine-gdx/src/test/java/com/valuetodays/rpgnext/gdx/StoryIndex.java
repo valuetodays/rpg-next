@@ -18,6 +18,32 @@ import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 /** Same parsed definitions as the game. No execution or guessed Chinese name bindings. */
 record StoryIndex(Map<String, Node> nodes, List<Link> links) {
     record Step(String path, Action action) {}
+    /** Operands are data inside one scheduled step, never separate executable steps. */
+    record ResourceOperand(String path, ResourceChange action, boolean transaction) {
+        String description() {
+            return switch (action) {
+                case MoneyChange m -> (m.gain() ? "GAIN_MONEY " : "SPEND_MONEY ") + m.amount();
+                case ItemChange i -> (i.gain() ? "GAIN_ITEM " : "TAKE_ITEM ") + i.itemId() + " " + i.quantity();
+                case LearnSkill l -> "LEARN_SKILL " + l.target() + " " + l.skillId();
+                default -> action.toString();
+            };
+        }
+    }
+
+    static List<ResourceOperand> resourceOperands(Step step) {
+        if (step.action() instanceof ResourceTransaction tx) {
+            var result = new ArrayList<ResourceOperand>();
+            int i = 0;
+            for (var action : tx.spec().operations()) {
+                result.add(new ResourceOperand(step.path() + ".operation." + (++i), action, true));
+            }
+            return List.copyOf(result);
+        }
+        if (step.action() instanceof ResourceChange action) {
+            return List.of(new ResourceOperand(step.path(), action, false));
+        }
+        return List.of();
+    }
     record Flag(String id, boolean value) {
         @Override public String toString() { return id + "=" + value; }
     }
@@ -68,6 +94,10 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                 }
             });
             return List.copyOf(reads);
+        }
+
+        List<ResourceOperand> resourceOperands() {
+            return steps.stream().flatMap(step -> StoryIndex.resourceOperands(step).stream()).toList();
         }
 
         List<ChangeVariable> variableWrites() {
@@ -191,6 +221,8 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                 case FocusCamera a -> actors.add(a.actorId());
                 case SetMapLeader a -> actors.add(a.target());
                 case LearnSkill a -> actors.add(a.target());
+                case ResourceTransaction a -> a.spec().operations().stream().filter(LearnSkill.class::isInstance)
+                    .map(LearnSkill.class::cast).forEach(learn -> actors.add(learn.target()));
                 case StartBattle a -> actors.addAll(a.excluded());
                 default -> { }
             }
@@ -223,11 +255,29 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
         var variableSources = new LinkedHashMap<String, List<String>>();
         var skillSources = new LinkedHashMap<StoryStateCondition.SkillCondition, List<String>>();
         var writers = new LinkedHashMap<Flag, List<String>>();
+        var resourceSources = new LinkedHashMap<String, List<String>>();
+        var transactionSources = new LinkedHashMap<String, List<String>>();
         for (var node : nodes.values()) {
-            for (var step : node.steps()) {
-                if (step.action() instanceof LearnSkill learn) {
+            for (var operand : node.resourceOperands()) {
+                if (operand.action() instanceof LearnSkill learn) {
                     var skill = new StoryStateCondition.SkillCondition(learn.target(), learn.skillId());
                     skillSources.computeIfAbsent(skill, ignored -> new ArrayList<>()).add(node.key());
+                }
+                String key = resourceKey(operand.action(), true);
+                if (key != null) {
+                    resourceSources.computeIfAbsent(key, ignored -> new ArrayList<>()).add(node.key());
+                    if (operand.transaction()) {
+                        transactionSources.computeIfAbsent(key, ignored -> new ArrayList<>()).add(node.key());
+                    }
+                }
+            }
+            for (var step : node.steps()) {
+                if (step.action() instanceof GrantLoot loot) {
+                    if (loot.silver() > 0) {
+                        resourceSources.computeIfAbsent("silver", ignored -> new ArrayList<>()).add(node.key());
+                    }
+                    loot.items().keySet().forEach(id ->
+                        resourceSources.computeIfAbsent("item/" + id, ignored -> new ArrayList<>()).add(node.key()));
                 }
             }
             for (var write : node.variableWrites()) {
@@ -243,6 +293,7 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                 if (condition instanceof StoryStateCondition.SkillCondition skill) {
                     connectSkill(skillSources, edges, node, skill, "武学可能来源 ");
                 }
+                connectResource(transactionSources, edges, node, conditionResource(condition), "");
                 String taskId = switch (condition) {
                     case StoryStateCondition.TaskStateCondition c -> c.taskId();
                     case StoryStateCondition.TaskStageCondition c -> c.taskId();
@@ -277,6 +328,7 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                     if (condition instanceof StoryStateCondition.SkillCondition skill) {
                         connectSkill(skillSources, edges, node, skill, prefix + "武学可能来源 ");
                     }
+                    connectResource(transactionSources, edges, node, conditionResource(condition), prefix);
                     String taskId = switch (condition) {
                         case StoryStateCondition.TaskStateCondition c -> c.taskId();
                         case StoryStateCondition.TaskStageCondition c -> c.taskId();
@@ -294,6 +346,12 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                             connect(writers, edges, node, new Flag(flag, false), prefix + "任务状态 " + taskId + " ");
                         }
                     }
+                }
+            }
+            for (var operand : node.resourceOperands()) {
+                if (operand.transaction()) {
+                    connectResource(resourceSources, edges, node, resourceKey(operand.action(), false),
+                        operand.path() + " ");
                 }
             }
             for (var read : node.variableReads()) {
@@ -321,6 +379,35 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
             }
         }
         return List.copyOf(edges);
+    }
+
+    private static String resourceKey(ResourceChange action, boolean gain) {
+        return switch (action) {
+            case MoneyChange m when m.gain() == gain -> "silver";
+            case ItemChange i when i.gain() == gain -> "item/" + i.itemId();
+            default -> null;
+        };
+    }
+
+    private static String conditionResource(Condition condition) {
+        return switch (condition) {
+            case MoneyCondition m when m.atLeast() -> "silver";
+            case ItemCondition i when i.atLeast() -> "item/" + i.itemId();
+            case HeroEquipmentCondition i -> "item/" + i.itemId();
+            default -> null;
+        };
+    }
+
+    private static void connectResource(Map<String, List<String>> sources, Set<Link> edges, Node node,
+                                        String key, String detail) {
+        if (key == null) {
+            return;
+        }
+        for (String from : sources.getOrDefault(key, List.of())) {
+            if (!from.equals(node.key())) {
+                edges.add(new Link(from, node.key(), ("资源可能来源 " + key + " " + detail).stripTrailing()));
+            }
+        }
     }
 
     private static void connectSkill(Map<StoryStateCondition.SkillCondition, List<String>> sources, Set<Link> edges,
