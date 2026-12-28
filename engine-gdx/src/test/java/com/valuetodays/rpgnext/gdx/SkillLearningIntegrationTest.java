@@ -383,6 +383,14 @@ class SkillLearningIntegrationTest {
         assertTrue(rows.stream().anyMatch(r -> r.contains("GAIN_MONEY 7 silver=" + silver)), rows.toString());
         assertTrue(rows.stream().anyMatch(r -> r.contains("LEARN_SKILL char_a trial_study active=true learned=FALSE")), rows.toString());
         assertEquals(before, p.game.snapshot());
+        assertNull(StoryDiagnosis.latestTransaction(p.game, "f18_teacher"));
+        p.interactActor("net_mender");
+        p.expectEvent("f18_teacher");
+        assertNotNull(p.game.runtime().choicePrompt());
+        p.update(0, new RuntimeCoordinator.Input(null, null, false, false, List.of(), true));
+        assertTrue(p.game.canSave());
+        assertEquals(before, p.game.snapshot());
+        assertNull(StoryDiagnosis.latestTransaction(p.game, "f18_teacher"), "Cancel never reaches the transaction");
         p.talkActor("net_mender", "f18_teacher");
         assertEquals(EventScheduler.Outcome.SUCCESS, StoryDiagnosis.latestTransaction(p.game, "f18_teacher").outcome());
         assertEquals(silver + 7, p.game.silver());

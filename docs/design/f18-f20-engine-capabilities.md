@@ -188,3 +188,7 @@ F19.02 已完成工程验收：[PR #296](https://github.com/valuetodays/rpg-next
 F19.03 候选：开发工具识别组合事务的子操作路径（非独立执行步）、旗标生产与习武／银两／物品可能来源；内容审查识别事务奖励、缺少物品费用来源，可能资源依赖不计入循环；剧情浏览器展示子操作、守卫和更新；即时诊断仅展示当前事实和当前 map load 最新终止 trace；StoryReplay 增加 transaction event SUCCESS|FAILED 断言，复用现有资源与技能断言。新增两项隔离回归，预计 162 XML / 780（Core335、GDX445），待精确 PR 与独立 Main FULL；F19.04 仍执行综合回归。正式 v22、战斗数值、图片、人工试玩、既定延期项不变。
 
 事务作为单一 Step，显式资源视图 path.operation.N，不插入时间线，不重复统计事件、动作或旗标。现有独立资源动作和 LOOT 仍为可能来源；新增资源可能来源边仅涉及事务生产者或事务费用消费者，不将这些边当作必经依赖；初始物品、商店、掉落仍由原审查处理。技能按精确角色 ID + 技能 ID 匹配。诊断 SNAPSHOT_ONLY 只列当前银两、背包、含装备拥有量、在队及学习真值、守卫事实，不重写准备器、不预测提交结果；trace 只读当前 map load 有界历史、仅终止 SUCCESS/FAILED。自动重放 transaction 指定当前地图有效事件及预期终止结果；缺 trace 不当作失败。候选只改 GDX 测试/开发工具及文档、无正式运行时改动。未在本地进行 Java25 全量运行，预计计数不作为验收。
+
+### 24.1 首轮 trace 过滤修正
+
+精确 [PR CI #821](https://github.com/valuetodays/rpg-next/actions/runs/52278914712) 在 GDX 445 项中有一项失败（XML artifact 18041369720，SkillLearningIntegrationTest.transactionAuthorToolsAndReplayUseActualAtomicOutcomes：期望 FAILED、实际 null）。既有 EventScheduler.fail 先记录动作 FAILED，再以相同 actionIndex 记录事件终止（outcome=null）；原过滤 `outcome != RUNNING` 错误接受 null。修正为明确 SUCCESS 或 FAILED，跳过生命周期与运行中记录；不改 scheduler、资源执行或任何既有断言，并补确认取消前后无事务 trace 的断言。原失败证据保留，重新等待 FULL。

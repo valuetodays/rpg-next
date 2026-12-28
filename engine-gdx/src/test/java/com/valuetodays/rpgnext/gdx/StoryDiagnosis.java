@@ -169,7 +169,8 @@ final class StoryDiagnosis {
         var r = game.runtime();
         return r.history().stream().filter(t -> t.eventId().equals(eventId)
             && t.fact().mapLoadId() == r.mapLoadId() && "RESOURCE_TRANSACTION".equals(t.actionType())
-            && t.outcome() != EventScheduler.Outcome.RUNNING).reduce((first, last) -> last).orElse(null);
+            && (t.outcome() == EventScheduler.Outcome.SUCCESS || t.outcome() == EventScheduler.Outcome.FAILED))
+            .reduce((first, last) -> last).orElse(null);
     }
 
     static List<String> front(GameSession game, TilePosition target) {
