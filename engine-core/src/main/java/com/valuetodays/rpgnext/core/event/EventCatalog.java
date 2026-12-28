@@ -33,13 +33,15 @@ public record EventCatalog(Map<String, EventMap> maps, StoryVariables variables)
                         }
                     }
                 }
-                event.validateConditions(c -> {
+                java.util.function.Consumer<Condition> check = c -> {
                     if (c instanceof VariableCondition v) {
                         variables.require(v.id());
                     } else if (c instanceof FlagCondition f && variables.definitions().containsKey(f.flagId())) {
                         throw new IllegalArgumentException("Variable used as flag: " + f.flagId());
                     }
-                });
+                };
+                event.validateConditions(check);
+                event.validateOptionConditions(check);
                 for (var action : event.actions()) {
                     if (action instanceof ChangeVariable write) {
                         variables.validate(write.change());

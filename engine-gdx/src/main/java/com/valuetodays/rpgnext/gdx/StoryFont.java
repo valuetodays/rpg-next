@@ -165,6 +165,9 @@ final class StoryFont {
             add(chars, choice.prompt());
             for (var option : choice.options()) {
                 add(chars, option.label());
+                if (option.reason() != null) {
+                    add(chars, option.reason());
+                }
                 option.actions().forEach(child -> addAction(chars, child));
             }
         }

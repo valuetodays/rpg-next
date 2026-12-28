@@ -909,6 +909,7 @@ public final class RuntimeCoordinator {
     public EventDefinition.ConfirmChoice choicePrompt() { return current.scheduler.choicePrompt(); }
     public EventDefinition.DialogueChoice dialogueChoice() { return current.scheduler.dialogueChoice(); }
     public int dialogueChoiceIndex() { return current.scheduler.dialogueChoiceIndex(); }
+    public DialogueChoiceView dialogueChoiceView() { return current.scheduler.dialogueChoiceView(); }
     public EventDefinition.StartBattle battleRequest() { return current.scheduler.battleRequest(); }
     public void completeBattle(boolean victory) {
         current.scheduler.completeBattle(victory);

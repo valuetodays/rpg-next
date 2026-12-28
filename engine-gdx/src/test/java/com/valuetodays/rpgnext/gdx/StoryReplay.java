@@ -152,12 +152,12 @@ public final class StoryReplay {
             if (r.choicePrompt() != null || r.dialogueChoice() != null) {
                 boolean cancel = option.equals("cancel");
                 if (!cancel && r.dialogueChoice() != null) {
-                    var ids = r.dialogueChoice().options().stream().map(o -> o.id()).toList();
-                    assertTrue(ids.contains(option), "Unknown option");
-                    for (int i = 0; i < ids.size() && r.dialogueChoiceIndex() != ids.indexOf(option); i++) {
+                    var ids = r.dialogueChoiceView().enabledIds();
+                    assertTrue(ids.contains(option), "Unknown or unavailable option: " + option);
+                    for (int i = 0; i < ids.size() && !option.equals(r.dialogueChoiceView().selectedId()); i++) {
                         p.update(0, new RuntimeCoordinator.Input(Direction.DOWN, null, false, false, List.of()));
                     }
-                    assertEquals(ids.indexOf(option), r.dialogueChoiceIndex());
+                    assertEquals(option, r.dialogueChoiceView().selectedId());
                 } else if (!cancel) {
                     assertEquals("confirm", option);
                 }

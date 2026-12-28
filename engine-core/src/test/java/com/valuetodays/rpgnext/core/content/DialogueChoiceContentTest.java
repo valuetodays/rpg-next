@@ -44,7 +44,24 @@ class DialogueChoiceContentTest {
         assertEquals(List.of("first", "second"), choice.options().stream().map(o -> o.id()).toList());
         assertEquals("请仔细听。", assertInstanceOf(Say.class, choice.options().getFirst().actions().getFirst()).text());
         assertEquals(new SetFlag("briefed", true), choice.options().getFirst().actions().getLast());
+        String conditional = candidate + "\n" + base + "option.1.when=FLAG_TRUE:briefed\n"
+            + base + "option.1.unavailable=DISABLE\n" + base + "option.1.reason=需要先完成交谈\n"
+            + base + "default=first\n";
+        var changed = ContentLoader.load(new StringReader(conditional)).catalog().map("village").events().stream()
+            .filter(e -> e.id().equals("briefing")).findFirst().orElseThrow();
+        var gated = assertInstanceOf(DialogueChoice.class, changed.actions().getFirst());
+        assertEquals("first", gated.defaultId());
+        assertEquals("需要先完成交谈", gated.options().getFirst().reason());
+        assertNotNull(gated.options().getFirst().when());
         for (String invalid : List.of(
+            conditional.replace("FLAG_TRUE:briefed", "FLAG_TRUE:briefed OR FLAG_TRUE:missing"),
+            conditional.replace("FLAG_TRUE:briefed", "REGION:missing"),
+            conditional.replace("FLAG_TRUE:briefed", "PARTY_HAS:char_zzz"),
+            conditional.replace("FLAG_TRUE:briefed", "ifvar nonexistent > 0"),
+            conditional.replace("default=first", "default=missing"),
+            conditional.replace("option.1.reason=需要先完成交谈", "option.1.reason="),
+            conditional + base + "option.2.when=FLAG_TRUE:briefed\n",
+            candidate + "\n" + base + "option.1.unavailable=HIDE\n",
             candidate.replace(base + "count=2", base + "count=5"),
             candidate.replace("option.2.id=second", "option.2.id=first"),
             candidate.replace("option.2.actions=1", "option.2.actions=0"),

@@ -572,4 +572,81 @@ class EventSchedulerTest {
         assertEquals(64, s.history().size());
         assertEquals(State.COMPLETED, s.history().getLast().state());
     }
+
+    private static DialogueChoice conditionalChoice() {
+        var gate = new When("test.when", "PARTY_HAS:char_b", atom(new PartyMemberCondition("char_b", true)));
+        return new DialogueChoice("Select", List.of(
+            new DialogueOption("hidden", "Hidden", List.of(new SetFlag("hidden", true)), gate, ChoiceUnavailable.HIDE, null),
+            new DialogueOption("disabled", "Disabled", List.of(new SetFlag("disabled", true)), gate, ChoiceUnavailable.DISABLE, "Requires companion"),
+            new DialogueOption("fallback", "Fallback", List.of(new SetFlag("fallback", true))),
+            new DialogueOption("other", "Other", List.of(new SetFlag("other", true)))), "hidden");
+    }
+
+    @Test void choicesProjectUnknownAndFalseWithoutChangingAuthoredIds() {
+        var choice = conditionalChoice();
+        var unknown = DialogueChoiceView.project(choice, null, Map.of(), null);
+        assertEquals(List.of("disabled", "fallback", "other"), unknown.options().stream().map(DialogueChoiceView.Option::id).toList());
+        assertEquals(ConditionExpression.Truth.UNKNOWN, unknown.options().getFirst().availability());
+        assertEquals("Requires companion", unknown.options().getFirst().reason());
+        assertEquals("fallback", unknown.selectedId());
+        var absent = DialogueChoiceView.project(choice, null, Map.of(), new EventMatcher.Resources(0, Map.of(), Set.of()));
+        assertEquals(ConditionExpression.Truth.FALSE, absent.options().getFirst().availability());
+        var present = DialogueChoiceView.project(choice, null, Map.of(), new EventMatcher.Resources(0, Map.of(), Set.of("char_b")));
+        assertEquals(List.of("hidden", "disabled", "fallback", "other"), present.enabledIds());
+        assertEquals("hidden", present.selectedId());
+        assertEquals(4, choice.options().size());
+    }
+
+    @Test void movementSkipsDisabledAndHiddenAndOnlyCommitsSelectedId() {
+        var choice = conditionalChoice();
+        var e = event("options", "a", 1, Repeat.ONCE, LockScope.ALL, List.of(), choice);
+        var ctx = new Context();
+        ctx.resources = new EventMatcher.Resources(0, Map.of(), Set.of());
+        var p = new GameProgress();
+        var s = new EventScheduler(map("map", e), 1, p, ctx);
+        s.admit(enter(1, "a"));
+        s.drain();
+        assertEquals("fallback", s.dialogueChoiceView().selectedId());
+        assertTrue(s.moveDialogueChoice(-1));
+        assertEquals("other", s.dialogueChoiceView().selectedId());
+        assertTrue(s.moveDialogueChoice(1));
+        assertEquals("fallback", s.dialogueChoiceView().selectedId());
+        assertTrue(s.confirm());
+        s.drain();
+        assertEquals(Map.of("fallback", true), p.flags());
+        assertTrue(ctx.locks.isEmpty());
+        assertEquals(Set.of(new GameProgress.EventKey("map", "options")), p.completedOnce());
+    }
+
+    @Test void lossBeforeConfirmationAndBetweenConfirmationAndDrainNeverChoosesAnotherBranch() {
+        for (boolean afterConfirm : List.of(false, true)) {
+            var e = event("options", "a", 1, Repeat.ONCE, LockScope.ALL, List.of(), conditionalChoice());
+            var ctx = new Context();
+            ctx.resources = new EventMatcher.Resources(0, Map.of(), Set.of("char_b"));
+            var p = new GameProgress();
+            var s = new EventScheduler(map("map", e), 1, p, ctx);
+            s.admit(enter(1, "a"));
+            s.drain();
+            assertEquals("hidden", s.dialogueChoiceView().selectedId());
+            if (afterConfirm) {
+                assertTrue(s.confirm());
+            }
+            ctx.resources = new EventMatcher.Resources(0, Map.of(), Set.of());
+            if (!afterConfirm) {
+                assertFalse(s.confirm());
+            }
+            s.drain();
+            assertNotNull(s.active());
+            assertEquals("fallback", s.dialogueChoiceView().selectedId());
+            assertTrue(p.flags().isEmpty());
+            assertTrue(p.completedOnce().isEmpty());
+            assertTrue(s.cancelChoice());
+            assertTrue(ctx.locks.isEmpty());
+            s.admit(enter(1, "a"));
+            s.drain();
+            assertTrue(s.confirm());
+            s.drain();
+            assertEquals(Map.of("fallback", true), p.flags());
+        }
+    }
 }
