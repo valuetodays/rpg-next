@@ -157,7 +157,7 @@ final class StoryAudit {
     }
 
     private static boolean reward(Action action) {
-        return action instanceof GrantLoot || action instanceof ExperienceGain || action instanceof AttributeGain
+        return action instanceof GrantLoot || action instanceof ExperienceGain || action instanceof AttributeGain || action instanceof LearnSkill
             || action instanceof MoneyChange m && m.gain() || action instanceof ItemChange i && i.gain();
     }
 

@@ -2,7 +2,7 @@
 
 ## F12.01 · 当前可配置指令索引
 
-本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、19 个条件关键字、1 个仅用于 when 的整数比较关键字、42 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
+本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、19 个条件关键字、1 个仅用于 when 的整数比较关键字、43 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
 
 可用 [F12 事件索引、逻辑审查和离线浏览器](f12-story-authoring.md) 追查条件读写与真实路线覆盖。
 
@@ -120,6 +120,7 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 动作 | `GAIN_EXP` | `target,amount,[守卫]` | 增加经验 |
 | 动作 | `RECOVER` | `target,hp,mp,curePoison,revive,[守卫]` | 恢复状态 |
 | 动作 | `GAIN_ATTRIBUTE` | `target,hp,mp,attack,defense,speed,[守卫]` | 永久属性 |
+| 动作 | `LEARN_SKILL` | `target,skill,[守卫]` | 独立学习指定武学 |
 | 动作 | `LOOT` | `items,silver` | 组合奖励 |
 | 动作 | `TRANSFER` | `map,spawn,[arrivalFacing]` | 普通切图 |
 | 动作 | `SCENE_TRANSFER` | `map,spawn,nextEvent,[carryBlackout,carryEnvironment,arrivalFacing]` | 连续演出 |
@@ -254,7 +255,7 @@ expected/updates 格式示例：`expected=parcel_held:true;delivered:false`、`u
 
 LOOT 是独立的普通背包/银两奖励，整体检查容量和溢出后提交，可在失败后重试；不是剧情物品交接。战斗胜利经验、银两与掉落走战斗独立结算。基础旧内容 ContentPack 另有一次性/区域 ENTER 遭遇约束，正式 chapter map 的事件以实际加载器校验为准。不能编写不存在的 defeat branch、OPEN_SHOP、GRANT_LOOT 等配置 token。
 
-### 5.5 资源事务（7）
+### 5.5 资源事务（8）
 
 | 指令 | 必需参数 | 数值与范围 |
 |---|---|---|
@@ -265,14 +266,16 @@ LOOT 是独立的普通背包/银两奖励，整体检查容量和溢出后提�
 | GAIN_EXP | target, amount | 正 long；指定当前队员或 PARTY，全队包含倒下者 |
 | RECOVER | target, hp, mp, curePoison, revive | hp/mp 非负 int 增量；至少一项恢复能力；revive=true 需要 hp>0 |
 | GAIN_ATTRIBUTE | target, hp, mp, attack, defense, speed | 五项非负 int 永久增量，至少一项非零 |
+| LEARN_SKILL | target, skill | 已定义稳定角色 ID（当前在队，不支持 PARTY）、全局武学 ID；独立习得 |
 
 共同契约：
 
 - PLAYER + ALL、最后一个动作；之前只能 SAY、WAIT、CONFIRM。不能串联两条资源动作，也不能先 SET_FLAG 或 COMMIT_FLAGS 再扣钱。当前不支持多资源原子兑换/组合事务。
 - 每条可选 expected/updates（同时提供，格式同 COMMIT_FLAGS）。资源校验、全部守卫、最终 Flag 与成功记录在同一同步提交边界。
-- GAIN_MONEY、GAIN_ITEM、GAIN_EXP、GAIN_ATTRIBUTE 以及带守卫的任何资源事务必须 ONCE；无守卫的 SPEND_MONEY、TAKE_ITEM、RECOVER 可重复。
-- target=PARTY 或角色稳定 ID（不是中文名字或任意 NPC）。指定未在队伍中的角色失败；全队逐个计算后一起提交。数值溢出、余额/数量不足、背包已满、守卫失败和取消确认不更新资源、不提交 Flag、不消耗 ONCE。
+- GAIN_MONEY、GAIN_ITEM、GAIN_EXP、GAIN_ATTRIBUTE、LEARN_SKILL 以及带守卫的任何资源事务必须 ONCE；无守卫的 SPEND_MONEY、TAKE_ITEM、RECOVER 可重复。
+- 除 LEARN_SKILL 只接受角色稳定 ID 外，target=PARTY 或角色稳定 ID（不是中文名字或任意 NPC）。指定未在队伍中的角色失败；全队逐个计算后一起提交。数值溢出、余额/数量不足、背包已满、守卫失败和取消确认不更新资源、不提交 Flag、不消耗 ONCE。
 - GAIN_EXP 使用既有等级学习链；不会授予链外武学。GAIN_ATTRIBUTE 提升最大 HP/MP 等永久数值，不补满当前 HP/MP、不改变经验/装备/状态。
+- LEARN_SKILL 复用终止资源事务；一个在队角色独立学习一个武学（包括尚未分配给任何角色的目录定义），不改变经验、生命、异常状态、装备、金钱和背包。已通过成长或独立学习获得的武学拒绝重复学习，独立列表最多 99 项；如果提前独立获得未来成长技能，后续升级只保留一个有效技能。失败、取消、不在队、守卫不符不提交 Flag 或 ONCE。成功后角色独立武学通过存档 ID 持久化。当前不支持费用/秘籍原子消耗或在 CHOICE 分支内执行此动作，后续另行设计。
 - RECOVER 上限为有效最大 HP/MP；倒地且 revive=false 时该人物整体不变；revive=true 按 hp 增量复活，curePoison 独立；健康或无效果的合法恢复仍成功。剧情复活不等于战斗复活技能。
 - 普通物品排除 Goods.quest 与 StoryJournal 任务物品/代管款；不得混用。
 - 存档沿用普通背包、silver、角色 XP/permanent/HP/MP/statuses、Flag、ONCE 等既有字段。
@@ -377,7 +380,7 @@ action.2.updates=trained:true
 
 CI PASS 是工程证据，不代表所有组合、正式美术、真实窗口或玩家体验通过。
 
-仍未实现或尚未通用化：任意多选、任意独立习武 LEARN_SKILL、资源组合事务、动态地图碰撞、剧情指定音乐/音效、外置武学/剧情特效播放体系、分支章节、完全外置开场及结束表现。战斗中的群体技能、复活技能、Buff/Debuff、逃跑应在独立战斗设计阶段处理，不能从剧情 RECOVER 推断已支持。当前动画是人物姿态帧，不是通用粒子或武学特效系统。第二章不启动。
+D24.09 当时仍未实现或尚未通用化（见本文开头最新清单）：任意多选、任意独立习武 LEARN_SKILL、资源组合事务、动态地图碰撞、剧情指定音乐/音效、外置武学/剧情特效播放体系、分支章节、完全外置开场及结束表现。战斗中的群体技能、复活技能、Buff/Debuff、逃跑应在独立战斗设计阶段处理，不能从剧情 RECOVER 推断已支持。当前动画是人物姿态帧，不是通用粒子或武学特效系统。第二章不启动。
 
 ## 10. 维护规则
 

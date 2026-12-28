@@ -616,7 +616,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     /** A terminal, session-owned resource transaction with an optional guarded story update. */
-    public sealed interface ResourceChange extends Action permits MoneyChange, ItemChange, ExperienceGain, Recovery, AttributeGain {
+    public sealed interface ResourceChange extends Action permits MoneyChange, ItemChange, ExperienceGain, Recovery, AttributeGain, LearnSkill {
         CommitFlags transition();
         boolean requiresOnce();
     }
@@ -669,6 +669,17 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             if (bonus.equals(Attributes.ZERO)) {
                 throw new IllegalArgumentException("Empty attribute gain");
             }
+        }
+        @Override public boolean requiresOnce() { return true; }
+    }
+
+    /** Learn one defined skill independently of growth, for one permanent active character. */
+    public record LearnSkill(String target, String skillId, CommitFlags transition) implements ResourceChange {
+        public LearnSkill {
+            if (target == null || !target.matches("char_[a-z]+")) {
+                throw new IllegalArgumentException("Learn skill requires a permanent character ID: " + target);
+            }
+            requireId(skillId);
         }
         @Override public boolean requiresOnce() { return true; }
     }
