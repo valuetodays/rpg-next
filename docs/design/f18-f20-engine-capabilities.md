@@ -178,3 +178,13 @@ F19.02 候选接入 RESOURCE_TRANSACTION、严格连续子操作解析、引用�
 ### 22.1 首轮编译修正
 
 精确 [PR CI #818](https://github.com/valuetodays/rpg-next/actions/runs/52273065222) 失败于 `:engine-core:compileJava`：事务物品子操作构造调用漏传 item ID，未进入测试。本次补齐 `take(child + "item")`，沿用原 ItemChange 四参数契约，同时消耗该必填配置键；不放宽测试、守卫或 CI。重新等待精确 FULL 门禁。
+
+## 23. F19.02 · 工程验收完成
+
+F19.02 已完成工程验收：[PR #296](https://github.com/valuetodays/rpg-next/pull/296)，精确 [PR CI #819](https://github.com/valuetodays/rpg-next/actions/runs/52274203947) 与独立 [Main CI #820](https://github.com/valuetodays/rpg-next/actions/runs/52277015310) FULL SUCCESS，实际 main `ee093bde4928508eb2871d58e2a543161be98347`。两轮 162 XML、778/778（Core335、GDX443），零失败、错误、跳过；原 772 项全部保留，F15 205 条输出相同，scope audit errors=[]。[验收记录](https://github.com/valuetodays/rpg-next/pull/296#issuecomment-8147622514)。 PR head `39f570930e05aafaf2d83b5115ca820fa4a64554` / preview `357f54adc690ec6684d408b73c25168b7ff757d5`。PR XML 18041247103 / plan 18041730911 / audit 18039774244 / desktop 18041577583；Main XML 18042671824 / plan 18041982339 / audit 18042857511 / desktop 18042602837。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS。不等同人工验收。
+
+## 24. F19.03 · 剧情工具候选
+
+F19.03 候选：开发工具识别组合事务的子操作路径（非独立执行步）、旗标生产与习武／银两／物品可能来源；内容审查识别事务奖励、缺少物品费用来源，可能资源依赖不计入循环；剧情浏览器展示子操作、守卫和更新；即时诊断仅展示当前事实和当前 map load 最新终止 trace；StoryReplay 增加 transaction event SUCCESS|FAILED 断言，复用现有资源与技能断言。新增两项隔离回归，预计 162 XML / 780（Core335、GDX445），待精确 PR 与独立 Main FULL；F19.04 仍执行综合回归。正式 v22、战斗数值、图片、人工试玩、既定延期项不变。
+
+事务作为单一 Step，显式资源视图 path.operation.N，不插入时间线，不重复统计事件、动作或旗标。现有独立资源动作和 LOOT 仍为可能来源；新增资源可能来源边仅涉及事务生产者或事务费用消费者，不将这些边当作必经依赖；初始物品、商店、掉落仍由原审查处理。技能按精确角色 ID + 技能 ID 匹配。诊断 SNAPSHOT_ONLY 只列当前银两、背包、含装备拥有量、在队及学习真值、守卫事实，不重写准备器、不预测提交结果；trace 只读当前 map load 有界历史、仅终止 SUCCESS/FAILED。自动重放 transaction 指定当前地图有效事件及预期终止结果；缺 trace 不当作失败。候选只改 GDX 测试/开发工具及文档、无正式运行时改动。未在本地进行 Java25 全量运行，预计计数不作为验收。

@@ -18,7 +18,7 @@ public final class StoryReplay {
         Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("saveReload", 0),
         Map.entry("state", 2), Map.entry("var", 2), Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
         Map.entry("bag", 2), Map.entry("equip", 2), Map.entry("silver", 1), Map.entry("party", 2),
-        Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("task", 2), Map.entry("complete", 1));
+        Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("task", 2), Map.entry("complete", 1), Map.entry("transaction", 2));
 
     static List<String> sample() throws Exception {
         try (var in = Objects.requireNonNull(StoryReplay.class.getResourceAsStream("/f13/kite.story"))) {
@@ -139,6 +139,19 @@ public final class StoryReplay {
                         .anyMatch(t -> t.id().equals(a[1]) && t.state().name().equals(a[2])));
                     case "complete" -> assertTrue(game.runtime().history().stream().anyMatch(t ->
                         t.eventId().equals(a[1]) && t.state() == com.valuetodays.rpgnext.core.event.EventScheduler.State.COMPLETED));
+                    case "transaction" -> {
+                        var node = events.nodes().get(p.map() + "/" + a[1]);
+                        assertNotNull(node, "Unknown event on current map");
+                        assertTrue(node.steps().stream().anyMatch(step ->
+                            step.action() instanceof com.valuetodays.rpgnext.core.event.EventDefinition.ResourceTransaction),
+                            "Expected transaction event");
+                        var expected = com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.valueOf(a[2]);
+                        assertNotEquals(com.valuetodays.rpgnext.core.event.EventScheduler.Outcome.RUNNING, expected,
+                            "Expected terminal transaction outcome");
+                        var trace = StoryDiagnosis.latestTransaction(game, a[1]);
+                        assertNotNull(trace, "No terminal transaction trace on current map load");
+                        assertEquals(expected, trace.outcome());
+                    }
                     case "scan" -> {
                         assertTrue(game.canSave(), "Expected stable state");
                         StoryDiagnosis.scan(game).forEach((k, v) -> System.out.println("SNAPSHOT " + k + " " + v));

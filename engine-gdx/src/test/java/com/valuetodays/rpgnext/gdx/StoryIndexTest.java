@@ -95,4 +95,32 @@ class StoryIndexTest {
             new StoryIndex.Link(writer.key(), chooser.key(), "对白分支 1.learned 武学可能来源 " + skill)), Set.copyOf(links));
         assertThrows(IllegalArgumentException.class, () -> StoryAudit.validate(node(skill, new PartyMemberCondition("char_a", false))));
     }
+
+    @Test void transactionOperandsAreIndexedOnceAndSourcesAreOnlyPossible() {
+        var transition = new CommitFlags(Map.of("paid", false), Map.of("paid", true));
+        var tx = new ResourceTransaction(new com.valuetodays.rpgnext.core.event.ResourceTransactionSpec(
+            List.of(new MoneyChange(true, 7, null), new ItemChange(true, "manual", 1, null),
+                new LearnSkill("char_a", "trial_study", null)), transition));
+        var writer = StoryIndex.describe("probe", new EventDefinition("reward", List.of(new ActorInteraction("npc")),
+            List.of(), List.of(tx), Eligibility.PLAYER, Repeat.ONCE, 10, LockScope.ALL));
+        assertEquals(1, writer.steps().size());
+        assertEquals(List.of("1.operation.1", "1.operation.2", "1.operation.3"),
+            writer.resourceOperands().stream().map(StoryIndex.ResourceOperand::path).toList());
+        assertTrue(writer.resourceOperands().stream().allMatch(StoryIndex.ResourceOperand::transaction));
+        assertEquals(List.of(new StoryIndex.Flag("paid", false)), writer.guards());
+        assertEquals(List.of(new StoryIndex.Flag("paid", true)), writer.writes());
+        assertTrue(writer.actors().contains("char_a"));
+
+        var reader = node(new ItemCondition("manual", 1, true), new MoneyCondition(5, true),
+            new com.valuetodays.rpgnext.core.event.StoryStateCondition.SkillCondition("char_a", "trial_study"));
+        var spend = new ResourceTransaction(new com.valuetodays.rpgnext.core.event.ResourceTransactionSpec(
+            List.of(new MoneyChange(false, 5, null), new ItemChange(false, "manual", 1, null)), null));
+        var consumer = StoryIndex.describe("probe", new EventDefinition("consumer", List.of(new ActorInteraction("npc")),
+            List.of(), List.of(spend), Eligibility.PLAYER, Repeat.ONCE, 1, LockScope.ALL));
+        var links = StoryIndex.dependencies(Map.of(writer.key(), writer, reader.key(), reader, consumer.key(), consumer));
+        assertEquals(3, links.stream().filter(l -> l.from().equals(writer.key()) && l.to().equals(reader.key())).count());
+        assertEquals(2, links.stream().filter(l -> l.from().equals(writer.key()) && l.to().equals(consumer.key())
+            && l.via().startsWith("资源可能来源 ")).count());
+        assertTrue(links.stream().noneMatch(l -> l.from().equals(l.to())));
+    }
 }

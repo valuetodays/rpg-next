@@ -48,7 +48,10 @@ final class StoryAudit {
             for (var step : n.steps()) {
                 if (step.action() instanceof GrantLoot loot) {
                     available.addAll(loot.items().keySet());
-                } else if (step.action() instanceof ItemChange item && item.gain()) {
+                }
+            }
+            for (var operand : n.resourceOperands()) {
+                if (operand.action() instanceof ItemChange item && item.gain()) {
                     available.add(item.itemId());
                 }
             }
@@ -59,7 +62,8 @@ final class StoryAudit {
         for (var edge : index.links()) {
             // A counter has an initial value. Its writer is not a prerequisite for reading it.
             if (edge.via().startsWith("整数变量 ") || edge.via().startsWith("任务状态 ")
-                || edge.via().startsWith("对白分支 ") || edge.via().startsWith("武学可能来源 ")) {
+                || edge.via().startsWith("对白分支 ") || edge.via().startsWith("武学可能来源 ")
+                || edge.via().startsWith("资源可能来源 ")) {
                 continue;
             }
             graph.computeIfAbsent(edge.from(), ignored -> new HashSet<>()).add(edge.to());
@@ -106,6 +110,12 @@ final class StoryAudit {
                 };
                 if (required != null && !available.contains(required)) {
                     result.add(new Finding(n.key(), "ITEM", "未见初始、商店、掉落或事件来源 " + required));
+                }
+            }
+            for (var operand : n.resourceOperands()) {
+                if (operand.transaction() && operand.action() instanceof ItemChange item && !item.gain()
+                    && !available.contains(item.itemId())) {
+                    result.add(new Finding(n.key(), "ITEM", operand.path() + " 费用未见初始、商店、掉落或事件来源 " + item.itemId()));
                 }
             }
             for (var trigger : e.triggers()) {
@@ -157,6 +167,9 @@ final class StoryAudit {
     }
 
     private static boolean reward(Action action) {
+        if (action instanceof ResourceTransaction tx) {
+            return tx.spec().operations().stream().anyMatch(StoryAudit::reward);
+        }
         return action instanceof GrantLoot || action instanceof ExperienceGain || action instanceof AttributeGain || action instanceof LearnSkill
             || action instanceof MoneyChange m && m.gain() || action instanceof ItemChange i && i.gain();
     }
