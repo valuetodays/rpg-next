@@ -41,7 +41,7 @@
 | 阶段 | 状态 |
 | --- | --- |
 | F15.01 单场模拟基础 | 工程验收完成（§7.2） |
-| F15.02 正式内容单场多样本 | 02A 路线采集与批量统计候选；02B 导出及入口待实施 |
+| F15.02 正式内容单场多样本 | 02A 工程验收完成；02B 开发导出入口候选 |
 | F15.03 路线与候选对照 | 待实施 |
 | F15.04 回归与报告归档 | 待实施 |
 
@@ -59,3 +59,22 @@
 优先实际 full 路线，缺少有正式触发的 encounter 则按既有路线顺序补查。只在真实 BATTLE 回合 0 捕获，每个 encounter 保留首个有来源的场景，绑定 route/map/event/encounter，复用真实参战排除、角色 battleEntry、当前背包、药品和规则；新战斗视图、背包、药品、候选行动者、逃跑许可与当前战斗核对，不使用满资源伪造。列举所有已加载 encounter 及 StoryIndex 中 StartBattle 来源，未触发的定义标记 NO_STORY_TRIGGER，未抵达有触发遭遇标记 NOT_OBSERVED；路线断言失败直接失败，不伪造样本。
 
 BASIC_V1 每个实际场景独立 seed=0..99、上限 128 回合；每组重复一次检查全部紧凑样本一致，只将首轮 100 个样本计入分母。支持 1..1000 样本与 1..1000 回合，seed 区间溢出拒绝。按终态分别计数、比例、回合 min/median/p95/max（median 中间两项均值，p95 最近秩），实际队伍合计 HP/MP 前后、药品消耗和最终倒地人数、各结果首个 seed；执行异常使运行失败。XML 输出 F15_CATALOG / F15_OBSERVED / F15_UNOBSERVED 真实统计。只选一个来源，路线与策略对照留 F15.03，CSV/JSON 与 battleSim 命令留 02B。预计新增 2 项测试，合计 728；以两轮 FULL XML 为准。不改正式数值、存档、引擎、剧情或资源。
+
+
+### 7.4 F15.02A 最终工程验收
+
+[PR #274](https://github.com/valuetodays/rpg-next/pull/274) base 28155d80dec4bae42a17113150505fb2b8d71223、head 01c9370c3eb13aed933ff99264de542d60c59285、preview fcaad7d36ee838b1d1a1f1122e278842aa2f9872；[PR #771](https://github.com/valuetodays/rpg-next/actions/runs/52223465278) 和 [Main #772](https://github.com/valuetodays/rpg-next/actions/runs/52224176874)（44364f69ca468fa6fbaba22bf1cd9aebb8a57e01）FULL SUCCESS。实际 plan/audit/XML artifacts：PR 18019914263 / 18021586916 / 18021780894；main 18022001069 / 18020913159 / 18022046010。两轮各 155 XML、728/728（Core 302、GDX 426），零失败、错误、跳过，PR/main 测试标识相同、旧 726 项全部保留、新增 2。五阶段/required build 成功，audit errors=[]，desktop BLOCKED_ENVIRONMENT。
+
+两轮 BattleObservations XML 的实际统计输出完全相同：v22，full 路线，BASIC_V1，seed 0..99，每场 100。chapter_hired（M05/warehouse_battle_both）100 胜、回合 5/5/5/5，队伍 HP 77→49..53、MP 27→27；kite_robbery（M04/kite_tree）100 胜、2/2/2/2，HP 80→76、MP 30→30。两组均零失败/逃跑/超时/最终倒地/药品消耗；6 个旧定义 ambush、boss、cellar_guard、patrol、roadblock、thieves 为 NO_STORY_TRIGGER，未模拟。8 个已加载定义、2 个不同实际遭遇、200 样本；不代表实际玩家胜率，也未调整数值。
+
+### 7.5 F15.02B 开发入口与 CSV 候选
+
+开发侧命令（仓库根目录，Windows Git Bash）：
+
+```bash
+./gradlew battleSim
+./gradlew battleSim --args="- 100 0 128"
+./gradlew battleSim --args='"D:/packs/example pack" 100 0 128'
+```
+
+参数依次是外置包目录或 -（正式内置包）、样本数（1..1000，默认 100）、起始 seed（默认 0，拒绝区间溢出）、回合上限（1..1000，默认 128）；策略固定 BASIC_V1，暂不预先接入 F15.03 的策略比较。外置包需可走通已有正式路线；路线不适配或异常直接失败，不伪造样本。记录真实 Git HEAD、工作树是否有改动、包 revision/来源、实际路线和参数。输出仅在 engine-gdx/build/reports/battle-sim/run-* 新目录，四份 UTF-8 CSV：metadata（参数及来源）、encounters（全部定义及触发/观测状态）、summary（每个实际场景计数/比例、回合分位、HP/MP、消耗、倒地和各结果代表 seed）、samples（逐 seed 结果）。保留既有报告；拒绝与输入包路径重叠或重定向目录；路线临时档清理，失败删除本次新目录。文本 CSV 转义并防止公式注入；统计分母含 TIMEOUT，无剧情触发的定义只出现在 encounters。开发/test classpath，正式 JAR 隔离，3 项新增测试验证参数、重复导出、行数、真实外置包内容哈希不变与重叠路径拒绝。预计 731 项，实际以两轮 FULL XML 为准。正式数值、存档、剧情、引擎、资源不变。

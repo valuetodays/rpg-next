@@ -82,7 +82,7 @@ val verifyPlaytestIsolation by tasks.registering {
     inputs.file(archive)
     doLast {
         val tools = setOf("IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
-            "BattleSimulation", "BattleSimulationTest", "BattleObservations", "BattleObservationsTest", "StoryDiff", "StoryBindings", "StoryCompatibility", "StoryVerificationTest", "StoryDiagnosis", "StoryReplay", "StoryTimeline", "StoryAuthorTest", "StoryPreview", "StoryIndex", "StoryAudit", "StoryAccess", "StoryCleanup", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
+            "BattleSimulation", "BattleSimulationTest", "BattleObservations", "BattleObservationsTest", "BattleSim", "BattleSimTest", "StoryDiff", "StoryBindings", "StoryCompatibility", "StoryVerificationTest", "StoryDiagnosis", "StoryReplay", "StoryTimeline", "StoryAuthorTest", "StoryPreview", "StoryIndex", "StoryAudit", "StoryAccess", "StoryCleanup", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
             "DebugWalkLauncher", "DebugRoomLauncher")
         ZipFile(archive.get().asFile).use { jar ->
             val leaks = jar.entries().asSequence().map { it.name }.filter { path ->
@@ -149,6 +149,16 @@ tasks.register<JavaExec>("storyReplay") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("com.valuetodays.rpgnext.gdx.StoryReplay")
+    workingDir(rootProject.projectDir)
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+}
+
+tasks.register<JavaExec>("battleSim") {
+    group = "development"
+    description = "Export repeatable battle samples from observed chapter routes."
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.valuetodays.rpgnext.gdx.BattleSim")
     workingDir(rootProject.projectDir)
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
 }
