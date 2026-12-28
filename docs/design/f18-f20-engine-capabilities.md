@@ -192,3 +192,13 @@ F19.03 候选：开发工具识别组合事务的子操作路径（非独立执�
 ### 24.1 首轮 trace 过滤修正
 
 精确 [PR CI #821](https://github.com/valuetodays/rpg-next/actions/runs/52278914712) 在 GDX 445 项中有一项失败（XML artifact 18041369720，SkillLearningIntegrationTest.transactionAuthorToolsAndReplayUseActualAtomicOutcomes：期望 FAILED、实际 null）。既有 EventScheduler.fail 先记录动作 FAILED，再以相同 actionIndex 记录事件终止（outcome=null）；原过滤 `outcome != RUNNING` 错误接受 null。修正为明确 SUCCESS 或 FAILED，跳过生命周期与运行中记录；不改 scheduler、资源执行或任何既有断言，并补确认取消前后无事务 trace 的断言。原失败证据保留，重新等待 FULL。
+
+## 25. F19.03 · 工程验收完成
+
+F19.03 已完成工程验收：[PR #297](https://github.com/valuetodays/rpg-next/pull/297)，精确 [PR CI #822](https://github.com/valuetodays/rpg-next/actions/runs/52279481720) 与独立 [Main CI #823](https://github.com/valuetodays/rpg-next/actions/runs/52283160103) FULL SUCCESS，实际 main `b7d6b1b4c87c4b5c8ff326f8094e6540c839857f`。两轮各 162 XML、780/780（Core335、GDX445），零失败、错误、跳过；原 778 项全部保留，F15 205 条输出一致，scope audit errors=[]。[实际验收](https://github.com/valuetodays/rpg-next/pull/297#issuecomment-8148522583)。 PR head `1ab1d8decd25b217d43864e930b33c230f5bca30` / preview `6eb2b9892ad512f24a74b5b361ec90d279872505`；PR XML 18043506745 / plan 18044555365 / audit 18043691902 / desktop 18041809881；Main XML 18044148956 / plan 18046045160 / audit 18044533343 / desktop 18043594712。首次 #821 失败证据保留（§24.1）；桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS；工程验收不等同玩家实际验收。
+
+## 26. F19.04 · 隔离综合回归候选
+
+F19.04 候选仅新增/扩展隔离自动化测试，三项 Core 回归（第四队员超限守卫、多个技能后项失败、含装备拥有量 99 的奖励拒绝），两项 GDX 回归（外置普通秘籍/武学/任务的多资源奖励、费用不足后真实重试、确认取消、只执行一次、条件选项、真实战斗、同版本磁盘存读档、新游戏清理；StoryReplay 验证选项及成功/失败结果）。预计 163 XML / 785（Core338、GDX447），待两轮 FULL。F19.01–03 既有所有回归保留，正式 v22、数值、图片、剧情、存档格式、人工集中试玩与既定延期项不变。F20 在 F19 完整工程验收后，F21 在 F20 后。
+
+F19.01 已覆盖纯准备阶段的费用优先、引用、上限和扣除后最终容量；F19.02 已覆盖真实终止动作加载、银两溢出、取消及一次性、背包和技能/旗标原子性；F19.03 已覆盖作者工具与真实 trace。本批填补真实 GameSession 队伍预检、多个学习按原序准备但失败不发布、装备计入总量的边界，及外置秘籍普通 GOODS（quest=false）、新武学、隔离任务和正常战斗的全链。真实剧情通过交互发放任务银两与两类物品、收费学习、再访与同版存读档，不直接注入成功状态；Core 的极限边界用当前版本合法 GameSave 构造可重复场景。仅测试和文档调整，无正式引擎行为修改。未在本地运行 Java25 全量 CI，候选预计数量不是实测。
