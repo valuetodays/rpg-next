@@ -16,7 +16,7 @@ public final class StoryReplay {
     private static final Map<String, Integer> ARITY = Map.ofEntries(
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
         Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("battle", 1), Map.entry("saveReload", 0),
-        Map.entry("var", 2), Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
+        Map.entry("state", 2), Map.entry("var", 2), Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
         Map.entry("bag", 2), Map.entry("equip", 2), Map.entry("silver", 1), Map.entry("party", 2),
         Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("task", 2), Map.entry("complete", 1));
 
@@ -104,6 +104,16 @@ public final class StoryReplay {
                     case "saveReload" -> p.roundTrip(root.resolve("round-trip.sav"));
                     case "map" -> assertEquals(a[1], p.map());
                     case "mode" -> assertEquals(GameSession.Mode.valueOf(a[1]), game.mode());
+                    case "state" -> {
+                        var condition = com.valuetodays.rpgnext.core.event.StoryStateCondition.parse(a[1]);
+                        var known = new HashSet<String>();
+                        known.add(game.content().battle().heroGrowth().id());
+                        game.content().battle().companions().forEach(c -> known.add(c.growth().id()));
+                        var res = game.conditionResources();
+                        condition.validateReferences(known, res.storyFacts().tasks());
+                        assertEquals(com.valuetodays.rpgnext.core.event.ConditionExpression.Truth.valueOf(a[2]),
+                            condition.evaluate(res.storyFacts(), game.runtime().progress().flags()));
+                    }
                     case "var" -> {
                         bundle.chapter().catalog().variables().require(a[1]);
                         assertEquals(Integer.valueOf(a[2]), game.runtime().progress().variables().get(a[1]));

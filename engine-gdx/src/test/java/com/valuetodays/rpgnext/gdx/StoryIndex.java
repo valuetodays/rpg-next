@@ -3,6 +3,8 @@ package com.valuetodays.rpgnext.gdx;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventMap;
 import com.valuetodays.rpgnext.core.event.ConditionExpression;
+import com.valuetodays.rpgnext.core.event.StoryStateCondition;
+import com.valuetodays.rpgnext.core.content.StoryJournal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -66,7 +68,9 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                 }
             }
         }
-        return new StoryIndex(Collections.unmodifiableMap(nodes), dependencies(nodes));
+        var tasks = bundle.chapter().journal().tasks().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+            StoryJournal.Task::id, task -> task));
+        return new StoryIndex(Collections.unmodifiableMap(nodes), dependencies(nodes, tasks));
     }
 
     // De Morgan pushes negation down without constructing a disjunctive normal form.
@@ -117,6 +121,13 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                 actors.add(member.characterId());
             }
         }
+        event.validateConditions(condition -> {
+            if (condition instanceof StoryStateCondition.CharacterCondition c) {
+                actors.add(c.characterId());
+            } else if (condition instanceof StoryStateCondition.LeaderCondition c) {
+                actors.add(c.characterId());
+            }
+        });
         flatten(event.actions(), "", steps);
         for (var step : steps) {
             var action = step.action();
@@ -170,6 +181,10 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
     }
 
     static List<Link> dependencies(Map<String, Node> nodes) {
+        return dependencies(nodes, Map.of());
+    }
+
+    private static List<Link> dependencies(Map<String, Node> nodes, Map<String, StoryJournal.Task> tasks) {
         var variableSources = new LinkedHashMap<String, List<String>>();
         var writers = new LinkedHashMap<Flag, List<String>>();
         for (var node : nodes.values()) {
@@ -182,6 +197,25 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
         }
         var edges = new LinkedHashSet<Link>();
         for (var node : nodes.values()) {
+            node.event().validateConditions(condition -> {
+                String taskId = switch (condition) {
+                    case StoryStateCondition.TaskStateCondition c -> c.taskId();
+                    case StoryStateCondition.TaskStageCondition c -> c.taskId();
+                    default -> null;
+                };
+                var task = taskId == null ? null : tasks.get(taskId);
+                if (task != null) {
+                    var observed = new LinkedHashSet<String>();
+                    if (task.startFlag() != null) {
+                        observed.add(task.startFlag());
+                    }
+                    task.steps().forEach(step -> observed.add(step.doneFlag()));
+                    for (String flag : observed) {
+                        connect(writers, edges, node, new Flag(flag, true), "任务状态 " + taskId + " ");
+                        connect(writers, edges, node, new Flag(flag, false), "任务状态 " + taskId + " ");
+                    }
+                }
+            });
             for (var read : node.variableReads()) {
                 for (var from : variableSources.getOrDefault(read.id(), List.of())) {
                     edges.add(new Link(from, node.key(), "整数变量 " + read.id()));

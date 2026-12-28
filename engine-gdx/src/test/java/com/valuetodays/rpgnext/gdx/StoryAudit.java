@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.event.EventDefinition;
+import com.valuetodays.rpgnext.core.event.StoryStateCondition;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -56,7 +57,7 @@ final class StoryAudit {
         var graph = new HashMap<String, Set<String>>();
         for (var edge : index.links()) {
             // A counter has an initial value. Its writer is not a prerequisite for reading it.
-            if (edge.via().startsWith("整数变量 ")) {
+            if (edge.via().startsWith("整数变量 ") || edge.via().startsWith("任务状态 ")) {
                 continue;
             }
             graph.computeIfAbsent(edge.from(), ignored -> new HashSet<>()).add(edge.to());
@@ -160,6 +161,20 @@ final class StoryAudit {
                 case PartyMemberCondition p -> require(states, n.key(), "party/" + p.characterId(), p.expected());
                 case ItemCondition i -> bound(lower, upper, "bag/" + i.itemId(), i.atLeast(), i.quantity());
                 case MoneyCondition m -> bound(lower, upper, "silver", m.atLeast(), m.amount());
+                case StoryStateCondition.CharacterCondition state -> {
+                    require(states, n.key(), "party/" + state.characterId(), true);
+                    switch (state.kind()) {
+                        case LEVEL_AT_LEAST -> bound(lower, upper, "level/" + state.characterId(), true, state.threshold());
+                        case LEVEL_BELOW -> {
+                            bound(lower, upper, "level/" + state.characterId(), true, 1);
+                            bound(lower, upper, "level/" + state.characterId(), false, state.threshold());
+                        }
+                        case ALIVE -> require(states, n.key(), "alive/" + state.characterId(), true);
+                        case FALLEN -> require(states, n.key(), "alive/" + state.characterId(), false);
+                        case POISON -> { }
+                    }
+                }
+                case StoryStateCondition.LeaderCondition state -> require(states, n.key(), "party/" + state.characterId(), true);
                 default -> { }
             }
         }

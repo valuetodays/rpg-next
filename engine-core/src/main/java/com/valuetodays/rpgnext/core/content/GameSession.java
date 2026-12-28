@@ -9,6 +9,7 @@ import com.valuetodays.rpgnext.core.event.EventDefinition.*;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventMatcher;
+import com.valuetodays.rpgnext.core.event.StoryStateCondition;
 import com.valuetodays.rpgnext.core.event.InteractionTargets;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.event.SceneActorIdentities;
@@ -179,7 +180,7 @@ public final class GameSession {
         endingFlag = route.endingFlag(content.ending().flag());
         this.choice = Objects.requireNonNull(choice);
         if (chapterMapContent != null) {
-            ContentPack.validateResourceReferences(chapterMapContent.catalog(), content.battle(), content.inventory());
+            ContentPack.validateResourceReferences(chapterMapContent.catalog(), content.battle(), content.inventory(), chapterMapContent.journal());
             content.validateMembershipReferences(content.catalog(), chapterMapContent.catalog());
         } else {
             content.validateMembershipReferences(content.catalog());
@@ -483,7 +484,8 @@ public final class GameSession {
         }
         // Resolve the effective leader before validating map actors. Never rebuild the world
         // under the default identity and then switch, which would admit invalid occupancy.
-        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, this::resources, nextRoster::applyFlags,
+        var nextRuntime = RuntimeCoordinator.restore(activeCatalog(), world, () -> roster == nextRoster ? resources()
+            : resources(nextRoster, save.bag(), save.silver(), Map.of()), nextRoster::applyFlags,
             actorIdentities, () -> currentLeader(nextRoster), nextRoster::finishEvent, nextRoster::validateSceneTail);
         String restoredBoundary = route.resume(nextRuntime, endingFlag);
         nextBoundary = restoredBoundary;
@@ -507,7 +509,8 @@ public final class GameSession {
         nextRoster.applyFlags(Map.of());
         nextBoundary = content.ending().flag();
         runtime = new RuntimeCoordinator(activeCatalog(), activeInitialMap(), (destination, spawn) -> {},
-            this::resources, nextRoster::applyFlags, actorIdentities, () -> currentLeader(nextRoster),
+            () -> roster == nextRoster ? resources() : resources(nextRoster, content.inventory().initial(), 0, Map.of()),
+            nextRoster::applyFlags, actorIdentities, () -> currentLeader(nextRoster),
             nextRoster::finishEvent, nextRoster::validateSceneTail);
         roster = nextRoster;
         silver = 0;
@@ -800,12 +803,31 @@ public final class GameSession {
             runtime.progress().flags(), resources());
     }
 
+    /** Shared read-only condition snapshot for runtime and development diagnostics. */
+    public EventMatcher.Resources conditionResources() {
+        return resources();
+    }
+
     private EventMatcher.Resources resources() {
-        var hero = heroState();
+        return resources(roster, bag, silver, runtime == null ? Map.of() : runtime.progress().variables());
+    }
+
+    private EventMatcher.Resources resources(PartyRoster source, Inventory inventory, long coins,
+                                             Map<String, Integer> variables) {
+        var hero = source.characters.get(content.battle().heroGrowth().id());
         Set<String> worn = hero == null || hero.equipment().isEmpty() ? Set.of()
             : hero.equipment().values().stream().map(Equipment::id).collect(java.util.stream.Collectors.toSet());
-        return new EventMatcher.Resources(silver, bag.counts(), Set.copyOf(roster.activeParty), worn,
-            runtime == null ? Map.of() : runtime.progress().variables());
+        var characters = new LinkedHashMap<String, StoryStateCondition.CharacterFacts>();
+        for (String id : source.activeParty) {
+            var state = source.characters.get(id);
+            characters.put(id, new StoryStateCondition.CharacterFacts(state.level(), state.hp(),
+                state.statuses().contains(BattleEngine.Status.POISON)));
+        }
+        var tasks = chapterMapContent == null ? Map.<String, StoryJournal.Task>of()
+            : chapterMapContent.journal().tasks().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+                StoryJournal.Task::id, task -> task));
+        var facts = new StoryStateCondition.Facts(characters, source.mapLeader.current(source.activeParty).orElse(null), tasks);
+        return new EventMatcher.Resources(coins, inventory.counts(), Set.copyOf(source.activeParty), worn, variables, facts);
     }
 
     private boolean resourceGuard(ResourceChange resource) {

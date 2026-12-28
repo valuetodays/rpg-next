@@ -2,7 +2,7 @@
 
 ## F12.01 · 当前可配置指令索引
 
-本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、11 个旧条件关键字、1 个仅用于 when 的整数比较关键字、42 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
+本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、19 个条件关键字、1 个仅用于 when 的整数比较关键字、42 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
 
 可用 [F12 事件索引、逻辑审查和离线浏览器](f12-story-authoring.md) 追查条件读写与真实路线覆盖。
 
@@ -72,6 +72,14 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 条件 | `ITEM_BELOW` | `item:quantity` | 共享背包数量低于阈值 |
 | 条件 | `IFEQUIP` | `equipment` | 主角本人已穿戴 |
 | 条件 | `IFITEM` | `item` | 共享背包至少一份 |
+| 条件 | `CHARACTER_LEVEL_AT_LEAST` | `character:level` | 在队角色等级达到阈值 |
+| 条件 | `CHARACTER_LEVEL_BELOW` | `character:level` | 在队角色等级低于阈值 |
+| 条件 | `CHARACTER_ALIVE` | `character` | 在队且 HP 大于零 |
+| 条件 | `CHARACTER_FALLEN` | `character` | 在队且 HP 为零 |
+| 条件 | `CHARACTER_STATUS` | `character:POISON` | 在队角色持久中毒 |
+| 条件 | `LEADER_IS` | `character` | 当前有效地图领队 |
+| 条件 | `TASK_STATE` | `task:NOT_STARTED/ACTIVE/COMPLETE` | 任务日志状态 |
+| 条件 | `TASK_STAGE` | `task:step` | 进行中任务的下一待完成步骤，从 1 开始 |
 | 动作 | `PARALLEL` | `count,[skippable],parallel.N.delay,parallel.N.type` | 2～32步并行，不可嵌套 |
 | 动作 | `SAY` | `speaker,text,[portraitActor,expression,gaze]` | 对白与角色表现 |
 | 表达式 | `ifvar` | `id 比较符 阈值` | 仅用于 when，比较章节整数 |
