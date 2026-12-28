@@ -4,7 +4,11 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F18 accepted / F19 detailed design candidate
+## Current handoff · F19 design accepted / F19.01 pure preparation candidate
+
+F19.00 详细设计已通过 PR #812 / Main #813 DOCS SUCCESS，实际 main 4b3ea6c1d49f1317488a2049aa256e9ca4ca46be，scope audit errors=[]。[验收证据](https://github.com/valuetodays/rpg-next/pull/293#issuecomment-8145960281)。最近 FULL #811 762/762（Core319、GDX443）。F19.01 候选新增 ResourceTransactionSpec 与纯 ResourceTransactionPreparation，白名单/上限/重复/守卫层级、只读状态投影、结构化失败及十项回归，预计 772，待精确 PR 和独立 Main FULL。未接入实际事件执行；正式 v22、图片、剧情、数值及人工试玩延期不变。
+
+## Historical handoff · F18 accepted / F19 detailed design candidate
 
 F18.01–04 工程验收完成：PR #292 / PR #810 / Main #811 FULL SUCCESS，实际 main 97924c42213be3042273e5a557ec7f5d84c001f6，两轮各 160 XML 762/762（Core319、GDX443），原 759 项全保留，F15 205 条输出一致，scope audit errors=[]。[实际验收证据](https://github.com/valuetodays/rpg-next/pull/292#issuecomment-8145890525)。F19 详细设计候选（§18）：首期银两、普通物品、独立习武和 guarded flags 一次提交；F19.01 纯准备器，02 外置指令和执行，03 工具，04 隔离综合回归。先验收设计 DOCS 门禁；不改变正式 v22、综合版 01、图片、数值、人工试玩和既定延期项。
 
