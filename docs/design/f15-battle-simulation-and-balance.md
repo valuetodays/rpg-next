@@ -41,8 +41,8 @@
 | 阶段 | 状态 |
 | --- | --- |
 | F15.01 单场模拟基础 | 工程验收完成（§7.2） |
-| F15.02 正式内容单场多样本 | 02A 工程验收完成；02B 开发导出入口候选 |
-| F15.03 路线与候选对照 | 待实施 |
+| F15.02 正式内容单场多样本 | 02A/02B 工程验收完成（§7.4、§7.6） |
+| F15.03 路线与候选对照 | 03A 八路线独立观测和配对候选；03B 策略、03C 隔离数值对照待实施 |
 | F15.04 回归与报告归档 | 待实施 |
 
 
@@ -78,3 +78,18 @@ BASIC_V1 每个实际场景独立 seed=0..99、上限 128 回合；每组重复�
 ```
 
 参数依次是外置包目录或 -（正式内置包）、样本数（1..1000，默认 100）、起始 seed（默认 0，拒绝区间溢出）、回合上限（1..1000，默认 128）；策略固定 BASIC_V1，暂不预先接入 F15.03 的策略比较。外置包需可走通已有正式路线；路线不适配或异常直接失败，不伪造样本。记录真实 Git HEAD、工作树是否有改动、包 revision/来源、实际路线和参数。输出仅在 engine-gdx/build/reports/battle-sim/run-* 新目录，四份 UTF-8 CSV：metadata（参数及来源）、encounters（全部定义及触发/观测状态）、summary（每个实际场景计数/比例、回合分位、HP/MP、消耗、倒地和各结果代表 seed）、samples（逐 seed 结果）。保留既有报告；拒绝与输入包路径重叠或重定向目录；路线临时档清理，失败删除本次新目录。文本 CSV 转义并防止公式注入；统计分母含 TIMEOUT，无剧情触发的定义只出现在 encounters。开发/test classpath，正式 JAR 隔离，3 项新增测试验证参数、重复导出、行数、真实外置包内容哈希不变与重叠路径拒绝。预计 731 项，实际以两轮 FULL XML 为准。正式数值、存档、剧情、引擎、资源不变。
+
+
+### 7.6 F15.02B 最终工程验收
+
+[PR #275](https://github.com/valuetodays/rpg-next/pull/275) base 44364f69ca468fa6fbaba22bf1cd9aebb8a57e01、最终 head cf8f0b019c8a0dc2579f2cd7b17c225fd911a574、preview 49f368bb0541532cf0f4981569255c8f0793c897。首次 [PR #773](https://github.com/valuetodays/rpg-next/actions/runs/52227256055) 一项新测试因 Windows 目录路径身份断言失败（730/731），改为 Files.isSameFile 真实目录身份检查，不跳过测试；最终 [PR #774](https://github.com/valuetodays/rpg-next/actions/runs/52227715723) 与 [Main #775](https://github.com/valuetodays/rpg-next/actions/runs/52228686400)（main a7adf966267fd5961e923d551c43da263a5eaa4c）均 FULL SUCCESS。实际 plan/audit/XML artifacts：PR 18022563229 / 18022828072 / 18023870066；main 18023960899 / 18024835121 / 18022922808。各 156 XML、731/731（Core 302、GDX 429），零失败、错误、跳过；旧 728 项全部保留、新增 3 项；测试标识及 F15 统计输出完全相同。五阶段与 required build 成功，audit errors=[]，desktop BLOCKED_ENVIRONMENT。
+
+实际 XML 记录 F15_CSV：外置包 26 项文件/目录快照保持一致，重叠输出拒绝；正式包 8 个定义、2 组汇总、6 条样本（seed -2..0、回合上限 1，全 TIMEOUT），重复报告完全一致。既有 200 样本的正式统计不变。验收通过的是 JUnit 中与开发命令共用的报告运行路径，未额外手工执行默认 CLI；非玩家实机验收。
+
+### 7.7 F15.03A 八条路线独立观测候选
+
+只使用已存在的 StoryCoverage.ROUTES 和 ChapterOnePlaythroughTest.recordedRoute，从真实新局进入每条完整路线至 ENDING；路线断言失败则整个矩阵失败，不生成后续虚构状态。沿用 §7.3 的 round-zero 现场校验，每条路线每个 encounter 保留首个真实来源，绑定 route/map/event/encounter；不跨路线合并、不把首个观测当作所有重复遭遇的覆盖。每条路线分别列出 OBSERVED、NO_STORY_TRIGGER、NOT_OBSERVED。保持 02B 默认 battleSim 单来源及 CSV 契约不变。
+
+以 BASIC_V1、seed 0..19、上限 128 的小型自动化样本观察每个来源。记录参与队伍有效 HP/MP、ATK/DEF/SPEED、共享背包和真实战斗统计。按已定义路线顺序选择每个 encounter 首个观测来源为对照，其余来源分别用相同 seed 配对，输出两条来源 ID、实际配对数、结束类型变化数、平均回合差及平均 HP 净损失差（比较路线减对照路线）。同一个遭遇不代表相同战前条件；差异可能来自剧情进度、敌方入口、装备、队员及资源的共同影响，不作单一因素因果推断。拒绝不同 encounter、批次场景绑定不符、不同回合上限、不同样本数或 seed 错位，不将未观测当作失败或胜利。初始状态由真实路线提供，但样本不回写路线；它不是随机多场连锁通关模拟。
+
+新增两项回归：八条完整路线独立捕获、真实来源和配对分母；不同 seed/回合上限拒绝及自配对一致。目标 733，实际以两轮 FULL XML 为准。03B 再引入可解释的合法技能/药品策略对照及报告入口，03C 再评估临时隔离候选数值实验；未经产品决定不调整正式数值。无生产 Java、正式包、存档或既有 CI 修改。

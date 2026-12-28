@@ -42,7 +42,7 @@ final class BattleObservations {
         }
     }
 
-    static Catalog capture(StoryContentBundle bundle, Path work) throws Exception {
+    private static Map<String, List<String>> triggers(StoryContentBundle bundle) {
         var triggerSets = new TreeMap<String, TreeSet<String>>();
         bundle.base().battle().encounters().keySet().forEach(id -> triggerSets.put(id, new TreeSet<>()));
         for (var node : StoryIndex.from(bundle).nodes().values()) {
@@ -58,6 +58,25 @@ final class BattleObservations {
         }
         var triggers = new TreeMap<String, List<String>>();
         triggerSets.forEach((id, sources) -> triggers.put(id, List.copyOf(sources)));
+        return triggers;
+    }
+
+    // One first observed round-zero source per encounter per completed route. No cross-route deduplication.
+    static List<Catalog> captureEachRoute(StoryContentBundle bundle, Path work) throws Exception {
+        var triggers = triggers(bundle);
+        var result = new ArrayList<Catalog>();
+        Files.createDirectories(work);
+        for (String route : StoryCoverage.ROUTES.keySet()) {
+            var observed = new TreeMap<String, Source>();
+            ChapterOnePlaythroughTest.recordedRoute(bundle, work.resolve(route), route,
+                (game, restored) -> observe(game, route, triggers, observed));
+            result.add(new Catalog(bundle.manifest().revision(), triggers, observed, List.of(route)));
+        }
+        return List.copyOf(result);
+    }
+
+    static Catalog capture(StoryContentBundle bundle, Path work) throws Exception {
+        var triggers = triggers(bundle);
         var observed = new TreeMap<String, Source>();
         var routes = new ArrayList<String>();
         Files.createDirectories(work);
@@ -159,6 +178,28 @@ final class BattleObservations {
         double median = (sorted.get((samples - 1) / 2) + sorted.get(samples / 2)) / 2.0;
         return new Batch(scenario.id(), policy, maxRounds, rows, counts, sorted.getFirst(), median,
             sorted.get((int) Math.ceil(samples * 0.95) - 1), sorted.getLast(), firstSeed);
+    }
+
+    record Pair(Sample baseline, Sample comparison) {
+        Pair {
+            if (baseline.seed() != comparison.seed()) {
+                throw new IllegalArgumentException("Seed mismatch");
+            }
+        }
+    }
+
+    static List<Pair> pair(Source baseline, Batch first, Source comparison, Batch second) {
+        if (!baseline.encounter().equals(comparison.encounter())
+            || !baseline.scenario().id().equals(first.scenarioId())
+            || !comparison.scenario().id().equals(second.scenarioId())
+            || first.maxRounds() != second.maxRounds() || first.samples().size() != second.samples().size()) {
+            throw new IllegalArgumentException("Incompatible comparison inputs");
+        }
+        var result = new ArrayList<Pair>();
+        for (int i = 0; i < first.samples().size(); i++) {
+            result.add(new Pair(first.samples().get(i), second.samples().get(i)));
+        }
+        return List.copyOf(result);
     }
 
     private static long hp(List<View> views) {
