@@ -1,6 +1,6 @@
 # F15 · 战斗模拟及数值平衡自动化观测
 
-2026-12-28 · 设计与分批实施计划，尚未实现。前置 [F14](f14-story-conditions-and-variables.md) §9.11：代码基线 051a05367de1f00b081be8546d10808a902cd678，Main #764 FULL 719/719。正式 v22，综合版 chapter-01-integrated-01；第一章及 F11 玩家集中试玩仍暂缓。
+2026-12-28 · 设计与分批实施计划。前置 [F14](f14-story-conditions-and-variables.md) §9.11：代码基线 051a05367de1f00b081be8546d10808a902cd678，Main #764 FULL 719/719。正式 v22，综合版 chapter-01-integrated-01；第一章及 F11 玩家集中试玩仍暂缓。
 
 ## 1. 现状与缺口
 
@@ -40,8 +40,8 @@
 
 | 阶段 | 状态 |
 | --- | --- |
-| F15.01 单场模拟基础 | 实施候选，待两轮 FULL |
-| F15.02 正式内容单场多样本 | 待实施 |
+| F15.01 单场模拟基础 | 工程验收完成（§7.2） |
+| F15.02 正式内容单场多样本 | 02A 路线采集与批量统计候选；02B 导出及入口待实施 |
 | F15.03 路线与候选对照 | 待实施 |
 | F15.04 回归与报告归档 | 待实施 |
 
@@ -49,3 +49,13 @@
 ### 7.1 F15.01 实施边界
 
 新增 engine-gdx 测试类路径 BattleSimulation（不依赖 GDX/GL，便于后续直接连接真实路线）。每次按不可变 Entry/Inventory/medicine 创建 BattleEngine，Random(seed)::nextInt 固定随机算法。用真实 BattleCommandSelection 收集整轮合法指令，记录输入、指令、RoundResult、初末战斗快照、实际消费、最终倒地人数；最大回合限制 1–1000，超过上限拒绝，正常到达上限且 ONGOING 单列 TIMEOUT。BASIC_V1 之外的 ESCAPE/ITEM/SKILL/WAIT_PROBE_V1 是隔离验收策略，不是玩家策略或优化建议。7 项新增回归覆盖种子、胜败、上限、逃跑许可、药品预留与消费、状态/MP、全 AI、无效输入；生产 JAR 隔离名单同步扩充。目标 726 项，实际以 CI XML 为准。未接正式内容或批量分析，未更改生产数值、资源和引擎。
+
+### 7.2 F15.01 最终工程验收
+
+[PR #273](https://github.com/valuetodays/rpg-next/pull/273) base 56f3e9edcb5d84bce106beaa4e03780f69b71f22、head 9dd96cd8551bb38e9fa8b607c2a8086f6f0cf0ba、preview 7cd5e27697dabc53175beacc057a022842c312ed，[PR #769](https://github.com/valuetodays/rpg-next/actions/runs/52221632936) 与 [Main #770](https://github.com/valuetodays/rpg-next/actions/runs/52222132187)（main 28155d80dec4bae42a17113150505fb2b8d71223）均 FULL SUCCESS，实际 plan/audit/XML artifacts：PR 18021310360 / 18020552049 / 18019828241，main 18020801446 / 18021525663 / 18021011550。两轮真实 XML 各 154 份、726/726（Core 302、GDX 424），零失败、错误、跳过，全部 719 旧测试标识保留，新增 7，PR/main 标识完全一致。五阶段、required build 成功，audit errors=[]，desktop BLOCKED_ENVIRONMENT；隔离样本 seed=0 TIMEOUT、seed=2 ESCAPED 重现。自动化验收不代表玩家实机。
+
+### 7.3 F15.02A 真实路线采集与批量统计
+
+优先实际 full 路线，缺少有正式触发的 encounter 则按既有路线顺序补查。只在真实 BATTLE 回合 0 捕获，每个 encounter 保留首个有来源的场景，绑定 route/map/event/encounter，复用真实参战排除、角色 battleEntry、当前背包、药品和规则；新战斗视图、背包、药品、候选行动者、逃跑许可与当前战斗核对，不使用满资源伪造。列举所有已加载 encounter 及 StoryIndex 中 StartBattle 来源，未触发的定义标记 NO_STORY_TRIGGER，未抵达有触发遭遇标记 NOT_OBSERVED；路线断言失败直接失败，不伪造样本。
+
+BASIC_V1 每个实际场景独立 seed=0..99、上限 128 回合；每组重复一次检查全部紧凑样本一致，只将首轮 100 个样本计入分母。支持 1..1000 样本与 1..1000 回合，seed 区间溢出拒绝。按终态分别计数、比例、回合 min/median/p95/max（median 中间两项均值，p95 最近秩），实际队伍合计 HP/MP 前后、药品消耗和最终倒地人数、各结果首个 seed；执行异常使运行失败。XML 输出 F15_CATALOG / F15_OBSERVED / F15_UNOBSERVED 真实统计。只选一个来源，路线与策略对照留 F15.03，CSV/JSON 与 battleSim 命令留 02B。预计新增 2 项测试，合计 728；以两轮 FULL XML 为准。不改正式数值、存档、引擎、剧情或资源。
