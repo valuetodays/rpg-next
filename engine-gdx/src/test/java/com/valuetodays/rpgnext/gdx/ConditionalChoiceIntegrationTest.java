@@ -23,10 +23,13 @@ class ConditionalChoiceIntegrationTest {
             map.M01.event.choice_counter.triggers=ACTOR:zhou
             map.M01.event.choice_counter.conditions=
             map.M01.event.choice_counter.when=FLAG_TRUE:choice_started AND ifvar practice_visits == 0
-            map.M01.event.choice_counter.actions=1
-            map.M01.event.choice_counter.action.1.type=ADD_VAR
-            map.M01.event.choice_counter.action.1.id=practice_visits
-            map.M01.event.choice_counter.action.1.value=1
+            map.M01.event.choice_counter.actions=2
+            map.M01.event.choice_counter.action.1.type=SAY
+            map.M01.event.choice_counter.action.1.speaker=周师傅
+            map.M01.event.choice_counter.action.1.text=记下练习次数。
+            map.M01.event.choice_counter.action.2.type=ADD_VAR
+            map.M01.event.choice_counter.action.2.id=practice_visits
+            map.M01.event.choice_counter.action.2.value=1
             map.M01.event.choice_counter.repeat=ONCE
             map.M01.event.choice_counter.priority=600
             map.M01.event.choice_counter.lock=ALL
