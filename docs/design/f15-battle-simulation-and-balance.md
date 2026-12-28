@@ -40,7 +40,12 @@
 
 | 阶段 | 状态 |
 | --- | --- |
-| F15.01 单场模拟基础 | 待实施 |
+| F15.01 单场模拟基础 | 实施候选，待两轮 FULL |
 | F15.02 正式内容单场多样本 | 待实施 |
 | F15.03 路线与候选对照 | 待实施 |
 | F15.04 回归与报告归档 | 待实施 |
+
+
+### 7.1 F15.01 实施边界
+
+新增 engine-gdx 测试类路径 BattleSimulation（不依赖 GDX/GL，便于后续直接连接真实路线）。每次按不可变 Entry/Inventory/medicine 创建 BattleEngine，Random(seed)::nextInt 固定随机算法。用真实 BattleCommandSelection 收集整轮合法指令，记录输入、指令、RoundResult、初末战斗快照、实际消费、最终倒地人数；最大回合限制 1–1000，超过上限拒绝，正常到达上限且 ONGOING 单列 TIMEOUT。BASIC_V1 之外的 ESCAPE/ITEM/SKILL/WAIT_PROBE_V1 是隔离验收策略，不是玩家策略或优化建议。7 项新增回归覆盖种子、胜败、上限、逃跑许可、药品预留与消费、状态/MP、全 AI、无效输入；生产 JAR 隔离名单同步扩充。目标 726 项，实际以 CI XML 为准。未接正式内容或批量分析，未更改生产数值、资源和引擎。
