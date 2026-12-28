@@ -4,19 +4,12 @@ import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.event.*;
 import java.util.*;
-import java.util.stream.Collectors;
 import static com.valuetodays.rpgnext.core.event.EventDefinition.*;
 
 /** A read-only snapshot. A projection cannot promise a future dispatch. */
 final class StoryDiagnosis {
     static EventMatcher.Resources resources(GameSession game) {
-        var worn = new HashSet<String>();
-        var hero = game.heroState();
-        if (hero != null) {
-            hero.equipment().values().forEach(item -> worn.add(item.id()));
-        }
-        return new EventMatcher.Resources(game.silver(), game.bag().counts(),
-            game.party().stream().map(c -> c.growth().id()).collect(Collectors.toSet()), worn, game.runtime().progress().variables());
+        return game.conditionResources();
     }
 
     static List<String> blockers(GameSession game, EventDefinition event) {
@@ -69,7 +62,7 @@ final class StoryDiagnosis {
                 case PartyMemberCondition p -> "active=" + res.activeParty().contains(p.characterId());
                 case HeroEquipmentCondition h -> "hero=" + res.heroEquipment().contains(h.itemId());
                 case ActorInRegion a -> "position=" + pos;
-                case StoryStateCondition state -> state.toString();
+                case StoryStateCondition state -> "facts=" + stateFacts(state, res.storyFacts(), flags);
                 case VariableCondition v -> "value=" + res.variables().get(v.id());
                 case When nested -> throw new IllegalStateException();
             };
@@ -81,6 +74,23 @@ final class StoryDiagnosis {
         w.expression().atoms().forEach(a -> lines.add("@" + a.column() + " " + a.condition()
             + " " + seen.getOrDefault(a.condition(), "SKIPPED")));
         return lines;
+    }
+
+    private static String stateFacts(StoryStateCondition state, StoryStateCondition.Facts facts,
+                                     Map<String, Boolean> flags) {
+        if (facts == null) {
+            return "UNKNOWN";
+        }
+        return switch (state) {
+            case StoryStateCondition.CharacterCondition c -> String.valueOf(facts.characters().get(c.characterId()));
+            case StoryStateCondition.LeaderCondition c -> String.valueOf(facts.leader());
+            case StoryStateCondition.TaskStateCondition c -> String.valueOf(facts.tasks().get(c.taskId()).view(flags));
+            case StoryStateCondition.TaskStageCondition c -> {
+                var task = facts.tasks().get(c.taskId());
+                long done = task.steps().stream().filter(step -> flags.getOrDefault(step.doneFlag(), false)).count();
+                yield task.view(flags).state() + " completedSteps=" + done;
+            }
+        };
     }
 
     static List<String> front(GameSession game, TilePosition target) {

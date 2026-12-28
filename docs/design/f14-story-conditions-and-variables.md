@@ -295,3 +295,11 @@ action.2.default=leave
 | F14.06 | 两轮 FULL 实际 XML/audit、核对原 706 测试标识均保留；正式 8 路线+8 片段及 112/131，候选 112/128；原 v4 固定字节、v5 和 F13 70 档矩阵，Chrome DOM、产品 JAR 隔离、安装更新与回退；新覆盖单列。 |
 
 按精确 PR base/head/预合并、plan、audit、required build 和主线 push 验收；工程与集中实机试玩分开。Java 禁止单行 if；隔离夹具不得写回正式资源。不改 CI/Ruleset/数值/高清稿/历史候选、不关未验收 Issue，不推进交易与当铺、村西、轻功、第二章、美术迁移或 RC2。F14 工程闭环后才评估 F15 战斗模拟及平衡自动化，不直接调数值。
+
+### 9.4 F14.03A · 内核工程验收
+
+设计 [PR #265](https://github.com/valuetodays/rpg-next/pull/265)，PR [#750](https://github.com/valuetodays/rpg-next/actions/runs/52198900356)、Main [#751](https://github.com/valuetodays/rpg-next/actions/runs/52199039531) DOCS 成功，audit errors=[]。main dc9e01bd。
+
+内核 [PR #266](https://github.com/valuetodays/rpg-next/pull/266)：base dc9e01bd41ba6501416c07c78c9f4fbf9c305314，head 3a94e26d584bd40ef17f74a6098fa42dff5ab097，预合并 cbd0c67b714a80cfe0b09c7e5305d58cfb42e1b2；[PR #753](https://github.com/valuetodays/rpg-next/actions/runs/52199540637)，main 73644cc57bb4d0acc0e4af9d70204bdfd7905cec，[Main #754](https://github.com/valuetodays/rpg-next/actions/runs/52200320637)。实际 plan/audit/XML artifacts：PR 18011227489 / 18012336706 / 18011369191，main 18012062315 / 18012731027 / 18012362356，CRC 正常、FULL、audit errors=[]、五阶段成功、required build SUCCESS、desktop BLOCKED_ENVIRONMENT。两轮各 151 份 XML、710/710（Core 299、GDX 411），零失败、错误、跳过；相对 #747 原 706 项全部保留、新增四项，PR/main 标识完全一致。#752 的浏览器新增类型引用及模式变量遮蔽编译失败已修复，未作为合并依据。
+
+03A 仅内核，不开放外置语法。03B 接入真实会话、外置加载、任务依赖及作者工具，候选工程证据待独立 FULL。旧存档、正式资源、CI/Ruleset 未变，集中试玩仍暂缓。

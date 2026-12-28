@@ -160,12 +160,22 @@ public record ContentPack(String title, String playerName, String initialMap,
     }
 
     static void validateResourceReferences(EventCatalog catalog, BattleContent battle, InventoryContent inventory) {
+        validateResourceReferences(catalog, battle, inventory, StoryJournal.empty());
+    }
+
+    static void validateResourceReferences(EventCatalog catalog, BattleContent battle, InventoryContent inventory,
+                                           StoryJournal journal) {
+        var tasks = journal.tasks().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+            StoryJournal.Task::id, task -> task));
         var targets = new HashSet<String>();
         targets.add(battle.heroGrowth().id());
         battle.companions().forEach(c -> targets.add(c.growth().id()));
         for (var map : catalog.maps().values()) {
             for (var event : map.events()) {
                 event.validateConditions(condition -> {
+                    if (condition instanceof com.valuetodays.rpgnext.core.event.StoryStateCondition state) {
+                        state.validateReferences(targets, tasks);
+                    }
                     if (condition instanceof HeroEquipmentCondition gear && !(inventory.item(gear.itemId()) instanceof Equipment)) {
                         throw new IllegalArgumentException(map.id() + "/" + event.id() + " expected equipment: " + gear.itemId());
                     }

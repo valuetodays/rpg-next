@@ -664,6 +664,13 @@ public final class ContentLoader {
     }
 
     static Condition condition(String value) {
+        switch (value.split(":", 2)[0]) {
+            case "CHARACTER_LEVEL_AT_LEAST", "CHARACTER_LEVEL_BELOW", "CHARACTER_ALIVE", "CHARACTER_FALLEN",
+                "CHARACTER_STATUS", "LEADER_IS", "TASK_STATE", "TASK_STAGE" -> {
+                return com.valuetodays.rpgnext.core.event.StoryStateCondition.parse(value);
+            }
+            default -> { }
+        }
         if (value.startsWith("ifequip ") || value.startsWith("ifitem ")) {
             var words = parts(value, "\\s+", 2);
             if (words[0].equals("ifequip")) {
