@@ -202,3 +202,11 @@ F19.03 已完成工程验收：[PR #297](https://github.com/valuetodays/rpg-next
 F19.04 候选仅新增/扩展隔离自动化测试，三项 Core 回归（第四队员超限守卫、多个技能后项失败、含装备拥有量 99 的奖励拒绝），两项 GDX 回归（外置普通秘籍/武学/任务的多资源奖励、费用不足后真实重试、确认取消、只执行一次、条件选项、真实战斗、同版本磁盘存读档、新游戏清理；StoryReplay 验证选项及成功/失败结果）。预计 163 XML / 785（Core338、GDX447），待两轮 FULL。F19.01–03 既有所有回归保留，正式 v22、数值、图片、剧情、存档格式、人工集中试玩与既定延期项不变。F20 在 F19 完整工程验收后，F21 在 F20 后。
 
 F19.01 已覆盖纯准备阶段的费用优先、引用、上限和扣除后最终容量；F19.02 已覆盖真实终止动作加载、银两溢出、取消及一次性、背包和技能/旗标原子性；F19.03 已覆盖作者工具与真实 trace。本批填补真实 GameSession 队伍预检、多个学习按原序准备但失败不发布、装备计入总量的边界，及外置秘籍普通 GOODS（quest=false）、新武学、隔离任务和正常战斗的全链。真实剧情通过交互发放任务银两与两类物品、收费学习、再访与同版存读档，不直接注入成功状态；Core 的极限边界用当前版本合法 GameSave 构造可重复场景。仅测试和文档调整，无正式引擎行为修改。未在本地运行 Java25 全量 CI，候选预计数量不是实测。
+
+## 27. F19.04 · 工程验收完成
+
+F19.01–04 已完成工程验收。[PR #298](https://github.com/valuetodays/rpg-next/pull/298) 已合并；精确 [PR CI #824](https://github.com/valuetodays/rpg-next/actions/runs/52284263117) 与独立 [Main CI #825](https://github.com/valuetodays/rpg-next/actions/runs/52285303401) FULL SUCCESS，实际 main `cefa8d051f5f8defa540c22e980f96a4260b6486`。两轮实际 163 XML、785/785（Core 59 XML / 338，GDX 104 XML / 447），零失败、错误、跳过；原 780 项全部保留，PR/Main 全部 785 test IDs 及 F15 205 条输出一致，scope audit errors=[]。[PR 实证](https://github.com/valuetodays/rpg-next/pull/298#issuecomment-8148715352) / [Main 实证](https://github.com/valuetodays/rpg-next/pull/298#issuecomment-8148886727)。实际桌面 BLOCKED_ENVIRONMENT（WGL/OpenGL），Unicode self-check PASS；不等同玩家验收。 PR head `ae1340d17deca6b30f6ca03823a64c2603a78bc3` / preview `02e2aa2d0dc0e8bd293a76d00db38947a60ad560`；PR XML 18044448590 / plan 18046035546 / audit 18045292539 / desktop 18043929167；Main XML 18046656292 / plan 18045319055 / audit 18044239848 / desktop 18046895614。F19 完整工程门禁通过；保持正式 v22、不修改正式数值和剧情，不关闭未实际验收 Issue。
+
+## 28. F20.00 · 动态障碍详细设计候选
+
+[独立详细设计](f20-dynamic-obstacles.md) 以 F19.04 实测为基线；明确静态几何不变、地图组专用旗标投影、顶层终止 SET_OBSTACLE、整组占用及预留关闭预检、关键落点保护、统一有效路线、同版本存读档及作者工具/回放。F20.00 仅 DOCS，待精确 PR 与独立 Main DOCS；F20.01–04 逐批 FULL，F20.04 独立 Main 实测后才开始 F21 实验。无图片、正式内容、数值或代码变更。
