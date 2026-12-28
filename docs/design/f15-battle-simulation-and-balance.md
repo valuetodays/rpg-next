@@ -42,7 +42,7 @@
 | --- | --- |
 | F15.01 单场模拟基础 | 工程验收完成（§7.2） |
 | F15.02 正式内容单场多样本 | 02A/02B 工程验收完成（§7.4、§7.6） |
-| F15.03 路线与候选对照 | 03A 工程验收完成（§7.8）；03B1 策略候选、03B2 报告入口、03C 隔离数值对照待实施 |
+| F15.03 路线与候选对照 | 03A/03B1 工程验收完成（§7.8、§7.10）；03B2 报告入口候选、03C 隔离数值对照待实施 |
 | F15.04 回归与报告归档 | 待实施 |
 
 
@@ -106,3 +106,24 @@ BASIC_V1 每个实际场景独立 seed=0..99、上限 128 回合；每组重复�
 测试侧 BattleSimulation 增加 TACTICAL_V1，原有 BASIC_V1 和所有探针行为不变。每个行动者只消费 BattleCommandSelection 已提供的合法选项，以真实战斗 View、技能/药品定义和本轮已选指令决定优先级：睡眠/混乱选合法等待并仍由引擎处理实际行为；否则优先复活倒地、治疗存活且 HP 不高于最大值一半、解除实际异常、必要药品（半血 HP 恢复或实际中毒解毒），再选 DAMAGE 技能，最后回退 BASIC 的合法普攻/防御/等待。相同优先级使用现有选项顺序，不预测伤害、不挑选所谓最优敌人；不主动使用纯回蓝、增益、减益、控制或逃跑。先前计划已覆盖的恢复目标不重复单体恢复；群体恢复仅当还存在未覆盖的实际需要目标时可选，仍可能覆盖已选目标；不预测行动顺序和中途变化，不保证不浪费。内力、封印、共享物品预留、目标合法性及真正消耗始终由原接口和引擎决定。50% 是开发策略阈值，不是正式数值/玩家决策。
 
 复用 03A 的八条真实 route/encounter 来源，BASIC_V1 与 TACTICAL_V1 使用相同战前场景、seed 0..19 和 128 回合上限；每组统计独立，配对检查输入与种子一致，TACTICAL 重跑验证确定性，重复运行不计入样本量。报告输出 F15_POLICY_BASE/CMP 原有统计及 F15_POLICY_PAIR（结束类型变化数、平均回合差、结束 HP/MP 差和累计药品消耗差，均为策略减 BASIC）。相同种子不保证不同动作路径消耗同一随机数序列，不声称是真实玩家概率。新增隔离用例覆盖低血药品、同轮避免重复恢复、封印、内力耗尽、复活、群体治疗、解异常；真实路线配对另增 1 项。合计预计 736 项，实际以两轮 FULL XML 为准。03B2 另行接入显式报告模式，保留 02B 既有默认 CLI/CSV；03C 再进行隔离候选数值实验。无生产 Java、正式内容、存档、产品数值或 CI/Ruleset 修改。
+
+
+### 7.10 F15.03B1 最终工程验收
+
+[PR #277](https://github.com/valuetodays/rpg-next/pull/277) base b8c07ec6b89ad3c6b2a92f86486755aea1d2079d、head a6cefcb10a64f40c9f4449b4cacdf90e63205cac、preview 4e44490b971f7ec945c4ab8e5295e5487e1d3336；[PR #778](https://github.com/valuetodays/rpg-next/actions/runs/52231347335) 与 [Main #779](https://github.com/valuetodays/rpg-next/actions/runs/52232177221)（main d1173a16102f67e2f53e629745489513e5d3bf31）均 FULL SUCCESS。实际 plan/audit/XML artifacts：PR 18023278502 / 18023749654 / 18024501825；main 18024004176 / 18025331407 / 18024272820。两轮各 156 XML、736/736（Core 302、GDX 434），零失败、错误、跳过，旧 733 项全部保留、新增 3，测试标识及 F15 统计输出完全一致。五阶段、required build 成功，audit errors=[]，desktop BLOCKED_ENVIRONMENT。
+
+实际 F15_POLICY_MATRIX routes=8 sources=12 pairs=240 samples=480。BASIC_V1 与 TACTICAL_V1 各 240 样本，全胜、无失败/逃跑/超时/最终倒地。每个来源 20 seed，均无结束类型变化。chapter_hired 8 源：BASIC 五回合，TACTICAL 4/4.5/5/5（min/median/p95/max）、平均 -0.5 回合，平均结束 HP +10.75、累计药品 +10 单位/源（每样本平均 +0.5）；无前置纸鸢战斗四路线 MP 起始 30→18（比 BASIC -12），有纸鸢四路线 MP 27→18（比 BASIC -9），战术结束 HP 分别 60..70、57..67。kite_robbery 四源两策略均两回合、HP 80→76、无药品；TACTICAL MP 30→27，相对 BASIC -3 且未改善 HP/回合。固定战术并非所有战斗更适合；只说明有限路线/起始状态/策略/seed 的观测，不代表正式数值平衡、玩家概率或人工验收。
+
+### 7.11 F15.03B2 开发比较报告候选
+
+新增可选第五个位置参数 single|compare，省略时保持原 single 模式及四份 CSV 契约不变。仓库根目录开发命令：
+
+```bash
+./gradlew battleSim
+./gradlew battleSim --args="- 100 0 128 compare"
+./gradlew battleSim --args='"D:/packs/example pack" 100 0 128 compare'
+```
+
+compare 使用八条既有完整路线（真实新局，route/encounter 首个实际战前场景），每个来源同样的初始状态分别独立运行 BASIC_V1、TACTICAL_V1，按相同 seed 与回合上限配对；无触发/未观测定义保留路线与状态，不生成样本。比较格式 battle-sim-compare-v1：metadata 记录真实 Git、内容来源、revision、策略、参数、路线及定义/来源/样本/配对计数；encounters 每 route/encounter 一行；summary、samples 保持原字段但以 scenario 和 policy 区分；额外 pair-summary 每场景一行（配对数、结束类型变化数、平均回合/结束 HP/MP/倒地差与累计药品单位差），pair-samples 每场景每 seed 一行（双终态和各项差）。所有差为 TACTICAL 减 BASIC，数值仅开发观测；不汇总混合路线或以固定策略推断玩家最优行动。不假定不同策略动作序列消耗相同随机数。绑定源 ID、seed、回合上限与初始 HP/MP 校验，异常整次失败。
+
+沿用单次新报告目录、路径重叠与重定向拒绝、临时档和失败清理、文本 CSV 公式防护，外置内容只读，未触发及失败不伪作数据。两项新增回归：compare 参数、八路线行数、六份报告重复一致、逐 seed 关联双原始样本与重算每组差值；外置包 compare 全文件哈希不变以及重叠拒绝。目标 738 项，以两轮 FULL XML 为准。03C 才评估隔离候选数值实验，不直接调整正式产品数值。
