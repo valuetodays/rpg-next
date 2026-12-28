@@ -8,7 +8,11 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F19 accepted / F20.00 design candidate
+## Current handoff · F20.00 accepted / F20.01 core candidate
+
+F20.00 [PR #299](https://github.com/valuetodays/rpg-next/pull/299) 已合并，精确 [PR CI #826](https://github.com/valuetodays/rpg-next/actions/runs/52286812136) 与独立 [Main CI #827](https://github.com/valuetodays/rpg-next/actions/runs/52286997137) DOCS SUCCESS，实际 main `9eb51c71fa31e3cb7e0ce1cf22cc36433d15fffd`，plan/audit 无错误、仅四 Markdown、Windows 按 DOCS 跳过。[实际验收](https://github.com/valuetodays/rpg-next/pull/299#issuecomment-8148998727)。最近 FULL Main #825 仍为 163 XML / 785/785（Core338、GDX447）。 F20.01 候选：不可变 DynamicObstacles 地图目录和旗标投影，GridMovement 有效地形、动态阻挡结果与初始/新增演员校验、纯 prepareObstacleChange 整组占用/预留预检，返回 PREPARED/UNCHANGED/OCCUPIED/RESERVED；PREPARED 才授权同线程立即提交旗标，不保存另一份状态。旧构造和静态碰撞不变，本批无外置配置或实际会话接入。新增 7 项 Core 测试，本地 Java25 定向编译及 JUnit 11/11（含原 GridMovementTest 4 项），非全量；预计 164 XML / 792（Core345、GDX447），待精确 PR / 独立 Main FULL 实测及 F15 输出比较。F20.02 接入内容与完整安全路线，F21 等 F20.04 验收；正式 v22、战斗数值、图片、剧情、人工集中试玩及既定延期项不变。 [设计](docs/design/f20-dynamic-obstacles.md)。
+
+## Historical handoff · F19 accepted / F20.00 design candidate
 
 F19.01–04 已完成工程验收。[PR #298](https://github.com/valuetodays/rpg-next/pull/298) 已合并；精确 [PR CI #824](https://github.com/valuetodays/rpg-next/actions/runs/52284263117) 与独立 [Main CI #825](https://github.com/valuetodays/rpg-next/actions/runs/52285303401) FULL SUCCESS，实际 main `cefa8d051f5f8defa540c22e980f96a4260b6486`。两轮实际 163 XML、785/785（Core 59 XML / 338，GDX 104 XML / 447），零失败、错误、跳过；原 780 项全部保留，PR/Main 全部 785 test IDs 及 F15 205 条输出一致，scope audit errors=[]。[PR 实证](https://github.com/valuetodays/rpg-next/pull/298#issuecomment-8148715352) / [Main 实证](https://github.com/valuetodays/rpg-next/pull/298#issuecomment-8148886727)。实际桌面 BLOCKED_ENVIRONMENT（WGL/OpenGL），Unicode self-check PASS；不等同玩家验收。 F20.00 [详细设计](docs/design/f20-dynamic-obstacles.md) 候选仅文档，待精确 PR 与独立 Main DOCS SUCCESS；再按 F20.01 纯动态碰撞、F20.02 外置配置与安全运行时、F20.03 作者工具、F20.04 综合回归实施。F21 实验待 F20 完整工程验收。正式 v22、战斗数值、图片、剧情、人工集中试玩及既定延期项不变。
 

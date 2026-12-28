@@ -68,3 +68,16 @@ GridMovement 保留静态 CollisionMap，与可选动态阻挡查询组合；统
 | F20.04 | 隔离候选全链综合回归 | 真实输入：初始关闭、开后通行、关前占用/预留拒绝（含 NPC）、空闲再关、绕行、取消、ONCE 重试、换图/同版磁盘存读、损坏档拒绝、新局；无配置正式地图行为及 F15 基线不回退 |
 
 F20.01–04 各批均走精确 PR FULL + 独立 Main FULL，实际 XML、test ID 留存、plan/audit、F15 固定 seed 输出比较；全量既有测试不得删除/跳过，新增回归按实际报告归档。所有 Java if 必须多行块结构。若真实代码发现更小方案，以保留上述不变量为前提记录差异；不因术语/命名重复建设。F20.04 工程验收完后才能开始 [F21 战斗伤害模型研究](f21-combat-damage-model-research.md) 的实验；不擅自替换正式公式或战斗数值。主机桌面环境阻塞与玩家实际验收仍独立记录。
+
+## 9. F20.00 · 设计验收证据
+
+F20.00 [PR #299](https://github.com/valuetodays/rpg-next/pull/299) 已合并，精确 [PR CI #826](https://github.com/valuetodays/rpg-next/actions/runs/52286812136) 与独立 [Main CI #827](https://github.com/valuetodays/rpg-next/actions/runs/52286997137) DOCS SUCCESS，实际 main `9eb51c71fa31e3cb7e0ce1cf22cc36433d15fffd`，plan/audit 无错误、仅四 Markdown、Windows 按 DOCS 跳过。[实际验收](https://github.com/valuetodays/rpg-next/pull/299#issuecomment-8148998727)。最近 FULL Main #825 仍为 163 XML / 785/785（Core338、GDX447）。 PR head `f45e6a1713a06858137cc301cf566e00b6eeae0a` / preview `a2ad4adc4eee1d3fbaab8098ea2c9c1107f45f39`；PR plan 18046915770 / audit 18047570453；Main plan 18047005962 / audit 18047815086。无 FULL 重跑，无玩家验收。
+
+## 10. F20.01 · 核心实现候选
+
+ F20.01 候选：不可变 DynamicObstacles 地图目录和旗标投影，GridMovement 有效地形、动态阻挡结果与初始/新增演员校验、纯 prepareObstacleChange 整组占用/预留预检，返回 PREPARED/UNCHANGED/OCCUPIED/RESERVED；PREPARED 才授权同线程立即提交旗标，不保存另一份状态。旧构造和静态碰撞不变，本批无外置配置或实际会话接入。新增 7 项 Core 测试，本地 Java25 定向编译及 JUnit 11/11（含原 GridMovementTest 4 项），非全量；预计 164 XML / 792（Core345、GDX447），待精确 PR / 独立 Main FULL 实测及 F15 输出比较。F20.02 接入内容与完整安全路线，F21 等 F20.04 验收；正式 v22、战斗数值、图片、剧情、人工集中试玩及既定延期项不变。
+
+- DynamicObstacles.Group 保存定义顺序、不可变格集语义（以不可变 List 保留诊断顺序并拒绝重复格），目录按 ID 与 tile 建索引，地图内同旗标拒绝，跨图全局冲突留 F20.02；64 组、每组 64 格的包含边界已测试。
+- GridMovement 新构造直接使用目录自带 CollisionMap 以防几何不一致，接收只读 Predicate<String>（调用方按 GameProgress 缺失 false）；旧构造使用空目录。DYNAMIC_BLOCKED 追加到 MovementResult，保留既有枚举顺序；现有 RuntimeCoordinator/NpcRoutineRuntime 消费 ACCEPTED 或失败，不需要 switch 分支修改。有效地形查询不混入实体占用；静态失败优先，动态失败不创建预留。
+- 关闭预检同步遍历整组，返回拒绝的格和实体（先遇到的冲突），不修改旗标、占用或移动过程；PREPARED 含专用旗标和目标值，调用方必须在同一 owner thread、无中间移动/旗标动作的边界立即提交，不允许缓存/异步使用预检结果。幂等 UNCHANGED 不写入。当前批只提供纯预检，真实旗标写入的独占性与终止事件成功语义在 F20.02 校验；测试使用隔离 Map 模拟提交而非实际剧情执行。
+- 所有新增 Java if 使用块结构；现有测试不变。尚不接入路线、存档、指令、正式内容或图像，因此不能宣称动态障碍已可在正式游戏中使用。

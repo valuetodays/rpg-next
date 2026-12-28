@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
 /** Shared cardinal grid movement, independent of input and rendering. */
 public final class GridMovement {
@@ -30,14 +31,74 @@ public final class GridMovement {
         }
     }
 
+    public enum ObstacleChangeStatus {
+        PREPARED, UNCHANGED, OCCUPIED, RESERVED
+    }
+
+    /** Pure preflight; only PREPARED authorizes the caller to publish the flag synchronously. */
+    public record ObstacleChange(ObstacleChangeStatus status, String flag, boolean value,
+                                 TilePosition blockingTile, String blockingEntity) {}
+
     private final CollisionMap collision;
+    private final DynamicObstacles obstacles;
+    private final Predicate<String> flags;
     private final EntityOccupancy occupancy;
     private final Map<String, MovementProcess> processes = new TreeMap<>();
     private MovementConfig config = MovementConfig.NORMAL;
 
     public GridMovement(CollisionMap collision, Map<String, TilePosition> initial) {
-        this.collision = Objects.requireNonNull(collision);
+        this(new DynamicObstacles(collision, List.of()), initial, ignored -> false);
+    }
+
+    /**
+     * The flag reader must reflect current state on the movement owner thread.
+     * All later obstacle flag writes must use the preflight below on that same thread.
+     */
+    public GridMovement(DynamicObstacles obstacles, Map<String, TilePosition> initial,
+                        Predicate<String> flags) {
+        this.obstacles = Objects.requireNonNull(obstacles);
+        this.collision = obstacles.collision();
+        this.flags = Objects.requireNonNull(flags);
         occupancy = new EntityOccupancy(collision, initial);
+        for (var entry : initial.entrySet()) {
+            if (obstacles.isBlocked(entry.getValue(), flags)) {
+                throw new IllegalArgumentException("Initial occupant on dynamic obstacle: " + entry.getKey());
+            }
+        }
+    }
+
+    /** Effective terrain only; entity occupancy and reservations are queried separately. */
+    public boolean isWalkable(TilePosition tile) {
+        return collision.isWalkable(tile) && !obstacles.isBlocked(tile, flags);
+    }
+
+    public boolean obstacleBlocked(String id) {
+        return obstacles.group(id).blocked(flags);
+    }
+
+    /**
+     * Does not mutate flags, actors or reservations. A PREPARED result must be committed
+     * immediately on the owner thread, before any other movement or flag operation.
+     */
+    public ObstacleChange prepareObstacleChange(String id, boolean blocked) {
+        var group = obstacles.group(id);
+        boolean value = blocked == group.blockedWhen();
+        if (group.blocked(flags) == blocked) {
+            return new ObstacleChange(ObstacleChangeStatus.UNCHANGED, group.flag(), value, null, null);
+        }
+        if (blocked) {
+            for (var tile : group.tiles()) {
+                String occupant = occupancy.occupantAt(tile);
+                if (occupant != null) {
+                    return new ObstacleChange(ObstacleChangeStatus.OCCUPIED, group.flag(), value, tile, occupant);
+                }
+                String reserved = occupancy.reservedBy(tile);
+                if (reserved != null) {
+                    return new ObstacleChange(ObstacleChangeStatus.RESERVED, group.flag(), value, tile, reserved);
+                }
+            }
+        }
+        return new ObstacleChange(ObstacleChangeStatus.PREPARED, group.flag(), value, null, null);
     }
 
     public void setConfig(MovementConfig config) {
@@ -48,10 +109,16 @@ public final class GridMovement {
         return config;
     }
 
-    /** Runtime lifecycle operation. False means the authored anchor is occupied or reserved. */
+    /** Runtime lifecycle operation. False means the authored anchor is blocked, occupied or reserved. */
     public boolean tryAddIdleActor(String id, TilePosition tile) {
         if (id == null || id.isBlank() || tile == null || !collision.isWalkable(tile)) {
             throw new IllegalArgumentException("Invalid actor anchor: " + id);
+        }
+        if (obstacles.isBlocked(tile, flags)) {
+            if (occupancy.hasActor(id)) {
+                throw new IllegalArgumentException("Duplicate occupant: " + id);
+            }
+            return false;
         }
         return occupancy.add(id, tile);
     }
@@ -121,6 +188,8 @@ public final class GridMovement {
             result = MovementResult.OUT_OF_BOUNDS;
         } else if (!collision.isWalkable(target)) {
             result = MovementResult.STATIC_BLOCKED;
+        } else if (obstacles.isBlocked(target, flags)) {
+            result = MovementResult.DYNAMIC_BLOCKED;
         } else if ((blocker = occupancy.occupantAt(target)) != null) {
             result = MovementResult.ENTITY_BLOCKED;
         } else if ((blocker = occupancy.reservedBy(target)) != null) {

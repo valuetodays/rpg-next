@@ -210,3 +210,7 @@ F19.01–04 已完成工程验收。[PR #298](https://github.com/valuetodays/rpg
 ## 28. F20.00 · 动态障碍详细设计候选
 
 [独立详细设计](f20-dynamic-obstacles.md) 以 F19.04 实测为基线；明确静态几何不变、地图组专用旗标投影、顶层终止 SET_OBSTACLE、整组占用及预留关闭预检、关键落点保护、统一有效路线、同版本存读档及作者工具/回放。F20.00 仅 DOCS，待精确 PR 与独立 Main DOCS；F20.01–04 逐批 FULL，F20.04 独立 Main 实测后才开始 F21 实验。无图片、正式内容、数值或代码变更。
+
+## 29. F20.00 · 详细设计工程验收 / F20.01 候选
+
+F20.00 [PR #299](https://github.com/valuetodays/rpg-next/pull/299) 已合并，精确 [PR CI #826](https://github.com/valuetodays/rpg-next/actions/runs/52286812136) 与独立 [Main CI #827](https://github.com/valuetodays/rpg-next/actions/runs/52286997137) DOCS SUCCESS，实际 main `9eb51c71fa31e3cb7e0ce1cf22cc36433d15fffd`，plan/audit 无错误、仅四 Markdown、Windows 按 DOCS 跳过。[实际验收](https://github.com/valuetodays/rpg-next/pull/299#issuecomment-8148998727)。最近 FULL Main #825 仍为 163 XML / 785/785（Core338、GDX447）。 F20.01 候选：不可变 DynamicObstacles 地图目录和旗标投影，GridMovement 有效地形、动态阻挡结果与初始/新增演员校验、纯 prepareObstacleChange 整组占用/预留预检，返回 PREPARED/UNCHANGED/OCCUPIED/RESERVED；PREPARED 才授权同线程立即提交旗标，不保存另一份状态。旧构造和静态碰撞不变，本批无外置配置或实际会话接入。新增 7 项 Core 测试，本地 Java25 定向编译及 JUnit 11/11（含原 GridMovementTest 4 项），非全量；预计 164 XML / 792（Core345、GDX447），待精确 PR / 独立 Main FULL 实测及 F15 输出比较。F20.02 接入内容与完整安全路线，F21 等 F20.04 验收；正式 v22、战斗数值、图片、剧情、人工集中试玩及既定延期项不变。 [详细设计及实现说明](f20-dynamic-obstacles.md) §9–10。

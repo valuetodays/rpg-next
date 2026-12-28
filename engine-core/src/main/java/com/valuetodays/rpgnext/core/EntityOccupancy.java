@@ -46,6 +46,10 @@ final class EntityOccupancy {
         occupants.remove(tile);
     }
 
+    boolean hasActor(String id) {
+        return positions.containsKey(id);
+    }
+
     TilePosition position(String id) {
         return Objects.requireNonNull(positions.get(id), "Unknown occupant: " + id);
     }
