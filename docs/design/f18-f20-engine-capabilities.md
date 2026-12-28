@@ -164,3 +164,13 @@ action.3.updates=trial_learned:true
 新增 ResourceTransactionSpec（独立不可变配置值，不是可执行 Action），复用 MoneyChange、ItemChange、LearnSkill 参数契约，限制 16 操作、至少二项或一项加 guarded flags、同种钱/物及精确角色+技能去重、任何子级 transition 或非白名单均拒绝。ResourceTransactionPreparation 接受不可变 State、InventoryContent/BattleContent，先引用检查再费用、奖励和技能投影；只返回 Prepared（银两、背包、变更角色）或 Rejected（Reason 和失败操作，不包含临时结果），不接触实际会话、旗标、ONCE、反馈、存档或外置解析。旗标预检与同步真实提交留给 F19.02。成功后才由调用者发布，不用补偿回滚；原操作顺序保留供反馈及同角色学习顺序使用。物品容量仍含所有已记录角色装备，离队可占用但不能自动卸装备支付。实际 InventoryContent 本身最多 99 种定义，故合法目录没有可取得的第 100 种新 ID；覆盖新增第 99 种、消费腾位、单品 99 含装备限制，不为测试放宽目录约束。
 
 新增 ResourceTransactionPreparationTest 十项：多费用/奖励/多角色武学成功、不可变性与输入保留；费用不足；银两溢出/背包容量；离队装备与只扣背包；后续学习失败、成长/独立重复与未在队；非法/剧情物品、角色和技能引用；99 独立学习上限后项失败；合法 99 种/99件边界及 long 最大值；操作列表、重复净额、嵌套守卫、类型及数量上限；状态快照合法性及防御复制。预计 161 XML / 772（Core329、GDX443），保留 762 项，F15 205 条输出不变，实际精确 PR 与独立 Main FULL 为准。当前无 Java25 本地完整编译，候选尚非验收完成；无正式内容、数值、图片、交易/当铺或 CI 变更。不要求人工试玩。
+
+## 21. F19.01 · 工程验收完成
+
+F19.01 已通过 [PR #294](https://github.com/valuetodays/rpg-next/pull/294)（PR CI #814 / Main CI #815 FULL SUCCESS），实际 161 XML、772/772（Core329、GDX443），零失败、错误、跳过；F15 205 条输出一致，scope audit errors=[]。[实际验收](https://github.com/valuetodays/rpg-next/pull/294#issuecomment-8146336480)。F21 计划 PR #295 已通过 PR #816 / Main #817 DOCS SUCCESS，当前候选基线 `787ebd71f51a87070d9598239e9ef4535b5bf2c2`。[实际记录](https://github.com/valuetodays/rpg-next/pull/295#issuecomment-8146361180)。 PR XML 18037274038 / plan 18039040832 / audit 18039391119 / desktop 18038567155；Main XML 18038732565 / plan 18039621086 / audit 18038618274 / desktop 18039861533。自动化工程验收并非玩家实际验收。
+
+## 22. F19.02 · 外置指令与真实执行候选
+
+F19.02 候选接入 RESOURCE_TRANSACTION、严格连续子操作解析、引用校验、真实 GameSession 同步提交、失败提示与原有 trace；六项隔离测试覆盖确认取消、成功只一次、费用不足、后续武学/守卫拒绝、溢出/容量、无效配置与终止边界。预计 162 XML / 778（Core335、GDX443），待精确 PR 与独立 Main FULL。工具扩展在 F19.03，综合回归在 F19.04；正式内容 v22、数值、图片、人工集中试玩及既定延期项不变。
+
+沿 §18 契约复用 ResourceChange 与终止动作守卫；只解析白名单 operand，拒绝多余字段、间断编号或超过上限。ContentPack 遍历每个操作校验目录引用。GameSession 先执行已存在的旗标与队伍预检，再以不可变输入准备资源、学习投影与反馈数据，最后同步发布资源并沿已有路径提交守卫及 ONCE。所有准备失败均不发布资源或完成标记，无补偿回滚；技能学习不会改变成员、装备或生存状态。正式指令手册补充语法，完整工具语义留 F19.03。当前未在本地运行 Java25 完整编译，不把候选或预计测试数量当作实测。

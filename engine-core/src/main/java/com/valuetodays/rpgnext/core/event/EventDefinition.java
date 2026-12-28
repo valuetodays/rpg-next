@@ -616,7 +616,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
     }
 
     /** A terminal, session-owned resource transaction with an optional guarded story update. */
-    public sealed interface ResourceChange extends Action permits MoneyChange, ItemChange, ExperienceGain, Recovery, AttributeGain, LearnSkill {
+    public sealed interface ResourceChange extends Action permits MoneyChange, ItemChange, ExperienceGain, Recovery, AttributeGain, LearnSkill, ResourceTransaction {
         CommitFlags transition();
         boolean requiresOnce();
     }
@@ -681,6 +681,15 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
             }
             requireId(skillId);
         }
+        @Override public boolean requiresOnce() { return true; }
+    }
+
+    /** One bounded, terminal resource transaction, never a sequence of executable child actions. */
+    public record ResourceTransaction(ResourceTransactionSpec spec) implements ResourceChange {
+        public ResourceTransaction {
+            Objects.requireNonNull(spec);
+        }
+        @Override public CommitFlags transition() { return spec.transition(); }
         @Override public boolean requiresOnce() { return true; }
     }
 

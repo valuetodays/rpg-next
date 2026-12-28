@@ -2,7 +2,7 @@
 
 ## F12.01 · 当前可配置指令索引
 
-本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、20 个条件关键字、1 个仅用于 when 的整数比较关键字、43 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
+本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、20 个条件关键字、1 个仅用于 when 的整数比较关键字、44 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
 
 可用 [F12 事件索引、逻辑审查和离线浏览器](f12-story-authoring.md) 追查条件读写与真实路线覆盖。
 
@@ -122,6 +122,7 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 动作 | `RECOVER` | `target,hp,mp,curePoison,revive,[守卫]` | 恢复状态 |
 | 动作 | `GAIN_ATTRIBUTE` | `target,hp,mp,attack,defense,speed,[守卫]` | 永久属性 |
 | 动作 | `LEARN_SKILL` | `target,skill,[守卫]` | 独立学习指定武学 |
+| 动作 | `RESOURCE_TRANSACTION` | `operation.N.type,operation.N.<参数>,[守卫]` | 原子组合资源及习武（1..16 个受限操作） |
 | 动作 | `LOOT` | `items,silver` | 组合奖励 |
 | 动作 | `TRANSFER` | `map,spawn,[arrivalFacing]` | 普通切图 |
 | 动作 | `SCENE_TRANSFER` | `map,spawn,nextEvent,[carryBlackout,carryEnvironment,arrivalFacing]` | 连续演出 |
@@ -131,6 +132,26 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 `CHARACTER_HAS_SKILL:char_a:trial_study` 可用于 conditions、when 和对白选项 when。按稳定角色及武学 ID 查全局目录；缺角色或有效武学事实时为 UNKNOWN，NOT 不会转成满足，已在队且未获得则为 FALSE。成长学习和独立习得均可满足，离队不删除学习记录、但离队期间条件为 UNKNOWN。开发重放使用 `state CHARACTER_HAS_SKILL:char_a:trial_study TRUE`（与已有 state 断言同格式）。
 
 选项 `when` 使用同一条件表达式（不允许 REGION）；不满足或 UNKNOWN 时默认 HIDE，也可用 `unavailable=DISABLE` 并提供 1～32 字符单行 `reason`。无 when 的旧选项无条件可用。CHOICE 必须有无条件兜底，`default` 指定已声明稳定 ID，若不可用则选择首个启用项。方向键只遍历启用项，确认重新验证该 ID；条件失效时保留提示并重新选择，不替玩家确认。子动作限制与原 CHOICE 相同。
+
+### F19.02 组合资源事务
+
+`RESOURCE_TRANSACTION` 是单个终止动作，仅允许 PLAYER/ALL/ONCE，前面仅允许 SAY、WAIT、CONFIRM、PLAY_SOUND。不是可递归的通用 action 列表。连续编号从 1 开始（无单独 count）；首期最多 16 项、至少两项，或一项加外层非空守卫转移。子项只接受 GAIN_MONEY、SPEND_MONEY、GAIN_ITEM、TAKE_ITEM、LEARN_SKILL 的原有参数，不得有子级 expected/updates；禁止同一个银两操作两次、同一个物品 ID 重复（包括反向）及同一个角色+技能对重复。拒绝未知/多余字段、缺号、嵌套、非白名单。费用按原状态先检查，发放使用扣除后的背包，装备仅计入拥有量，不用于扣除。守卫与队伍预检、资源准备均成功才同步发布；失败不消耗资源、旗标、ONCE 或成功回执，确认取消也不提交。
+
+```properties
+action.3.type=RESOURCE_TRANSACTION
+action.3.operation.1.type=SPEND_MONEY
+action.3.operation.1.amount=20
+action.3.operation.2.type=TAKE_ITEM
+action.3.operation.2.item=trial_manual
+action.3.operation.2.quantity=1
+action.3.operation.3.type=LEARN_SKILL
+action.3.operation.3.target=char_a
+action.3.operation.3.skill=trial_study
+action.3.expected=trial_learned:false
+action.3.updates=trial_learned:true
+```
+
+以上仅语法示例，不是正式剧情配置；F19.03 继续完善剧情工具。
 
 ## 历史契约与增量示例
 
@@ -278,7 +299,7 @@ LOOT 是独立的普通背包/银两奖励，整体检查容量和溢出后提�
 - GAIN_MONEY、GAIN_ITEM、GAIN_EXP、GAIN_ATTRIBUTE、LEARN_SKILL 以及带守卫的任何资源事务必须 ONCE；无守卫的 SPEND_MONEY、TAKE_ITEM、RECOVER 可重复。
 - 除 LEARN_SKILL 只接受角色稳定 ID 外，target=PARTY 或角色稳定 ID（不是中文名字或任意 NPC）。指定未在队伍中的角色失败；全队逐个计算后一起提交。数值溢出、余额/数量不足、背包已满、守卫失败和取消确认不更新资源、不提交 Flag、不消耗 ONCE。
 - GAIN_EXP 使用既有等级学习链；不会授予链外武学。GAIN_ATTRIBUTE 提升最大 HP/MP 等永久数值，不补满当前 HP/MP、不改变经验/装备/状态。
-- LEARN_SKILL 复用终止资源事务；一个在队角色独立学习一个武学（包括尚未分配给任何角色的目录定义），不改变经验、生命、异常状态、装备、金钱和背包。已通过成长或独立学习获得的武学拒绝重复学习，独立列表最多 99 项；如果提前独立获得未来成长技能，后续升级只保留一个有效技能。失败、取消、不在队、守卫不符不提交 Flag 或 ONCE。成功后角色独立武学通过存档 ID 持久化。当前不支持费用/秘籍原子消耗或在 CHOICE 分支内执行此动作，后续另行设计。
+- LEARN_SKILL 复用终止资源事务；一个在队角色独立学习一个武学（包括尚未分配给任何角色的目录定义），不改变经验、生命、异常状态、装备、金钱和背包。已通过成长或独立学习获得的武学拒绝重复学习，独立列表最多 99 项；如果提前独立获得未来成长技能，后续升级只保留一个有效技能。失败、取消、不在队、守卫不符不提交 Flag 或 ONCE。成功后角色独立武学通过存档 ID 持久化。单独 LEARN_SKILL 不收取费用；收费学习使用独立的 RESOURCE_TRANSACTION，仍不允许在 CHOICE 子动作中执行。
 - RECOVER 上限为有效最大 HP/MP；倒地且 revive=false 时该人物整体不变；revive=true 按 hp 增量复活，curePoison 独立；健康或无效果的合法恢复仍成功。剧情复活不等于战斗复活技能。
 - 普通物品排除 Goods.quest 与 StoryJournal 任务物品/代管款；不得混用。
 - 存档沿用普通背包、silver、角色 XP/permanent/HP/MP/statuses、Flag、ONCE 等既有字段。

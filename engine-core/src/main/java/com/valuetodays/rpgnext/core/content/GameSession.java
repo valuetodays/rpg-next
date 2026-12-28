@@ -988,6 +988,50 @@ public final class GameSession {
         notice = "学会武学：" + skill.name();
     }
 
+    private void resourceTransaction(ResourceTransaction transaction) {
+        if (!resourceGuard(transaction)) {
+            return;
+        }
+        var input = new ResourceTransactionPreparation.State(silver, bag, roster.characters, Set.copyOf(roster.activeParty));
+        var result = ResourceTransactionPreparation.prepare(transaction.spec(), input, content.inventory(), content.battle());
+        if (result instanceof ResourceTransactionPreparation.Rejected failure) {
+            warn(switch (failure.reason()) {
+                case INSUFFICIENT_MONEY -> "银两不足，无法支付";
+                case INSUFFICIENT_ITEM -> "物品数量不足";
+                case MONEY_OVERFLOW -> "银两超限，无法领取";
+                case ITEM_CAPACITY -> "背包已满，无法领取";
+                case INACTIVE_CHARACTER -> "人物不在队伍中";
+                case SKILL_ALREADY_KNOWN -> "人物已学会该武学";
+                case SKILL_LIMIT_OR_CONFLICT -> "无法学习武学";
+                case UNKNOWN_ITEM, QUEST_ITEM, UNKNOWN_CHARACTER, UNKNOWN_SKILL -> "资源配置无效";
+            });
+            runtime.completeSessionAction(false);
+            return;
+        }
+        var prepared = (ResourceTransactionPreparation.Prepared) result;
+        var receipts = new ArrayList<ResourceFeedback>();
+        var skills = new ArrayList<String>();
+        for (var operation : transaction.spec().operations()) {
+            if (operation instanceof MoneyChange money) {
+                receipts.add(ResourceFeedback.money(money.gain() ? money.amount() : -money.amount()));
+            } else if (operation instanceof ItemChange item) {
+                receipts.add(ResourceFeedback.item(content.inventory().item(item.itemId()).name(),
+                    item.gain() ? item.quantity() : -item.quantity()));
+            } else if (operation instanceof LearnSkill learn) {
+                skills.add(content.battle().skill(learn.skillId()).name());
+            }
+        }
+        // The exclusive terminal action has no yield between guard, preparation and publication.
+        // Learning cannot change HP, equipment or identity, so the preflighted flag/membership
+        // constraints still hold. Publish before the scheduler drains to the next eligible event.
+        silver = prepared.silver();
+        bag = prepared.bag();
+        roster.characters.putAll(prepared.changedCharacters());
+        runtime.completeSessionAction(true);
+        notice = skills.isEmpty() ? "" : "学会武学：" + String.join("、", skills);
+        resourceFeedback.addAll(receipts);
+    }
+
     private void collect(GrantLoot loot) {
         var next = bag;
         long nextSilver;
@@ -1149,6 +1193,10 @@ public final class GameSession {
             }
             if (runtime.sessionRequest() instanceof LearnSkill learn) {
                 learnSkill(learn);
+                return;
+            }
+            if (runtime.sessionRequest() instanceof ResourceTransaction transaction) {
+                resourceTransaction(transaction);
                 return;
             }
             if (runtime.sessionRequest() instanceof GrantLoot loot) {
