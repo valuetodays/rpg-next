@@ -102,6 +102,7 @@ final class StoryBrowser {
             case PartyMemberCondition a -> (a.expected() ? "PARTY_HAS:" : "PARTY_LACKS:") + a.characterId();
             case MoneyCondition a -> (a.atLeast() ? "MONEY_AT_LEAST:" : "MONEY_BELOW:") + a.amount();
             case ItemCondition a -> (a.atLeast() ? "ITEM_AT_LEAST:" : "ITEM_BELOW:") + a.itemId() + ":" + a.quantity();
+            case StoryStateCondition c -> c.toString();
             case VariableCondition v -> v.toString();
             case When w -> "when=(" + w.source() + ")";
             case HeroEquipmentCondition a -> "ifequip " + a.itemId();

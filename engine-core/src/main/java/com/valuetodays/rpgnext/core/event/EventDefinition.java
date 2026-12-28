@@ -57,7 +57,7 @@ public record EventDefinition(String id, List<Trigger> triggers, List<Condition>
         }
     }
 
-    public sealed interface Condition permits VariableCondition, When, FlagCondition, ActorInRegion, MoneyCondition, ItemCondition, HeroEquipmentCondition, PartyMemberCondition {}
+    public sealed interface Condition permits StoryStateCondition, VariableCondition, When, FlagCondition, ActorInRegion, MoneyCondition, ItemCondition, HeroEquipmentCondition, PartyMemberCondition {}
     public record VariableCondition(String id, StoryVariables.Comparison comparison, int threshold) implements Condition {
         public VariableCondition {
             StoryVariables.requireId(id);
