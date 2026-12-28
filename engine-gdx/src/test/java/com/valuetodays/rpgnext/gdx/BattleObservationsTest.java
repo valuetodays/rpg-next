@@ -51,6 +51,85 @@ class BattleObservationsTest {
             + " observed=" + catalog.observed().size() + " routes=" + catalog.routes() + " samples=" + total);
     }
 
+    @Test void eachCompletedRouteKeepsItsOwnRealStartingStateAndPairedSeeds() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var catalogs = BattleObservations.captureEachRoute(bundle, work.resolve("all-routes"));
+        assertEquals(List.copyOf(StoryCoverage.ROUTES.keySet()),
+            catalogs.stream().flatMap(catalog -> catalog.routes().stream()).toList());
+        var baselineSources = new java.util.TreeMap<String, BattleObservations.Source>();
+        var baselineBatches = new java.util.TreeMap<String, BattleObservations.Batch>();
+        int sources = 0;
+        int comparisons = 0;
+        int samples = 0;
+        for (var catalog : catalogs) {
+            String route = catalog.routes().getFirst();
+            assertEquals(bundle.manifest().revision(), catalog.revision());
+            for (String id : catalog.triggers().keySet()) {
+                if (!catalog.observed().containsKey(id)) {
+                    System.out.println("F15_ROUTE_ABSENT route=" + route + " encounter=" + id
+                        + " status=" + catalog.status(id));
+                    continue;
+                }
+                var source = catalog.observed().get(id);
+                assertEquals(route, source.route());
+                assertTrue(catalog.triggers().get(id).contains(source.map() + "/" + source.event()));
+                var battle = source.scenario().newBattle(0);
+                var party = battle.combatants().stream()
+                    .filter(v -> v.definition().side() == CombatantDefinition.Side.PARTY)
+                    .map(v -> v.definition().id() + ":hp=" + v.hp() + "/" + v.definition().maxHp()
+                        + ":mp=" + v.mp() + "/" + v.definition().maxMp() + ":atk=" + v.definition().attack()
+                        + ":def=" + v.definition().defense() + ":spd=" + v.definition().speed())
+                    .toList();
+                System.out.println("F15_ROUTE_STATE scenario=" + source.scenario().id() + " party=" + party
+                    + " bag=" + new java.util.TreeMap<>(battle.bag().counts()));
+                var batch = BattleObservations.simulate(source.scenario(), Policy.BASIC_V1, 0, 20, 128);
+                assertEquals(20, batch.counts().values().stream().mapToInt(Integer::intValue).sum());
+                System.out.println(BattleObservations.summary(catalog, id, batch));
+                sources++;
+                samples += batch.samples().size();
+                if (!baselineSources.containsKey(id)) {
+                    baselineSources.put(id, source);
+                    baselineBatches.put(id, batch);
+                    continue;
+                }
+                var first = baselineSources.get(id);
+                var firstBatch = baselineBatches.get(id);
+                var paired = BattleObservations.pair(first, firstBatch, source, batch);
+                assertEquals(20, paired.size());
+                assertEquals(firstBatch.samples(), paired.stream().map(BattleObservations.Pair::baseline).toList());
+                assertEquals(batch.samples(), paired.stream().map(BattleObservations.Pair::comparison).toList());
+                long changed = paired.stream().filter(p -> p.baseline().end() != p.comparison().end()).count();
+                double roundDelta = paired.stream().mapToInt(p -> p.comparison().rounds() - p.baseline().rounds()).average().orElseThrow();
+                double hpLossDelta = paired.stream().mapToLong(p ->
+                    (p.comparison().hpBefore() - p.comparison().hpAfter())
+                        - (p.baseline().hpBefore() - p.baseline().hpAfter())).average().orElseThrow();
+                System.out.println("F15_ROUTE_PAIR encounter=" + id + " baseline=" + first.scenario().id()
+                    + " comparison=" + source.scenario().id() + " n=" + paired.size()
+                    + " changedEnd=" + changed + " meanRoundDelta=" + roundDelta + " meanHpLossDelta=" + hpLossDelta);
+                comparisons++;
+            }
+        }
+        assertTrue(comparisons > 0, "Expected shared encounters across completed formal routes");
+        assertEquals(sources - baselineSources.size(), comparisons);
+        assertEquals(sources * 20, samples);
+        System.out.println("F15_ROUTE_MATRIX routes=" + catalogs.size() + " sources=" + sources
+            + " pairs=" + comparisons + " samples=" + samples);
+    }
+
+    @Test void pairedComparisonRejectsDifferentSeedsAndRoundLimits() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var catalog = BattleObservations.capture(bundle, work.resolve("pair-validation"));
+        var source = catalog.observed().values().iterator().next();
+        var first = BattleObservations.simulate(source.scenario(), Policy.BASIC_V1, 0, 2, 128);
+        var second = BattleObservations.simulate(source.scenario(), Policy.BASIC_V1, 1, 2, 128);
+        var shortBatch = BattleObservations.simulate(source.scenario(), Policy.BASIC_V1, 0, 2, 1);
+        assertThrows(IllegalArgumentException.class, () -> BattleObservations.pair(source, first, source, second));
+        assertThrows(IllegalArgumentException.class, () -> BattleObservations.pair(source, first, source, shortBatch));
+        var identical = BattleObservations.pair(source, first, source, first);
+        assertEquals(2, identical.size());
+        assertTrue(identical.stream().allMatch(pair -> pair.baseline().equals(pair.comparison())));
+    }
+
     @Test void batchCountsTimeoutInDenominatorAndValidatesBounds() {
         var a = new BattleEngine.Entry(new CombatantDefinition("a", "A", CombatantDefinition.Side.PARTY,
             true, 40, 10, 1, 0, 20), 40, 3, java.util.Set.of(), List.of());
