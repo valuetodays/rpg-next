@@ -130,6 +130,44 @@ class BattleObservationsTest {
         assertTrue(identical.stream().allMatch(pair -> pair.baseline().equals(pair.comparison())));
     }
 
+    @Test void tacticalAndBasicUseIdenticalRealRouteStatesAndPairedSeeds() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var catalogs = BattleObservations.captureEachRoute(bundle, work.resolve("policy-routes"));
+        int sourceCount = 0;
+        int pairCount = 0;
+        for (var catalog : catalogs) {
+            for (var source : catalog.observed().values()) {
+                var basic = BattleObservations.simulate(source.scenario(), Policy.BASIC_V1, 0, 20, 128);
+                var tactical = BattleObservations.simulate(source.scenario(), Policy.TACTICAL_V1, 0, 20, 128);
+                assertEquals(tactical, BattleObservations.simulate(source.scenario(), Policy.TACTICAL_V1, 0, 20, 128));
+                assertEquals(20, basic.counts().values().stream().mapToInt(Integer::intValue).sum());
+                assertEquals(20, tactical.counts().values().stream().mapToInt(Integer::intValue).sum());
+                var pairs = BattleObservations.pair(source, basic, source, tactical);
+                assertEquals(20, pairs.size());
+                assertTrue(pairs.stream().allMatch(p -> p.baseline().hpBefore() == p.comparison().hpBefore()
+                    && p.baseline().mpBefore() == p.comparison().mpBefore()));
+                System.out.println("F15_POLICY_BASE " + BattleObservations.summary(catalog, source.encounter(), basic));
+                System.out.println("F15_POLICY_CMP " + BattleObservations.summary(catalog, source.encounter(), tactical));
+                long endChanges = pairs.stream().filter(p -> p.baseline().end() != p.comparison().end()).count();
+                double rounds = pairs.stream().mapToInt(p -> p.comparison().rounds() - p.baseline().rounds()).average().orElseThrow();
+                double hp = pairs.stream().mapToLong(p -> p.comparison().hpAfter() - p.baseline().hpAfter()).average().orElseThrow();
+                double mp = pairs.stream().mapToLong(p -> p.comparison().mpAfter() - p.baseline().mpAfter()).average().orElseThrow();
+                long medicineDelta = pairs.stream().mapToLong(p ->
+                    p.comparison().consumed().values().stream().mapToInt(Integer::intValue).sum()
+                        - p.baseline().consumed().values().stream().mapToInt(Integer::intValue).sum()).sum();
+                System.out.println("F15_POLICY_PAIR scenario=" + source.scenario().id() + " n=" + pairs.size()
+                    + " changedEnd=" + endChanges + " meanRoundDelta=" + rounds + " meanHpEndDelta=" + hp
+                    + " meanMpEndDelta=" + mp + " medicineUnitsDelta=" + medicineDelta);
+                sourceCount++;
+                pairCount += pairs.size();
+            }
+        }
+        assertTrue(sourceCount > 0);
+        assertEquals(sourceCount * 20, pairCount);
+        System.out.println("F15_POLICY_MATRIX routes=" + catalogs.size() + " sources=" + sourceCount
+            + " pairs=" + pairCount + " samples=" + pairCount * 2);
+    }
+
     @Test void batchCountsTimeoutInDenominatorAndValidatesBounds() {
         var a = new BattleEngine.Entry(new CombatantDefinition("a", "A", CombatantDefinition.Side.PARTY,
             true, 40, 10, 1, 0, 20), 40, 3, java.util.Set.of(), List.of());

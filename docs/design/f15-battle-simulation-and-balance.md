@@ -42,7 +42,7 @@
 | --- | --- |
 | F15.01 单场模拟基础 | 工程验收完成（§7.2） |
 | F15.02 正式内容单场多样本 | 02A/02B 工程验收完成（§7.4、§7.6） |
-| F15.03 路线与候选对照 | 03A 八路线独立观测和配对候选；03B 策略、03C 隔离数值对照待实施 |
+| F15.03 路线与候选对照 | 03A 工程验收完成（§7.8）；03B1 策略候选、03B2 报告入口、03C 隔离数值对照待实施 |
 | F15.04 回归与报告归档 | 待实施 |
 
 
@@ -93,3 +93,16 @@ BASIC_V1 每个实际场景独立 seed=0..99、上限 128 回合；每组重复�
 以 BASIC_V1、seed 0..19、上限 128 的小型自动化样本观察每个来源。记录参与队伍有效 HP/MP、ATK/DEF/SPEED、共享背包和真实战斗统计。按已定义路线顺序选择每个 encounter 首个观测来源为对照，其余来源分别用相同 seed 配对，输出两条来源 ID、实际配对数、结束类型变化数、平均回合差及平均 HP 净损失差（比较路线减对照路线）。同一个遭遇不代表相同战前条件；差异可能来自剧情进度、敌方入口、装备、队员及资源的共同影响，不作单一因素因果推断。拒绝不同 encounter、批次场景绑定不符、不同回合上限、不同样本数或 seed 错位，不将未观测当作失败或胜利。初始状态由真实路线提供，但样本不回写路线；它不是随机多场连锁通关模拟。
 
 新增两项回归：八条完整路线独立捕获、真实来源和配对分母；不同 seed/回合上限拒绝及自配对一致。目标 733，实际以两轮 FULL XML 为准。03B 再引入可解释的合法技能/药品策略对照及报告入口，03C 再评估临时隔离候选数值实验；未经产品决定不调整正式数值。无生产 Java、正式包、存档或既有 CI 修改。
+
+
+### 7.8 F15.03A 最终工程验收
+
+[PR #276](https://github.com/valuetodays/rpg-next/pull/276) base a7adf966267fd5961e923d551c43da263a5eaa4c、head 0d50ab2bc3ab15b47a0e625ffb918f57d8e90010、preview e17420100792951cb44fd9950fa77c1ea6420b91；[PR #776](https://github.com/valuetodays/rpg-next/actions/runs/52229575204) 与 [Main #777](https://github.com/valuetodays/rpg-next/actions/runs/52230390709)（main b8c07ec6b89ad3c6b2a92f86486755aea1d2079d）均 FULL SUCCESS。实际 plan/audit/XML artifacts：PR 18023277237 / 18023692248 / 18022734189；main 18023093704 / 18023842440 / 18024166886。两轮各 156 XML、733/733（Core 302、GDX 431），零失败、错误、跳过，全部 731 个旧测试标识保留、新增 2、PR/main 标识及 F15 输出完全一致。五阶段、required build 成功，audit errors=[]，desktop BLOCKED_ENVIRONMENT。
+
+实际 F15_ROUTE_MATRIX routes=8 sources=12 pairs=10 samples=240。BASIC_V1，seed 0..19/源，上限 128。chapter_hired 在全部 8 路线观测到，160/160 胜、均 5 回合；none/dock/pharmacy/both 真实起始 HP 80、MP 30，结束 HP 52..56；kite-first/medicine-first/family-first/full HP 77、MP 27，结束 HP 49..53。kite_robbery 在 kite-first/medicine-first/family-first/full 观测到，80/80 胜、均 2 回合、HP 80→76、MP 30→30。所有 10 组配对各 20 seed，changedEnd=0、meanRoundDelta=0、meanHpLossDelta=0.0，零最终倒地、零药品使用、零逃跑/失败/超时。full 与其他路线背包实际不同，不能归因于某一个装备或剧情因素。未观察的四条路线 kite_robbery 为 NOT_OBSERVED，六个无触发定义仍 NO_STORY_TRIGGER；不伪造其样本。路线测试并未改变正式数据，也不是人工体验验收。
+
+### 7.9 F15.03B1 可解释策略候选
+
+测试侧 BattleSimulation 增加 TACTICAL_V1，原有 BASIC_V1 和所有探针行为不变。每个行动者只消费 BattleCommandSelection 已提供的合法选项，以真实战斗 View、技能/药品定义和本轮已选指令决定优先级：睡眠/混乱选合法等待并仍由引擎处理实际行为；否则优先复活倒地、治疗存活且 HP 不高于最大值一半、解除实际异常、必要药品（半血 HP 恢复或实际中毒解毒），再选 DAMAGE 技能，最后回退 BASIC 的合法普攻/防御/等待。相同优先级使用现有选项顺序，不预测伤害、不挑选所谓最优敌人；不主动使用纯回蓝、增益、减益、控制或逃跑。先前计划已覆盖的恢复目标不重复单体恢复；群体恢复仅当还存在未覆盖的实际需要目标时可选，仍可能覆盖已选目标；不预测行动顺序和中途变化，不保证不浪费。内力、封印、共享物品预留、目标合法性及真正消耗始终由原接口和引擎决定。50% 是开发策略阈值，不是正式数值/玩家决策。
+
+复用 03A 的八条真实 route/encounter 来源，BASIC_V1 与 TACTICAL_V1 使用相同战前场景、seed 0..19 和 128 回合上限；每组统计独立，配对检查输入与种子一致，TACTICAL 重跑验证确定性，重复运行不计入样本量。报告输出 F15_POLICY_BASE/CMP 原有统计及 F15_POLICY_PAIR（结束类型变化数、平均回合差、结束 HP/MP 差和累计药品消耗差，均为策略减 BASIC）。相同种子不保证不同动作路径消耗同一随机数序列，不声称是真实玩家概率。新增隔离用例覆盖低血药品、同轮避免重复恢复、封印、内力耗尽、复活、群体治疗、解异常；真实路线配对另增 1 项。合计预计 736 项，实际以两轮 FULL XML 为准。03B2 另行接入显式报告模式，保留 02B 既有默认 CLI/CSV；03C 再进行隔离候选数值实验。无生产 Java、正式内容、存档、产品数值或 CI/Ruleset 修改。
