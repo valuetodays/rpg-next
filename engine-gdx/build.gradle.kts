@@ -82,7 +82,7 @@ val verifyPlaytestIsolation by tasks.registering {
     inputs.file(archive)
     doLast {
         val tools = setOf("IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
-            "BattleSimulation", "BattleSimulationTest", "StoryDiff", "StoryBindings", "StoryCompatibility", "StoryVerificationTest", "StoryDiagnosis", "StoryReplay", "StoryTimeline", "StoryAuthorTest", "StoryPreview", "StoryIndex", "StoryAudit", "StoryAccess", "StoryCleanup", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
+            "BattleSimulation", "BattleSimulationTest", "BattleObservations", "BattleObservationsTest", "StoryDiff", "StoryBindings", "StoryCompatibility", "StoryVerificationTest", "StoryDiagnosis", "StoryReplay", "StoryTimeline", "StoryAuthorTest", "StoryPreview", "StoryIndex", "StoryAudit", "StoryAccess", "StoryCleanup", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
             "DebugWalkLauncher", "DebugRoomLauncher")
         ZipFile(archive.get().asFile).use { jar ->
             val leaks = jar.entries().asSequence().map { it.name }.filter { path ->
