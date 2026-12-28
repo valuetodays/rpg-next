@@ -35,6 +35,11 @@ public interface EventContext {
     /** Logical, non-blocking presentation notification; headless contexts may ignore it. */
     default void playSound(EventDefinition.PlaySound action) {}
 
+    /** Preflight and commit a map-local obstacle state at the settled, locked boundary. */
+    default String setObstacle(EventDefinition.SetObstacle action) {
+        throw new UnsupportedOperationException("Dynamic obstacle change unavailable");
+    }
+
     /** Scene actions use the same movement and occupancy as ordinary exploration. */
     default void faceActor(EventDefinition.FaceActor action) {
         throw new UnsupportedOperationException("Scene facing unavailable");

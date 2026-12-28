@@ -55,6 +55,7 @@ public record ChapterOneMapContent(String title, String playerName, String initi
         views = Map.copyOf(views);
         catalog.map(initialMap);
         journal.route().validateCatalog(catalog);
+        journal.validateObstacleFlags(catalog.obstacleFlags());
         if (!views.keySet().equals(catalog.maps().keySet())) {
             throw new IllegalArgumentException("Chapter map presentation keys differ from catalog");
         }
