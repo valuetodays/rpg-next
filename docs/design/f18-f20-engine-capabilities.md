@@ -43,3 +43,8 @@
 ## 5. 阶段状态
 
 本轮先归档计划；F18.01 待 DOCS 主干门禁完成再提交工程候选。F18.02–04、F19、F20 未实施。F17.A 已完成，F17.B 与任何图片相关制作暂停，不覆盖候选或母稿。正式剧情、数值、内容、存档现状及用户反馈保持。
+
+
+## 6. F18.01 · 内核实现候选
+
+计划 PR #286 已合并，实际 main `35e4fdf03f235e6ffa1851c7be3e89142add2e43`，[PR #796](https://github.com/valuetodays/rpg-next/actions/runs/52252224716) / [Main #797](https://github.com/valuetodays/rpg-next/actions/runs/52252416899) DOCS SUCCESS，实际 plan/audit artifacts PR 18032770660/18031713289、main 18032896519/18033295036；[归档](https://github.com/valuetodays/rpg-next/pull/286#issuecomment-8143592766)。本次修改仅 CharacterState、CharacterStateTest 及本计划/交接文档。新增不可变 learnedSkills、99 上限、skills/hasSkill/learnSkill，原构造入口默认空列表；未独立习得时沿用旧成长列表。成长优先、独立获取顺序稳定、未来成长同 ID 同定义可提前学习且升级去重，冲突拒绝。所有已有 afterBattle、gainExperience、gainPermanent、equip、unequip、restoredAtCamp、recover、use 状态转换保留独立列表。新测试四项：学习不改变其他状态/原对象与重复拒绝；未来成长学习去重；战后、成长/装备、恢复/道具转换；不可变性、不同定义冲突、重复、列表上限和 null 拒绝。预计总 745（Core306、GDX439），以实际 FULL XML 为准。当前执行环境无 javac，无 Java25 本地编译或通过声明；依正式 GitHub FULL 门禁验收。尚未接入武学目录/存档/外置指令/真实玩家操作，不宣称完整学习功能完成；正式 v22、图片及旧候选不变。

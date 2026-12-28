@@ -2,7 +2,12 @@ package com.valuetodays.rpgnext.core.character;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.SkillDefinition;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Medicine;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import org.junit.jupiter.api.Test;
+import java.util.ArrayList;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 
@@ -104,4 +109,90 @@ class CharacterStateTest {
             List.of(new GrowthDefinition.Level(0, a, List.of(FIRST)),
                 new GrowthDefinition.Level(1, a, List.of(FIRST)))));
     }
+    private static final SkillDefinition INDEPENDENT = new SkillDefinition("independent", "independent", 1,
+        SkillDefinition.Effect.DAMAGE, 3);
+
+    @Test void independentLearningLeavesOtherStateAndOriginalUntouched() {
+        var base = CharacterState.start(growth("hero", 10, 30), 1);
+        var state = new CharacterState(base.growth(), base.experience(), base.permanent(), 5, 2,
+            Set.of(BattleEngine.Status.POISON), base.equipment());
+        var learned = state.learnSkill(INDEPENDENT);
+        assertEquals(List.of(FIRST), state.skills());
+        assertTrue(state.learnedSkills().isEmpty());
+        assertFalse(state.hasSkill(INDEPENDENT.id()));
+        assertTrue(learned.hasSkill(INDEPENDENT.id()));
+        assertTrue(learned.hasSkill(FIRST.id()));
+        assertEquals(List.of(FIRST, INDEPENDENT), learned.battleEntry().skills());
+        assertEquals(List.of(INDEPENDENT), learned.learnedSkills());
+        assertEquals(state.growth(), learned.growth());
+        assertEquals(state.experience(), learned.experience());
+        assertEquals(state.permanent(), learned.permanent());
+        assertEquals(state.hp(), learned.hp());
+        assertEquals(state.mp(), learned.mp());
+        assertEquals(state.statuses(), learned.statuses());
+        assertEquals(state.equipment(), learned.equipment());
+        assertEquals(state.battleEntry().definition(), learned.battleEntry().definition());
+        assertThrows(IllegalArgumentException.class, () -> learned.learnSkill(INDEPENDENT));
+        assertThrows(IllegalArgumentException.class, () -> learned.learnSkill(FIRST));
+        assertThrows(UnsupportedOperationException.class, () -> learned.learnedSkills().clear());
+        assertThrows(UnsupportedOperationException.class, () -> learned.skills().clear());
+    }
+
+    @Test void earlyLearningOfFutureGrowthSkillIsDeduplicatedOnLevelUp() {
+        var base = CharacterState.start(growth("hero", 10, 30), 1);
+        var learned = base.learnSkill(INDEPENDENT).learnSkill(SECOND);
+        assertEquals(List.of(FIRST, INDEPENDENT, SECOND), learned.skills());
+        var upgraded = learned.gainExperience(10);
+        assertEquals(2, upgraded.level());
+        assertEquals(List.of(FIRST, SECOND, INDEPENDENT), upgraded.battleEntry().skills());
+        assertEquals(List.of(INDEPENDENT, SECOND), upgraded.learnedSkills());
+        assertThrows(IllegalArgumentException.class, () -> upgraded.learnSkill(SECOND));
+        assertEquals(List.of(FIRST, SECOND), base.gainExperience(10).skills());
+    }
+
+    @Test void independentSkillsSurviveAllCharacterTransformations() {
+        var base = CharacterState.start(growth("hero", 10, 30), 1).learnSkill(INDEPENDENT);
+        var before = base.battleEntry();
+        var battle = base.afterBattle(new BattleEngine.View(before.definition(), 4, 1,
+            Set.of(BattleEngine.Status.POISON, BattleEngine.Status.SLEEP), before.skills()));
+        var bonus = battle.gainPermanent(new Attributes(1, 0, 1, 0, 0));
+        var gear = new Equipment("coat", "coat", Slot.ARMOR, new Attributes(0, 0, 0, 1, 0), Set.of());
+        var equipped = bonus.equip(gear);
+        var unequipped = equipped.unequip(Slot.ARMOR);
+        var recovered = unequipped.recover(1, 1, false, false);
+        var medicine = new Medicine("medicine", "medicine", 2, 0, true, Attributes.ZERO);
+        var medicated = recovered.use(medicine);
+        var rested = medicated.restoredAtCamp();
+        for (var state : List.of(battle, bonus, equipped, unequipped, recovered, medicated, rested)) {
+            assertEquals(List.of(INDEPENDENT), state.learnedSkills());
+            assertEquals(List.of(FIRST, INDEPENDENT), state.battleEntry().skills());
+        }
+        assertEquals(Set.of(BattleEngine.Status.POISON), battle.statuses());
+        assertTrue(medicated.statuses().isEmpty());
+        assertEquals(rested.battleEntry().definition().maxHp(), rested.hp());
+        assertThrows(IllegalArgumentException.class, () -> base.afterBattle(new BattleEngine.View(
+            before.definition(), 4, 1, Set.of(), List.of(FIRST))));
+    }
+
+    @Test void independentLearningRejectsInvalidListsAndConflictingDefinitions() {
+        var growth = growth("hero", 10, 30);
+        var base = CharacterState.start(growth, 1);
+        var conflict = new SkillDefinition(SECOND.id(), "other", 2, SkillDefinition.Effect.HEAL, 9);
+        assertThrows(IllegalArgumentException.class, () -> base.learnSkill(conflict));
+        assertThrows(IllegalArgumentException.class, () -> new CharacterState(growth, 0, Attributes.ZERO,
+            20, 5, Set.of(), Map.of(), List.of(INDEPENDENT, INDEPENDENT)));
+        var mutable = new ArrayList<>(List.of(INDEPENDENT));
+        var copied = new CharacterState(growth, 0, Attributes.ZERO, 20, 5, Set.of(), Map.of(), mutable);
+        mutable.clear();
+        assertEquals(List.of(INDEPENDENT), copied.learnedSkills());
+        var many = new ArrayList<SkillDefinition>();
+        for (int i = 0; i < CharacterState.MAX_LEARNED_SKILLS; i++) {
+            many.add(new SkillDefinition("trial_" + i, "trial", 1, SkillDefinition.Effect.DAMAGE, 1));
+        }
+        var full = new CharacterState(growth, 0, Attributes.ZERO, 20, 5, Set.of(), Map.of(), many);
+        assertEquals(CharacterState.MAX_LEARNED_SKILLS, full.learnedSkills().size());
+        assertThrows(IllegalArgumentException.class, () -> full.learnSkill(INDEPENDENT));
+        assertThrows(NullPointerException.class, () -> base.learnSkill(null));
+    }
+
 }
