@@ -469,7 +469,8 @@ public final class GameSession {
                 owned.merge(item.id(), 1, Math::addExact);
             }
             restored.put(entry.getKey(), new CharacterState(definitions.get(entry.getKey()), person.experience(),
-                person.permanent(), person.hp(), person.mp(), person.statuses(), equipment));
+                person.permanent(), person.hp(), person.mp(), person.statuses(), equipment,
+                person.learnedSkillIds().stream().map(content.battle()::skill).toList()));
         }
         if (owned.values().stream().anyMatch(n -> n > Inventory.LIMIT)
             || nextParty.stream().noneMatch(id -> restored.get(id).hp() > 0)) {

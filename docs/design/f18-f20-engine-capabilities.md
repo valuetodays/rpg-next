@@ -62,3 +62,13 @@ PR [#287](https://github.com/valuetodays/rpg-next/pull/287) 已合并，实际 m
 ### 8.1 F18.02B 后续持久化契约（尚未实施）
 
 GameSave.Person 记录独立学习 ID 列表，不写技能数值，恢复由 BattleContent 解析，所有角色（含已离队）状态在原会话替换前验证。现有 v4/v5 无独立学习时继续使用原契约（保留测试，非新增跨版兼容专项）；拟 v6 仅在至少一名角色具有独立学习时启用，变量表允许为空，随后有界有序 ID 列表，拒绝空记录、未知/重复角色、重复/未知技能、超限及尾随数据，保留 SHA-256 与原子写入，现有存档槽位不新增迁移策略。新局清空、离队保留、同版本磁盘往返及损坏拒绝实际验证，后续才接 F18.03 脚本/条件/工具。F17.B 与所有图片研发、人工集中试玩和全部延期项维持暂停。
+
+## 9. F18.02A · 工程验收完成
+
+[PR #288](https://github.com/valuetodays/rpg-next/pull/288) 已合并，实际 main `aad0db8d891a66f58195661c49104c0004694db5`。精确 [PR #800](https://github.com/valuetodays/rpg-next/actions/runs/52254524817) （head 561068866ac08616a1cbcbbec2f843389f240b44，preview be4d9649dd07e56b62f6225113bfc2fafed2d14f）及独立 [Main #801](https://github.com/valuetodays/rpg-next/actions/runs/52255390916) FULL SUCCESS，required build 完成。实际 artifacts：PR XML 18032253837、plan 18032963127、audit 18032014127、desktop 18032353533；Main XML 18034465403、plan 18033482858、audit 18033817630、desktop 18034515363。各 157 XML（Core 55 份 309/309，GDX 102 份 439/439），零失败、错误、跳过；原 #799 745 项全部保留，新增三个目录测试，PR/main 全部 748 项标识一致，F15 205 条输出一致，scope audit errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT、Unicode self-check PASS，不等于玩家验收。[归档](https://github.com/valuetodays/rpg-next/pull/288#issuecomment-8144158744)。
+
+## 10. F18.02B · 独立武学持久化候选
+
+实现 §8.1：GameSave.Person 新增不可变且有序的 stable skill ID 列表，既有构造默认空，最大值复用 CharacterState.MAX_LEARNED_SKILLS；拒绝空白/重复/超限。GameSave.Person.of 写入独立记录（不写成长习得列表、不序列化技能定义）；GameSession.restore 对每个已获取角色含离队角色按当前 BattleContent 目录解析完整定义，在替换当前会话之前验证。SaveFile VERSION=6：没有独立学习记录时继续原 v4/v5 编码，以保留现有固定样本测试；至少一名角色有非空独立记录才写 v6；在原有 leader scopes 后写变量表（v6 允许 0 项），随后写记录角色数（1–99）、按 ID 排序的角色 UTF、技能数（1–99）、按学习顺序的技能 UTF 列表。拒绝未知记录角色、重复记录角色、重复/空白技能 ID、非法计数、截断、尾随数据，保持 SHA-256 与现有原子写入；实际内容中未知技能由 restore 拒绝，不替换现行会话。原 manual/auto 及变量槽位选择不变；未增加旧档迁移策略，不承诺旧引擎读取 v6。
+
+新增五项 LearnedSkillSaveTest：实际磁盘往返主角和离队角色、重存字节一致、新游戏清空、隔离剧情事件再次入队保留学习状态；变量+独立 ID 的固定字节后缀、顺序及重写一致；99 上限实测磁盘往返、不可变/重复/空白/超限；有效校验和的畸形表和尾随数据拒绝；未知技能（在队及离队角色）拒绝且当前会话不变。已有 v4/v5 测试原样保留。预计 753（Core314、GDX439），实际 FULL XML 为准；当前环境无 javac/Java25 本地编译，必须过精确 PR 和独立 Main FULL，不能以候选宣称完成。仅隔离 fixture，无正式剧情、正式数值、图片、脚本及实际玩家验收；F18.03 后续接剧情学习指令/条件/工具。
