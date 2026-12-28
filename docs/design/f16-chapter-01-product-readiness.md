@@ -50,3 +50,53 @@ F16.02：整理最新工程基线下的集中验收入口及清单（正式包/�
 ## 6. F16.01A 候选实施边界
 
 实际 #783 XML 复查败北、存档拒绝与恢复、剧情完成相关测试。保留全部原用例，新增一项 ChapterOnePlaythroughTest.warehouseDefeatReloadsCurrentDiskSaveAndCanFinishChapter：复用现有 playToExit 的八号检查点位置与通关断言（只加可选测试 hook，旧调用默认空操作）。真实 v22 M05 稳定战前独立临时磁盘档，真实亏损通过防御直至 DEFEAT；无奖励、标题 runtime/battle 清除，原事件未提交且存档字节保持不变。由同一个 GameSession 从 TITLE 调用现有 restore，核对完整 GameSave；重新触发原战斗并复用既有胜利/奖励、重返仓房、剧情推进和结局断言，章末磁盘往返。同类纸鸢路径与额外失败机制不在首个增量内，先检验是否有必要。仅测试侧一个新增用例，预计 741（Core 302、GDX 439），实际以 FULL PR/Main XML 与 audit 为准。未改生产代码、正式包、存档结构、CI/Ruleset，不等同于 GUI 标题键盘/玩家验收。
+
+## 7. F16.01A 正式工程验收
+
+[PR #282](https://github.com/valuetodays/rpg-next/pull/282) 已合并。base `93aba54ed36309cab4d2e2ddadef1ff13e491672`、head `c7ae2772e7f69dfd8ffbe7452c6c2d88653adb2c`、preview `2ec8ec50fbd8ce1a1aa2626dd6668dc3deec58c0`；[PR #788](https://github.com/valuetodays/rpg-next/actions/runs/52242067569) 与 [Main #789](https://github.com/valuetodays/rpg-next/actions/runs/52246786441)（工程 main `a1237ac0319b0f2f702e5cf38b9c77ae0587a864`）均 FULL SUCCESS。
+
+| 证据 | PR #788 | Main #789 |
+| --- | --- | --- |
+| scope plan artifact | 18029250164 | 18030027040 |
+| scope audit artifact | 18026944827 | 18030451644 |
+| 实际 JUnit XML artifact | 18028866295 | 18029678467 |
+| desktop artifact | 18029475156 | 18030062790 |
+
+独立下载解析两轮 actual XML，ZIP CRC 正常；各 156 份（Core 54 份/302 项、GDX 102 份/439 项），741/741、0 failure/error/skipped。与 #783 比较原 740 项全部保留，仅增加 warehouseDefeatReloadsCurrentDiskSaveAndCanFinishChapter；两轮测试标识完全一致，F15 的 205 条统计输出与 #783 一致。两次实际输出均为 `F16_RECOVERY encounter=chapter_hired defeat=TITLE restore=EXPLORING retry=VICTORY ending=RESTORED`。plan、audit 精确确认 SHA 和四文件范围、五阶段 success、errors=[]、required build success；delivery 按策略 skipped。desktop BLOCKED_ENVIRONMENT（无可用 WGL/OpenGL），Unicode 路径 SELF_CHECK_PASS、正式 v22。未改生产代码、正式剧情、战斗数值、存档结构、CI/Ruleset；本工程通过不替代实际玩家标题操作及体验验收。纸鸢路径已有独立支线、结算和恢复相关回归，目前没有证据需要新增第二套通用失败恢复机制。
+
+## 8. F16.02 · 最新基线的一次集中试玩
+
+本节仅整理入口及实际验收计划，保留 [F10 历史矩阵](f10-consolidated-playtest-regression.md)、[C3 实机反馈](d26-09c3-playtest-feedback.md)、[综合版](chapter-01-integrated-playtest.md) 和 [F11 检查点](f11-playtest-and-content-quality.md)。旧记录中的 v20、旧候选及 2026-12-25 实际 Windows/RTX 3070 证据不当作本基线的实际结果。A 批次五项已经玩家验收（5/5），保留原结论及后续问题；本轮不是要求重验所有旧功能。
+
+### 8.1 三类入口与样本边界
+
+在玩家方便时，从干净工作区更新 main（Git Bash：`git pull --ff-only origin main`），记录 `git rev-parse HEAD`、正式内容 revision、实际试玩包与美术源。若此后发生新工程变更，先核查最新 FULL 基线，不假定下面固定证据覆盖未来变更。JDK 25；首次 Gradle 下载耗时另计。不得强制清理本地改动。
+
+| 入口 | 指令（仓库根） | 用途与边界 |
+| --- | --- | --- |
+| 综合试玩（主入口） | `./gradlew playtest` | 选择 01 普通新局。chapter-01-integrated-01 使用正式基础及独立累计候选，51 PNG 从单个本地 D/C24/C/B5a 来源校验，不修改原包。检查 PLAYTEST_ART、PLAYTEST_REVISION、PLAYTEST_AUDIT；无合法图包停止，不悄悄降级。专用存档在同一次窗口内测试。 |
+| 正式启动 | `./gradlew :launcher-desktop:run` | 正式 v22，独立确认正常标题、正式资源、无调试功能。启动前备份真实存档（%USERPROFILE%/.rpg-next/saves），避免覆盖；本次不要求旧版档迁移。 |
+| 调试小屋 | `./gradlew :engine-gdx:debugRoom` | 独立开发内容/存档，用于集中复现收据、选项、装备比较、战斗返回及参战限制；R 重置小屋，不在正式剧情测试这些隔离样板。 |
+
+组包预检（可选）：`./gradlew playtest --args="--check"`，确认 PLAYTEST_CHECKPOINTS=9；没有实际桌面窗口，不算试玩。只需复现某处时，可另起 `./gradlew playtest --args="--checkpoint=08"`（仓房前）；02–10 的实际边界见 F11，11 为小屋。无需逐个启动编号或再下载 ZIP。退出综合试玩会清理本次临时包；磁盘档恢复留在同一次启动内完成。
+
+### 8.2 主路线与观察记录
+
+全新基线的下列人工观察均 NOT_TESTED（实际试玩 DEFERRED），工程通过不自动勾选。综合版建议一次连贯通关，以实际可走路线为准；不要为演出测试注入标记、调整战斗数值或改存档。
+
+| 路段 | 集中观察 | 涉及旧反馈 |
+| --- | --- | --- |
+| 起步、药铺、客栈、队伍 | 片头、音效、真实键盘与 Tab 大小地图；诊脉/治疗、救人和次日复诊、正式入队时点、队员从领队身旁入场并走位后对白、领队；立绘单/双人、发言者、旁白清空与文字遮挡 | #75、#76、#122、C3-01a/18/19、F10.12 |
+| 村内外、商店、装备 | 双向传送六芒星、落点朝向、相邻地貌与边界、任务/交易提示；柜台前面向交互，药铺任务不受阻，既有装备铺及持有/不足提示、部位图标与增减色；不新增交易/当铺 | #77、#118、#120、#121、#125、#126、#133 |
+| 支线 | 纸鸢任务给孩子、战后对白及带路、5两与修理扣2两；白沿草出现/消失与妇人离药铺后再对白；家书老人进屋后切换对白；角色身份明确、首个正式宝箱领取与防重复 | #78、#79、#119、#123、#124、#127–130、#134 |
+| 仓房恢复与章末 | 探索稳定时手动存当前档；强制防御直至实际战败（不修改 HP），确认回标题、由正常标题操作读取战前档；再次战斗获胜、结算一次、重访不重发、继续至第一章结局及本版存读档。观察敌方目标、技能、倒地、战后确认、结局出口两封信的提示区别。 | #2、#13、F16.01 |
+| 全程体验 | 图像接缝、角色姿态、对白/图标可读性、窗口缩放、背景/战斗/剧情声音与节奏、正常移动；V/B/N/G 仅协助定位，左 Shift 加速仅限调试。 | C3、D、F11 |
+| 独立复现（可选） | 小屋看收据、两/四选项、取消、单场参战限制及恢复；F14 条件选项、变量及更多状态由独立自动化候选验收，正式 v22 未接入，不能要求在正式路线找到这些新样板。 | #131、#132、#152、F14 |
+
+#1 仍明确延期，不要求本次复现。#122/124 已有正式工程改动，按实际 v22 内容复查，不沿用旧矩阵“未实现”的描述，也不把全部未来宝箱/剧情设计当成已授权。未获授权的内容、正式美术/音频迁移、交易当铺、村西出口、轻功、第二章、RC2 均不是本次验收项。
+
+### 8.3 反馈与结论
+
+只需集中反馈实际发现的问题及明确认可的项目；非必需不逐站逐项填写。每条问题记录内容版本、入口、地图/事件或最近操作、预期与实际（可附 V/G、截图或安全的独立档），注明操作系统、分辨率和声音环境；不要公开私人路径、真实存档或母稿。分别记录 ENGINEERING_PASS、桌面冒烟及 PLAYER_PASS/FAIL/NOT_TESTED/DEFERRED，发生阻塞记录原因；未实际体验的保持未验收，不关闭 Issue。CI 托管图形 BLOCKED_ENVIRONMENT 不代表真实桌面通过，音频资源加载不等于实际听感通过。若需要重新验证 Windows 本地完整工程，复用 F10 既有 verify-local-ci.ps1 和独立 worktree，固定本次实际工程 SHA 与 scope base；不在本阶段要求立即执行。
+
+F16.03 复查：F16.01 已覆盖先前明确的真实恢复缺口，F16.02 复用已有入口和人工矩阵。尚无仅凭当前工程证据必须新增的通用机制；不为增加测试数量再造纸鸢恢复工具或扩展编辑器、模拟器。若实际试玩发现问题则按具体证据修复，若转正式美术/音频、剧情迁移、难度或发布阶段，则先取得相应产品方向。F16 属于产品化准备，不是第一章成品验收或发布批准。
