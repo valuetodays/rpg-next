@@ -268,8 +268,8 @@ class DynamicObstacleCatalogTest {
         assertEquals(GATE, runtime.movement().position("worker"));
     }
 
-    private static EventDefinition toggleEvent(String id, boolean blocked, boolean expectedFlag) {
-        return new EventDefinition(id, List.of(new RegionInteraction("gate")),
+    private static EventDefinition toggleEvent(String id, String region, boolean blocked, boolean expectedFlag) {
+        return new EventDefinition(id, List.of(new RegionInteraction(region)),
             List.of(new FlagCondition(FLAG, expectedFlag)), List.of(new SetObstacle("gate", blocked)),
             Eligibility.PLAYER, Repeat.REPEATABLE, 0, LockScope.ALL);
     }
@@ -336,7 +336,13 @@ class DynamicObstacleCatalogTest {
 
     @Test void defaultOpenPolarityUsesExplicitStateAndPersistsAcrossReload() {
         var group = new DynamicObstacles.Group("gate", List.of(GATE), FLAG, true);
-        var a = map("a", List.of(group), List.of(toggleEvent("close", true, false), toggleEvent("open", false, true)));
+        // Region interaction queues all candidates; use two separate control regions.
+        // The opening control is a solid wall switch so facing it cannot enter its tile.
+        var collision = new CollisionMap(new TileMap(8, 8, 32), Set.of(t(7, 7), t(1, 3)));
+        var regions = Map.of("gate", GridRegion.tile("gate", GATE), "switch", GridRegion.tile("switch", t(1, 3)));
+        var a = new EventMap("a", collision, t(0, 0), Map.of(), regions,
+            List.of(toggleEvent("close", "gate", true, false), toggleEvent("open", "switch", false, true)),
+            Map.of(), Set.of(), Map.of(), Set.of(), Map.of(), List.of(group));
         var catalog = catalog(a, map("b", List.of(), List.of()));
         var runtime = restored(catalog, "a", t(2, 3), Map.of());
         assertTrue(runtime.movement().isWalkable(GATE));
@@ -344,6 +350,10 @@ class DynamicObstacleCatalogTest {
         assertFalse(runtime.movement().isWalkable(GATE));
         assertTrue(runtime.progress().flag(FLAG));
         runtime = RuntimeCoordinator.restore(catalog, runtime.snapshot());
+        runtime.advanceFrame(0, RuntimeCoordinator.Input.NONE);
+        runtime.advanceFrame(0, new RuntimeCoordinator.Input(LEFT, null, false, false, List.of()));
+        assertEquals(t(2, 3), runtime.movement().position(EventMap.PLAYER_ID));
+        assertEquals(LEFT, runtime.facing(EventMap.PLAYER_ID));
         runtime.advanceFrame(0, INTERACT);
         assertTrue(runtime.movement().isWalkable(GATE));
         assertFalse(runtime.progress().flag(FLAG));
