@@ -260,6 +260,10 @@ class StoryVerificationTest {
     }
 
     private static String stagedPack(Path pack) throws Exception {
+        return stagedPack(pack, false);
+    }
+
+    private static String stagedPack(Path pack, boolean explicitStart) throws Exception {
         StoryContentBundle.exportBundled(pack);
         Path file = pack.resolve("content/chapter-01-map-content.properties");
         String source = Files.readString(file).replace("story.tasks=", "story.tasks=probe,");
@@ -267,8 +271,7 @@ class StoryVerificationTest {
 
             story.task.probe.name=Probe
             story.task.probe.main=false
-            story.task.probe.start=
-            story.task.probe.failure=probe_failed
+            %s
             story.task.probe.stages=collect,route
             story.task.probe.stage.collect.rule=ALL
             story.task.probe.stage.collect.targets=a,b
@@ -282,15 +285,24 @@ class StoryVerificationTest {
             story.task.probe.stage.route.east.objective=Choose east
             story.task.probe.stage.route.west.done=probe_west
             story.task.probe.stage.route.west.objective=Choose west
-            """);
+            """.formatted(explicitStart ? "story.task.probe.start=probe_started"
+                : "story.task.probe.start=\nstory.task.probe.failure=probe_failed"));
         var events = new ArrayList<String>();
-        for (String edge : List.of("a0", "b0", "a2", "b1", "east3", "west3", "failed0")) {
+        for (String edge : List.of("a0", "b0", "a2", "b1", "east3", "west3", explicitStart ? "started0" : "failed0")) {
             String id = "probe_" + edge;
             events.add(id);
             int mask = Character.digit(edge.charAt(edge.length() - 1), 10);
             var conditions = new StringJoiner(";");
             var guards = new StringJoiner(";");
-            for (String flag : List.of("probe_a", "probe_b", "probe_east", "probe_west", "probe_failed")) {
+            if (explicitStart) {
+                conditions.add(edge.equals("started0") ? "TASK_STATE:probe:NOT_STARTED" : "TASK_STATE:probe:ACTIVE");
+                if (!edge.equals("started0")) {
+                    conditions.add("TASK_STAGE:probe:" + (mask == 3 ? 2 : 1));
+                    mask |= 16;
+                }
+            }
+            for (String flag : List.of("probe_a", "probe_b", "probe_east", "probe_west",
+                    explicitStart ? "probe_started" : "probe_failed")) {
                 boolean value = (mask & 1) != 0;
                 conditions.add((value ? "FLAG_TRUE:" : "FLAG_FALSE:") + flag);
                 guards.add(flag + ":" + value);
@@ -298,7 +310,7 @@ class StoryVerificationTest {
             }
             String actor = switch (edge) {
                 case "a0", "a2", "east3" -> "net_mender";
-                case "failed0" -> "porter";
+                case "failed0", "started0" -> "porter";
                 default -> "merchant";
             };
             String prefix = "map.M01.event." + id + ".";
@@ -485,6 +497,55 @@ class StoryVerificationTest {
         assertNotEquals(data, rollback);
         Files.writeString(file, rollback);
         assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(pack));
+    }
+
+    @Test void stagedWriterRejectsContradictoryDirectTaskConditions() throws Exception {
+        Path pack = root.resolve("contradictory");
+        String source = stagedPack(pack);
+        for (String guard : List.of("TASK_STAGE:probe:2", "TASK_STATE:probe:COMPLETE", "TASK_STATE:probe:FAILED")) {
+            String broken = source.replace("probe_a0.conditions=", "probe_a0.conditions=" + guard + ";");
+            assertNotEquals(source, broken);
+            Files.writeString(pack.resolve("content/chapter-01-map-content.properties"), broken);
+            var error = assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(pack));
+            Throwable cause = error;
+            while (cause.getCause() != null) {
+                cause = cause.getCause();
+            }
+            assertTrue(cause.getMessage().contains("Contradictory staged task condition: probe_a0/probe"),
+                cause.getMessage());
+        }
+    }
+
+    @Test void stagedExplicitStartAndNoFailureRoundTripWithDirectConditions() throws Exception {
+        Path pack = root.resolve("explicit-start");
+        stagedPack(pack, true);
+        var bundle = StoryContentBundle.load(pack);
+        var findings = StoryAudit.check(bundle, StoryIndex.from(bundle));
+        assertFalse(findings.stream().anyMatch(f -> f.code().equals("UNREACHABLE_TASK_WRITER")
+            || f.code().equals("NO_PROGRESS")));
+        StoryReplay.run("explicit-start.story", List.of("saveReload", "task probe NOT_STARTED", "pending probe -",
+            "talk porter probe_started0", "drain", "saveReload", "task probe ACTIVE", "pending probe probe_a,probe_b",
+            "talk net_mender probe_a0", "drain", "saveReload", "pending probe probe_b",
+            "talk merchant probe_b1", "drain", "saveReload", "state TASK_STAGE:probe:2 TRUE",
+            "talk net_mender probe_east3", "drain", "saveReload", "task probe COMPLETE", "pending probe -"),
+            root, bundle);
+    }
+
+    @Test void unreachableWriterReportedEvenWhenAnotherRouteCompletes() throws Exception {
+        Path pack = root.resolve("unreachable");
+        String source = stagedPack(pack).replace("probe_a0,probe_b0,", "probe_a0,")
+            .replaceAll("(?m)^map[.]M01[.]event[.]probe_b0[.].*\\R?", "");
+        Files.writeString(pack.resolve("content/chapter-01-map-content.properties"), source);
+        var bundle = StoryContentBundle.load(pack);
+        var findings = StoryAudit.check(bundle, StoryIndex.from(bundle));
+        assertFalse(findings.stream().anyMatch(f -> f.code().equals("NO_PROGRESS")));
+        var writers = findings.stream().filter(f -> f.code().equals("UNREACHABLE_TASK_WRITER")).toList();
+        assertEquals(1, writers.size());
+        assertEquals("M01/probe_a2", writers.getFirst().event());
+        assertTrue(writers.getFirst().detail().contains("[probe_b]"));
+        StoryReplay.run("remaining.story", List.of("talk net_mender probe_a0", "drain",
+            "talk merchant probe_b1", "drain", "talk merchant probe_west3", "drain",
+            "saveReload", "task probe COMPLETE"), root, bundle);
     }
 
     @Test void stagedSideTaskSupportsBothOrdersAndBothRoutesAcrossReload() throws Exception {

@@ -58,7 +58,7 @@ public record ChapterOneMapContent(String title, String playerName, String initi
         journal.validateObstacleFlags(catalog.obstacleFlags());
         for (var task : journal.tasks()) {
             if (task.plan() != null) {
-                task.plan().validateWriters(catalog);
+                task.plan().validateWriters(catalog, task);
             }
         }
         if (!views.keySet().equals(catalog.maps().keySet())) {

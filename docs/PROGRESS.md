@@ -10,7 +10,11 @@ Updated: 2026-12-29
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F22.00–05 自动化工程验收完成
+## 当前交接 · F22.06
+
+F22.06 分阶段任务直接条件校验与不可达写入诊断。新增 GDX 3 项，待双轮 FULL。见 docs/design/f22-nonlinear-tasks.md §13。
+
+## 历史交接 · F22.00–05 自动化工程验收完成
 
 F22.04B / 05 [PR #338](https://github.com/valuetodays/rpg-next/pull/338) 已合并，[PR CI #909](https://github.com/valuetodays/rpg-next/actions/runs/52524947671) 与独立 [Main CI #910](https://github.com/valuetodays/rpg-next/actions/runs/52525759506) FULL SUCCESS。main `0246de12e657c33df6480c51fad2eaef4845c0ae`。每轮 178 XML、871/871（Core 377、GDX 494），失败、错误和跳过均为零。保留 866 个既有测试标识，新增 5 项。F15 排序后 205 行一致，F21 九组输出一致。Unicode 通过，WGL/OpenGL 缺失导致桌面启动 BLOCKED_ENVIRONMENT，未进行玩家验收。
 

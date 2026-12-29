@@ -3,6 +3,7 @@ package com.valuetodays.rpgnext.core.content;
 import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
+import com.valuetodays.rpgnext.core.event.StoryStateCondition;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -68,7 +69,7 @@ public record TaskStages(String start, String failure, List<Stage> stages) {
     }
 
     // Prove each possible write against a complete precondition. GameProgress rechecks it at commit.
-    void validateWriters(EventCatalog catalog) {
+    void validateWriters(EventCatalog catalog, StoryJournal.Task task) {
         var keys = owned();
         var unwritten = new HashSet<>(keys);
         for (var map : catalog.maps().values()) {
@@ -89,6 +90,7 @@ public record TaskStages(String start, String failure, List<Stage> stages) {
                             throw new IllegalArgumentException("Missing task guard: " + event.id() + "/" + entry.getKey());
                         }
                     }
+                    validateTaskConditions(task, event, commit.expected());
                     var projected = new HashMap<>(commit.expected());
                     projected.putAll(commit.updates());
                     advance(commit.expected(), projected);
@@ -98,6 +100,24 @@ public record TaskStages(String start, String failure, List<Stage> stages) {
         }
         if (!unwritten.isEmpty()) {
             throw new IllegalArgumentException("Missing staged task writers: " + unwritten);
+        }
+    }
+
+    // Complete guards pin down this task only. Nested alternatives are not mandatory conditions.
+    private static void validateTaskConditions(StoryJournal.Task task, EventDefinition event,
+                                               Map<String, Boolean> expected) {
+        for (var condition : event.conditions()) {
+            boolean impossible = switch (condition) {
+                case StoryStateCondition.TaskStateCondition c -> c.taskId().equals(task.id())
+                    && task.view(expected).state() != c.expected();
+                case StoryStateCondition.TaskStageCondition c -> c.taskId().equals(task.id())
+                    && task.activeStage(expected) != c.step();
+                default -> false;
+            };
+            if (impossible) {
+                throw new IllegalArgumentException("Contradictory staged task condition: " + event.id()
+                    + "/" + task.id() + " " + condition);
+            }
         }
     }
 
