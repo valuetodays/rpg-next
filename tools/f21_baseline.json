@@ -1,0 +1,1236 @@
+{
+  "experiments": {
+    "engine-gdx/com.valuetodays.rpgnext.gdx.BattleTempoTest": {
+      "rows": 120,
+      "sha256": "07418ea58a57cddf7d94b0b6bcdff2c74f85370c7b8f32428a2c6b70bd235561"
+    },
+    "engine-gdx/com.valuetodays.rpgnext.gdx.BossTempoTest": {
+      "rows": 120,
+      "sha256": "af0eaba36aec2bd4cd055eb7128df49b265332b35ea1dce47001f048d5beb2a8"
+    },
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DamageHorizonTest": {
+      "rows": 189,
+      "sha256": "b64e4cff92e7d9c8cec2f794eaceb206aa35f243afe7d06f78fc65fb2e83bbef"
+    },
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DamagePairTest": {
+      "rows": 2880,
+      "sha256": "a55d7a0613d2a03906a6523f4a9b6bb69a1255e452308678339c708a0e55d4f1"
+    },
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DamageResearchTest": {
+      "rows": 3840,
+      "sha256": "d10822c129bfbb4b86040d35bcab7ff0fa320cb838b222a180e96806be41316a"
+    },
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DamageStressTest": {
+      "rows": 5760,
+      "sha256": "44c7e8b3fdbf7b803935f1f749ba360860540e2c958198ec6b6060e8170611be"
+    },
+    "engine-gdx/com.valuetodays.rpgnext.gdx.EnduranceTest": {
+      "rows": 6060,
+      "sha256": "17c036d634c6e6940b7fe99dff47fa4c94ad3275cf5ca4c035e15abbd36b1662"
+    },
+    "engine-gdx/com.valuetodays.rpgnext.gdx.EnemyTempoTest": {
+      "rows": 8640,
+      "sha256": "f3d6f3ee66207e19f9e982d15d44fe9a3643edbf235af6b90ce03c7ed665351f"
+    },
+    "engine-gdx/com.valuetodays.rpgnext.gdx.PartyTempoTest": {
+      "rows": 8640,
+      "sha256": "31b30c344dc654fb8eb64e15bd6f55fc1cc9a1bcf16cccb78a4f9ccfb9f03419"
+    }
+  },
+  "f15": "0d3f79cf29d4feacf8356ef80858e3ac5414f35ba83069ba6398dd5aeee12419",
+  "source": "Main CI #876 / 2614d13ffbf0ab7d4342ad2bd61a9a4ace48a176",
+  "tests": {
+    "engine-core/com.valuetodays.rpgnext.core.CoreModuleSmokeTest": [
+      "coreModuleTestRuntimeIsConfigured()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.DynamicObstaclesTest": [
+      "closingRejectsOccupantAndMovingOriginUntilEntireGroupIsClear()",
+      "closingRejectsReservedGoalWithoutMutatingTheMove()",
+      "defaultPolarityAndLiveFlagProjectionPreserveStaticCollision()",
+      "definitionLimitsAreInclusive()",
+      "definitionsAreImmutableAndRejectConflicts()",
+      "initialAndRuntimeActorPlacementRespectEffectiveTerrain()",
+      "noOpAndLegacyConstructionWithoutObstacles()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.GridMovementTest": [
+      "bothActorsBlockAndReleaseOccupancy()",
+      "eachBoundaryRejectsWithoutMoving()",
+      "eachStaticCellBlocks()",
+      "invalidInitialStateRejected()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.GroundAnchorTest": [
+      "invalidPositionsRejected()",
+      "tileCenterAndOneTileMovement()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.MapSpatialDataTest": [
+      "exposesValidatedNamedSpatialDataAsImmutableCollections()",
+      "rejectsBlockedSpawnPointsAndActorAnchors()",
+      "rejectsTriggersWithoutRegionsAndConflictingRegionMetadata()",
+      "spatialCatalogValidatesCrossMapDestinations()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.SmoothMovementTest": [
+      "firstReservationWinsAndSourceStaysBlocked()",
+      "interpolationAndOccupancyCommitExactlyOnce()",
+      "invalidTimeRejectedWithoutChangingState()",
+      "simultaneousArrivalsAreUniqueAndStable()",
+      "speedChangesApplyOnlyToNewMovesAndActorsShareTimeline()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.TileMapTest": [
+      "boundsAreHalfOpen()",
+      "invalidDimensionsRejected()",
+      "largeAndSmallDimensions()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.WorldGeometryTest": [
+      "cameraBounds()",
+      "tiles()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.battle.BattleAiTest": [
+      "debuffAlreadyPresentIsNotRepeatedAndSealFallsBack()",
+      "groupSkillCostsOnceThenAiFallsBackToAttack()",
+      "invalidAiChoiceRejectsBeforeAnyRoundMutation()",
+      "lowestHpFirstAndDeadExclusionAreExplicit()",
+      "priorityListHealsInjuredFriendThenBuffsThenAttacks()",
+      "randomTargetCanSelectEitherLivingOpponent()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.battle.BattleEngineTest": [
+      "confusionCanAttackSelfAndDefeatEndsRound()",
+      "healCapsHpDefendReducesDamageAndSkillCostsMp()",
+      "sealBlocksAlreadySelectedSkillAndDoesNotSpendMp()",
+      "sleepAppliedBeforeActionSkipsAndPoisonTicksOnOpportunityWithoutKilling()",
+      "unifiedSpeedOrderAndDeadActorCannotAct()",
+      "wholeBatchValidationIsAtomicAndTieBreakIsStable()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.battle.BattleEscapeTest": [
+      "escapeSuccessStopsRemainingActionsAndRetainsPoisonOnly()",
+      "failureConsumesOnlyAttemptAndSlowEscapeRetainsEarlierDamage()",
+      "forbiddenAndDuplicateEscapeRejectWholeBatch()",
+      "sleepPreventsAttemptAndMenuReservesOnlyOneEscape()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.battle.BattleMedicineTest": [
+      "actualUseHealsAndCuresBeforeTargetAction()",
+      "sleepAndDeadTargetDoNotConsumeMedicine()",
+      "wholeRoundReservationRejectsOversubscriptionAndUiUndoReleases()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.battle.BattleModifierTest": [
+      "cleanseRemovesFourStatusesAndDoesNotRestoreMp()",
+      "distinctBuffsAddOnBaseSameSkillRefreshesAndEffectsExpire()",
+      "extremePositiveModifierClampsWithoutOverflow()",
+      "speedChangesOnlyNextRoundAndDebuffCanReduceToZero()",
+      "timedSleepRefreshExpiresAndPoisonRemains()",
+      "victoryRestoresBaselineAndInvalidModifiersRejected()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.battle.SkillTargetTest": [
+      "groupAttackChargesOnceAndProducesOneOrderedCast()",
+      "groupHealingIncludesCasterAndLivingAlliesButNotFallen()",
+      "groupTargetsAreReevaluatedAndSealDoesNotCharge()",
+      "revivalOnlyTargetsFallenAllyAndDoesNotGrantAnExtraTurn()",
+      "selfHealingAndScopeValidation()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.character.CharacterStateTest": [
+      "earlyLearningOfFutureGrowthSkillIsDeduplicatedOnLevelUp()",
+      "independentChainsAndHigherLevelJoin()",
+      "independentLearningLeavesOtherStateAndOriginalUntouched()",
+      "independentLearningRejectsInvalidListsAndConflictingDefinitions()",
+      "independentSkillsSurviveAllCharacterTransformations()",
+      "invalidGrowthRejected()",
+      "multiLevelGainPreservesPermanentAndCurrentResources()",
+      "permanentGainNeverRefillsAndRejectsOverflow()",
+      "scriptedRecoveryCapsResourcesAndPreservesOtherState()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.character.EquipmentPercentageTest": [
+      "equipmentAndTemporaryPercentagesShareBaseAndRoundOnce()",
+      "equipmentChangesAndGrowthRecomputeAllFiveAttributesWithoutRefilling()",
+      "legacyEquipmentAndOverflowAreExplicit()",
+      "terminalCleanupRestoresEquipmentBaselineAndPersistentCharacter()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.BattleAiContentTest": [
+      "enemySkillReferencesAndTargetPolicyAreStrictOptionalConfiguration()",
+      "realWarehouseEnemiesCanAttackBothActualPartyMembers()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.BattleContentSkillCatalogTest": [
+      "directConstructionDerivesReferencesAndValidatesExplicitDirectory()",
+      "explicitDirectoryIsDefensivelyCopied()",
+      "loadedCatalogIncludesUnassignedSkillsWithoutGrantingThem()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.BattleEscapeScenarioTest": [
+      "escapeConfigurationDefaultsClosedAndRejectsInvalidChanceOrPriorActions()",
+      "escapePreservesResourcesAndEventCanRetriggerOnlyAfterNewEnter()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.BattleMenuTest": [
+      "categoryAbilityAndTargetBacktrackWithoutMutation()",
+      "disabledCategoryAndSharedMedicineReservation()",
+      "ordinaryAttackSelectsTargetAndWaitDirectlyCommits()",
+      "targetHighlightFollowsCursorAndClearsOnBack()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.ContentBalanceTest": [
+      "noGrindingRoutesAndOptionalDetourRemainWinnable()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.ContentReachabilityTest": [
+      "allMapsAndEventApproachesAreGeometricallyReachable()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.DialogueChoiceContentTest": [
+      "externalChoiceParsesThroughRealLoaderAndRejectsMalformedOptions()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.DynamicObstacleContentTest": [
+      "chapterEntryProtectsItsOwnLandingBeforeResolvingOpener()",
+      "loaderPreservesGroupOrderPolarityActionAndObjectiveReads()",
+      "rejectsStaticSpawnNpcAndIncomingTransferEvenWhenInitiallyOpen()",
+      "reservedFlagsRejectOrdinaryWritersAndOtherMaps()",
+      "strictFieldsAndLocalReferencesRejectMalformedContent()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.E0302BattleContentAuditTest": [
+      "equipmentCompatibilityAndStatPercentBoundsRemainStrict()",
+      "externalSkillKindsAndTargetsAreResolvedByExistingParser()",
+      "illegalExtraFieldsAndReferencesFailClosed()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.EconomyScenarioTest": [
+      "fullBagLeavesEntireChestAvailableAndCountsEquippedItems()",
+      "lootAndTradeAreAtomicAndOneTime()",
+      "newGameAndRestoreDiscardUnreadFeedbackWithoutChangingResources()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.EncounterScenarioTest": [
+      "battleMedicineConsumptionPersistsThroughVictoryAndDrop()",
+      "defeatAbandonsGameWithoutVictoryFlagOrReward()",
+      "explorationBattleVictoryRewardsAndPermanentEncounterRemoval()",
+      "ordinaryEncounterRespawnsOnReloadAndRetainsHeroState()",
+      "storyEncounterStaysGoneAfterMapReload()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.GameSessionTest": [
+      "menuPauseResumeAndNewGameUseFreshSessionState()",
+      "rosterCapacityIsIndependentOfTheActivePartyLimit()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.GuardedNpcCrossContentTest": [
+      "explicitDialogueTailParsesThroughRealLoaderAndRejectsMissingOptIn()",
+      "externalActionParsesGuardedDepartureThroughRealLoader()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.InventoryScenarioTest": [
+      "normalSessionBagEquipmentAndInvalidMedicineAreAtomic()",
+      "percentageEquipmentConfigAndStableSaveUseOnlyEquipmentIdentity()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.LearnedSkillSaveTest": [
+      "activeAndDepartedCharactersRestoreFromDiskAndNewGameClearsSkills()",
+      "checksummedMalformedTablesAndTrailingDataAreRejected()",
+      "learnedIdListsAreBoundedUniqueAndImmutable()",
+      "unknownSkillWithValidChecksumCannotReplaceCurrentSession()",
+      "v6ContainsVariablesAndStableOrderedIdsWithoutChangingEarlierPayload()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.LegacySaveBytesTest": [
+      "frozenV4PayloadAndChecksumMatchWriterAndReader(Path)"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.MapLeaderEventTest": [
+      "cancellationBeforeAssignmentDoesNotChangeState()",
+      "cancelledEventCannotResurrectScopeOfMemberWhoLeftAndRejoined()",
+      "cancelledEventRestoresLeaderBeforeRemovingMatchingTemporaryActor()",
+      "cancelledEventRestoresOverwrittenAndReleasedScopesInOriginalOrder()",
+      "completedScopeSurvivesNormalTransferAndChapterEndingClearsAllScopes()",
+      "configuredActionsSwitchDuringDialogueAndRestoreWithoutChangingPartyOrResources()",
+      "failedEventRollsBackLeaderButRetainsCommittedMembership()",
+      "illegalReferencesParametersAndLocksAreRejectedAtLoadTime()",
+      "interruptedEventRestoresLeaderBeforePublishingDiagnosticDestination()",
+      "knownButInactiveCharacterFailsWithoutReplacingScopeOrConsumingOnce()",
+      "liveSceneActorRejectsLeaderSwitchWithoutChangingOccupancy()",
+      "savedLeaderDeterminesOccupancyAndMalformedStateCannotReplaceSession()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.MapLeaderStateTest": [
+      "assigningSameScopeReplacesItAndMovesItToNewestPosition()",
+      "defaultsToConfiguredPrimaryNotHardcodedIdentity()",
+      "departedCharacterLosesEveryScopeAndRejoiningDoesNotReviveThem()",
+      "invalidRequestsNeverChangeState()",
+      "overlappingScopesRestoreInOrderAndCanEndOutOfOrder()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.PartyScenarioTest": [
+      "completeStoryWithDiskSaveReloadBossDefeatAndEnding(Path)",
+      "mapLeaderScopesLeavePartyAndControlPositionUnchanged(Path)",
+      "optionalBambooQuestAndCampRecoveryPreserveMainRoute(Path)",
+      "permanentIdentitiesSurviveRenameAndCurrentSaveRoundTrip(Path)",
+      "threeMemberRecruitmentAndWholeRoundCombat()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.PrologueScenarioTest": [
+      "gateBeforeBriefingRemainsInVillage()",
+      "realContentNewGameDialogueUnlockTransferAndNextStory()",
+      "rejectsUnknownDuplicateMissingAndBrokenReferences()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.ResourceTransactionPreparationTest": [
+      "boundedSpecRejectsDuplicatesNettingNestedGuardsAndUnsupportedOperations()",
+      "feesRewardsAndMultipleSkillsProduceOnlyAnImmutableProjection()",
+      "laterSkillFailureDoesNotLeakEarlierLearningAndFees()",
+      "learnedSkillLimitRejectsTheEntireProjection()",
+      "maximumCatalogAndBagBoundsUseFinalCountsAndMoneyMayReachLongMax()",
+      "missingFeesRejectEvenWhenRewardsAndLearningAreListedFirst()",
+      "overflowAndCapacityRejectWithoutPublishingEarlierFees()",
+      "referenceErrorsAreDetectedEvenBeforeFeesAndQuestItemsAreExcluded()",
+      "stateDefensivelyCopiesRosterAndRejectsInvalidInputs()",
+      "totalOwnershipIncludesDepartedEquipmentButPaymentOnlyUsesTheBag()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.RestrictedBattleScenarioTest": [
+      "configurationDefaultsUnrestrictedAndRejectsUnknownHeroDuplicateAndEmptyIds()",
+      "defeatUsesOnlyLivingParticipantsAndRetainsOriginalDefeatSemantics()",
+      "escapeDoesNotMutateExcludedMemberOrConsumeEncounter()",
+      "excludedCompanionStaysInPartyAndUnchangedThroughVictoryAndNextBattle()",
+      "missingActiveCompanionOrNoLivingParticipantRejectsWithoutConsumingEvent()",
+      "regionInteractionRequiresFirstBattleAndKeepsEscapableEnterGuard()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.SaveScenarioTest": [
+      "externalNpcCrossingCommandsAndDiskRoundTrip()",
+      "externalOffscreenReturnPausesInInventoryAndResumesAfterDisk()",
+      "externalWorldNpcSlotsAndCurrentSessionSaveRoundTrip()",
+      "rejectsCorruptionAndInvalidContentWithoutReplacingCurrentGame()",
+      "rejectsHistoricalDevelopmentSaveWithValidChecksum()",
+      "rejectsInvalidLeaderScopeDataEvenWithValidChecksum()",
+      "savesEquipmentLootAndDialogueProgressThenRestoresWithoutReplaying()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.SkillContentTest": [
+      "oldAndExplicitScopeContentLoadAndInvalidScopeRejected()",
+      "timedModifiersLoadStrictlyAndOldContentStaysCompatible()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.StoryJournalTest": [
+      "independentCustodyAndTasksAreDerivedFromStableFlags()",
+      "migrationOnlyFillsAbsentFlagsWithoutOverwritingExplicitState()",
+      "rejectUnknownReferencesAndImpossibleRestoredState()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.StoryLearnSkillTest": [
+      "confirmCancellationIsSideEffectFreeAndSuccessCommitsExactlyOnce()",
+      "duplicateInactiveTargetAndUnmetGuardDoNotConsumeEvent()",
+      "invalidReferencesAndUnsafeEventPlacementAreRejectedAtLoad()",
+      "loadedSkillConditionsTrackLearningAndRejectUnknownReferences()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.StoryResourceTransactionTest": [
+      "cancelThenCommitAllResourcesExactlyOnce()",
+      "equippedOwnershipAtNinetyNinePreventsRewardWithoutSpendingFees()",
+      "guardedFourthMemberRejectsBeforeAnyResourceOrFlagPublication()",
+      "insufficientMoneyAndItemDoNotPublishAnyResource()",
+      "lateSkillFailureAndUnmetGuardDoNotPublishAnyResource()",
+      "overflowAndCapacityFailureAreAtomic()",
+      "secondSkillFailureDoesNotLeakTheFirstSkillOrFees()",
+      "unsafePlacementAndSingleUnguardedOperationAreRejected()",
+      "validTransactionLoadsAndInvalidOperandsFailClosed()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.VariableSaveTest": [
+      "firstUpgradeLeavesBothOriginalsAndCorruptionNeverFallsBack()",
+      "limitIsInclusiveAndChecksumStillProtectsTheLastValue()",
+      "removingAnOldNpcAnchorDoesNotDropStoryVariables()",
+      "v5AppendsAfterScopesWithSortedKeysAndIncludesZero()",
+      "validChecksumDoesNotBypassStructuralValidation()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.content.WhenParserTest": [
+      "groupedNegationAndPrecedence()",
+      "legacyAtomsShareOneDecoderAndRetainSourceLocations()",
+      "limitsCheckedAtExactBoundaries()",
+      "onlyEvaluationShortCircuits()",
+      "rejectsMalformedExpressionsWithKeyAndColumn()",
+      "truthTablesIncludeMissingContext()",
+      "variableComparisonsRequireDeclaredIdsAndFourTokensEvenOnSkippedBranches()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.DirectedDoorTransferTest": [
+      "directedDoorsRejectScriptContinuationSideEffectsWallAndMultipleTiles()",
+      "fourInwardDirectionsSurviveRestoreAndHeldReverseRequiresFreshPress()",
+      "occupiedLandingFailsWithoutMovingNpcOrConsumingOnceAndRealAlternateRouteAllowsRetry()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.DynamicObstacleCatalogTest": [
+      "actualScriptWalkDetoursAroundClosedGateAndUsesDirectOpenRoute()",
+      "closeRejectsAnNpcOnAnyGroupTileAndOnceCanRetryAfterItLeaves()",
+      "closeWaitsForAcceptedNpcStepAndRejectsItsSettledOccupancy()",
+      "conditionsAndOrdinaryRegionAndRoutineWaypointRemainLegal()",
+      "dedicatedActionConfirmsCancelsAndIsIdempotentWithoutExtraFlagWrites()",
+      "dedicatedActionRequiresLocalGroupAndExclusiveTerminalPlayerAllEvent()",
+      "defaultOpenPolarityUsesExplicitStateAndPersistsAcrossReload()",
+      "flagIsUniqueAcrossMapsAndCannotBeIntegerVariableOrPresenceRule()",
+      "immutableMapMetadataAndExistingConstructorRemainValueEquivalent()",
+      "interactionMarkerUsesEffectiveStandingTilesButAllowsClosedTarget()",
+      "offMapWorldNpcPositionIsValidatedAgainstSavedObstacleState()",
+      "ordinaryDirectNestedAndTransactionalWritersAreRejectedAcrossMaps()",
+      "prospectiveFlagRejectionDoesNotPublishOrConsumeOnce()",
+      "protectsBothWorldNpcPassageEndpointsIncludingRoutineCrossings()",
+      "protectsPlayerNpcAndExplicitTemporarySpawnEvenWhenNormallyOpen()",
+      "protectsTransferArrivalAndDirectedEntryButNotOrdinaryInteractionRegion()",
+      "realInputAndRestorationUseSavedFlagsAndMapReloadProjection()",
+      "reservedFlagCannotBeJournalItemTaskOrMigrationState()",
+      "routineWaitsAtBlockedWaypointInsteadOfSkippingOrEnteringIt()",
+      "runtimeRejectsUnwiredMetadataRatherThanSilentlyIgnoringCollision()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.EventDefinitionsTest": [
+      "characterResourceActionsEnforceTerminalGuardAndRepeatContracts()",
+      "choiceValidationRejectsUnsafeOrNestedActionsAndAmbiguousOptions()",
+      "companionEntranceRequiresTemporarySlotWalkableTargetAndAllLock()",
+      "conditionsAreAndAndUseCurrentPosition()",
+      "interactionCanMatchBlockedTileAndActor()",
+      "invalidDefinitionsAndImmutableCollections()",
+      "priorityThenIdAndNpcOptIn()",
+      "regionTransitionTruthTableAndOrDedup()",
+      "transferMustBeFinalPlayerOnlyAndValidDestination()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.EventSchedulerTest": [
+      "cancelCloseAndLateEligibilityLossDoNotCommitVariables()",
+      "choicesProjectUnknownAndFalseWithoutChangingAuthoredIds()",
+      "closeCancelsActiveAndPendingWithoutConsumption()",
+      "failedTransferPreservesEffectsAndContinuesQueueWithoutRetry()",
+      "fifoPriorityAndCoalescingWithExecutionTimeCondition()",
+      "fractionalWaitIsReusableAndCannotBeSkippedByConfirm()",
+      "lossBeforeConfirmationAndBetweenConfirmationAndDrainNeverChoosesAnotherBranch()",
+      "missingContextCannotBeNegatedIntoEligibilityAndPositionsAreProjected()",
+      "movementSkipsDisabledAndHiddenAndOnlyCommitsSelectedId()",
+      "noOpStillCompletesAndPerLoadMayReopenOnlyOnNextMapLoad()",
+      "npcConversationSelectsOneBranchAndReevaluatesOnlyOnNewInteraction()",
+      "npcFallbackIsRepeatableAndTiesAreStable()",
+      "partyConditionFailsClosedAndMatchesActualMembership()",
+      "previewAndAdmissionSelectOneBranchForWornOrBagAndRespectOnce()",
+      "queuedExpressionReadsPriorCommitAtExecutionTime()",
+      "queuedPartyGuardIsReevaluatedWithoutConsumingOnceOnDeparture()",
+      "repeatStateScopeAndFalseCondition()",
+      "sameEventCoalescesAcrossActorsAndHistoryIsBounded()",
+      "settlingRevalidatesInteractionAndReleasesLocksOnCancellation()",
+      "terminalCommitIsAtomicAndCancellationDoesNotConsumeOnce()",
+      "variableWriteFailuresReleaseLocksAndCanBeRetriedWithoutConsumingOnce()",
+      "variableWritesCannotMixWithOtherMutationOrRunUnlocked()",
+      "waitDoesNotChargeNextActionAndConfirmationCannotBeBanked()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.InteractionTargetsTest": [
+      "multipleActorTriggersFollowActualWinningBranchAndExplicitSelection()",
+      "multipleRegionsRequireSpatialResourcesAndUnambiguousCurrentEligibility()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.MapObjectCatalogTest": [
+      "chestKeepsClosedOnFailureAndOpenedAfterSuccessfulOnceEvenIfGuardChanges()",
+      "chestRequiresLootAndOnlyChestCanSpecifyOpenedImage()",
+      "invalidObjectsCannotEnterCatalog()",
+      "visibilityUsesCommittedStateAndCancelledInteractionDoesNotConsumeObject()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.NpcRoutinePriorityTest": [
+      "blockedSceneFailsWithoutConsumingOnceOrPreventingRoutineRecovery()",
+      "cancellationPreservesRemainingRoutineWaitAndReleasesLocks()",
+      "departingActorDoesNotAllowRemoteConversationOrConsumeOnce()",
+      "interactionWithArrivingActorSettlesThenPausesUntilDialogueFinishes()",
+      "keepClearTilesAreAvoidedWhilePlayerAndSceneStillUseNormalMovement()",
+      "nonlockingInteractionWithRoutineActorUsesStableBoundary()",
+      "participantsTransferWaitsForUnrelatedAcceptedRoutineStep()",
+      "protectedWaypointsAndOtherActorAnchorsFailDuringCatalogValidation()",
+      "sceneDisplacementResumesAbsoluteWaypointWithoutReturningByTeleport()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.NpcRoutineTest": [
+      "cyclesWithAbsoluteWaypointsFacingAndWaitWithoutAdmittingStoryTrigger()",
+      "occupiedWaypointWaitsWithoutDisplacingPlayerThenRetries()",
+      "rejectsInvalidRoutineDefinitionsAndReferences()",
+      "sameLogicalTimeProducesSameMovementAndFacingAcrossFramePartitions()",
+      "staticDefaultAndCurrentSnapshotPreservePositionsAndFacing()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.RuntimeCoordinatorTest": [
+      "allLockSettlesAnAlreadyAcceptedNpcStepBeforeFirstAction()",
+      "animationWaitUsesLogicalTimeAndCameraReturnsToPlayer()",
+      "arrivalNotAcceptanceOrIntermediateAnchorTriggersEvent()",
+      "authoredScenePathRejectsStaticWallsAndOutOfBoundsBeforeRuntime()",
+      "blockedPresenceWaitsForAnchorAndLegacyStaticSaveIsPruned()",
+      "blockedSceneMoveFailsWithoutTeleportOrConsumingOnce()",
+      "blockedWalkFailsWithoutMovingOrConsumingTheEvent()",
+      "boundOrdinaryNpcOccupancyFollowsLeaderAtStableBoundary()",
+      "companionEntersBesideActualLeaderFromFourDirectionsAndFacesBeforePrompt()",
+      "companionMissingOrLeaderFailsClosedThenRetriesAndSavesAfterExit()",
+      "companionUnreachableGoalDoesNotPublishActorOrConsumeOnce()",
+      "conditionalNpcAppearsAfterEventAndDisappearsWithoutGhostCollision()",
+      "crossMapPresentationCarriesThroughPendingFrameAndClearsOnCompletion()",
+      "crossMapPresentationIsOptInAndClearsAfterFailureOrReset()",
+      "dialoguePresentationIsPerLineAndDoesNotEnterSaveState()",
+      "environmentCueTracksDelayMergeResetAndCancellationWithoutSaveState()",
+      "explicitChoiceCancelPreservesEligibilityAndConfirmCompletes()",
+      "fastArrivalDoesNotAccelerateScriptedPlayerMovementOrIgnoreBlockedInput()",
+      "fastManualInputStillChecksWallsAndStopsAtTheFirstTransfer()",
+      "ineligibleContinuationFailsBeforePublishingDestination()",
+      "interactionFacingBlockedTileAndConfirmNotReused()",
+      "invalidAndCyclicContinuationReferencesAreRejected()",
+      "invalidClipsAndMissingCameraTargetsAreRejected()",
+      "linkedSceneStartsOnNextFrameAndDoesNotReuseInputOrSaveBetweenSegments()",
+      "lockingWaitPreventsNextStepAndRequiresReleaseWhileNpcContinues()",
+      "lockingWaitTimeAndInputGateAcrossFourteenSchedules()",
+      "manualTimingOnlyChangesTheNextAcceptedStepAndDoesNotLeakToNpcs()",
+      "movingInteractionTargetSettlesThenStaleRequestCancels()",
+      "multiOptionCancelWrapsSelectionAndDoesNotConsumeOnce()",
+      "multiOptionChoiceSelectsOnlyOneBranchThenCommonTail()",
+      "noneEventDoesNotClearBufferOrStopContinuousMovement()",
+      "npcCanEnterPlayerTransferRegionWithoutTransferring()",
+      "parallelFailureDrainsAcceptedMovementWithoutStartingMoreOrConsumingOnce()",
+      "parallelMovementAndDelayedPresentationJoinOnLongestTrack()",
+      "parallelRejectsConflictingWritersUnsafeSkipAndUnknownActors()",
+      "poseAndPropAreExecutionScopedAndConfirmationDoesNotGrantItems()",
+      "poseRejectsAbsentActorWithoutStateLeak()",
+      "preparationFailureKeepsMapAndDoesNotConsumeOnce()",
+      "sceneEffectsRejectAmbiguousTargetsInvalidDurationAndUnknownMapAnchors()",
+      "sceneMoveUsesCommittedGridStepsAndDoesNotFireExplorationTriggers()",
+      "sceneSoundSurvivesMapTransferButNotLaterFramesOrCancelledActions()",
+      "sceneSoundsAreOrderedTransientAndDoNotReplayOnRestore()",
+      "screenCuesFollowLogicalTimeAndClearAfterScene()",
+      "simultaneousArrivalsAndAllLockFinishExistingNpcStep()",
+      "skipOnlyPresentationGroupDoesNotSkipFollowingDialogueOrReplaySound()",
+      "skippedEnvironmentTrackAppliesFinalStateAndClearsOnExit()",
+      "staticCameraTargetsSceneryThenReturnsToActorAndSaveBoundary()",
+      "temporaryActorCanEnterWalkAndLeaveWithoutLeakingIntoSave()",
+      "temporaryActorCannotDuplicateLeaderAndCanRetryAfterLeaderChanges()",
+      "temporaryActorIsCleanedAfterBlockedMoveOrCancelAndOnceRemainsEligible()",
+      "timedSceneEffectsUseLogicalTimeAndLeaveNoSaveState()",
+      "timingMatrixUsesEquivalentElapsedTimeAcrossFourteenSchedules()",
+      "transferCompletesThenDiscardsOldRemainderAndResetPreservesProgress()",
+      "waitAndArrivalTieResolvesActiveActionBeforeNewFactExecutes()",
+      "walkToAvoidsOccupiedGoalAndRestoresNormalTimingAfterFastSteps()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.ShopInteractionMarkersTest": [
+      "absentActorAndUnapproachableRegionHaveNoMarker()",
+      "actorPriorityAndRegionAmbiguityNeverAdvertiseCompetingDialogue()",
+      "conditionsAndSpatialApproachProduceReadOnlyProjection()",
+      "onceAndPerLoadConsumptionDoNotAdvertiseExhaustedShops()",
+      "regionLabelStaysFixedAcrossFacingAndChangingEligibleTiles()",
+      "repeatableRegionShopHidesDuringRequestAndReturnsAfterClose()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.StagedRewardTest": [
+      "movementBeforePaymentRequiresGuardedOneTimeGain()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.StoryStateConditionTest": [
+      "characterStateAndLeaderUseActualValues()",
+      "missingContextCannotBeNegatedIntoEligibility()",
+      "rejectsInvalidSyntaxAndReferences()",
+      "skillConditionUsesEffectiveFactsAndUnknownCannotBeNegated()",
+      "taskLifecycleAndStageUseJournalFlags()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.StoryVariablesTest": [
+      "arithmeticIsCheckedBeforePublishingEvenAtIntegerLimits()",
+      "comparisonBoundariesAndConstantDetection()",
+      "declarationsHaveStableBoundedIdentifiersAndRange()",
+      "restorePreservesExplicitZeroInitializesNewAndRefusesDroppedOrOutOfRange()",
+      "worldSnapshotsCarryImmutableCounterValuesBetweenIndependentSessions()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.TaskInteractionMarkersTest": [
+      "invalidAutomaticAndShopHintsAreRejectedAndLegacyDefaultsToNone()",
+      "markerAnchorsOneEligibleTileAndDoesNotFollowReadyTile()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.WorldNpcCrossingTest": [
+      "blockedSceneArrivalFailsWithoutLosingRemoteNpcAndRetrySucceeds()",
+      "cancellationBeforeDepartureDoesNotMoveAndAfterDepartureDoesNotDuplicate()",
+      "committedRemoteOccupantBlocksRoutineUntilItMovesAway()",
+      "guardedCrossingIsTerminalSourceOnlyAndExposesWrittenFlags()",
+      "guardedDepartureDoesNotCommitFlagsWhenRemoteArrivalIsOccupied()",
+      "guardedDeparturePrecedesPrivateDialogueAndLocksUntilFreshConfirmations()",
+      "guardedDepartureRejectsMismatchedFlagAndCanRetryAfterDisk()",
+      "guardedDepartureRejectsProspectiveSessionStateBeforeRemovingNpc()",
+      "guardedDialogueDoesNotStartWhileRemoteArrivalIsOccupied()",
+      "guardedDialogueNeverStartsOnRejectedDepartureAndRetriesAfterRestore()",
+      "guardedDialogueTailRejectsUnsafeOrImplicitContinuation()",
+      "guardedSceneTailFacesRemainingActorOnlyAfterDeparture()",
+      "guardedSceneTailRejectsActionsAfterCleanupAndRequiresExplicitOptIn()",
+      "guardedSceneTailRejectsDepartureActorOrUnpreparedScopeBeforePublishing()",
+      "refusesWrongMapSlotProtectedDoorAndNonterminalCrossing()",
+      "remoteReturnNeverMovesFromWrongSourceTileAndRefusesUnboundedConfiguration()",
+      "remoteReturnUsesSharedLogicalTimeAndIsFramePartitionIndependent()",
+      "remoteReturnWaitsOnOccupiedOrReservedArrivalThenRestoresAndRetries()",
+      "remoteWaitSurvivesDiskAndSceneCancellationWithoutCountingPausedTime()",
+      "routineWalksThenCrossesWithoutPlayerTransferOrIncidentalTriggerAndReturnsAfterDisk()",
+      "sceneWalksDepartsAndReturnsWithinSameLockedEvent()",
+      "separateLegacyCrossThenCommitDemonstratesWhyGuardedDepartureIsNeeded()",
+      "sourceExitBlockedWaitsAndRetriesWithoutPushingPlayer()",
+      "visitingSourceResumesSameCursorAndUnrelatedMapFreezesReturn()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.event.WorldNpcPersistenceTest": [
+      "blockedAppearanceCanSaveAndReappearWithoutDisplacingPlayer()",
+      "oneIdentityRemainsAtActualHomePositionAndRoutineTimeAcrossPlayerTravelAndDisk()",
+      "rejectsMissingOrDuplicateHomesAndConflictingPlayableIdentity()",
+      "rejectsTamperedStateAndCursorBeforeExposingWorld()"
+    ],
+    "engine-core/com.valuetodays.rpgnext.core.item.InventoryTest": [
+      "bagIsImmutableAndBoundsAreStrict()",
+      "equipmentNeverBecomesPermanentAndMedicineClamps()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ActorSpriteAssetsTest": [
+      "bundledTemplatesProvideFourDirectionsThreeFramesAndShareAtlas()",
+      "externalActorCanReplaceOneTemplateUserAndProvideOwnPoseFrames()",
+      "invalidMappingsAndPngAreRejectedBeforeRendering()",
+      "leaderAppearanceUsesCanonicalAlternateAndPreservesDefaultSlotOverride()",
+      "oldArtWithoutSpriteKeysStillUsesProceduralFallback()",
+      "unprovidedTreatmentPoseKeepsTheSameUprightActorFrameInEveryDirection()",
+      "woundedActorKeepsUprightFrameInIndependentInnAtlas()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.BattleActorAssetsTest": [
+      "actualBattleOutcomeIndependentOfPresentation()",
+      "defeatRevivalAndOtherActionTypesAreSelectedFromVisibleState()",
+      "externalBundleUsesExistingPlaceholderAndPreservesMapAndRules()",
+      "resolvedActionSelectsClipWithoutChangingTimelineOrSnapshots()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.BattleEffectAssetsTest": [
+      "externalSpriteClipsAreValidatedAndPlacedForEachActualTarget()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.BattleObservationsTest": [
+      "batchCountsTimeoutInDenominatorAndValidatesBounds()",
+      "eachCompletedRouteKeepsItsOwnRealStartingStateAndPairedSeeds()",
+      "formalEncounterCatalogUsesOnlyObservedRoundZeroAndOneHundredIndependentSeeds()",
+      "isolatedCandidateChangesOnlyOneClassifiedRuleAndItsRevision()",
+      "isolatedCandidatesUseFrozenRealRouteStatesAndEqualSeedPairs()",
+      "pairedComparisonRejectsDifferentSeedsAndRoundLimits()",
+      "tacticalAndBasicUseIdenticalRealRouteStatesAndPairedSeeds()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.BattlePlaybackTest": [
+      "authoredTimingDelaysAllGroupImpactsAndPreservesMixedRound()",
+      "framePartitionAndSkipReachExactlyTheSameResult()",
+      "groupCastReplaysAllTargetsAtOneImpactAndSkipsWithoutMutation()",
+      "showsActualStateAtImpactAndNeverChangesDomain()",
+      "terminalRoundReplayDoesNotReexecuteVictory()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.BattleSimTest": [
+      "comparisonCsvJoinsBothPoliciesByRealScenarioAndSeedAndIsRepeatable()",
+      "comparisonExternalPackIsReadOnlyAndOverlapStillRejected()",
+      "externalPackIsReadOnlyAndOverlapIsRejectedBeforeWrites()",
+      "formalCsvHasOneRowPerSeedAndUnobservedDefinitionsNeverGetSamples()",
+      "optionsValidationAndCsvEscaping()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.BattleSimulationTest": [
+      "invalidScenarioOrBoundsFailInsteadOfCreatingBattleSamples()",
+      "lastAllowedRoundVictoryAndDefeatRemainRealEngineResults()",
+      "medicineReservationAndNonFullStateAreRealAndInputsRemainUnchanged()",
+      "noPlayerCommandStillResolvesAiAndDeadMembersAreNotAsked()",
+      "sameSeedReplaysEveryCommandAndActionAndOtherSeedChangesActualBranch()",
+      "skillCostAndSealUseOnlyAvailableOptions()",
+      "tacticalRevivesCleansesAndDoesNotPlanRedundantGroupHealing()",
+      "tacticalUsesRecoveryOnlyWhenUsefulAndRespectsSharedReservationAndSeal()",
+      "timeoutIsNotDefeatAndForbiddenEscapeUsesLegalFallback()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.BattleTempoTest": [
+      "resizingAtAuthoredHpPreservesEntriesAndFullReports()",
+      "scanEveryHpRecordingVictoriesDefeatsAndTimeoutsSeparately()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.BossTempoTest": [
+      "scanAttackAndHpForEachStandardLoadout()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.CanonicalIdentityAcceptanceTest": [
+      "realChapterSaveSurvivesExternalCharacterRenameAndRollback()",
+      "realE05RuleFixtureValidatesDuringOrdinaryBuild()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ChapterDoorAuditTest": [
+      "accountsForEveryPhysicalTransferAndSeparatesScriptedTransfersAndEnding()",
+      "allSevenPairsUseRealInputAndSaveRestoreWithoutImmediateReverseTransfer()",
+      "sixNpcCrossingsAreSeparateFromPlayerMarkersAndArrivalTiles()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ChapterOneGameSessionTest": [
+      "gameSessionUsesChapterTiledCatalogAndRetainsExistingGameSystems()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ChapterOneMapRuntimeTest": [
+      "allTouchDoorsTransferAndReturnUsingNamedTiledSpawnPoints()",
+      "javaMapContentBuildsEventCatalogFromTiledSpatialData()",
+      "villageAndEastBankEdgesTransferWhenThePlayerEntersTheirRegions()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ChapterOnePlaythroughTest": [
+      "arrivalCandidateCompletesConsolidatedRouteAndEnding()",
+      "b5ConsolidatedRouteAndEnding()",
+      "bothCluesAndSaveRestoreAndAllEndingGates()",
+      "cCandidateCompletesConsolidatedRouteAndEnding()",
+      "chapterRouteContinuesLiveAndFromLegacyEndingWithoutReplaying()",
+      "chapterWithPersistentCompanionLeaderSurvivesEveryExistingSceneAndEndingCancellation()",
+      "dockOnly()",
+      "externalContentCanAddMapNpcTaskAnimationItemAndSkillWithoutEngineChanges()",
+      "externalContentCanCarryPresentationAcrossExistingSceneTransfer()",
+      "externalRosterSupportsMoreThanTwoCompanionsAndRetainsDepartedState()",
+      "familyAndMedicineScopesOverlapInBothOrdersThroughMainAndKiteBattles()",
+      "familyAtEveryStableStageCanFinishChapterWithoutInventingCompletion()",
+      "familyLetterAloneAndDifferentCompletedSideOrdersFinishChapter()",
+      "genuineDefeatAbandonsWarehouseEvent()",
+      "innkeeperReturnsToHisPermanentHomeAndRemainsAvailableAfterDiskRestore()",
+      "installedContentCompletesFullChapterWithDiskCheckpoints()",
+      "installedCurrentEndingWithThreePendingSidesContinuesAndAllowsRealRevisit()",
+      "installedV22CompletesConsolidatedPlaytestRouteAndEnding()",
+      "integratedChapterFromLocalArtToEnding()",
+      "interleavedKiteMedicineAndMainBattleRetainBothItemsAndGuideUntilDelivery()",
+      "kiteThenMedicineThenMainChapterFinishes()",
+      "kiteVictoryRequiresClearRenderedDialogueAndFreshConfirmationBeforeSprint()",
+      "lateSideQuestWithHeldKiteDoesNotBlockEndingOrEndingSave()",
+      "medicineThenKiteThenMainChapterFinishes()",
+      "noCluesAndNoSideQuest()",
+      "npcDialogueRemainsAvailableAndChangesAfterStoryAndSaveRestore()",
+      "onlyKiteQuestThenMainChapterFinishes()",
+      "onlyMedicineQuestThenMainChapterFinishes()",
+      "paperKiteAndAccessibleShopAndEquipment()",
+      "pharmacyOnly()",
+      "preVisitSaveMigrationPreservesJoinedPartyWithoutReplayingVisit()",
+      "presentationCandidateCompletesConsolidatedRouteAndEnding()",
+      "realSideQuestMoneyRewardAndOptionalRepairPayment()",
+      "remainingThreeQuestPermutationsAndPairOrdersFinishFullChapter()",
+      "repeatedKitchenVisitsBeforeNightSceneDoNotUnlockOrBlockMainStory()",
+      "sideQuestOrderCustodyRepeatInteractionsAndEveryStableSave()",
+      "unfinishedMedicineAtEveryStableStageDoesNotBlockEndingOrConsumeQuestItem()",
+      "warehouseDefeatReloadsCurrentDiskSaveAndCanFinishChapter()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ChapterOneStoryContentTest": [
+      "authoredSceneActionsLoadAndEndingRequiresConfirmationBeforeCompletion()",
+      "chapterEndingAndBattleRewardsMatchTheFirstChapterStory()",
+      "chapterLoaderRejectsMissingNpcFallback()",
+      "chapterStoryLoadsAllRequiredScenesOptionalEvidenceAndSideQuest()",
+      "everyChapterNpcHasExactlyOneUnconditionalRepeatableDialogue()",
+      "evidenceFollowupDialogueRespondsToLocalFacts()",
+      "externalNpcRoutineIsStrictAndOnlyDeclaredActorsHaveProductionRoutines()",
+      "externalRoutineAvoidIsOptionalAndCannotOverlapRoutineWaypoint()",
+      "kiteChildDisplayNamesAndFirstLiangPingIntroductionMatchProductionResources()",
+      "nextDayVisitIsExplicitContinuationAndCommitsBeforeInvestigation()",
+      "productionCompanionEntrancesAndIndependentNpcSpawnsStayDistinct()",
+      "requiredNarrativeFactsAndEvidenceBoundariesAreAuthored()",
+      "storyEnvironmentFollowsSceneAndCommittedFlagsWithoutIndoorRain()",
+      "warehouseBattleHasFourExclusiveEvidenceVariantsAndLocksTheWholeScene()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ChapterPortalsTest": [
+      "markersMatchAllFourteenTransfersAndTheSeparateEndingEvent()",
+      "rotationUsesElapsedTimeAndWraps()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.CharacterArtPlanTest": [
+      "explicitIdentitySelectsExpressionAndFallsBackPerCharacter()",
+      "rejectsInvalidExplicitIdentityAssetAndExpressionReferences()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ChestObjectContentTest": [
+      "externalChestRejectsNonLootAndInvalidOpenedImageWithoutChangingFormalPack()",
+      "fullInventoryAndSilverOverflowKeepWholeRewardAndClosedChestRetryable()",
+      "successfulChestStaysAsOpenedAcrossMapLoadDiskSaveAndRepeatedE()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ClassifiedRuleFilesTest": [
+      "canonicalIdentityIsRequiredAndInvalidIdsAreRejected()",
+      "classifiedRulesRejectMissingDuplicateMixedUnknownAndInvalidReferences()",
+      "equivalentClassifiedFilesRetainEveryRuleAndSaveIdentity()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.CollisionFixtureTest": [
+      "fixturesHaveIndependentStaticAndDynamicCells()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ConditionalChoiceIntegrationTest": [
+      "authorToolsSeparateBranchesFromAdmissionAndDoNotMutateSession()",
+      "deadBranchReferencesStillRequireKnownTaskAndCharacter()",
+      "hiddenDisabledDefaultCancellationAndStableReplayAfterDiskRestore()",
+      "itemAndEquipmentOptionsRespondToRealInventoryAndDiskRestore()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ContentInstallationTest": [
+      "failedInstallAndActivationNeverChangeActiveRevision()",
+      "invalidPointerNeverFallsBackAndInvalidInstalledRevisionCannotActivate()",
+      "legacyToClassifiedAndRollbackPreserveDiskSaveAndImmutableRuleFiles()",
+      "updateAndRollbackKeepDiskSaveCompatibleAndOldContentUntouched()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DamageHorizonTest": [
+      "replayEveryUnresolvedDuelWithIdenticalPrefix(Path)"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DamagePairTest": [
+      "everyM0TraceMatchesBeforePairedCandidates()",
+      "formulaHookIsAbsentFromProductionEngine()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DamageResearchTest": [
+      "deterministicSyntheticGridWithEveryBaselineHitCheckedByEngine()",
+      "extremeArithmeticAndInvalidInputs()",
+      "goldenReferenceRoundingAndHpCap()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DamageStressTest": [
+      "fullFactorialDuelsRequireM0EqualityBeforeChangingFormula()",
+      "realGrowthAndEquipmentRespectTheFirstSkillCostBoundary()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DebugRoomIsolationTest": [
+      "isolatedContentIsNotPartOfTheProductExportOrNormalNewGame()",
+      "realInteractionRepeatsAndResetReplacesSessionAndDeletesBothIsolatedSlots()",
+      "resetCannotInterruptAnActiveDialogue()",
+      "simultaneousRunsAndProductionSaveRemainIndependent()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DebugRoomStationsTest": [
+      "allEighteenAuthoredStationsHaveDistinctSingleTileLabelsAndReachableApproaches()",
+      "authoredObjectsFollowRealOnceLifecycleAndDiskRestore()",
+      "battleReturnGateDoesNotAffectOrdinaryDialogueAndRequiresClearReleasedFrame()",
+      "blockedInputFinishesCommittedTileButDiscardsPreviouslyBufferedMovement()",
+      "chestIsConsumedExactlyOnceSurvivesDiskSaveAndReturnsAfterReset()",
+      "compoundLootProducesRealOrderedReceiptsForExistingPlaybackWithoutChangingTiming()",
+      "fourChoiceStationExecutesEachRealBranchIndependentlyAfterReset()",
+      "inlineIconStationUsesRealRepeatableDialogueWithoutGameplaySideEffects()",
+      "isolatedObjectRearmPreservesOtherCompletionsAndRetriesAtomicFailure()",
+      "isolatedRepeatRearmsOnlyTheSelectedStationAndKeepsRealMoneyItemAndChestReceipts()",
+      "itemGainIsOnceConsumptionRepeatsAndAbsentItemIsRejected()",
+      "largeGainAndExactBalanceKeepEquipmentAndRealInsufficientFundsMessage()",
+      "moneyGainIsOnceSpendRepeatsAndInsufficientBalanceDoesNotEmitReceipt()",
+      "realBattleStationReturnsToMapWithAuthoredDialoguePending()",
+      "realGainStationHoldsMovementAndEForHalfSecondButNotForTheFullReceiptLifetime()",
+      "repeatedBattleStationUsesRealBattleAfterFormerOnceCompletion()",
+      "restrictedBattleStationRetainsCompanionAndNextFullBattleAfterDiskRestore()",
+      "restrictedStationRejectsMissingCompanionAndRearmsOnlyAfterVictory()",
+      "shopOpensThroughERealBuySellAndFailureUseExistingPricesAndReceipts()",
+      "sustainedMovementFromAisleStopsAtBothRowsAndRealEStillTriggers()",
+      "twoChoiceStationCancelsRetriesCommitsAndRestoresRealDiskSave()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DebugWalkLauncherTest": [
+      "debugRoomStillRejectsOverridesAndWalkLauncherRejectsExtraArguments()",
+      "onlyLeftShiftRequestsDoubleNormalPace()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DialogueChoiceFontTest": [
+      "includesEveryOptionAndBranchDialogueGlyphWithoutRendering()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DialogueIconTest": [
+      "actualGlyphLayoutAndCacheTreatIconsAsOneAtomicGlyphOnTheirOwnPage()",
+      "iconTokensRetainColorsAndTextWithoutEvaluatingLiteralMarkup()",
+      "malformedOrUnknownIconAndRawInternalGlyphReject()",
+      "originalMasksHaveDistinctVisiblePixelsAndTransparentCellPadding()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DialogueStageTest": [
+      "actualFirstMeetingTransitionsFromDiagnosisToPairWithoutLeaking()",
+      "authoredSwapSupportsThirdListenerAndGuardsMismatchedLines()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.DirectedDoorContentTest": [
+      "innPairUsesAuthoredFacingThroughRealContentAndDiskSave()",
+      "loaderRejectsInvalidDirectionAndScriptedArrivalFacing()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ElderHomeDirectedDoorCandidateTest": [
+      "actualQ03LifecycleAndCurrentSaveSurviveNewPassage()",
+      "bothDirectionsTouchOnlyWithFacingHeldKeyAndDiskRestore()",
+      "candidateGeometryKeepsWallsFurnitureAndSeparatePassage()",
+      "rejectedDepartureAndReturnKeepNpcAndAllowRetry()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ElderHomeIntegratedRegressionTest": [
+      "everyIndoorApproachStartsTheSameSceneWithActualGuideAndUniqueElder()",
+      "heldLetterSurvivesActualDetoursAndReturnHomeWithoutRewardOrScopeLeak()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ElderHomeLifecycleCandidateTest": [
+      "actualStoryRoundTripAndDeliveryFromAllFourDirections()",
+      "invalidPrivateTailCannotReturnElderOrReleaseLetterAndCorrectedPackCanRetry()",
+      "rejectingEitherTerminalGuardKeepsSourceNpcAndAllowsCurrentSaveRetry()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ElderHomePortalContentTest": [
+      "actualExternalPackUsesPositionEntranceAndExitWithoutChangingGeometry()",
+      "blockedWallCannotBeReclassifiedAsPositionPortal()",
+      "interactionPortalWithNoApproachIsRejected()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ElderHomePrototypeTest": [
+      "deliveryStagingAndBothNpcRoutesDoNotConflictWithFixedScenePositions()",
+      "fixtureMapsMatchProductionSpatialCatalogWithDeclaredCompanionAnchor()",
+      "indoorFurnitureBlocksMovementAndEveryRequiredStationIsAccessible()",
+      "villageCandidateAddsOnlyStandaloneThreeByThreeHouseAndRelatedAnchors()",
+      "villageDoorAndWaitingNeighboursStayConnectedWithoutCrossingOccupiedTiles()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.EncounterMarkerProjectionTest": [
+      "authoredHostileInsideRegionSuppressesOnlyTheSyntheticCue()",
+      "singleTileAndNonWalkableRegionsDoNotInventNewTiles()",
+      "unrepresentedEncounterKeepsOneStableWalkableAnchor()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.EnduranceTest": [
+      "compareFiveEncounterResourceCarryOver()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.EnemyTempoTest": [
+      "compareEnemyCountTargetSelectionAndInitiative()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.EquipmentPanelLayoutTest": [
+      "keyboardSelectionRemainsInsideTheVisibleWindowAndImpossibleLayoutRequestsRefit()",
+      "oneChoiceMovesDetailsUpInsteadOfReservingThreeRows()",
+      "wrappedPreviewAndLongDetailUseActualHeightsAndReduceListRows()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.EquipmentShopInteriorCandidateTest": [
+      "declaredRelocationMigratesOldVillageSaveWithoutChangingOtherState()",
+      "declaredRelocationStillRejectsWrongAnchorCollisionFormerCounterAndOtherActor()",
+      "externalShopReusesFootprintAndExistingEconomyWithOneMerchantAndTwoPortals()",
+      "formalV20RetainsUnchangedMapSaveAndStrictRelocationRejection()",
+      "installedFormalV20MigratesV19VillageAndPreservesOriginalSaveForRollback()",
+      "malformedRelocationConfigurationFailsBeforeRuntime()",
+      "oldV19VillageSaveIsRejectedAtomicallyAndReadableAfterRollback()",
+      "realDoorTradeDecorationsAndConsecutiveSaveReload()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.EquipmentShopPlaythroughTest": [
+      "catalogSeparatesStockAndPreservesAllPricesAndStartingGear()",
+      "realIndoorCounterAndPharmacyTradeWithoutPlotAndRoundTrip()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.EventFixturesTest": [
+      "actualFixturePortalRoundTripAndDiagnosticReset()",
+      "fixturesValidateAndRegionTilesAreReachableExceptIntentionalWall()",
+      "smallMapReservationConflictPreservedThroughActualCoordinator()",
+      "timerFixtureRunsWithoutMovementLock()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.EventInspectorTest": [
+      "inspectorObservesDialogueAndDropsOldContextOnTransfer()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ExperimentMapTest": [
+      "eachSpawnHasIntentionalDecorationAndForegroundOverlap()",
+      "fixturesAreInBoundsAndImmutable()",
+      "treeNpcAndHouseHaveGeometricFrontAndBackOverlap()",
+      "variantsKeepIdsAndAnchors()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ExplorationCameraTest": [
+      "cameraCentersMapsSmallerThanItsViewportAndCullsOnlyExistingTiles()",
+      "cameraClampsAtEveryEdgeOfALargeMap()",
+      "cameraFollowsPlayerSmoothlyWithinTheSameMapLoad()",
+      "largeMapUsesAStableViewportInsteadOfScalingTheWholeMapToFit()",
+      "mapTransferSnapsCameraToTheNewMapInsteadOfSweepingAcrossWorlds()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ExternalMapLeaderContentTest": [
+      "fixtureNeverChangesBundledContent()",
+      "newExternalCompanionCanLeadAcrossEventsMapsBattleAndDiskSaves()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ExternalPresentationCandidateTest": [
+      "herbAndInventoryArtCoexistAndMixedLegacyKeysStillFail()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.FamilyLetterQuestContentTest": [
+      "acceptChecksActualPartyAtEachInteraction()",
+      "acceptFromEveryLegalApproachKeepsEarlierScopeAndPersistsLetterAcrossMaps()",
+      "actualCompanionDepartureBlocksEveryNewSceneAndRejoinResumes()",
+      "blockedDeparturePreservesLetterAndCommittedWorldNpcPosition()",
+      "cancelledOrRejectedAcceptRollsBackLongScopeAndDoesNotAcquireLetter()",
+      "cancelledOrRejectedDeliveryPreservesLetterAndPriorScopes()",
+      "deliverFromEveryLegalApproachReleasesLetterAndOnlyOwnScopes()",
+      "deliverRequiresCurrentPartyAndCanResumeWithoutDeliveryScope()",
+      "directInquiryDoesNotRequireEitherClueAndDoesNotReopenThem()",
+      "optionalReportUsesActualPartyAndPersistsIndependentlyOfCompletion()",
+      "productionExposesCompleteFamilyLetterQuestOnlyAfterInvestigation()",
+      "rejectedCommitDoesNotConsumeStartOrOverrideEarlierLeader()",
+      "startAndBothOptionalCluesUseActualInputAndPreserveLeaderAndResources()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.FormalChestContentTest": [
+      "actualInstalledV20SaveUpgradesOpensOnceAndRollsBackOriginal()",
+      "frozenV20AndV21OnlyChangeThreeManifestFilesAndOneMapTile()",
+      "fullInventoryDoesNotConsumeChestAndCanRetryAfterSpaceIsAvailable()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.FormalRecruitmentContentTest": [
+      "frozenV21AndProductionV22DifferOnlyByExactApprovedEventAndRevision()",
+      "installedV21BeforeAndAfterRecruitmentUpgradeAndV22SaveRollsBack()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.GameMessagePresentationTest": [
+      "everySeverityKeepsItsDistinctAccentForTextAndBorder()",
+      "severityNeverAddsOrStripsWordsFromTheMessageBody()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.GeneratedWaveFileTest": [
+      "allGeneratedTracksEffectsAndRainFitBoundedMemoryAndKeepWavBytes()",
+      "independentReopenableStreamsAndDefensiveCopy()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.GridInspectorTest": [
+      "projectsLiveOccupantsAndClipsEveryLayerAcrossMaps()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.HerbCandidateTest": [
+      "cancellationBeforeCommitLeavesPlantAvailable()",
+      "oneTileWorldImageHasBottomCenterAnchorAndRequiresItsOwnFile()",
+      "rejectedCommitLeavesPlantAvailable()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.HistoricalV19Test": [
+      "currentV20ContainsOnlyTheApprovedShopPromotion()",
+      "frozenPackMatchesPinnedGitBlobsAndInstallsIndependently()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.HudLayoutTest": [
+      "extremeSizeAndInvalidScale()",
+      "logicalGeometryScalesWithoutChangingWithResolutionAlone()",
+      "observedMaximizedWindowAndSmallWindow()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.IconArtPlanTest": [
+      "actualBattleMenuUsesStableAbilityIdentityWithoutChangingCommands()",
+      "contentCanReuseAnIdAcrossIndependentItemAndSkillNamespaces()",
+      "contentOnlyIconsPreserveRulesSaveAndRollback()",
+      "legacyArtKeysAreEquivalentAndCannotMixWithIndependentPresentation()",
+      "wrongReferencesDuplicateFieldsAndTypesRejectInstallation()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.InnKitchenPrototypeTest": [
+      "blockedWaiterReturnSurvivesSaveAndResumesWithoutPushingPlayer()",
+      "playerCanEnterSaveRestoreAndReturnWithoutPortalBounce()",
+      "serviceAccessPreservesTheHallAndKitchenWorkingSpace()",
+      "waiterCrossesAndReturnsInRealContentWithoutMovingPlayer()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.InstructionReferenceTest": [
+      "everyExternalSwitchLabelHasExactlyOneCurrentReferenceRow()",
+      "expressionOnlyAtomAndOperatorsAreDocumentedSeparately()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.IntegratedPlaytestTest": [
+      "damagedCandidateCannotMixWithAnotherOrFallbackToBundled()",
+      "previousArtReceivesCurrentScriptAndOriginalStaysIntact()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.InteriorDoorCandidateTest": [
+      "onlyFourCounterFrontCellsBecomeWalkable()",
+      "walkThroughAllInteriorsWithOriginalArrivals()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ItemPresentationTest": [
+      "allCategoriesHaveDistinctAccentsWithoutChangingDetailTextOrQuantityMeaning()",
+      "equipmentChangeColorsOnlyParenthesizedDeltaAndLeavesValuesUnchanged()",
+      "equipmentMarksKeepTextAndSignedChangesInSeparateMeasuredCells()",
+      "equipmentSelectionLabelsEffectsAndPreservesEquipAndRemovePreview()",
+      "everyEquipmentAttributeUsesDirectionalArrowAndFontRequiresGlyph()",
+      "fullHpMedicineRemainsVisibleAndWeaponPreviewDoesNotMutate()",
+      "spareCopyRemainsInBagAndSaveRoundTripPreservesOwnership()",
+      "unrestrictedAndUndiscoveredWearersHaveDistinctLabels()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.MapObjectContentTest": [
+      "bundledHerbAppearsOnlyWhenCollectibleAndNeverRegrowsAfterCollectionOrDelivery()",
+      "candidateHerbUsesItsOwnWorldSpriteForTheSameQuestLifecycle()",
+      "externalObjectFollowsRealQuestActivationDialogueCompletionAndSave()",
+      "externalObjectParserRejectsInvalidImageEventTileGuardAndCollision()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.MedicineQuestContentTest": [
+      "actualDepartureBlocksBothScenesButRejoiningPreservesTheQuest()",
+      "bundledProductionCompletesFullQuestAndKeepsResourcesAndRepeatableDialogue()",
+      "cancelledOrRejectedFinalTransitionRollsBackGuideAndRetainsHerb()",
+      "clueAndCollectionUseRealInputAndPreserveGuideAcrossMapsAndSaves()",
+      "deliveryReleasesOnlyItsOwnScopesAndAtomicallyMovesCustomerAndHerb()",
+      "deliveryRequiresActualCompanionAndCanResumeAfterDeparture()",
+      "missingCompanionBlocksClueAndCollectionAndRejoinCanResumeGuide()",
+      "pharmacyExteriorCompanionWalksFromLeaderBeforeFirstLineFromEveryApproach()",
+      "productionQuestUsesRealMapInputAndPreservesEarlierLeaderAndResources()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.MovementDriverTest": [
+      "heldDirectionUsesRemainingTimeAndCannotCrossObstacle()",
+      "latestTapBufferedReverseAndReleaseStops()",
+      "newMapDriverHasNoOldProcessesOrInput()",
+      "npcAnchorChangesBeforeLogicalTileAndSortUsesIt()",
+      "sameElapsedTimeAtMultipleFrameRates()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.MovementTimingTest": [
+      "normalAndSlowAcrossFrameSchedules()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.NaturalBoundaryCandidateTest": [
+      "actualInstalledV18UsesGuardedRouteAndCanRollBackAndReactivateV17Save()",
+      "formalSevenMapAuditReproducesA1CountsWithoutTreatingStaffSpaceAsDefect()",
+      "installedFormalV18UsesExactApprovedCandidateAndKeepsV17Geometry()",
+      "isolatedOutdoorBoundariesHaveWaterOrTreeCoverageAndPreserveEverySpatialCell()",
+      "offsetSeamMatchesTerrainAndOneAuthoredGroveHasTwoNonOverlappingClips()",
+      "realGuardedTransferMovementAndDiskSaveStillUseOriginalPortals()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.NeighborMapProjectionTest": [
+      "cameraAtBothOriginalPortalsExposesAtMostHalfViewportAndSnapsOnTransfer()",
+      "partialCoverageKeepsHorizontalBoundsAndViewportSizesRemainBounded()",
+      "reciprocalSourceOnlySeamDoesNotChangeAnyLogicalSpatialDataOrPortal()",
+      "rejectsUnknownSelfMissingReciprocalWrongOffsetAndNonOverlappingLinks()",
+      "sameTileUsesSameAtlasAndWorldOffsetInBothDirectionsWithoutDrawingInsideActiveMap()",
+      "unconfiguredBundledMapsRetainOriginalCameraAndHaveNoNeighborTiles()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ObstacleIntegrationTest": [
+      "mapLoadClearsActionEvidenceButRetainsProjectedState()",
+      "pendingNpcStepSettlesBeforeCloseAndFailedOnceCanBeRetried()",
+      "realMovementDetoursThenCrossesAndReloadsOnOpenTileWithoutPublishingInvalidSave()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ObstacleStoryTest": [
+      "dependenciesUseFlagPolarityAndAuditRecognizesCollisionReads()",
+      "liveDiagnosticsReadEffectiveObstacleWithoutMutatingSession()",
+      "liveScanDetectsSeparationThatStaticGeometryCannotSee()",
+      "realReplayRequiresActualActionAndPreservesOnceOnCancel()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.OpeningCinematicTest": [
+      "distantMovingShadowPreservesLegacyTimingAndOtherShots()",
+      "innGaitRemainsDistanceBasedAndIndependentOfFrameSize()",
+      "rainyApproachCyclesEachTravelledTileWithoutChangingShotMotion()",
+      "rejectsInvalidTimeAndKeepsAllFramesWithinVisualRanges()",
+      "thunderIsEmittedExactlyOnceAndSkipDoesNotEmitIt()",
+      "timelineMovesFromRainyVillageToInnThenMorningCard()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.PartyMembershipContentTest": [
+      "actualPartyChangesAndDiskRestoresSelectEligibleBranchWithoutConsumingOnce()",
+      "rejectsUnknownAndDisplayNameAtExternalLoad()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.PartyTempoTest": [
+      "comparePartySizeAndHealingAtTheActualMpBoundary()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.PharmacyCounterPlaytestRegressionTest": [
+      "confirmFromAisleThenDeliverOnClearedFloor()",
+      "confirmOnClearedFloorThenDeliverFromAisle()",
+      "leftCounterEdgeAfterOptionalMainInquiry()",
+      "leftCounterEdgeWithoutOptionalMainInquiry()",
+      "leftSideFloorApproachWithoutOptionalMainInquiry()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.PharmacyCustomerLifecycleCandidateTest": [
+      "actualQ02RoundTripRetainsUniqueCustomerAndOriginalEconomy()",
+      "bothPassagesAreValidatedByActualCatalogAndPlayerDoorsStaySeparate()",
+      "customerActuallyLeavesBeforePrivateLinesAndOriginalCleanupRestoresExternalLeader()",
+      "invalidSceneTailOrGuardCannotDeliverAndCanRetryAfterDisk()",
+      "rejectedEntranceOrDeliveryDoesNotMoveCustomerAcrossOrConsumeQuestState()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.PlaytestAuditTest": [
+      "brokenAndOneWayLinksIdentifyTheEventOrAffectedMap()",
+      "physicalRoutesCoverBundledAndIntegratedContent(Path)",
+      "rejectsAmbiguousNamesAndUnlistedOrMissingImagesBeforeInstallation()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.PlaytestCompatibilityTest": [
+      "damagedOrForeignSlotsCannotReplaceLiveProgressOrManualSave()",
+      "presentationSavesResumeInIntegratedPackWithoutRepeatingRewards()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.PlaytestEntryTest": [
+      "integratedReplayResumesEverySafePointAndStillReachesEnding(Path)",
+      "shortcutsAreExactAndOrdinaryStartsHaveNoSnapshot()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.PossessionGateTest": [
+      "badIdsWrongKindsAndMissingArgumentsFailBeforePlay()",
+      "companionEquipmentDoesNotUnlockHeroBranch()",
+      "heroGearAndBagDriveOppositeBranchesAcrossRealSaves()",
+      "partyPresenceDoesNotSubstituteForProtagonistGearAndExtraCopyCounts()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.PresentationFileTest": [
+      "independentPresentationMatchesLegacyAndValidatesSceneReferences()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.QuestHandoffTest": [
+      "childLeadsFromEveryReachableSideAndOnlyOneRewardSurvivesReload()",
+      "customerAlreadyAtCounterWhenPlayerFollowsAndReenters()",
+      "elderAlreadyWaitingOutsideThenAtHome()",
+      "motherWaitsAtHomeOnFirstOutdoorFrameAndAfterRestoring()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.RecruitmentCandidateTest": [
+      "allFourInvestigationRoutesReachExistingEndingInCandidate()",
+      "rejectedGuardLeavesSoloSaveAndRealRetryJoinsWithoutConsumingOnceEarly()",
+      "visibleMutualDecisionPrecedesExactlyOneMembershipCommitAndCrossReadsV21()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.RenderEntityTest": [
+      "boundsUseAnchorAndAllParts()",
+      "fartherGroundYDrawnFirstAndTiesUseId()",
+      "movingAcrossAnchorReversesOrder()",
+      "visualHeightDoesNotChangeSortKey()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ResourceFeedbackPlaybackTest": [
+      "briefInputHoldIsIndependentOfVisibleTimeAndOnlyForNormalExplorationMessages()",
+      "clearedPresentationCannotReplayOnRestoreOrContextChange()",
+      "fullStackCoalescesIdenticalFeedbackWithoutDroppingCountsOrShorteningTime()",
+      "labelsUseCommittedAmountsAndTheSameItemAndMoneyVocabulary()",
+      "playbackShowsIdenticalReceiptsSeparatelyAndExpiresWithoutInput()",
+      "staggeredRowsExpireIndependentlyAndOverflowReceivesItsOwnFullTwoSeconds()",
+      "typedWarningsAndErrorsAreVisibleAlongsideRealReceiptsWithoutReplacingEither()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ResourceTransactionIntegrationTest": [
+      "replayShowsUnavailableChoiceAndActualAtomicCommitOutcomes()",
+      "rewardFundsRetryAndPaidLearningSurvivesBattleAndDiskRoundTrip()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.SceneArtPlanTest": [
+      "externalClipPlacementsAndStoryIconsReuseValidSharedImageRegions()",
+      "installAndRollbackPreserveTheOriginalDiskSaveAndDefaultArt()",
+      "invalidReferencesFramesAndTargetsFailBeforeInstallation()",
+      "legacySceneKeysWorkAndCannotMixWithIndependentPresentation()",
+      "screenCueLoadsFromExternalScriptAndRejectsInvalidStrength()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.ShopMarkerPlaythroughTest": [
+      "actualEquipmentShopLabelDoesNotFollowDifferentReadyTiles()",
+      "actualEquipmentSingleCounterRejectsIndoorSideTargets()",
+      "actualPharmacyMarkersFollowDialogueTradeAndSaveReload()",
+      "pharmacyMainAndSideRegionsRemainSeparateFromCentralTrade()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.SkillLearningIntegrationTest": [
+      "companionLearningRemainsStoredWhileUnavailableAndReturnsOnRejoin()",
+      "isolatedChoicesReplayAndAuthorToolsFollowActualLearning()",
+      "learnedSkillsFightAndPersistAcrossGrowthAndRealDiskRestore()",
+      "transactionAuthorToolsAndReplayUseActualAtomicOutcomes()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StagePresentationTest": [
+      "everyNamedLeadLineHasStableIdentity()",
+      "firstDiagnosisBeforeJoiningUsesIdentityAndClearsForChild()",
+      "formationsLeaveCommandsRailsAndOpponentsClearDuringLunge()",
+      "mirroredFootAndSourceFrameSurviveEnlargement()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StaticImageAssetsTest": [
+      "invalidExplicitConfigurationAndPngAreRejected()",
+      "regionsShareImagesAndSupportDifferentProductionAndDrawSizes()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryAccessTest": [
+      "actorAndCounterAreAuditedSeparatelyInBothPacks(Path)",
+      "candidateOnlyRemovesThreeUnobservedLinesAndRetainsAllRouteEvidence(Path)",
+      "wallsDiagonalsAutomaticRegionsAndAdditionalSpawnsAreDistinct()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryArtPlanTest": [
+      "everyMapActorAndEncounterHasAnArtRole()",
+      "frameChoiceDependsOnLogicalStepNotFrameRate()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryAudioAssetsTest": [
+      "canonicalPcmValidatesStereoAndRejectsHeaderMismatches()",
+      "externalAudioUsesExactSourceBytesAndOptionalDefaults()",
+      "invalidAudioBindingsAndPcmAreRejectedBeforeBackendStartup()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryAudioTest": [
+      "everyOriginalTrackAndCueIsBoundedDeterministicAndValidPcm()",
+      "modalScreensKeepAreaMusicAndBattleEndingHaveOwnThemes()",
+      "namedMusicAndAmbienceRespectModeAndSilence()",
+      "playbackEmitsImpactOnceAndSkipEmitsNothingFurther()",
+      "rainIsDeterministicBoundedPcmWithContinuousLoopBoundary()",
+      "rainRoutingFollowsStoryWeatherAndIndoorAttenuation()",
+      "thunderIsASeparateLongDeterministicRumbleCue()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryAuthorTest": [
+      "diagnosticMatchesFrontAndShowsEachMissingConditionWithoutConsumingEvents()",
+      "externalFileHasItsOwnReadOnlyInputAndChecksDiskState()",
+      "generatedSlotsRevealOccupancyAutomaticBattleAndAnActualChoice()",
+      "sampleRunsFromRealStartThroughKiteVictoryAndSave()",
+      "timelineSeparatesParallelOffsetsAndAuthoredWaitFromPlayerInput()",
+      "unknownAndMisleadingAssertionsFailAtTheirSourceLine()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryBrowserTest": [
+      "authoredTextCannotEndAnAttributeOrIntroduceMarkup()",
+      "externalReportLinksStayInsideDocumentAndNeverBorrowCoverage(Path)"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryContentBundleTest": [
+      "environmentRulesAndTimelineAudioReferencesLoadWithoutChangingBundledContent()",
+      "exportedContentCanChangeWithoutRecompilingAndDoesNotChangeBundledContent()",
+      "externalBattleReferencesAreCheckedBeforeStartingGame()",
+      "externalDialogueIconTagsLoadAndRejectUnknownWithoutChangingBundledContent()",
+      "externalParallelGroupLoadsAndRejectsNestedOrUnknownReferences()",
+      "externalSkillPresentationIsOptionalStrictAndDoesNotChangeRules()",
+      "incompatibleVersionDuplicateKeysAndTraversalAreRejected()",
+      "missingExternalFileNeverFallsBackToBundledResources()",
+      "openingTimelineIsExternalAndCannotMutateNewGameState()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryCoverageTest": [
+      "declaredEventsAndIdlePollingDoNotProduceCompletionEvidence()",
+      "eightRealJourneysRetainBranchAndDiskEvidence(Path)"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryIndexTest": [
+      "cyclesAreLocalAndNeverAssumedToProveDeadlock()",
+      "debugRoomIncludesChoiceChildrenAndRetainsActionNumbers()",
+      "indexMatchesEveryRealMapAndFindsTheFirstDiagnosisBothWays(Path)",
+      "onlyDefiniteConjunctionConflictsFail()",
+      "skillSourcesLinkExactCharacterAndSkillWithoutClaimingMandatoryDependency()",
+      "transactionOperandsAreIndexedOnceAndSourcesAreOnlyPossible()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryStateIntegrationTest": [
+      "debugReadsShareSnapshotAndRejectUnknownReferencesInDeadArms()",
+      "taskBranchProgressAndReadOnlyStateSurviveDiskRestore()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.StoryVerificationTest": [
+      "formalSavesInBothDirectionsAndBothSelfReads()",
+      "originalDAndBothIntegratedDirections()",
+      "removalChangesOnlyThreeDefinitionsAndLeavesOneDReference()",
+      "sameActorTextDriftIsVisibleAndDanglingCueFailsLoading()",
+      "stableIdsExposeOrderConditionsActionsAndLostPersistence()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.TaskInteractionProjectionPlaythroughTest": [
+      "actualMedicineQuestTargetsFollowStageAndSurviveSaveRestore()",
+      "familyLetterHintsFollowActualActorsAcrossMapChanges()",
+      "mainInvestigationAndKiteHintsAreExplicitAndDisappearAfterTheirEvents()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.TiledAtlasAssetsTest": [
+      "actualExternalAtlasBytesReachTheRenderPlanWithoutChangingCollision()",
+      "invalidOrWrongSizedPngFailsAtStartup()",
+      "tilesetReferencesMustStayInPackAndBeDeclared()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.TiledBlockoutMapTest": [
+      "allEightChapterMapsLoadWithExpectedDimensionsAndLayers()",
+      "chapterOneCatalogLoadsAllMapsAndValidatesNamedReturnSpawns()",
+      "eastBankDockAndWarehouseDoorAreConnected()",
+      "innHasWalkableRoutesToRestCounterAndInquiryPositions()",
+      "mapTransferPointsUseDeclaredPositionOrWallInteractionTriggers()",
+      "pharmacyHasWalkableRoutesToPatientAndShopCounter()",
+      "sharedTilesetAndAtlasArePackaged()",
+      "villageCreekIsBlockedExceptAtBridgeAndBuildingDoorsAreOnTheirWalls()",
+      "warehouseKeepsTheFullTenByEightConfrontationAreaOpen()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.UiRichTextTest": [
+      "actualGlyphLayoutWrapsColoredTextAtSameWidthAndRetainsColorAcrossRows()",
+      "knownUnclosedOrMismatchedTagsAreRejected()",
+      "multipleAndNestedColorTagsRestoreParentAndDefaultColor()",
+      "plainTextAndLiteralLibGdxBracketsRemainLiteral()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.VariableStoryTest": [
+      "diagnosticAndReplayReadsDoNotWriteAndSetAndSubtractAreParsed()",
+      "diskCompatibilityMatrix()",
+      "externalReplaySelectsTheRequestedPackWithoutEditingIt()",
+      "invalidSchemaReferencesOperandsAndComparisonsCannotLoad()",
+      "realInputCancellationTransferDiskReloadSecondCommitThenFallback()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.VillageBankSeamTest": [
+      "continuousBridgeSpansBothMapsOnAllThreeRoadRows()",
+      "horizontalTrackingStaysCenteredAtBothSpeedsAndInBothDirections()",
+      "originalGateDeniesThenOpensAndBothArrivalsSurviveSaveRestore()",
+      "seamPreservesEveryCollisionTileAndAllPortalAndSceneAnchors()",
+      "walkingApproachShowsActualPierTreeWaterAndVillageRoof()",
+      "walkingNorthAndSouthByEquipmentShopNeverChangesHorizontalFraming()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.VillageLivingSpaceCandidateTest": [
+      "isolatedHomeAndFacadesChangeOnlyDeclaredTilesAndNoExistingRouteIsDisconnected()",
+      "originalKiteMedicineRewardAndRepairPaymentStillUseRealEvents()",
+      "walkToWorkshopCannotEnterOrInteractAndOriginalElderHomeStillWorks()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.VillageLivingSpaceMigrationTest": [
+      "allTwelveFormerCandidateFootprintRealV18SavesLoadV19AndRollback()",
+      "formalV19ChangesOnlyThirtyTwoExistingBlockedExteriorTiles()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.VillageWestPathTest": [
+      "followBothBranchesAndRestoreAtRiverWithoutTransfer()",
+      "streamMatchesBlockedEdgeAndBothPathsRemainOpen()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.WeatherOverlayTest": [
+      "rainIsCosmeticBoundedAndSuppressedIndoors()"
+    ],
+    "engine-gdx/com.valuetodays.rpgnext.gdx.WhenIntegrationTest": [
+      "alternativeFlagsAreDependenciesButNotContradictions()",
+      "everyReferenceIsCheckedEvenInADeadArmAndFallbackCannotBeConditional()",
+      "npcPreviewExplainsShortCircuitAndOnlyOneExecutionConsumesOnce()",
+      "swordOnCompanionAloneDoesNotQualifyTheProtagonist()"
+    ]
+  }
+}
