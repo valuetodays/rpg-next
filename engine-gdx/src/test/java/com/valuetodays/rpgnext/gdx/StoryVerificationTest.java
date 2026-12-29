@@ -131,7 +131,7 @@ class StoryVerificationTest {
 
     @Test void separatesKiteBattleFromRewardsAndStoryContinuation() throws Exception {
         var lines = throughKite();
-        lines.addAll(List.of("battleDelta FIGHT mp/char_a -6", "battleDelta FIGHT mp/char_b 0",
+        lines.addAll(List.of("battleDelta FIGHT mp/char_a -3", "battleDelta FIGHT mp/char_b 0",
             "battleDelta FIGHT bag/herb 0", "battleDelta REWARD silver 0", "battleDelta REWARD xp/char_a 0",
             "drain", "battleDelta STORY mp/char_a 0", "battleDelta STORY silver 0", "saveReload"));
         StoryReplay.run("kite-delta.story", lines, root);

@@ -31,7 +31,7 @@ vitals char_a 1 48 12
 
 ```text
 battle kite_robbery
-battleDelta FIGHT mp/char_a -6
+battleDelta FIGHT mp/char_a -3
 battleDelta REWARD silver 0
 drain
 battleDelta STORY silver 0
