@@ -1,6 +1,6 @@
 # F20 · 地图动态障碍详细设计
 
-2026-12-28，F20.00 设计候选。前置 F19 已完成工程验收，基线 main `cefa8d051f5f8defa540c22e980f96a4260b6486`、[Main CI #825](https://github.com/valuetodays/rpg-next/actions/runs/52285303401) FULL SUCCESS、实际 163 XML / 785 项。见[总计划](f18-f20-engine-capabilities.md) §27–28。本文为待实施契约，不代表已经支持下列配置或指令。
+F20.01–04 已完成自动化工程验收，见 §23。以下保留 2026-12-28 设计基线。前置 F19 已完成工程验收，基线 main `cefa8d051f5f8defa540c22e980f96a4260b6486`、[Main CI #825](https://github.com/valuetodays/rpg-next/actions/runs/52285303401) FULL SUCCESS、实际 163 XML / 785 项。见[总计划](f18-f20-engine-capabilities.md) §27–28。当前语法见[指令手册](engine-instruction-reference.md)。
 
 ## 1. 目标与边界
 
@@ -16,7 +16,7 @@
 
 ## 3. 外置定义与状态
 
-每张地图可选零至 64 个障碍组，每组 1–64 个唯一格，仅用于控制通行。稳定组 ID 在地图内唯一，布尔旗标在有效内容目录全局唯一且专用于该组；同一地图组之间不能重叠。首期采用明确有限上限，避免无界输入；未来若有需求以测试修订上限。坐标按已有 tile 格式（x,y；格间分号），配置键示例（仅隔离示例、暂不可直接使用）：
+每张地图可选零至 64 个障碍组，每组 1–64 个唯一格，仅用于控制通行。稳定组 ID 在地图内唯一，布尔旗标在有效内容目录全局唯一且专用于该组；同一地图组之间不能重叠。首期采用明确有限上限，避免无界输入；未来若有需求以测试修订上限。坐标按已有 tile 格式（x,y；格间分号），配置键示例（隔离示例）：
 
 ```properties
 map.trial.obstacles=gate
@@ -156,3 +156,13 @@ base `4d709196422eb9f50be5ec1fad584daf1b02f5c5`，head `7092667de11b6115fc34f147
 ## 22. F20.04 候选
 
 F20.04 候选：隔离章节加载真实输入、绕行、确认取消、ONCE 重试、整组 NPC 预留稳定后拒绝关闭、移出重试、站在开放格实际磁盘存读、非法关闭存档拒绝且原会话不变、换图及新局。回放分离跨图持久状态与单次加载动作历史。结合既有 Core 预留、路线、闭门邻格交互及世界 NPC 回归，新增 3 项 GDX 测试，预计 168 XML / 824，待精确 PR 和独立 Main FULL。工程验收后才启动 F21，正式内容、图片、数值、人工试玩及既定延期项不变。
+
+## 23. F20.04 独立工程验收
+
+F20.04 [PR #306](https://github.com/valuetodays/rpg-next/pull/306) 已合并，精确 [PR CI #842](https://github.com/valuetodays/rpg-next/actions/runs/52424929699) 与独立 [Main CI #843](https://github.com/valuetodays/rpg-next/actions/runs/52425854237) 均 FULL SUCCESS，main `d58b665c5a1c3de8c8d33d40ed29ef5e9cfadde8`。两轮各 168 XML、824/824（Core 370、GDX 454），零失败、错误、跳过，原 821 个测试标识全部保留，新增 3 项。PR/Main 标识一致，F15 共 205 条输出排序后与基线一致。plan、Windows 五阶段、scope audit、build 成功，errors=[]。两种路径的桌面验证均受 WGL/OpenGL 限制 BLOCKED_ENVIRONMENT，Unicode self-check PASS，未执行玩家验收。
+
+base `2f27c61e998855efc519260ae481e6c7f3bf0a94`，head `3af6ea175f676fe41f5532ae25d89e3e47695feb`，preview `19c05ec65389483f17f0b68ba0ddd327f39c173c`。已下载并核对 SHA-256，按 XML / plan / audit / desktop 顺序，PR 18103874412 / 18104576388 / 18104886528 / 18104243733，Main 18105216079 / 18104393553 / 18104202936 / 18103299249。 [独立实证](https://github.com/valuetodays/rpg-next/pull/306#issuecomment-8170652015)。
+
+## 24. F21.01 候选
+
+F19 及 F20 已通过自动化工程验收。F21.01 启动，纯测试侧 DamageResearchTest 对照正式引擎 640 组合成单次命中，记录六种模型/参数的 3840 行 CSV。新增 3 项 GDX 测试，预计 169 XML / 827，待精确 PR 和独立 Main FULL。F21.02 真实路线配对及 F21.03 报告尚未实施。正式公式、内容 v22、综合试玩版、数值、图片及延期项不变。
