@@ -60,11 +60,10 @@ class DamageStressTest {
         }
     }
 
-    @Test void fullFactorialDuelsRequireM0EqualityBeforeChangingFormula() throws Exception {
+    static List<DamagePairTest.Sample> scenarios(List<String> prefixes) throws Exception {
         var bundle = StoryContentBundle.load((Path) null);
         assertEquals("chapter-01-classified-v22", bundle.manifest().revision());
         var cases = new ArrayList<DamagePairTest.Sample>();
-        var prefixes = new ArrayList<String>();
         for (int level = 1; level <= 3; level++) {
             for (var gear : Gear.values()) {
                 for (int mp : List.of(0, 2, 3, -1)) {
@@ -85,6 +84,12 @@ class DamageStressTest {
         }
         assertEquals(480, prefixes.size());
         assertEquals(960, cases.size());
+        return List.copyOf(cases);
+    }
+
+    @Test void fullFactorialDuelsRequireM0EqualityBeforeChangingFormula() throws Exception {
+        var prefixes = new ArrayList<String>();
+        var cases = scenarios(prefixes);
         var rows = new ArrayList<String>();
         try (var isolated = new IsolatedDamageEngine(root)) {
             assertEquals(Model.M0, Model.values()[0]);
