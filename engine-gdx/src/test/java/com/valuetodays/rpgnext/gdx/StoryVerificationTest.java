@@ -80,4 +80,45 @@ class StoryVerificationTest {
     @Test void originalDAndBothIntegratedDirections() throws Exception {
         StoryCompatibility.integrated(root);
     }
+
+    @Test void replayChecksCharacterResourcesAcrossReload() throws Exception {
+        var checks = List.of("vitals char_a 1 48 12", "knows char_a slash true",
+            "knows char_a wind false", "poisoned char_a false");
+        var lines = new ArrayList<>(checks);
+        lines.add("saveReload");
+        lines.addAll(checks);
+        StoryReplay.run("resources.story", lines, root);
+    }
+
+    @Test void replayChecksRecruitedMemberAfterBattleAndReload() throws Exception {
+        var lines = new ArrayList<>(StoryReplay.sample());
+        int save = lines.lastIndexOf("saveReload");
+        assertTrue(save > lines.indexOf("battle kite_robbery"));
+        var checks = List.of("knows char_b heal true", "poisoned char_b false", "knows char_a slash true");
+        lines.addAll(save, checks);
+        lines.addAll(checks);
+        StoryReplay.run("recruit.story", lines, root);
+    }
+
+    @Test void replayRejectsMissingMembersAndUnknownSkillsEvenForNegativeAssertions() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        for (var line : List.of("poisoned nonexistent false", "knows char_b heal false",
+                "knows char_a unknown_skill false", "knows char_a slash yes", "vitals char_a 1 48")) {
+            var error = assertThrows(AssertionError.class,
+                () -> StoryReplay.run("bad.story", List.of("# probe", line), root, bundle));
+            assertTrue(error.getMessage().contains("bad.story:2 [M01] " + line));
+        }
+    }
+
+    @Test void replayIdentifiesWhichCharacterValueDiffers() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var cases = Map.of("vitals char_a 2 48 12", "Level", "vitals char_a 1 47 12", "HP",
+            "vitals char_a 1 48 11", "MP", "knows char_a slash false", "Known skill",
+            "poisoned char_a true", "Poison");
+        for (var entry : cases.entrySet()) {
+            var error = assertThrows(AssertionError.class,
+                () -> StoryReplay.run("wrong.story", List.of(entry.getKey()), root, bundle));
+            assertTrue(error.getMessage().contains(entry.getValue()), error::getMessage);
+        }
+    }
 }

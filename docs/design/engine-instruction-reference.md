@@ -6,6 +6,25 @@
 
 可用 [F12 事件索引、逻辑审查和离线浏览器](f12-story-authoring.md) 追查条件读写与真实路线覆盖。
 
+### F13 · 剧情重放中的角色断言
+
+以下仅用于开发工具 storyReplay 的 UTF-8 场景文件。以 v22 新游戏为例，存读档前后都可检查。
+
+```text
+vitals char_a 1 48 12
+knows char_a slash true
+knows char_a wind false
+poisoned char_a false
+saveReload
+vitals char_a 1 48 12
+```
+
+- `vitals 身份 等级 当前HP 当前MP` 逐项精确比较十进制整数。
+- `knows 身份 武学ID true|false` 检查成长和独立习得合并后的武学。未定义技能即使期望 false 也会报错。
+- `poisoned 身份 true|false` 检查持久中毒状态。布尔值须小写。
+
+在 EXPLORING 模式读取已取得角色的永久身份，离队但保留在名册中的角色也可检查。在队状态另用 `party char_b true`。尚未取得或不存在的身份会失败。检查战后结果时先完成 battle 和后续 drain。失败报告包括文件、行号、地图和原指令。上述操作不能修改状态，也不能写入正式事件配置。
+
 ### F14.01 · 组合事件条件
 
 保留必填的 conditions 行，可为空。可选的 when 与原有条件同时生效。示例片段要求 char_a 在队，并且永久主角装备了剑或共享背包有剑，且尚未帮助孩子。

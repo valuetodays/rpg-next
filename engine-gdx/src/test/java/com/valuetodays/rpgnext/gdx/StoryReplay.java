@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.battle.BattleEngine.Status;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.content.SaveFile;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
@@ -14,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** UTF-8 test scripts. The script has no file, state mutation or arbitrary code primitives. */
 public final class StoryReplay {
     private static final Map<String, Integer> ARITY = Map.ofEntries(
+        Map.entry("vitals", 4), Map.entry("knows", 3), Map.entry("poisoned", 2),
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
         Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("saveReload", 0),
@@ -113,6 +115,7 @@ public final class StoryReplay {
                         assertEquals(a[1], game.runtime().battleRequest().encounterId());
                         p.fight(true);
                     }
+                    case "vitals", "knows", "poisoned" -> checkCharacter(game, a);
                     case "saveReload" -> p.roundTrip(root.resolve("round-trip.sav"));
                     case "map" -> assertEquals(a[1], p.map());
                     case "mode" -> assertEquals(GameSession.Mode.valueOf(a[1]), game.mode());
@@ -177,6 +180,25 @@ public final class StoryReplay {
         }
         assertTrue(p.game.canSave(), "Unfinished scene in " + name);
         System.out.println("F13_REPLAY " + name + " steps=" + count + " map=" + p.map());
+    }
+
+    private static void checkCharacter(GameSession game, String[] args) {
+        assertEquals(GameSession.Mode.EXPLORING, game.mode(), "Expected settled character state");
+        var member = game.characterByIdentity(args[1]).orElseThrow(
+            () -> new IllegalArgumentException("No acquired character: " + args[1]));
+        switch (args[0]) {
+            case "vitals" -> {
+                assertEquals(Integer.parseInt(args[2]), member.level(), "Level");
+                assertEquals(Integer.parseInt(args[3]), member.hp(), "HP");
+                assertEquals(Integer.parseInt(args[4]), member.mp(), "MP");
+            }
+            case "knows" -> {
+                assertTrue(game.content().battle().skills().containsKey(args[2]), "Unknown skill: " + args[2]);
+                assertEquals(truth(args[3]), member.hasSkill(args[2]), "Known skill");
+            }
+            case "poisoned" -> assertEquals(truth(args[2]), member.statuses().contains(Status.POISON), "Poison");
+            default -> throw new IllegalArgumentException("Unknown character assertion");
+        }
     }
 
     private static RuntimeCoordinator awaitChoice(ChapterOnePlaythroughTest.Playthrough p) {
