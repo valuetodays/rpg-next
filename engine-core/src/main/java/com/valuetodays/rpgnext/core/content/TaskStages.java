@@ -1,14 +1,17 @@
 package com.valuetodays.rpgnext.core.content;
 
+import com.valuetodays.rpgnext.core.event.EventCatalog;
+import com.valuetodays.rpgnext.core.event.EventDefinition;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** F22.01 executable design. The production journal and its save contract are unchanged. */
-record TaskStages(String start, String failure, List<Stage> stages) {
-    enum Rule { ALL, ANY, ONE }
+/** Ordered groups, derived entirely from plot flags. */
+public record TaskStages(String start, String failure, List<Stage> stages) {
+    public enum Rule { ALL, ANY, ONE }
     enum State { NOT_STARTED, ACTIVE, COMPLETE, FAILED }
     record View(State state, int stage, List<String> pending) {
         View {
@@ -16,8 +19,8 @@ record TaskStages(String start, String failure, List<Stage> stages) {
         }
     }
 
-    record Stage(Rule rule, List<String> flags) {
-        Stage {
+    public record Stage(Rule rule, List<String> flags) {
+        public Stage {
             Objects.requireNonNull(rule);
             flags = List.copyOf(flags);
             if (flags.isEmpty()) {
@@ -26,7 +29,7 @@ record TaskStages(String start, String failure, List<Stage> stages) {
         }
     }
 
-    TaskStages {
+    public TaskStages {
         stages = List.copyOf(stages);
         if (stages.isEmpty()) {
             throw new IllegalArgumentException("Missing stages");
@@ -46,6 +49,52 @@ record TaskStages(String start, String failure, List<Stage> stages) {
     private static void register(Set<String> ids, String id) {
         if (id.isBlank() || !ids.add(id)) {
             throw new IllegalArgumentException("Invalid or repeated flag: " + id);
+        }
+    }
+
+    Set<String> owned() {
+        var result = new HashSet<String>();
+        if (start != null) {
+            result.add(start);
+        }
+        if (failure != null) {
+            result.add(failure);
+        }
+        stages.forEach(s -> result.addAll(s.flags()));
+        return Set.copyOf(result);
+    }
+
+    // Prove each possible write against a complete precondition. GameProgress rechecks it at commit.
+    void validateWriters(EventCatalog catalog) {
+        var keys = owned();
+        var unwritten = new HashSet<>(keys);
+        for (var map : catalog.maps().values()) {
+            for (var event : map.events()) {
+                for (var action : event.actions()) {
+                    if (java.util.Collections.disjoint(keys, EventDefinition.writtenFlags(action))) {
+                        continue;
+                    }
+                    if (!(action instanceof EventDefinition.CommitFlags commit)
+                        || !keys.containsAll(commit.updates().keySet())
+                        || !commit.expected().keySet().containsAll(keys)
+                        || event.actions().stream().anyMatch(a -> a != action && !(a instanceof EventDefinition.Say))) {
+                        throw new IllegalArgumentException("Unsafe staged task writer: " + event.id());
+                    }
+                    for (var entry : commit.expected().entrySet()) {
+                        var guard = new EventDefinition.FlagCondition(entry.getKey(), entry.getValue());
+                        if (!event.conditions().contains(guard)) {
+                            throw new IllegalArgumentException("Missing task guard: " + event.id() + "/" + entry.getKey());
+                        }
+                    }
+                    var projected = new HashMap<>(commit.expected());
+                    projected.putAll(commit.updates());
+                    advance(commit.expected(), projected);
+                    unwritten.removeAll(commit.updates().keySet());
+                }
+            }
+        }
+        if (!unwritten.isEmpty()) {
+            throw new IllegalArgumentException("Missing staged task writers: " + unwritten);
         }
     }
 

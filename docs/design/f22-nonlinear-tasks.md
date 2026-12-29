@@ -10,7 +10,7 @@ F22.00–01 非线性任务设计与隔离原型，见 docs/design/f22-nonlinear
 
 ## 2. F22.01 可执行契约
 
-[TaskStages](../../engine-core/src/test/java/com/valuetodays/rpgnext/core/content/TaskStages.java) 和[测试](../../engine-core/src/test/java/com/valuetodays/rpgnext/core/content/TaskStagesTest.java) 只在测试源集中。以旗标为唯一持久事实，没有第二套任务进度。未声明起始旗标表示默认开始，未声明失败旗标则无失败入口。任务内起始、失败及所有目标旗标必须非空且互异。
+[TaskStages](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/content/TaskStages.java) 和[测试](../../engine-core/src/test/java/com/valuetodays/rpgnext/core/content/TaskStagesTest.java) 只在测试源集中。以旗标为唯一持久事实，没有第二套任务进度。未声明起始旗标表示默认开始，未声明失败旗标则无失败入口。任务内起始、失败及所有目标旗标必须非空且互异。
 
 | 阶段 | 满足条件 | 已写入的目标 |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ F22.00–01 非线性任务设计与隔离原型，见 docs/design/f22-nonlinear
 | F22.04 投影与工具 | 明确 TASK_STATE、TASK_STAGE、未完成目标列表、任务日志、依赖审查、重放与手册的一致语义。现有条件不能静默改变含义 |
 | F22.05 隔离验收 | 覆盖两种顺序、互斥、失败、拒绝回退、读档重试、奖励一次性和旧包完整回归。正式启用与玩家验收单列 |
 
-开始生产接入前确认失败是否永久、是否允许重新选路和哪些任务允许失败。当前不修改 v22、综合试玩版、战斗公式、图片和延期项。
+本次按用户同意继续时的推荐方案推进，范围见 §5。当前不修改 v22、综合试玩版、战斗公式、图片和延期项。
 
 ## 4. F22.00–01 工程验收
 
@@ -44,3 +44,13 @@ F22.00–01 [PR #332](https://github.com/valuetodays/rpg-next/pull/332) 已合�
 两轮 TaskStagesTest 的 XML 均记录 128 份临时快照成功往返，原型校验 15 份有效、113 份无效。225 对状态变化接受 31 对（16 对推进、15 对不变），拒绝 194 对。拒绝发生在候选任务语义检查中。未验证生产会话接入，未新增外置指令。
 
 base dd7a965cdf0b6d662a8495882d5b44a24a965efa，head a992b2ed798ae9d6f57c9cc581a6514fe7afaf9c，preview 1aa96e17daa2187d7c53f73c2c072ae91bf9f803。按 XML / plan / audit / desktop 顺序，PR 18132971946 / 18132147453 / 18133360935 / 18132118557，Main 18132044538 / 18133217380 / 18133607226 / 18132987449。两轮均校验 SHA-256 并独立执行 F21.09 检查器。
+
+## 5. F22.02 外置定义与受保护的写入
+
+F22.02 外置分阶段支线加载与写入校验。主线保留线性流程，支线可显式失败，互斥选择只可读旧档改选。新增 GDX 3 项，预计 179 XML / 860 项，待双轮 FULL。见 docs/design/f22-nonlinear-tasks.md。
+
+原型移入生产 Core，保留 7 项枚举测试。沿用 GameSession 读档日志校验，不增加存档字段。仅支线可用 stages。可选 failure 只接受显式失败，不能重接。失败或互斥确认后只能恢复整份旧存档。详见[手册](engine-instruction-reference.md)。
+
+每个写事件用完整 expected 和同值 conditions 声明前置状态。加载时验证提交前后状态，GameProgress 在提交前再核对守卫。仅允许末尾 COMMIT_FLAGS，之前仅可 SAY。禁止同时写其他旗标、直接发奖、共用日志物品、迁移、障碍或其他任务的旗标。一个阶段可同时完成多项。完整守卫配置量随并行目标增长，适合小型支线。存在写者不保证全部路线可达。
+
+隔离副本验证两种收集顺序、两条路线、失败、重载与无效配置。不改 v22、综合试玩版或战斗数据。依赖分析与全链审查仍需后续核对。

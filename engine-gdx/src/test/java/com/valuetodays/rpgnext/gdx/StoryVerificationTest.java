@@ -254,4 +254,107 @@ class StoryVerificationTest {
             "battleDelta REWARD bag/herb 1", "drain", "saveReload");
         StoryReplay.run("escape.story", lines, root, StoryContentBundle.load(pack));
     }
+
+    private static String stagedPack(Path pack) throws Exception {
+        StoryContentBundle.exportBundled(pack);
+        Path file = pack.resolve("content/chapter-01-map-content.properties");
+        String source = Files.readString(file).replace("story.tasks=", "story.tasks=probe,");
+        var extra = new StringBuilder("""
+
+            story.task.probe.name=Probe
+            story.task.probe.main=false
+            story.task.probe.start=
+            story.task.probe.failure=probe_failed
+            story.task.probe.stages=collect,route
+            story.task.probe.stage.collect.rule=ALL
+            story.task.probe.stage.collect.targets=a,b
+            story.task.probe.stage.collect.a.done=probe_a
+            story.task.probe.stage.collect.a.objective=Find A
+            story.task.probe.stage.collect.b.done=probe_b
+            story.task.probe.stage.collect.b.objective=Find B
+            story.task.probe.stage.route.rule=ONE
+            story.task.probe.stage.route.targets=east,west
+            story.task.probe.stage.route.east.done=probe_east
+            story.task.probe.stage.route.east.objective=Choose east
+            story.task.probe.stage.route.west.done=probe_west
+            story.task.probe.stage.route.west.objective=Choose west
+            """);
+        var events = new ArrayList<String>();
+        for (String edge : List.of("a0", "b0", "a2", "b1", "east3", "west3", "failed0")) {
+            String id = "probe_" + edge;
+            events.add(id);
+            int mask = Character.digit(edge.charAt(edge.length() - 1), 10);
+            var conditions = new StringJoiner(";");
+            var guards = new StringJoiner(";");
+            for (String flag : List.of("probe_a", "probe_b", "probe_east", "probe_west", "probe_failed")) {
+                boolean value = (mask & 1) != 0;
+                conditions.add((value ? "FLAG_TRUE:" : "FLAG_FALSE:") + flag);
+                guards.add(flag + ":" + value);
+                mask >>= 1;
+            }
+            String actor = switch (edge) {
+                case "a0", "a2", "east3" -> "net_mender";
+                case "failed0" -> "porter";
+                default -> "merchant";
+            };
+            String prefix = "map.M01.event." + id + ".";
+            for (String line : List.of("triggers=ACTOR:" + actor, "conditions=" + conditions,
+                    "actions=2", "action.1.type=SAY", "action.1.speaker=沈舟", "action.1.text=Probe",
+                    "action.2.type=COMMIT_FLAGS", "action.2.expected=" + guards,
+                    "action.2.updates=" + id.substring(0, id.length() - 1) + ":true",
+                    "repeat=ONCE", "priority=200", "lock=ALL")) {
+                extra.append(prefix).append(line).append('\n');
+            }
+        }
+        String data = source.replace("map.M01.events=", "map.M01.events=" + String.join(",", events) + ",") + extra;
+        Files.writeString(file, data);
+        return data;
+    }
+
+    @Test void stagedSideTaskSupportsBothOrdersAndBothRoutesAcrossReload() throws Exception {
+        Path pack = root.resolve("staged");
+        stagedPack(pack);
+        var bundle = StoryContentBundle.load(pack);
+        for (boolean firstA : List.of(true, false)) {
+            var lines = List.of("state TASK_STAGE:probe:1 TRUE",
+                firstA ? "talk net_mender probe_a0" : "talk merchant probe_b0", "drain", "saveReload",
+                "state TASK_STAGE:probe:1 TRUE",
+                firstA ? "talk merchant probe_b1" : "talk net_mender probe_a2", "drain", "saveReload",
+                "state TASK_STAGE:probe:2 TRUE",
+                firstA ? "talk net_mender probe_east3" : "talk merchant probe_west3", "drain", "saveReload",
+                "task probe COMPLETE", "state TASK_STAGE:probe:2 FALSE",
+                "flag probe_east " + firstA, "flag probe_west " + !firstA);
+            StoryReplay.run("staged.story", lines, root, bundle);
+        }
+    }
+
+    @Test void stagedFailurePersistsWithoutCompletingTheTask() throws Exception {
+        Path pack = root.resolve("failed");
+        stagedPack(pack);
+        StoryReplay.run("failed.story", List.of("talk porter probe_failed0", "drain", "saveReload",
+            "task probe FAILED", "state TASK_STATE:probe:FAILED TRUE", "state TASK_STAGE:probe:1 FALSE",
+            "flag probe_a false"), root, StoryContentBundle.load(pack));
+    }
+
+    @Test void invalidStagedPacksCannotReplaceLoadedJournal() throws Exception {
+        Path pack = root.resolve("bad");
+        String source = stagedPack(pack);
+        var loaded = StoryContentBundle.load(pack);
+        var task = loaded.chapter().journal().tasks().getFirst();
+        assertEquals(List.of("Find A", "Find B"), task.pending(Map.of()).stream().map(s -> s.objective()).toList());
+        assertEquals("Find B", task.view(Map.of("probe_a", true)).objective());
+        for (String broken : List.of(source + "\nstory.task.probe.steps=old\n",
+                source.replace("probe.main=false", "probe.main=true"),
+                source.replace("probe.failure=probe_failed", "probe.failure=never_written"),
+                source.replace("route.rule=ONE", "route.rule=MAYBE"),
+                source.replace("collect.b.done=probe_b", "collect.b.done=probe_a"),
+                source.replace("probe_a0.action.2.updates=probe_a:true", "probe_a0.action.2.updates=probe_east:true"),
+                source.replace("probe_east3.action.2.updates=probe_east:true",
+                    "probe_east3.action.2.updates=probe_east:true;probe_west:true"))) {
+            assertNotEquals(source, broken);
+            Files.writeString(pack.resolve("content/chapter-01-map-content.properties"), broken);
+            assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(pack));
+            assertEquals(1, task.activeStage(Map.of()));
+        }
+    }
 }

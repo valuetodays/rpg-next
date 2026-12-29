@@ -12,7 +12,7 @@ public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> m
                            ChapterRoute route) {
     public enum Kind { ITEM, CUSTODY }
     public enum ItemState { NOT_ACQUIRED, HELD, RELEASED }
-    public enum TaskState { NOT_STARTED, ACTIVE, COMPLETE }
+    public enum TaskState { NOT_STARTED, ACTIVE, COMPLETE, FAILED }
 
     public record Item(String id, String name, Kind kind, String acquiredFlag, String releasedFlag) {
         public Item {
@@ -43,18 +43,65 @@ public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> m
         }
     }
 
-    public record Task(String id, String name, boolean main, String startFlag, List<Step> steps) {
+    public record Task(String id, String name, boolean main, String startFlag, List<Step> steps, TaskStages plan) {
+        public Task(String id, String name, boolean main, String startFlag, List<Step> steps) {
+            this(id, name, main, startFlag, steps, null);
+        }
+
         public Task {
             requireText(id);
             requireText(name);
             steps = List.copyOf(steps);
+            if (plan != null && (main || !java.util.Objects.equals(startFlag, plan.start())
+                || !steps.stream().map(Step::doneFlag).toList().equals(
+                    plan.stages().stream().flatMap(stage -> stage.flags().stream()).toList()))) {
+                throw new IllegalArgumentException("Invalid staged side task: " + id);
+            }
             if (steps.isEmpty() || steps.stream().map(Step::doneFlag).distinct().count() != steps.size()
                 || (startFlag != null && (startFlag.isBlank() || steps.stream().anyMatch(s -> s.doneFlag().equals(startFlag))))) {
                 throw new IllegalArgumentException("Invalid task steps: " + id);
             }
         }
 
+        public int stageCount() {
+            return plan == null ? steps.size() : plan.stages().size();
+        }
+
+        public int activeStage(Map<String, Boolean> flags) {
+            if (plan != null) {
+                return plan.view(flags).stage();
+            }
+            if (view(flags).state() != TaskState.ACTIVE) {
+                return 0;
+            }
+            return 1 + (int) steps.stream().filter(s -> flag(flags, s.doneFlag())).count();
+        }
+
+        public List<Step> pending(Map<String, Boolean> flags) {
+            if (plan == null) {
+                int current = activeStage(flags);
+                return current == 0 ? List.of() : List.of(steps.get(current - 1));
+            }
+            var pending = Set.copyOf(plan.view(flags).pending());
+            return steps.stream().filter(s -> pending.contains(s.doneFlag())).toList();
+        }
+
         public TaskView view(Map<String, Boolean> flags) {
+            if (plan != null) {
+                var status = plan.view(flags);
+                String objective = "";
+                if (status.stage() > 0) {
+                    var rule = plan.stages().get(status.stage() - 1).rule();
+                    String prefix = switch (rule) {
+                        case ALL -> "";
+                        case ANY -> "任选其一：";
+                        case ONE -> "仅选其一：";
+                    };
+                    objective = prefix + pending(flags).stream().map(Step::objective)
+                        .collect(java.util.stream.Collectors.joining(" / "));
+                }
+                return new TaskView(id, name, main, TaskState.valueOf(status.state().name()), objective);
+            }
             if (startFlag != null && !flag(flags, startFlag)) {
                 if (steps.stream().anyMatch(s -> flag(flags, s.doneFlag()))) {
                     throw new IllegalArgumentException("Task progressed before start: " + id);
@@ -103,6 +150,30 @@ public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> m
         items = List.copyOf(items);
         tasks = List.copyOf(tasks);
         migrations = List.copyOf(migrations);
+        var reserved = new HashSet<String>();
+        for (var item : items) {
+            reserved.add(item.acquiredFlag());
+            reserved.add(item.releasedFlag());
+        }
+        for (var migration : migrations) {
+            reserved.add(migration.source());
+            reserved.add(migration.target());
+        }
+        for (var task : tasks) {
+            if (task.plan() == null) {
+                reserved.add(task.startFlag());
+                task.steps().forEach(s -> reserved.add(s.doneFlag()));
+            }
+        }
+        for (var task : tasks) {
+            if (task.plan() != null) {
+                for (String key : task.plan().owned()) {
+                    if (!reserved.add(key)) {
+                        throw new IllegalArgumentException("Shared staged task flag: " + key);
+                    }
+                }
+            }
+        }
         if (migrations.stream().map(Migration::target).distinct().count() != migrations.size()) {
             throw new IllegalArgumentException("Duplicate migration target");
         }
@@ -124,6 +195,9 @@ public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> m
             }
         }
         for (var task : tasks) {
+            if (task.plan() != null && !java.util.Collections.disjoint(task.plan().owned(), obstacleFlags)) {
+                throw new IllegalArgumentException("Obstacle flag in staged task: " + task.id());
+            }
             if (task.startFlag() != null && obstacleFlags.contains(task.startFlag())
                 || task.steps().stream().anyMatch(step -> obstacleFlags.contains(step.doneFlag()))) {
                 throw new IllegalArgumentException("Obstacle flag cannot control task: " + task.id());
@@ -147,6 +221,9 @@ public record StoryJournal(List<Item> items, List<Task> tasks, List<Migration> m
         for (var task : tasks) {
             if (task.startFlag() != null) {
                 required.add(task.startFlag());
+            }
+            if (task.plan() != null) {
+                required.addAll(task.plan().owned());
             }
             task.steps().forEach(step -> required.add(step.doneFlag()));
         }
