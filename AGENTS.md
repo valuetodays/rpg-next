@@ -8,7 +8,11 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F21.05B accepted
+## Current handoff · F21.06
+
+F21.06 合成队伍对照。新增 1 项 GDX 测试，预计 175 XML、836 项，等待精确 PR 和独立 Main FULL。沿用 v22、M0 与 F15 合法指令，不改变正式剧情、战斗数值或试玩版。
+
+## Historical handoff · F21.05B accepted
 
 F21.05B [PR #316](https://github.com/valuetodays/rpg-next/pull/316) 已合并，[PR CI #863](https://github.com/valuetodays/rpg-next/actions/runs/52448104801) 和独立 [Main CI #864](https://github.com/valuetodays/rpg-next/actions/runs/52448966765) FULL SUCCESS。main `a989fb7d23227530a0081e9d4371a81cf1eb5c38`，每轮 174 XML、835/835（Core 370、GDX 465），零失败、错误及跳过。保留 #862 全部 834 个测试标识，F15 205 行排序后相同，既有 F21 实验输出不变。plan、五阶段、audit、build 和生产 JAR 隔离检查通过，errors=[]。Unicode 自检通过，桌面启动因 WGL/OpenGL 不可用而 BLOCKED_ENVIRONMENT，未进行玩家验收。
 
