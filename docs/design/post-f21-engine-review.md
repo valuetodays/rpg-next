@@ -26,8 +26,16 @@ base d202108a89033466c8214d20dbdf1bad38596d98，head 65d83bcbb875ddb40da0a5c3db2
 
 ## F13 战斗资源差额
 
-F13 剧情重放新增 battleDelta，区分战斗、胜利结算和紧随其后的剧情净变化。新增 GDX 四项，预计 177 XML / 846，待双轮 FULL。仅改测试和文档。
+F13 剧情重放新增 battleDelta，区分战斗、胜利结算和紧随其后的剧情净变化。新增 GDX 四项，验收见下文。仅改测试和文档。
 
 沿用现有胜利重放和 GameSession。按战斗实际参战身份记录 HP、MP、经验与等级，另记录共享背包和银两。确认前保留终局，确认后按 pendingDrops、遭遇银两、afterBattle 和 gainExperience 核对实际结算。该检查覆盖结算接线，复用生产规则，不独立重算掉落上限和成长公式。紧接的 drain 单列剧情变化。详见[指令手册](engine-instruction-reference.md)。
 
 验收覆盖 v22 风筝支线、临时副本中的非零经验与升级、银两和金疮药掉落、存读档后拒绝陈旧数据、无效角色与物品、错误阶段和错误差额定位。临时副本只在 JUnit 临时目录中生成。不改变 F15、F21 的模拟口径，也不新增战斗决策或正式指令。
+
+### 战斗资源差额验收
+
+F13 战斗差额 [PR #328](https://github.com/valuetodays/rpg-next/pull/328) 已合并，[PR CI #888](https://github.com/valuetodays/rpg-next/actions/runs/52480060479) 和独立 [Main CI #889](https://github.com/valuetodays/rpg-next/actions/runs/52481100786) FULL SUCCESS。main `e6c9e9444f6b48e4d4b36924bc8cbf69c4fadab1`，两轮各 177 XML、846/846（Core 370、GDX 476），零失败、错误及跳过。保留 #884 全部 842 项，新增 4 项。F15 205 行排序后相同，F21 九组输出与基线一致。plan、五阶段、audit、build 和生产 JAR 隔离检查通过，errors=[]。Unicode 自检通过，桌面启动因缺少 WGL/OpenGL 而 BLOCKED_ENVIRONMENT。未进行玩家验收。
+
+[初轮 #887](https://github.com/valuetodays/rpg-next/actions/runs/52479147972) 因手工估计风筝战消耗 6 MP 而失败。实际 FIGHT mp/char_a 为 -3，F15 kite-first 路线在夺鸢前和后续仓房战前分别为 12、9。修正测试和手册，保留精确断言。临时副本另验证结算时 +20 经验、主角升一级、+7 两、+2 份金疮药，未将这些奖励写入正式内容。仅支持胜利重放阶段净值，不推断同阶段各次收支，也未扩展逃跑或战败。
+
+base ff7868cc1e3803d1a3012ef13eddf78f8bd0704d，head 1dfaacd277886694c5a14226217481e36c949d30，preview 5011c277e6ffe0e6a54b4ddbc2dd7dbbd3defe8e。按 XML / plan / audit / desktop 顺序，PR 18126499018 / 18125764544 / 18127722300 / 18125939824，Main 18128845477 / 18127197773 / 18127757417 / 18128346324。已核对归档 SHA-256，两轮均通过 F21.09 检查。
