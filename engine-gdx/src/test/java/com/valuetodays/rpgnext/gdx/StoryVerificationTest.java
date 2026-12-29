@@ -413,12 +413,12 @@ class StoryVerificationTest {
         var p = new ChapterOnePlaythroughTest.Playthrough(bundle);
         p.talkActor("merchant", "probe_b0");
         var before = p.game.snapshot();
-        var rows = StoryDiagnosis.front(p.game, before.world().positions().get("net_mender"));
+        var rows = StoryDiagnosis.front(p.game, before.world().positions().get("merchant"));
         assertTrue(rows.contains("Task probe ACTIVE stage=1 pending=[probe_a]"));
         assertEquals(before, p.game.snapshot());
         p.talkActor("net_mender", "probe_a2");
         var ready = p.game.snapshot();
-        assertTrue(StoryDiagnosis.front(p.game, ready.world().positions().get("merchant"))
+        assertTrue(StoryDiagnosis.front(p.game, ready.world().positions().get("net_mender"))
             .contains("Task probe ACTIVE stage=2 pending=[probe_east, probe_west]"));
         assertEquals(ready, p.game.snapshot());
     }
