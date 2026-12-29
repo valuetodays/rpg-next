@@ -2,7 +2,7 @@
 
 ## 1. 边界与现状
 
-F22.00–01 非线性任务设计与隔离原型，见 docs/design/f22-nonlinear-tasks.md。新增 Core 7 项，预计 178 XML / 857 项，待双轮 FULL。仅测试源集，不改变正式任务、存档、指令或战斗规则。
+F22.00–01 非线性任务设计与隔离原型，见 docs/design/f22-nonlinear-tasks.md。新增 Core 7 项，双轮 FULL 验收见 §4。仅测试源集，不改变正式任务、存档、指令或战斗规则。
 
 输入 main `dd7a965cdf0b6d662a8495882d5b44a24a965efa`，最近 FULL #893。现有 [StoryJournal](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/content/StoryJournal.java) 按起始和步骤旗标推导 NOT_STARTED、ACTIVE、COMPLETE，拒绝跨步。[GameSession](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/content/GameSession.java) 从同一日志生成目标，恢复时先迁移旗标再验证状态。TASK_STAGE 表示当前待完成步骤，TASK_STATE 只有原三态。现行逻辑继续适用于线性任务，不能直接取消跨步检查来支持并行目标。
 
@@ -36,3 +36,11 @@ F22.00–01 非线性任务设计与隔离原型，见 docs/design/f22-nonlinear
 | F22.05 隔离验收 | 覆盖两种顺序、互斥、失败、拒绝回退、读档重试、奖励一次性和旧包完整回归。正式启用与玩家验收单列 |
 
 开始生产接入前确认失败是否永久、是否允许重新选路和哪些任务允许失败。当前不修改 v22、综合试玩版、战斗公式、图片和延期项。
+
+## 4. F22.00–01 工程验收
+
+F22.00–01 [PR #332](https://github.com/valuetodays/rpg-next/pull/332) 已合并，[PR CI #896](https://github.com/valuetodays/rpg-next/actions/runs/52492836957) 和独立 [Main CI #897](https://github.com/valuetodays/rpg-next/actions/runs/52493761014) FULL SUCCESS。main `3f61e7d3a86528d5a2c6b7b126735e472ac1c627`，两轮各 178 XML、857/857（Core 377、GDX 480），零失败、错误及跳过。保留 #893 全部 850 个标识，新增 7 项。F15 205 行排序后相同，F21 九组输出保持一致。plan、五阶段、audit、build 和生产 GDX JAR 隔离检查通过，errors=[]。Unicode 自检通过，桌面启动因缺少 WGL/OpenGL 而 BLOCKED_ENVIRONMENT，未进行玩家验收。
+
+两轮 TaskStagesTest 的 XML 均记录 128 份临时快照成功往返，原型校验 15 份有效、113 份无效。225 对状态变化接受 31 对（16 对推进、15 对不变），拒绝 194 对。拒绝发生在候选任务语义检查中。未验证生产会话接入，未新增外置指令。
+
+base dd7a965cdf0b6d662a8495882d5b44a24a965efa，head a992b2ed798ae9d6f57c9cc581a6514fe7afaf9c，preview 1aa96e17daa2187d7c53f73c2c072ae91bf9f803。按 XML / plan / audit / desktop 顺序，PR 18132971946 / 18132147453 / 18133360935 / 18132118557，Main 18132044538 / 18133217380 / 18133607226 / 18132987449。两轮均校验 SHA-256 并独立执行 F21.09 检查器。
