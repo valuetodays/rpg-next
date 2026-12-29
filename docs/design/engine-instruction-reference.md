@@ -25,6 +25,22 @@ vitals char_a 1 48 12
 
 在 EXPLORING 模式读取已取得角色的永久身份，离队但保留在名册中的角色也可检查。在队状态另用 `party char_b true`。尚未取得或不存在的身份会失败。检查战后结果时先完成 battle 和后续 drain。失败报告包括文件、行号、地图和原指令。上述操作不能修改状态，也不能写入正式事件配置。
 
+### F13 · 重放中的战斗资源差额
+
+`battleDelta 阶段 资源 有符号整数` 检查后一时点减前一时点的净值。以下片段接在 v22 的 kite.story 已进入夺鸢战斗处，替换原 battle 和紧接的 drain 两行。
+
+```text
+battle kite_robbery
+battleDelta FIGHT mp/char_a -6
+battleDelta REWARD silver 0
+drain
+battleDelta STORY silver 0
+```
+
+- FIGHT 从开战到末回合结束，未确认奖励。REWARD 从终局到确认完成，含经验、升级和实际入袋掉落。STORY 从确认完成到紧接的第一次 drain 结束，可能包含多步事件。各阶段只统计净变化。
+- 资源为 `hp/身份`、`mp/身份`、`xp/身份`、`level/身份`、`bag/物品ID` 或 `silver`。只接受实际参战者，物品须已定义。名册中未参战的人不能用零差额代替。
+- battle 后可连续检查 FIGHT、REWARD。紧接一次 drain 后三阶段均可检查。空行和整行注释不计，其他操作（含 saveReload）、第二次 drain 或新战斗使旧记录失效。沿用胜利重放，不支持逃跑、失败或任意资源写入。
+
 ### F14.01 · 组合事件条件
 
 保留必填的 conditions 行，可为空。可选的 when 与原有条件同时生效。示例片段要求 char_a 在队，并且永久主角装备了剑或共享背包有剑，且尚未帮助孩子。
