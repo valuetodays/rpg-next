@@ -8,7 +8,13 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F21.05B
+## Current handoff · F21.05B accepted
+
+F21.05B [PR #316](https://github.com/valuetodays/rpg-next/pull/316) 已合并，[PR CI #863](https://github.com/valuetodays/rpg-next/actions/runs/52448104801) 和独立 [Main CI #864](https://github.com/valuetodays/rpg-next/actions/runs/52448966765) FULL SUCCESS。main `a989fb7d23227530a0081e9d4371a81cf1eb5c38`，每轮 174 XML、835/835（Core 370、GDX 465），零失败、错误及跳过。保留 #862 全部 834 个测试标识，F15 205 行排序后相同，既有 F21 实验输出不变。plan、五阶段、audit、build 和生产 JAR 隔离检查通过，errors=[]。Unicode 自检通过，桌面启动因 WGL/OpenGL 不可用而 BLOCKED_ENVIRONMENT，未进行玩家验收。
+
+F21.05B 仅为合成单挑研究，见 F21 §19。五档攻击和 HP 1–200 中，同一组敌方参数最多让 13/24 组配置在第 7–10 回合取胜。保留正式 M0、数值、v22 和综合试玩版，任何正式调整需另行决策。
+
+## Historical handoff · F21.05B
 
 F21.05 [PR #315](https://github.com/valuetodays/rpg-next/pull/315) 已合并，[PR CI #861](https://github.com/valuetodays/rpg-next/actions/runs/52446055975) 和独立 [Main CI #862](https://github.com/valuetodays/rpg-next/actions/runs/52446980421) FULL SUCCESS。main 460b848901251c097f2301eb327c073af5339561，两轮各 173 XML / 834/834（Core 370、GDX 464），零失败、错误及跳过，原测试标识全部保留，F15 205 行排序后相同，F21 旧实验统计输出不变。plan、五阶段、audit、build 和生产 GDX JAR 隔离检查通过，errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，未进行玩家验收。
 
