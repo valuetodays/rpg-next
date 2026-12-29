@@ -10,7 +10,11 @@ Updated: 2026-12-29
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F13 战败、恢复与逃跑已验收
+## 当前交接 · F22.00–01
+
+F22.00–01 非线性任务设计与隔离原型，见 docs/design/f22-nonlinear-tasks.md。新增 Core 7 项，预计 178 XML / 857 项，待双轮 FULL。仅测试源集，不改变正式任务、存档、指令或战斗规则。
+
+## 历史交接 · F13 战败、恢复与逃跑已验收
 
 F13 战败、恢复与逃跑 [PR #330](https://github.com/valuetodays/rpg-next/pull/330) 已合并，[PR CI #892](https://github.com/valuetodays/rpg-next/actions/runs/52489413155) 和独立 [Main CI #893](https://github.com/valuetodays/rpg-next/actions/runs/52490630025) FULL SUCCESS。main `e36e19dd04118765bd2d3e59c6c26ccd5b8451d7`，两轮各 177 XML、850/850（Core 370、GDX 480），零失败、错误及跳过。保留 #889 全部 846 个标识，新增 4 项。F15 205 行排序后相同，F21 九组输出与基线一致。plan、五阶段、audit、build 和生产 JAR 隔离检查通过，errors=[]。Unicode 自检通过，桌面启动因缺少 WGL/OpenGL 而 BLOCKED_ENVIRONMENT。未进行玩家验收。
 
