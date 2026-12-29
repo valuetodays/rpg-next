@@ -2,6 +2,9 @@ package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.event.EventCatalog;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
+import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -96,6 +99,55 @@ public record TaskStages(String start, String failure, List<Stage> stages) {
         if (!unwritten.isEmpty()) {
             throw new IllegalArgumentException("Missing staged task writers: " + unwritten);
         }
+    }
+
+    // Every validated edge sets at least one new flag and clears none. The graph is acyclic.
+    private record Edge(Set<String> from, Set<String> to, boolean once) {}
+
+    void validateHistory(EventCatalog catalog, Map<String, Boolean> flags, Set<EventKey> completed) {
+        var keys = owned();
+        var edges = new ArrayList<Edge>();
+        int required = 0;
+        for (var map : catalog.maps().values()) {
+            for (var event : map.events()) {
+                for (var action : event.actions()) {
+                    if (!(action instanceof EventDefinition.CommitFlags commit)
+                        || java.util.Collections.disjoint(keys, commit.updates().keySet())) {
+                        continue;
+                    }
+                    boolean once = event.repeat() == EventDefinition.Repeat.ONCE;
+                    if (once) {
+                        if (!completed.contains(new EventKey(map.id(), event.id()))) {
+                            continue;
+                        }
+                        required++;
+                    }
+                    var from = enabled(keys, commit.expected());
+                    var to = new HashSet<>(from);
+                    to.addAll(commit.updates().keySet());
+                    edges.add(new Edge(from, Set.copyOf(to), once));
+                }
+            }
+        }
+        // A valid path must account for every recorded ONCE writer on this task.
+        edges.sort(Comparator.comparingInt(edge -> edge.from().size()));
+        var best = new HashMap<Set<String>, Integer>();
+        best.put(Set.of(), 0);
+        for (var edge : edges) {
+            Integer count = best.get(edge.from());
+            if (count != null) {
+                best.merge(edge.to(), count + (edge.once() ? 1 : 0), Math::max);
+            }
+        }
+        if (best.getOrDefault(enabled(keys, flags), -1) != required) {
+            throw new IllegalArgumentException("Inconsistent staged task history: " + keys);
+        }
+    }
+
+    private static Set<String> enabled(Set<String> keys, Map<String, Boolean> flags) {
+        var result = new HashSet<>(keys);
+        result.removeIf(id -> !flags.getOrDefault(id, false));
+        return Set.copyOf(result);
     }
 
     View view(Map<String, Boolean> flags) {

@@ -1,5 +1,9 @@
 package com.valuetodays.rpgnext.gdx;
 
+import com.valuetodays.rpgnext.core.content.GameSave;
+import com.valuetodays.rpgnext.core.content.SaveFile;
+import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
+import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -326,6 +330,84 @@ class StoryVerificationTest {
                 "flag probe_east " + firstA, "flag probe_west " + !firstA);
             StoryReplay.run("staged.story", lines, root, bundle);
         }
+    }
+
+    @Test void stagedHistoryRejectsMissingExtraAndIncompatibleWritersAtomically() throws Exception {
+        Path pack = root.resolve("history");
+        stagedPack(pack);
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(pack));
+        p.talkActor("net_mender", "probe_a0");
+        p.talkActor("merchant", "probe_b1");
+        var before = p.game.snapshot();
+        var w = before.world();
+        var missing = new HashSet<>(w.completedOnce());
+        assertTrue(missing.remove(new EventKey("M01", "probe_b1")));
+        var impossible = new HashSet<>(missing);
+        impossible.add(new EventKey("M01", "probe_b0"));
+        var extra = new HashSet<>(w.completedOnce());
+        extra.add(new EventKey("M01", "probe_failed0"));
+        for (var history : List.of(missing, impossible, extra)) {
+            rejectSave(p, before, w.flags(), history);
+        }
+        var cleared = new HashMap<>(w.flags());
+        cleared.remove("probe_b");
+        rejectSave(p, before, cleared, w.completedOnce());
+        p.talkActor("net_mender", "probe_east3");
+    }
+
+    private void rejectSave(ChapterOnePlaythroughTest.Playthrough p, GameSave before,
+                            Map<String, Boolean> flags, Set<EventKey> history) throws Exception {
+        var w = before.world();
+        var world = new RuntimeCoordinator.Snapshot(w.mapId(), w.positions(), w.facing(),
+            flags, history, w.completedPerLoad(), w.worldNpcs(), w.localRoutines(), w.variables());
+        Path file = root.resolve("corrupt.save");
+        SaveFile.write(file, new GameSave(world, before.characters(), before.bag(), before.silver(), before.leaderScopes()));
+        var damaged = SaveFile.read(file);
+        assertThrows(IllegalArgumentException.class, () -> p.game.restore(damaged));
+        assertEquals(before, p.game.snapshot());
+    }
+
+    @Test void stagedBranchCanChangeOnlyByRestoringAnEarlierSave() throws Exception {
+        Path pack = root.resolve("retry");
+        stagedPack(pack);
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(pack));
+        p.talkActor("merchant", "probe_b0");
+        p.talkActor("net_mender", "probe_a2");
+        Path file = root.resolve("before-choice.save");
+        SaveFile.write(file, p.game.snapshot());
+        p.talkActor("net_mender", "probe_east3");
+        var east = p.game.snapshot();
+        for (String flag : List.of("probe_west", "probe_failed")) {
+            var flags = new HashMap<>(east.world().flags());
+            flags.put(flag, true);
+            rejectSave(p, east, flags, east.world().completedOnce());
+        }
+        p.game.restore(SaveFile.read(file));
+        p.speed();
+        p.talkActor("merchant", "probe_west3");
+        var west = p.game.snapshot().world();
+        assertTrue(west.flags().get("probe_west"));
+        assertFalse(west.flags().getOrDefault("probe_east", false));
+        assertFalse(west.completedOnce().contains(new EventKey("M01", "probe_east3")));
+    }
+
+    @Test void stagedRepeatableAndPerLoadWritersDoNotNeedOnceHistory() throws Exception {
+        Path pack = root.resolve("temporary");
+        String source = stagedPack(pack)
+            .replace("probe_a0.repeat=ONCE", "probe_a0.repeat=REPEATABLE")
+            .replace("probe_b1.repeat=ONCE", "probe_b1.repeat=ONCE_PER_MAP_LOAD");
+        Files.writeString(pack.resolve("content/chapter-01-map-content.properties"), source);
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(pack));
+        p.talkActor("net_mender", "probe_a0");
+        p.talkActor("merchant", "probe_b1");
+        p.talkActor("net_mender", "probe_east3");
+        var save = p.game.snapshot();
+        assertFalse(save.world().completedOnce().contains(new EventKey("M01", "probe_a0")));
+        assertFalse(save.world().completedOnce().contains(new EventKey("M01", "probe_b1")));
+        Path file = root.resolve("temporary.save");
+        SaveFile.write(file, save);
+        p.game.restore(SaveFile.read(file));
+        assertEquals(save.world().flags(), p.game.snapshot().world().flags());
     }
 
     @Test void stagedFailurePersistsWithoutCompletingTheTask() throws Exception {

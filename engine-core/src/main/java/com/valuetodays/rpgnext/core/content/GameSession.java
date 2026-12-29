@@ -445,6 +445,11 @@ public final class GameSession {
             var journal = chapterMapContent.journal();
             var flags = journal.migrate(world.flags());
             journal.validateState(flags);
+            for (var task : journal.tasks()) {
+                if (task.plan() != null) {
+                    task.plan().validateHistory(activeCatalog(), flags, world.completedOnce());
+                }
+            }
             world = new RuntimeCoordinator.Snapshot(world.mapId(), world.positions(), world.facing(),
                 flags, world.completedOnce(), world.completedPerLoad(), world.worldNpcs(), world.localRoutines(), world.variables());
         }
