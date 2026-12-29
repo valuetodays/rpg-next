@@ -12,8 +12,14 @@
 
 ## F13 重放补充
 
-F13 剧情重放补充角色等级、HP、MP、武学及中毒只读断言。新增 GDX 四项，预计 177 XML / 842 项，待两轮 FULL。见 docs/design/post-f21-engine-review.md。仅测试工具，不改产品或存档。
+F13 剧情重放补充角色等级、HP、MP、武学及中毒只读断言。新增 GDX 四项，验收结果见下文。仅测试工具，不改产品或存档。
 
 [StoryReplay](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StoryReplay.java) 通过 GameSession.characterByIdentity 读取已取得角色，使用持久 CharacterState。战斗中的实时 HP 与临时异常不属于本功能。使用方法见[手册](engine-instruction-reference.md)。不允许脚本设值、写旗标或指定存档路径。
 
 [回归测试](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StoryVerificationTest.java) 覆盖新游戏存读档、在已有风筝支线重放中检查入队伙伴的战后和重载状态、未知身份和技能的否定断言、非法参数以及字段级诊断。既有重放样例文件不变。验收需比对 #880 标识及 F21.09 基线。
+
+## 工程验收
+
+F13 角色重放断言 [PR #326](https://github.com/valuetodays/rpg-next/pull/326) 已合并，[PR CI #883](https://github.com/valuetodays/rpg-next/actions/runs/52471560108) 和独立 [Main CI #884](https://github.com/valuetodays/rpg-next/actions/runs/52472709773) FULL SUCCESS。main `e345c52622bdc716d4ec29692ea2a0c000d0e246`，每轮 177 XML，842/842（Core 370、GDX 472），零失败、错误及跳过。保留 #880 全部 838 个测试标识，新增 4 项。F15 205 行排序后相同，F21 九组输出与基线一致。plan、五阶段、audit、build 和生产 JAR 隔离检查通过，errors=[]。Unicode 自检通过，桌面启动因 WGL/OpenGL 缺失而 BLOCKED_ENVIRONMENT，未进行玩家验收。
+
+base d202108a89033466c8214d20dbdf1bad38596d98，head 65d83bcbb875ddb40da0a5c3db26dcfb231c3c82，preview 8176c3e78690e2bcf30dc2300efaedde4a0dbcb5。按测试报告、plan、audit、desktop 顺序，PR 18123569944 / 18123252759 / 18124511048 / 18124162165，Main 18124257504 / 18123763057 / 18124686776 / 18123883085。两轮均核对归档 SHA-256，并独立执行 F21.09 基线检查。当前覆盖新游戏实际数值、风筝战后技能与未中毒状态、重载和错误诊断，尚未通过剧情重放验证中毒为真的路线。
