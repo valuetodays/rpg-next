@@ -136,3 +136,13 @@ F20.02B2b 候选：基础内容和章节地图共用障碍组解析及 SET_OBSTA
 采用 §3–4 的键和动作参数。省略 obstacles 或空列表表示无组，声明组必须有非空 tiles、flag 和 blockedWhen。组 ID 和旗标限英文字母、数字、下划线和连字符。章节入口经 ChapterRoute 单独检查，默认开放也不能覆盖落点。测试仅修改内存中的内容副本。
 
 首次 PR CI #837 为 166 XML / 817 项，指令索引一致性测试失败，遗漏 SET_OBSTACLE。将手册动作索引与外置语法同步提前至 B2b，工具说明仍归 F20.03。保留所有测试，重新执行 FULL。
+
+## 19. F20.02B2b 独立工程验收
+
+F20.02B2b [PR #304](https://github.com/valuetodays/rpg-next/pull/304) 已合并，精确 [PR CI #838](https://github.com/valuetodays/rpg-next/actions/runs/52421380032) 与独立 [Main CI #839](https://github.com/valuetodays/rpg-next/actions/runs/52422109228) 均 FULL SUCCESS，main `4d709196422eb9f50be5ec1fad584daf1b02f5c5`。两轮各 166 XML、817/817（Core 370、GDX 447），零失败、错误、跳过，原 812 个测试标识全部保留，新增 5 项。PR/Main 标识一致，F15 共 205 条输出排序后与基线一致。plan、Windows 五阶段、scope audit、build 成功，errors=[]。两种路径的桌面验证均受 WGL/OpenGL 限制 BLOCKED_ENVIRONMENT，Unicode self-check PASS，未执行玩家验收。
+
+base `d1a927634f81e6d638df4177b4002373cfb87eaf`，head `be9bd6bb1ceb0557bbf6ed590382e51bf7049b6d`，preview `21469c8ac0377e94364ce93b83d14a8e7d12f217`。已下载并核对 SHA-256，按 XML / plan / audit / desktop 顺序，PR 18102829043 / 18103760152 / 18102527897 / 18101924389，Main 18102638915 / 18104060303 / 18102169102 / 18102603964。 [独立实证](https://github.com/valuetodays/rpg-next/pull/304#issuecomment-8170100275)。
+
+## 20. F20.03 候选
+
+F20.03 候选：按本地图组和 blockedWhen 解析动作可能写入值，关联依赖及浏览器，审查缺少开启动作的初始关闭组，区分静态潜在通路与实时 scan。V 面板读取状态及最近实际动作，回放新增 obstacle 和 obstacleResult 只读断言，自动寻路使用有效通行。新增 4 项 GDX 隔离测试，预计 167 XML / 821，待精确 PR 和独立 Main FULL。F20.04 综合回归验收后才可启动 F21。正式内容、数值、图片及延期项保持不变。

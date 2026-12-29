@@ -3415,7 +3415,7 @@ class ChapterOnePlaythroughTest {
         private boolean free(TilePosition tile) {
             var runtime = game.runtime();
             String occupant = runtime.movement().occupantAt(tile);
-            return runtime.map().collision().isWalkable(tile)
+            return runtime.movement().isWalkable(tile)
                 && (occupant == null || occupant.equals("player"));
         }
 

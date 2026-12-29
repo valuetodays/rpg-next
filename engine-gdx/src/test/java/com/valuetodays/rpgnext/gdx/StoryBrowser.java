@@ -120,6 +120,17 @@ final class StoryBrowser {
             put("<button class='link' data-actor='", esc(id), "'>", esc(id), "</button>");
         }
         put("</span><b>提交校验</b><span>", esc(n.guards()), "</span><b>可能写入</b><span>", esc(n.writes()), "</span>");
+        for (var group : bundle.chapter().catalog().map(n.map()).obstacleGroups()) {
+            put("<b>动态障碍</b><span>", esc(group.id()), " ", esc(group.tiles()), " ",
+                esc(group.flag()), " = ", esc(group.blockedWhen()), " 时阻挡，初始",
+                group.blockedWhen() ? "开放" : "关闭", "。静态可达仅表示潜在通路。</span>");
+        }
+        for (var step : n.steps()) {
+            if (step.action() instanceof SetObstacle change) {
+                put("<b>SET_OBSTACLE</b><span>", esc(change.obstacleId()),
+                    change.blocked() ? " 关闭" : " 开放", "</span>");
+            }
+        }
         var variables = new TreeSet<String>();
         n.variableReads().forEach(v -> variables.add(v.id()));
         n.variableWrites().forEach(v -> variables.add(v.change().id()));
@@ -258,7 +269,7 @@ final class StoryBrowser {
             put("</div></div>");
         }
         put("<h2>地图交互复查</h2><p>按所有出生点、静态碰撞和四方向邻格计算。演员使用初始锚点，",
-            "未模拟移动和剧情状态。经过自动触发区时，是否触发取决于当时的条件。每条只对应一个触发入口。</p>");
+            "静态分析只显示潜在通路，未模拟动态障碍、移动和剧情状态。经过自动触发区时，是否触发取决于当时的条件。每条只对应一个触发入口。</p>");
         if (risks.isEmpty()) {
             put("<p>未发现静态交互障碍。</p>");
         }
