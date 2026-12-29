@@ -10,7 +10,13 @@ Updated: 2026-12-29
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F21.03
+## 当前交接 · F21.01–03 工程验收
+
+F21.03 [PR #310](https://github.com/valuetodays/rpg-next/pull/310) 已合并，[PR CI #850](https://github.com/valuetodays/rpg-next/actions/runs/52432036782) 和独立 [Main CI #851](https://github.com/valuetodays/rpg-next/actions/runs/52432874947) FULL SUCCESS。main `696211cf540c4682beb5b472a2eb50e49626885c`，两轮各 170 XML / 829/829（Core 370、GDX 459），零失败、错误及跳过，原测试标识全部保留，F15 205 行排序后相同。plan、五阶段、audit、build 成功，errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，未进行玩家验收。
+
+F21.01–03 本轮研究工程完成。仅两种真实遭遇，12 个路线场景对应 5 组不同输入。480 对 M0 完整报告相等，2880 行结果两轮一致。保留现行 M0 和全部正式数值。未进行玩家验收，不自动调整公式或开启新的产品功能。详见 F21 §11。
+
+## 历史交接 · F21.03
 
 F21.02 [PR #309](https://github.com/valuetodays/rpg-next/pull/309) 已合并，[PR CI #848](https://github.com/valuetodays/rpg-next/actions/runs/52430233619) 和独立 [Main CI #849](https://github.com/valuetodays/rpg-next/actions/runs/52431026229) FULL SUCCESS。main `5410eb9828ab09a86567e50ff801347a2a739889`，两轮各 170 XML / 828/828（Core 370、GDX 458），零失败、错误及跳过，原测试标识全部保留，F15 205 行排序后相同。plan、五阶段、audit、build 成功，errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，未进行玩家验收。
 
