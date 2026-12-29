@@ -15,11 +15,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Synthetic duels on the unchanged engine. Window membership is measured, never required. */
 class BattleTempoTest {
+    static final String HEADER = "encounter,level,gear,mode,low,high,sourceHP,end,rounds,spentMP,slashCommands,windCommands,"
+            + "wins,defeats,timeouts,firstHP,lastHP,inWindow,trace";
     private static final int MAX_HP = 200;
-    private record Window(String encounter, int low, int high) {}
+    record Window(String encounter, int low, int high) {}
     private static final List<Window> WINDOWS = List.of(new Window("ambush", 2, 3),
         new Window("cellar_guard", 4, 6), new Window("boss", 7, 10));
-    private enum Mode { BASIC, TACTICAL, SLASH_ONLY, WIND_ONLY }
+    enum Mode { BASIC, TACTICAL, SLASH_ONLY, WIND_ONLY }
 
     private static Entry loadout(Entry actor, Mode mode) {
         if (mode == Mode.BASIC || mode == Mode.TACTICAL) {
@@ -79,12 +81,11 @@ class BattleTempoTest {
         }
         assertEquals(120, rows.size());
         System.out.println("F21_TEMPO synthetic rows=120 battles=24000");
-        System.out.println("encounter,level,gear,mode,low,high,sourceHP,end,rounds,spentMP,slashCommands,windCommands,"
-            + "wins,defeats,timeouts,firstHP,lastHP,inWindow,trace");
+        System.out.println(HEADER);
         rows.forEach(System.out::println);
     }
 
-    private static String scan(Window window, Entry enemy, int level, Gear gear, Entry hero, Mode mode) {
+    static String scan(Window window, Entry enemy, int level, Gear gear, Entry hero, Mode mode) {
         int wins = 0, defeats = 0, timeouts = 0, first = 0, last = 0, matched = 0;
         var trace = new ArrayList<String>();
         String anchor = null;
