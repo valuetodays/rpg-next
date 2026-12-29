@@ -179,3 +179,32 @@ F21.04 候选。对主角三级成长、四种装备、四档 MP 和两档敌攻
 - 合成单敌 HP 60，速度 9，攻击 6 或 12，防御 3、10、14、20 或 30，无技能、无药品、不可逃跑。等级差在固定敌方属性下以主角成长阶段比较，敌方无虚构等级。480 个场景各运行 BASIC_V1、TACTICAL_V1，单一目标固定 seed 0，不用重复种子扩大样本。回合上限 32，未决保留 TIMEOUT。场景等权，与 §11 分开。
 - [测试](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/DamageStressTest.java) 复用 §8 真实命令及隔离内核，先验证全部 M0 逐回合一致，候选后原始引擎再跑。每模型 960 场，共 5760 行。记录双方理论直接伤害下限次数、实扣、我方终态 HP/MP 和伤害武学消耗。对同一场景与策略，用候选胜而 M0 未胜、M0 胜而候选未胜分别统计收益和退步。防御或装备效应仅在其他输入相同时比较。
 - 在仓库根目录执行 `./gradlew :engine-gdx:test --tests '*DamageStressTest' --rerun-tasks`，将对应 XML 打包或直接用 CI 的 test-reports.zip。执行 `python tools/f21_stress_report.py test-reports.zip out-stress`（Python 3.10+，新输出目录）。[导出器](../../tools/f21_stress_report.py) 检查完整笛卡尔积、MP 守恒与低 MP 对照，输出 duels.csv、summary.csv 和 SHA-256。
+
+## 13. F21.04 原始 32 回合结果
+
+F21.04 [PR #312](https://github.com/valuetodays/rpg-next/pull/312) 已合并，[PR CI #855](https://github.com/valuetodays/rpg-next/actions/runs/52439299642) 和独立 [Main CI #856](https://github.com/valuetodays/rpg-next/actions/runs/52439906007) FULL SUCCESS。main `f339ca69ce378b212ff6cfb6496335beb9493384`，两轮各 171 XML / 831/831（Core 370、GDX 461），零失败、错误及跳过，原测试标识全部保留，F15 205 行排序后相同，F21.01、F21.03 XML 统计输出不变。plan、五阶段、audit、build 和生产 GDX JAR 隔离检查通过，errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，未进行玩家验收。
+
+base `6a4fdf35fac7341da13da26930aa41f0cdfc3117`，head `ea17fa547c6943ae96bfb136d090a13b731c10f0`，preview `8f129e5b0f24bb197a9fcaa871ac6096e6ad17e3`。已核对 SHA-256，按 XML / plan / audit / desktop 顺序，PR 18109548343 / 18109794077 / 18109942737 / 18109223936，Main 18110488823 / 18110457115 / 18110349278 / 18110109850。
+
+两轮 duels.csv SHA-256 均为 `4f57e0e8695a023f9b3d178946d3370d435a66de43f069d0c771b518fdd26d71`，summary.csv 均为 `21c529b677a3dab46a294116b92f63850e9079bb7f35a7e457b2099bf91b3f5e`。以下新增胜场、失去胜场均以同输入 M0 是否在 32 回合内获胜为准。双方直接伤害合计，不含治疗。未决不等于失败。
+
+| 模型 | 策略 | 场次 | 胜 | 负 | 未决 | 新增胜场 | 失去胜场 | 最低伤害 | 命中 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| M0 | BASIC_V1 | 480 | 128 | 256 | 96 | 0 | 0 | 8924 | 13480 |
+| M0 | TACTICAL_V1 | 480 | 140 | 247 | 93 | 0 | 0 | 8605 | 13040 |
+| M1_HALF_D | BASIC_V1 | 480 | 208 | 272 | 0 | 88 | 8 | 1264 | 8096 |
+| M1_HALF_D | TACTICAL_V1 | 480 | 245 | 235 | 0 | 109 | 4 | 1115 | 7511 |
+| M2_K7 | BASIC_V1 | 480 | 172 | 308 | 0 | 52 | 8 | 164 | 9916 |
+| M2_K7 | TACTICAL_V1 | 480 | 187 | 293 | 0 | 54 | 7 | 144 | 9647 |
+| M2_K14 | BASIC_V1 | 480 | 252 | 228 | 0 | 124 | 0 | 0 | 7756 |
+| M2_K14 | TACTICAL_V1 | 480 | 269 | 211 | 0 | 129 | 0 | 0 | 7371 |
+| M3 | BASIC_V1 | 480 | 252 | 228 | 0 | 128 | 4 | 0 | 7996 |
+| M3 | TACTICAL_V1 | 480 | 282 | 198 | 0 | 144 | 2 | 0 | 7362 |
+| M4_M150_SUB | BASIC_V1 | 480 | 176 | 304 | 0 | 48 | 0 | 1768 | 6632 |
+| M4_M150_SUB | TACTICAL_V1 | 480 | 198 | 282 | 0 | 58 | 0 | 1601 | 6328 |
+
+## 14. F21.04B 回合上限敏感性
+
+F21.04B 候选。原 32 回合下 M0 有 189/960 场未决，保留全部原样本并在相同输入下重跑这 189 场至最多 128 回合，核对前 32 回合完整命令及结果，另验完整隔离 M0。新增一项 GDX，预计 172 XML / 832，待精确 PR 和独立 Main FULL。正式 M0、数值、剧情、图片及延期项均不变。
+
+全部未决样本的敌攻均为 6。此项是观察结果后的补充分析。已终结的对局无需延长，保留原终态。延长样本不得增加分母。使用 §12 命令时追加 `--tests '*DamageHorizonTest'`，将两份 XML 一起打包。导出器按 scenario、policy、seed、model、inputId 精确核对未决集合，输出 extended.csv 和 paired128.csv，原始两份 CSV 保留。

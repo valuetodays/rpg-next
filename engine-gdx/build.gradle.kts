@@ -84,7 +84,7 @@ val verifyPlaytestIsolation by tasks.registering {
     val archive = tasks.named<Jar>("jar").flatMap { it.archiveFile }
     inputs.file(archive)
     doLast {
-        val tools = setOf("IsolatedDamageEngine", "DamagePairTest", "DamageStressTest", "DamageResearchTest", "IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
+        val tools = setOf("IsolatedDamageEngine", "DamagePairTest", "DamageStressTest", "DamageHorizonTest", "DamageResearchTest", "IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
             "BattleSimulation", "BattleSimulationTest", "BattleObservations", "BattleObservationsTest", "BattleSim", "BattleSimTest", "StoryDiff", "StoryBindings", "StoryCompatibility", "StoryVerificationTest", "StoryDiagnosis", "StoryReplay", "StoryTimeline", "StoryAuthorTest", "StoryPreview", "StoryIndex", "StoryAudit", "StoryAccess", "StoryCleanup", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
             "DebugWalkLauncher", "DebugRoomLauncher")
         ZipFile(archive.get().asFile).use { jar ->

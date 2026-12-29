@@ -22,6 +22,9 @@ def export(archive, destination):
     with ZipFile(archive) as z:
         name, = [f for f in z.namelist() if f.endswith(".gdx.DamageStressTest.xml")]
         suite = ET.fromstring(z.read(name))
+        extra = [f for f in z.namelist() if f.endswith(".gdx.DamageHorizonTest.xml")]
+        horizon = ET.fromstring(z.read(extra[0])) if len(extra) == 1 else None
+        require(len(extra) <= 1, "duplicate horizon suite")
     require(all(suite.get(k) == "0" for k in ("failures", "errors", "skipped")), "failed suite")
     lines = suite.findtext("system-out").splitlines()
     start = lines.index("F21_STRESS synthetic traceEqual=960 rows=5760") + 1
@@ -61,8 +64,32 @@ def export(archive, destination):
                             lost=sum(r["end"] != "VICTORY" and r["m0End"] == "VICTORY" for r in batch),
                             floor=sum(int(r["floor"]) for r in batch),
                             hits=sum(int(r["hits"]) for r in batch)))
+    outputs = [("duels.csv", rows), ("summary.csv", summary)]
+    if horizon is not None:
+        require(all(horizon.get(k) == "0" for k in ("failures", "errors", "skipped")), "failed horizon")
+        trace = horizon.findtext("system-out").splitlines()
+        extended = list(csv.DictReader(trace[trace.index("F21_HORIZON prefixEqual=189 limit=128") + 1:]))
+        def identity(row):
+            return row["scenario"], row["policy"], row["seed"], row["model"], row["inputId"]
+        pending = {identity(r) for r in rows if r["end"] == "TIMEOUT"}
+        lookup = {identity(r): r for r in extended}
+        require(len(extended) == len(pending) == 189 and lookup.keys() == pending, "horizon mismatch")
+        for r in extended:
+            require(r["model"] == "M0" and 32 < int(r["rounds"]) <= 128 and
+                    r["end"] in ("VICTORY", "DEFEAT", "TIMEOUT") and
+                    (r["end"] != "TIMEOUT" or r["rounds"] == "128"), "invalid extension")
+        adjusted = []
+        for key, r in index.items():
+            base = index[("M0", *key[1:])]
+            end = lookup.get(identity(r), r)
+            ref = lookup.get(identity(base), base)
+            adjusted.append(dict(scenario=r["scenario"], policy=r["policy"], seed=r["seed"],
+                                 model=r["model"], end32=r["end"], end128=end["end"],
+                                 rounds128=end["rounds"], m0End128=ref["end"],
+                                 deltaRounds128=int(end["rounds"]) - int(ref["rounds"])))
+        outputs.extend([("extended.csv", extended), ("paired128.csv", adjusted)])
     destination.mkdir(parents=True, exist_ok=False)
-    for filename, data in (("duels.csv", rows), ("summary.csv", summary)):
+    for filename, data in outputs:
         path = destination / filename
         with path.open("w", encoding="utf-8", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(data[0]), lineterminator="\n")
