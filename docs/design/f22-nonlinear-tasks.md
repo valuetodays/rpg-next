@@ -120,3 +120,13 @@ NO_PROGRESS 仅检查任务自身推进，其他条件仍可能影响真实可�
 NO_PROGRESS 检查可到达的活跃状态是否还有非失败出口。新增 UNREACHABLE_TASK_WRITER 反查每个写入事件的前置状态是否从空集可达。沿用原审查遍历，按事件键排序报告。例子为移除先取乙的入口，保留先甲后乙的完整路线，此时仅在已取得乙后才能触发的取甲事件没有入口。另一条路线仍可完成，所以该项仅作诊断。
 
 隔离回归覆盖三种矛盾条件、显式接取且无失败旗标的任务从未开始到完成的多次磁盘存读档、缺失入口的精确定位及剩余路线通关。正式 v22、综合试玩版、战斗参数和存档格式保持原状。
+
+## 14. F22.06 自动化工程验收
+
+F22.06 [PR #340](https://github.com/valuetodays/rpg-next/pull/340) 已合并，[PR CI #913](https://github.com/valuetodays/rpg-next/actions/runs/52532014211) 与独立 [Main CI #914](https://github.com/valuetodays/rpg-next/actions/runs/52533016063) FULL SUCCESS。main `d1613f24a49f120a03b96a8428ed6583a15c24bf`。两轮各 178 XML、874/874（Core 377、GDX 497），零失败、错误及跳过。保留 #910 全部 871 个标识，新增 3 项。F15 205 行排序后相同，F21 九组输出保持一致。Unicode 自检通过，桌面启动因 WGL/OpenGL 缺失而 BLOCKED_ENVIRONMENT，未进行玩家验收。
+
+base 707d3c845707a2b934e2a421b239f7cc1ca1b283，head 96a50cfa942650c8898388634f97d00e114c7432，preview efce52cd1ba5d1529c799b38df0e95da6ed803e3。两轮 plan 8 个路径、提交与事件匹配，五阶段、build、生产 GDX JAR 隔离和 F21.09 检查器通过，audit errors=[]。按 XML / plan / audit / desktop 顺序，PR 18149980631 / 18149501013 / 18149860838 / 18148083541，Main 18149877632 / 18149831747 / 18149543674 / 18149259218。下载后逐份核验 SHA-256。
+
+两个测试集的标识完全一致。StoryVerificationTest 新增 stagedWriterRejectsContradictoryDirectTaskConditions、stagedExplicitStartAndNoFailureRoundTripWithDirectConditions、unreachableWriterReportedEvenWhenAnotherRouteCompletes。实测显式接取前后、分步推进和选路完成均可存读档。缺失先取乙入口时，仅报告 M01/probe_a2 前置状态不可达，先取甲仍可完成。
+
+仅校验本任务写入前的直接条件及本任务进度图。其他任务、资源、地图和 when 分支仍需实际重放验证。未改变正式 v22、综合试玩版、战斗数值或存档格式。
