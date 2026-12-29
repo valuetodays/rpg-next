@@ -10,7 +10,13 @@ Updated: 2026-12-29
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F21.04B
+## 当前交接 · F21.04B 工程验收
+
+F21.04B [PR #313](https://github.com/valuetodays/rpg-next/pull/313) 已合并，[PR CI #857](https://github.com/valuetodays/rpg-next/actions/runs/52440907439) 和独立 [Main CI #858](https://github.com/valuetodays/rpg-next/actions/runs/52441754061) FULL SUCCESS。main `783b8b9c40c9df747976768fd22d9c3a9203dd5d`，两轮各 172 XML / 832/832（Core 370、GDX 462），零失败、错误及跳过，原测试标识全部保留，F15 205 行排序后相同，F21.01、F21.03 XML 统计输出不变。plan、五阶段、audit、build 和生产 GDX JAR 隔离检查通过，errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，未进行玩家验收。
+
+F21.04 和补充实验已完成。189 场未决延长后 84 胜、105 负，全部前缀一致。合成单挑结果见 F21 §15。保留 M0，未修改正式数值、剧情、美术及其他延期项。更换公式仍需单独产品决策。
+
+## 历史交接 · F21.04B
 
 F21.04 [PR #312](https://github.com/valuetodays/rpg-next/pull/312) 已合并，[PR CI #855](https://github.com/valuetodays/rpg-next/actions/runs/52439299642) 和独立 [Main CI #856](https://github.com/valuetodays/rpg-next/actions/runs/52439906007) FULL SUCCESS。main `f339ca69ce378b212ff6cfb6496335beb9493384`，两轮各 171 XML / 831/831（Core 370、GDX 461），零失败、错误及跳过，原测试标识全部保留，F15 205 行排序后相同，F21.01、F21.03 XML 统计输出不变。plan、五阶段、audit、build 和生产 GDX JAR 隔离检查通过，errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，未进行玩家验收。
 
