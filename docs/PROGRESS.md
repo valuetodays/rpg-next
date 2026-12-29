@@ -10,7 +10,13 @@ Updated: 2026-12-29
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F20.02B2b 工程验收 / F20.03 候选
+## 当前交接 · F20.03 工程验收 / F20.04 候选
+
+F20.03 [PR #305](https://github.com/valuetodays/rpg-next/pull/305) 已合并，精确 [PR CI #840](https://github.com/valuetodays/rpg-next/actions/runs/52423095297) 与独立 [Main CI #841](https://github.com/valuetodays/rpg-next/actions/runs/52424011893) 均 FULL SUCCESS，main `2f27c61e998855efc519260ae481e6c7f3bf0a94`。两轮各 167 XML、821/821（Core 370、GDX 451），零失败、错误、跳过，原 817 个测试标识全部保留，新增 4 项。PR/Main 标识一致，F15 共 205 条输出排序后与基线一致。plan、Windows 五阶段、scope audit、build 成功，errors=[]。两种路径的桌面验证均受 WGL/OpenGL 限制 BLOCKED_ENVIRONMENT，Unicode self-check PASS，未执行玩家验收。
+
+F20.04 候选：隔离章节加载真实输入、绕行、确认取消、ONCE 重试、整组 NPC 预留稳定后拒绝关闭、移出重试、站在开放格实际磁盘存读、非法关闭存档拒绝且原会话不变、换图及新局。回放分离跨图持久状态与单次加载动作历史。结合既有 Core 预留、路线、闭门邻格交互及世界 NPC 回归，新增 3 项 GDX 测试，预计 168 XML / 824，待精确 PR 和独立 Main FULL。工程验收后才启动 F21，正式内容、图片、数值、人工试玩及既定延期项不变。
+
+## 历史交接 · F20.02B2b 工程验收 / F20.03 候选
 
 F20.02B2b [PR #304](https://github.com/valuetodays/rpg-next/pull/304) 已合并，精确 [PR CI #838](https://github.com/valuetodays/rpg-next/actions/runs/52421380032) 与独立 [Main CI #839](https://github.com/valuetodays/rpg-next/actions/runs/52422109228) 均 FULL SUCCESS，main `4d709196422eb9f50be5ec1fad584daf1b02f5c5`。两轮各 166 XML、817/817（Core 370、GDX 447），零失败、错误、跳过，原 812 个测试标识全部保留，新增 5 项。PR/Main 标识一致，F15 共 205 条输出排序后与基线一致。plan、Windows 五阶段、scope audit、build 成功，errors=[]。两种路径的桌面验证均受 WGL/OpenGL 限制 BLOCKED_ENVIRONMENT，Unicode self-check PASS，未执行玩家验收。
 

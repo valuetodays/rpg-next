@@ -146,3 +146,13 @@ base `d1a927634f81e6d638df4177b4002373cfb87eaf`，head `be9bd6bb1ceb0557bbf6ed59
 ## 20. F20.03 候选
 
 F20.03 候选：按本地图组和 blockedWhen 解析动作可能写入值，关联依赖及浏览器，审查缺少开启动作的初始关闭组，区分静态潜在通路与实时 scan。V 面板读取状态及最近实际动作，回放新增 obstacle 和 obstacleResult 只读断言，自动寻路使用有效通行。新增 4 项 GDX 隔离测试，预计 167 XML / 821，待精确 PR 和独立 Main FULL。F20.04 综合回归验收后才可启动 F21。正式内容、数值、图片及延期项保持不变。
+
+## 21. F20.03 独立工程验收
+
+F20.03 [PR #305](https://github.com/valuetodays/rpg-next/pull/305) 已合并，精确 [PR CI #840](https://github.com/valuetodays/rpg-next/actions/runs/52423095297) 与独立 [Main CI #841](https://github.com/valuetodays/rpg-next/actions/runs/52424011893) 均 FULL SUCCESS，main `2f27c61e998855efc519260ae481e6c7f3bf0a94`。两轮各 167 XML、821/821（Core 370、GDX 451），零失败、错误、跳过，原 817 个测试标识全部保留，新增 4 项。PR/Main 标识一致，F15 共 205 条输出排序后与基线一致。plan、Windows 五阶段、scope audit、build 成功，errors=[]。两种路径的桌面验证均受 WGL/OpenGL 限制 BLOCKED_ENVIRONMENT，Unicode self-check PASS，未执行玩家验收。
+
+base `4d709196422eb9f50be5ec1fad584daf1b02f5c5`，head `7092667de11b6115fc34f147076af3a9a9294346`，preview `50f240afdb28b59a8a399184d2b64523fe234e22`。已下载并核对 SHA-256，按 XML / plan / audit / desktop 顺序，PR 18102939062 / 18103796170 / 18102224828 / 18103483964，Main 18104630897 / 18103337728 / 18104690845 / 18104640860。 [独立实证](https://github.com/valuetodays/rpg-next/pull/305#issuecomment-8170394964)。
+
+## 22. F20.04 候选
+
+F20.04 候选：隔离章节加载真实输入、绕行、确认取消、ONCE 重试、整组 NPC 预留稳定后拒绝关闭、移出重试、站在开放格实际磁盘存读、非法关闭存档拒绝且原会话不变、换图及新局。回放分离跨图持久状态与单次加载动作历史。结合既有 Core 预留、路线、闭门邻格交互及世界 NPC 回归，新增 3 项 GDX 测试，预计 168 XML / 824，待精确 PR 和独立 Main FULL。工程验收后才启动 F21，正式内容、图片、数值、人工试玩及既定延期项不变。
