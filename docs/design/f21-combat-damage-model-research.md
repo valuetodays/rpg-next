@@ -170,3 +170,12 @@ base `5410eb9828ab09a86567e50ff801347a2a739889`，head `0c3cbbbee8b06948d4415a5f
 | curves.csv | `9d2e4336cba1dfc3f89b525542adae1e4220a7fb7567a3cb7c4652c7a7bfddcf` |
 | summary.csv | `9fb02144775954930a5b8faf11b8ceac582ddf03441eb647b89893fd739db8ee` |
 | report.json | `b47e0ba577b1e5a327ab2e153582f5b4a52c3759c3adbefb339a0210a13389e1` |
+
+## 12. F21.04 合成压力实验预注册
+
+F21.04 候选。对主角三级成长、四种装备、四档 MP 和两档敌攻、五档敌防执行隔离单挑，960 组 M0 报告全等后比较六个模型/参数。新增 2 项 GDX，预计 171 XML / 831，待精确 PR 与独立 Main FULL。合成压力实验单独计数，维持正式 M0、数值、剧情、图片及延期项不变。
+
+- 基线 `6a4fdf35fac7341da13da26930aa41f0cdfc3117`，最近 FULL #851。复用 v22 的 heroGrowth、技能和装备，通过 CharacterState.start、equip、restoredAtCamp 产生等级 1/2/3 的无装备、青锋剑、布衣和双装备样本。满 HP，MP 取 0、2、3 或本级满值，覆盖首个伤害武学消耗阈值。等级变化包含成长链的 HP、速度和武学变化，不能单独归因于攻击。
+- 合成单敌 HP 60，速度 9，攻击 6 或 12，防御 3、10、14、20 或 30，无技能、无药品、不可逃跑。等级差在固定敌方属性下以主角成长阶段比较，敌方无虚构等级。480 个场景各运行 BASIC_V1、TACTICAL_V1，单一目标固定 seed 0，不用重复种子扩大样本。回合上限 32，未决保留 TIMEOUT。场景等权，与 §11 分开。
+- [测试](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/DamageStressTest.java) 复用 §8 真实命令及隔离内核，先验证全部 M0 逐回合一致，候选后原始引擎再跑。每模型 960 场，共 5760 行。记录双方理论直接伤害下限次数、实扣、我方终态 HP/MP 和伤害武学消耗。对同一场景与策略，用候选胜而 M0 未胜、M0 胜而候选未胜分别统计收益和退步。防御或装备效应仅在其他输入相同时比较。
+- 在仓库根目录执行 `./gradlew :engine-gdx:test --tests '*DamageStressTest' --rerun-tasks`，将对应 XML 打包或直接用 CI 的 test-reports.zip。执行 `python tools/f21_stress_report.py test-reports.zip out-stress`（Python 3.10+，新输出目录）。[导出器](../../tools/f21_stress_report.py) 检查完整笛卡尔积、MP 守恒与低 MP 对照，输出 duels.csv、summary.csv 和 SHA-256。
