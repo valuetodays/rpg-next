@@ -241,3 +241,20 @@ base `f339ca69ce378b212ff6cfb6496335beb9493384`，head `1968258f95e34ebcc5a61a68
 ### 复现
 
 [Main #858 制品](https://github.com/valuetodays/rpg-next/actions/runs/52441754061/artifacts/18110793665) 可按 §12 导出。过期后在本节 main 提交执行 `./gradlew :engine-gdx:test --tests '*DamageStressTest' --tests '*DamageHorizonTest' --rerun-tasks`，按 §14 打包。两轮四份 CSV 均逐字节相同。extended.csv 的 SHA-256 为 `50727298c51c5e08c0e15560ff974e9d51e82f75e05f7a04856522b60666fe91`，paired128.csv 为 `0e3b3c5d87ec3990387b902c1bde67ab618fca19d33be1895a9a7b6755e4fad3`。
+
+## 16. F21.05 节奏实验预注册
+
+F21.05 战斗节奏候选。正式 M0 下扫描 120 个组合、24000 次合成单挑，复用真实成长、装备和合法命令，单独导出真实路线统计。新增 2 项 GDX，预计 173 XML / 834，待精确 PR 与独立 Main FULL。目标区间均为研究假设，未修改正式公式、数值、剧情、图片或延期项。
+
+输入基线 main `ee978ef4e2a9b6a0976bfbc0cedeefef51e9d729`，最近 FULL #858。问题是固定敌方攻防、速度和主角配置后，哪些敌人 HP 能让玩家在给定回合区间内取胜。以较短、适中、较长的三个观察窗检验成长跨度。它们没有行业标准或玩家验收含义，也不为正式敌人新增类别。
+
+| 假设 | 单敌配置 | 回合窗口 | 原 HP | 攻/防/速 |
+| --- | --- | --- | ---: | --- |
+| 普通 | ambush | 2–3 | 23 | 8/2/6 |
+| 精英 | cellar_guard | 4–6 | 38 | 9/3/8 |
+| BOSS | boss | 7–10 | 100 | 16/4/11 |
+
+- [测试](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/BattleTempoTest.java) 使用 v22 实际配置，敌方仅改变 HP。先核对原 HP 重建的 Entry 和原始报告一致。主角为满 HP/MP 的 1–3 级，装备沿用 §12 四档，无药品、无伙伴、不可逃跑，单目标固定 seed 0，上限 128 回合。未模拟取得装备或剧情过程。每组 HP 从 1 到 200 逐点运行，胜利且处于窗口才计入；无符合点的首尾列记 0。结果受扫描范围限制。
+- BASIC 和 TACTICAL 沿用 BASIC_V1 和 TACTICAL_V1。2、3 级增加两组技能列表隔离对照，SLASH_ONLY 只允许清风剑，WIND_ONLY 只允许流云剑，均用 TACTICAL_V1，MP 不足时按原策略选招。仅改变测试副本。原 HP 的 slashCommands、windCommands 为提交指令数，spentMP 为实际 MP 差值，未执行的指令不能算成功施放。
+- F15 真实路线不套用上述区间。取同轮 F21.03 的 M0 样本，按 §10 去重并保留两种策略和 20 个 seed。单独统计真实遭遇回合。不能据此推断合成单挑的玩家体验。
+- 运行 `./gradlew :engine-gdx:test --tests '*BattleTempoTest' --tests '*DamagePairTest' --rerun-tasks`，打包两份 XML 或直接用 Actions test-reports.zip。执行 `python tools/f21_tempo_report.py test-reports.zip out-tempo`（Python 3.10+，目录须不存在）。[导出器](../../tools/f21_tempo_report.py) 校验各点结果、区间和覆盖率，输出 windows.csv、scan.csv、routes-m0.csv。
