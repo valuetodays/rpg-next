@@ -314,6 +314,9 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
                         observed.add(task.startFlag());
                     }
                     task.steps().forEach(step -> observed.add(step.doneFlag()));
+                    if (task.plan() != null && task.plan().failure() != null) {
+                        observed.add(task.plan().failure());
+                    }
                     for (String flag : observed) {
                         connect(writers, edges, node, new Flag(flag, true), "任务状态 " + taskId + " ");
                         connect(writers, edges, node, new Flag(flag, false), "任务状态 " + taskId + " ");

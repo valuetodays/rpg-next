@@ -88,6 +88,10 @@ ALL 全部满足，ANY 至少一项，ONE 恰好一项。关闭阶段后禁止�
 
 从初态取得甲线索，使用 PLAYER、ALL 锁，末动作 COMMIT_FLAGS，之前仅可 SAY。conditions 为 `FLAG_FALSE:probe_a;FLAG_FALSE:probe_b;FLAG_FALSE:probe_failed`，expected 为 `probe_a:false;probe_b:false;probe_failed:false`，updates 为 `probe_a:true`。乙已完成时须另配对应前置状态。全部目标和失败旗标均须有合法写者。[详细约束](f22-nonlinear-tasks.md)。
 
+奖励需独立配置。用 `TASK_STATE:probe:COMPLETE` 限制领取，使用 ONCE 资源事件和独立领取旗标，禁止资源动作写任务进度。资源不足或溢出时保留任务进度和领取资格。
+
+重放脚本可用 `pending probe probe_a,probe_b` 核对当前阶段按声明顺序排列的未完成目标旗标，用 `pending probe -` 断言空列表。未开始、失败、已完成均为空，可配合 task 区分。任务状态依赖包含起始、目标及可选失败旗标。
+
 ### F14.01 · 组合事件条件
 
 保留必填的 conditions 行，可为空。可选的 when 与原有条件同时生效。示例片段要求 char_a 在队，并且永久主角装备了剑或共享背包有剑，且尚未帮助孩子。

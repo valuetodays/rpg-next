@@ -24,7 +24,7 @@ public final class StoryReplay {
         Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("saveReload", 0),
         Map.entry("state", 2), Map.entry("var", 2), Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
         Map.entry("bag", 2), Map.entry("equip", 2), Map.entry("silver", 1), Map.entry("party", 2),
-        Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("task", 2), Map.entry("complete", 1), Map.entry("transaction", 2));
+        Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("pending", 2), Map.entry("task", 2), Map.entry("complete", 1), Map.entry("transaction", 2));
 
     static List<String> sample() throws Exception {
         try (var in = Objects.requireNonNull(StoryReplay.class.getResourceAsStream("/f13/kite.story"))) {
@@ -194,6 +194,13 @@ public final class StoryReplay {
                     case "party" -> assertEquals(truth(a[2]), game.isActiveIdentity(a[1]));
                     case "flag" -> assertEquals(truth(a[2]), game.runtime().progress().flag(a[1]));
                     case "actor" -> assertEquals(truth(a[2]), game.runtime().movement().positions().containsKey(a[1]));
+                    case "pending" -> {
+                        var task = game.conditionResources().storyFacts().tasks().get(a[1]);
+                        assertNotNull(task, a[1]);
+                        var actual = task.pending(game.runtime().progress().flags()).stream()
+                            .map(step -> step.doneFlag()).toList();
+                        assertEquals(a[2].equals("-") ? List.of() : List.of(a[2].split(",", -1)), actual);
+                    }
                     case "task" -> assertTrue(game.storyTasks().stream()
                         .anyMatch(t -> t.id().equals(a[1]) && t.state().name().equals(a[2])));
                     case "complete" -> assertTrue(game.runtime().history().stream().anyMatch(t ->
