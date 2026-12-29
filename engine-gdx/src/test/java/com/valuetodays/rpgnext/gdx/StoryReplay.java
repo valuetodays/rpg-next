@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Status;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.content.SaveFile;
@@ -15,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** UTF-8 test scripts. The script has no file, state mutation or arbitrary code primitives. */
 public final class StoryReplay {
     private static final Map<String, Integer> ARITY = Map.ofEntries(
+        Map.entry("retrySave", 0), Map.entry("retryLoad", 0), Map.entry("defeat", 1), Map.entry("escape", 1),
         Map.entry("battleDelta", 3),
         Map.entry("vitals", 4), Map.entry("knows", 3), Map.entry("poisoned", 2),
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
@@ -51,6 +53,8 @@ public final class StoryReplay {
             n.needs().forEach(f -> flags.add(f.id()));
         }
         BattleAudit audit = null;
+        Path retrySlot = root.resolve("before-defeat.sav");
+        byte[] retryBytes = null;
         int count = 0;
         for (int i = 0; i < lines.size(); i++) {
             var line = lines.get(i).strip();
@@ -64,6 +68,9 @@ public final class StoryReplay {
                 }
                 count++;
                 var game = p.game;
+                if (game.mode() == GameSession.Mode.TITLE && !Set.of("mode", "retryLoad").contains(a[0])) {
+                    throw new IllegalStateException("Expected retryLoad after defeat");
+                }
                 if (!a[0].equals("battleDelta") && !a[0].equals("drain")) {
                     audit = null;
                 }
@@ -126,10 +133,42 @@ public final class StoryReplay {
                             : a[1].equals(view.selectedId()) ? "SELECTED" : "ENABLED";
                         assertEquals(a[2], actual);
                     }
-                    case "battle" -> {
+                    case "retrySave" -> {
+                        assertTrue(game.canSave(), "Expected stable state");
+                        var saved = game.snapshot();
+                        SaveFile.write(retrySlot, saved);
+                        assertEquals(saved, SaveFile.read(retrySlot));
+                        retryBytes = Files.readAllBytes(retrySlot);
+                    }
+                    case "retryLoad" -> {
+                        assertEquals(GameSession.Mode.TITLE, game.mode(), "Expected defeat");
+                        assertNotNull(retryBytes, "Missing retrySave in this replay");
+                        assertArrayEquals(retryBytes, Files.readAllBytes(retrySlot));
+                        var saved = SaveFile.read(retrySlot);
+                        game.restore(saved);
+                        assertEquals(saved, game.snapshot());
+                        p.speed();
+                        p.observe("");
+                        retryBytes = null;
+                    }
+                    case "defeat" -> {
                         assertEquals(GameSession.Mode.BATTLE, game.mode());
                         assertEquals(a[1], game.runtime().battleRequest().encounterId());
-                        audit = BattleAudit.resolve(p, a[1]);
+                        p.resolveFight(false);
+                        assertNull(game.reward());
+                        assertTrue(game.pendingDrops().isEmpty());
+                        game.acknowledgeBattle();
+                        assertEquals(GameSession.Mode.TITLE, game.mode());
+                        assertNull(game.runtime());
+                        assertNull(game.battle());
+                        assertTrue(game.characters().isEmpty());
+                        assertTrue(game.bag().counts().isEmpty());
+                        assertEquals(0L, game.silver());
+                    }
+                    case "battle", "escape" -> {
+                        assertEquals(GameSession.Mode.BATTLE, game.mode());
+                        assertEquals(a[1], game.runtime().battleRequest().encounterId());
+                        audit = BattleAudit.resolve(p, a[1], a[0].equals("escape"));
                     }
                     case "vitals", "knows", "poisoned" -> checkCharacter(game, a);
                     case "saveReload" -> p.roundTrip(root.resolve("round-trip.sav"));
@@ -188,12 +227,14 @@ public final class StoryReplay {
                     default -> throw new IllegalArgumentException("Unsupported operation");
                 }
             } catch (AssertionError | Exception e) {
-                throw new AssertionError(name + ":" + (i + 1) + " [" + p.map() + "] " + line + " — " + e.getMessage(), e);
+                String location = p.game.runtime() == null ? p.game.mode().name() : p.map();
+                throw new AssertionError(name + ":" + (i + 1) + " [" + location + "] " + line + " — " + e.getMessage(), e);
             }
         }
         if (count == 0) {
             throw new IllegalArgumentException("Empty scenario " + name);
         }
+        assertNotEquals(GameSession.Mode.TITLE, p.game.mode(), "Expected retryLoad after defeat");
         assertTrue(p.game.canSave(), "Unfinished scene in " + name);
         System.out.println("F13_REPLAY " + name + " steps=" + count + " map=" + p.map());
     }
@@ -219,13 +260,33 @@ public final class StoryReplay {
             return Map.copyOf(values);
         }
 
-        static BattleAudit resolve(ChapterOnePlaythroughTest.Playthrough p, String encounterId) {
+        private static void escape(GameSession game) {
+            assertTrue(game.battle().escapeAllowed(), "Escape disabled");
+            var commands = new ArrayList<BattleEngine.Command>();
+            for (var id : game.battle().awaitingCommands()) {
+                if (commands.isEmpty()) {
+                    commands.add(BattleEngine.Command.escape(id));
+                } else {
+                    commands.add(BattleEngine.Command.defend(id));
+                }
+            }
+            assertFalse(commands.isEmpty(), "No player available to escape");
+            assertEquals(BattleEngine.Result.ESCAPED, game.resolveRound(commands).result(), "Escape did not succeed");
+            assertNull(game.reward());
+            assertTrue(game.pendingDrops().isEmpty());
+        }
+
+        static BattleAudit resolve(ChapterOnePlaythroughTest.Playthrough p, String encounterId, boolean escaping) {
             var game = p.game;
             var ids = game.battle().combatants().stream()
                 .filter(v -> v.definition().side() == com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side.PARTY)
                 .map(v -> v.definition().id()).toList();
             var before = snapshot(game, ids, true);
-            p.resolveFight(true);
+            if (escaping) {
+                escape(game);
+            } else {
+                p.resolveFight(true);
+            }
             var terminal = snapshot(game, ids, true);
             var encounter = game.content().battle().encounter(encounterId);
             var expectedBag = game.battle().bag();
@@ -235,12 +296,17 @@ public final class StoryReplay {
             var expected = new HashMap<String, com.valuetodays.rpgnext.core.character.CharacterState>();
             for (var id : ids) {
                 var member = game.characterByIdentity(id).orElseThrow();
-                expected.put(id, member.afterBattle(game.battle().combatant(id)).gainExperience(encounter.experience()));
+                var survived = member.afterBattle(game.battle().combatant(id));
+                expected.put(id, escaping ? survived : survived.gainExperience(encounter.experience()));
             }
             game.acknowledgeBattle();
-            assertEquals(expectedBag, game.bag(), "Victory bag");
-            assertEquals(Math.addExact(terminal.get("silver").longValue(), (long) encounter.silver()), game.silver(),
-                "Victory silver");
+            if (escaping) {
+                assertEquals(GameSession.Mode.EXPLORING, game.mode());
+                assertNull(game.battle());
+            }
+            assertEquals(expectedBag, game.bag(), "Settlement bag");
+            assertEquals(Math.addExact(terminal.get("silver").longValue(), escaping ? 0L : encounter.silver()), game.silver(),
+                "Settlement silver");
             expected.forEach((id, member) -> assertEquals(member, game.characterByIdentity(id).orElseThrow(), id));
             var settled = snapshot(game, ids, false);
             p.observe("");

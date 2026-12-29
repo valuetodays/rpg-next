@@ -186,4 +186,72 @@ class StoryVerificationTest {
             assertTrue(error.getMessage().contains(entry.getValue()), error::getMessage);
         }
     }
+
+    @Test void defeatedKitePartyRestoresDiskSaveThenWinsAndReloads() throws Exception {
+        var lines = throughKite();
+        int approach = lines.indexOf("region kite_tree kite_tree");
+        assertTrue(approach > 0);
+        var retry = List.copyOf(lines.subList(approach, lines.size()));
+        lines.subList(approach, lines.size()).clear();
+        lines.add("retrySave");
+        lines.addAll(retry.subList(0, retry.size() - 1));
+        lines.addAll(List.of("defeat kite_robbery", "mode TITLE", "retryLoad", "mode EXPLORING",
+            "map M04", "flag paper_kite_taken false", "vitals char_a 1 48 12"));
+        lines.addAll(retry);
+        lines.addAll(List.of("battleDelta FIGHT mp/char_a -3", "drain", "flag paper_kite_taken true",
+            "saveReload", "flag paper_kite_taken true"));
+        StoryReplay.run("retry.story", lines, root);
+    }
+
+    @Test void rejectsDisabledEscapeAndWrongEncounter() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        for (var command : List.of("escape kite_robbery", "defeat ambush")) {
+            var lines = throughKite();
+            lines.set(lines.size() - 1, command);
+            var error = assertThrows(AssertionError.class,
+                () -> StoryReplay.run("invalid.story", lines, root, bundle));
+            assertTrue(error.getMessage().contains(command), error::getMessage);
+            assertTrue(error.getMessage().contains(command.startsWith("escape") ? "Escape disabled" : "kite_robbery"),
+                error::getMessage);
+        }
+    }
+
+    @Test void titleRecoveryRequiresCurrentRunSaveAndRealDefeat() throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        StoryReplay.run("previous.story", List.of("retrySave"), root, bundle);
+        var lines = throughKite();
+        lines.set(lines.size() - 1, "defeat kite_robbery");
+        lines.add("retryLoad");
+        var missing = assertThrows(AssertionError.class,
+            () -> StoryReplay.run("missing.story", lines, root, bundle));
+        assertTrue(missing.getMessage().contains("[TITLE] retryLoad"), missing::getMessage);
+        assertTrue(missing.getMessage().contains("Missing retrySave"), missing::getMessage);
+        var early = assertThrows(AssertionError.class,
+            () -> StoryReplay.run("early.story", List.of("retrySave", "retryLoad"), root, bundle));
+        assertTrue(early.getMessage().contains("Expected defeat"), early::getMessage);
+    }
+
+    @Test void isolatedEscapeKeepsDamageWithoutRewardsAndAllowsANewEnter() throws Exception {
+        var pack = root.resolve("escape");
+        StoryContentBundle.exportBundled(pack);
+        var rules = pack.resolve("content/encounters.json");
+        Files.writeString(rules, Files.readString(rules)
+            .replace("\"id\": \"ambush\"", "\"id\": \"ambush\", \"escapeChance\": 100")
+            .replaceFirst("\"speed\": 6", "\"speed\": 16"));
+        var chapter = pack.resolve("content/chapter-01-map-content.properties");
+        String key = "map.M01.event.east_exit_locked.";
+        Files.writeString(chapter, Files.readString(chapter)
+            .replace(key + "action.1.", key + "action.2.")
+            .replace(key + "actions=1", key + "actions=2\n" + key + "action.1.type=BATTLE\n"
+                + key + "action.1.encounter=ambush")
+            .replace(key + "lock=PARTICIPANTS", key + "lock=ALL"));
+        var lines = List.of("enter east_exit east_exit_locked", "drain", "escape ambush",
+            "battleDelta FIGHT hp/char_a -5", "battleDelta REWARD xp/char_a 0",
+            "battleDelta REWARD silver 0", "battleDelta REWARD bag/herb 0", "drain",
+            "mode EXPLORING", "map M01", "saveReload", "vitals char_a 1 43 12",
+            "enter east_exit east_exit_locked", "drain", "battle ambush",
+            "battleDelta REWARD silver 12", "battleDelta REWARD xp/char_a 20",
+            "battleDelta REWARD bag/herb 1", "drain", "saveReload");
+        StoryReplay.run("escape.story", lines, root, StoryContentBundle.load(pack));
+    }
 }
