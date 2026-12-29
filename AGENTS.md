@@ -8,7 +8,11 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F21.01–03 accepted
+## Current handoff · F21.04
+
+F21.04 候选。对主角三级成长、四种装备、四档 MP 和两档敌攻、五档敌防执行隔离单挑，960 组 M0 报告全等后比较六个模型/参数。新增 2 项 GDX，预计 171 XML / 831，待精确 PR 与独立 Main FULL。合成压力实验单独计数，维持正式 M0、数值、剧情、图片及延期项不变。
+
+## Historical handoff · F21.01–03 accepted
 
 F21.03 [PR #310](https://github.com/valuetodays/rpg-next/pull/310) 已合并，[PR CI #850](https://github.com/valuetodays/rpg-next/actions/runs/52432036782) 和独立 [Main CI #851](https://github.com/valuetodays/rpg-next/actions/runs/52432874947) FULL SUCCESS。main `696211cf540c4682beb5b472a2eb50e49626885c`，两轮各 170 XML / 829/829（Core 370、GDX 459），零失败、错误及跳过，原测试标识全部保留，F15 205 行排序后相同。plan、五阶段、audit、build 成功，errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，未进行玩家验收。
 

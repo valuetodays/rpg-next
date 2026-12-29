@@ -37,7 +37,7 @@ class DamagePairTest {
         }
     }
 
-    private record Sample(BattleSimulation.Scenario scenario, Report baseline, int inputId) {}
+    record Sample(BattleSimulation.Scenario scenario, Report baseline, int inputId) {}
 
     private static long[] damageSkills(Report report) {
         long mp = 0, dealt = 0;
@@ -73,7 +73,7 @@ class DamagePairTest {
             String.valueOf(hits.loss), String.valueOf(inputId), String.valueOf(skills[0]), String.valueOf(skills[1]));
     }
 
-    private static String measure(IsolatedDamageEngine isolated, Sample sample, Model model) throws Exception {
+    static String measure(IsolatedDamageEngine isolated, Sample sample, Model model) throws Exception {
         var ref = sample.baseline();
         var hits = new Hits(model);
         var result = isolated.run(sample.scenario(), ref.policy(), ref.seed(), ref.maxRounds(), hits);
