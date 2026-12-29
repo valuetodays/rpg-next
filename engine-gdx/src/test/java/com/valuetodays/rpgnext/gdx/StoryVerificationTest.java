@@ -315,18 +315,104 @@ class StoryVerificationTest {
         return data;
     }
 
+    private static StoryContentBundle rewardPack(Path pack) throws Exception {
+        String data = stagedPack(pack).replace("map.M01.events=", "map.M01.events=probe_reward,") + """
+
+            map.M01.event.probe_reward.triggers=ACTOR:porter
+            map.M01.event.probe_reward.conditions=TASK_STATE:probe:COMPLETE;FLAG_FALSE:probe_paid
+            map.M01.event.probe_reward.actions=2
+            map.M01.event.probe_reward.action.1.type=SAY
+            map.M01.event.probe_reward.action.1.speaker=沈舟
+            map.M01.event.probe_reward.action.1.text=Reward
+            map.M01.event.probe_reward.action.2.type=GAIN_MONEY
+            map.M01.event.probe_reward.action.2.amount=17
+            map.M01.event.probe_reward.action.2.expected=probe_paid:false
+            map.M01.event.probe_reward.action.2.updates=probe_paid:true
+            map.M01.event.probe_reward.repeat=ONCE
+            map.M01.event.probe_reward.priority=210
+            map.M01.event.probe_reward.lock=ALL
+            """;
+        Files.writeString(pack.resolve("content/chapter-01-map-content.properties"), data);
+        return StoryContentBundle.load(pack);
+    }
+
+    @Test void rejectedPayoutPreservesResourcesTaskAndOnceHistoryThenPaysOnce() throws Exception {
+        var p = new ChapterOnePlaythroughTest.Playthrough(rewardPack(root.resolve("payout")));
+        p.talkActor("net_mender", "probe_a0");
+        p.talkActor("merchant", "probe_b1");
+        p.talkActor("net_mender", "probe_east3");
+        p.approachActor("porter");
+        var ready = p.game.snapshot();
+        Path save = root.resolve("payout.save");
+        SaveFile.write(save, ready);
+        p.game.restore(new GameSave(ready.world(), ready.characters(), ready.bag(), Long.MAX_VALUE, ready.leaderScopes()));
+        p.speed();
+        var before = p.game.snapshot();
+        p.talkActor("porter", "probe_reward");
+        var rejected = p.game.snapshot();
+        assertEquals(before.silver(), rejected.silver());
+        assertEquals(before.bag(), rejected.bag());
+        assertEquals(before.characters(), rejected.characters());
+        assertEquals(before.world().flags(), rejected.world().flags());
+        assertEquals(before.world().completedOnce(), rejected.world().completedOnce());
+        assertEquals(before.world().completedPerLoad(), rejected.world().completedPerLoad());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
+        assertTrue(p.game.runtime().history().stream().anyMatch(t -> t.eventId().equals("probe_reward")
+            && t.state() == com.valuetodays.rpgnext.core.event.EventScheduler.State.FAILED));
+
+        p.game.restore(SaveFile.read(save));
+        p.speed();
+        p.talkActor("porter", "probe_reward");
+        var paid = p.game.snapshot();
+        assertEquals(ready.silver() + 17, paid.silver());
+        assertTrue(paid.world().flags().get("probe_paid"));
+        assertTrue(paid.world().completedOnce().contains(new EventKey("M01", "probe_reward")));
+        assertEquals(1, p.game.drainResourceFeedback().size());
+        SaveFile.write(save, paid);
+        p.game.restore(SaveFile.read(save));
+        p.speed();
+        p.interactActor("porter");
+        p.drain();
+        assertEquals(paid.silver(), p.game.silver());
+        assertTrue(p.game.drainResourceFeedback().isEmpty());
+        assertTrue(p.game.runtime().history().stream().noneMatch(t -> t.eventId().equals("probe_reward")));
+    }
+
+    @Test void stagedWriterCannotSmuggleARewardIntoItsCommit() throws Exception {
+        Path pack = root.resolve("mixed");
+        String data = stagedPack(pack).replace("probe_a0.action.2.type=COMMIT_FLAGS",
+            "probe_a0.action.2.type=GAIN_MONEY\nmap.M01.event.probe_a0.action.2.amount=17");
+        Files.writeString(pack.resolve("content/chapter-01-map-content.properties"), data);
+        var error = assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(pack));
+        Throwable cause = error;
+        while (cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        assertTrue(cause.getMessage().contains("Unsafe staged task writer"), cause.getMessage());
+    }
+
+    @Test void stagedTaskDependenciesIncludeFailureAndBothBranches() throws Exception {
+        var index = StoryIndex.from(rewardPack(root.resolve("dependencies")));
+        var sources = index.incoming("M01/probe_reward").stream()
+            .filter(link -> link.via().startsWith("任务状态 probe "))
+            .map(StoryIndex.Link::from).collect(java.util.stream.Collectors.toSet());
+        assertEquals(Set.of("M01/probe_a0", "M01/probe_a2", "M01/probe_b0", "M01/probe_b1",
+            "M01/probe_failed0", "M01/probe_east3", "M01/probe_west3"), sources);
+    }
+
     @Test void stagedSideTaskSupportsBothOrdersAndBothRoutesAcrossReload() throws Exception {
         Path pack = root.resolve("staged");
         stagedPack(pack);
         var bundle = StoryContentBundle.load(pack);
         for (boolean firstA : List.of(true, false)) {
-            var lines = List.of("state TASK_STAGE:probe:1 TRUE",
+            var lines = List.of("state TASK_STAGE:probe:1 TRUE", "pending probe probe_a,probe_b",
                 firstA ? "talk net_mender probe_a0" : "talk merchant probe_b0", "drain", "saveReload",
                 "state TASK_STAGE:probe:1 TRUE",
+                firstA ? "pending probe probe_b" : "pending probe probe_a",
                 firstA ? "talk merchant probe_b1" : "talk net_mender probe_a2", "drain", "saveReload",
-                "state TASK_STAGE:probe:2 TRUE",
+                "state TASK_STAGE:probe:2 TRUE", "pending probe probe_east,probe_west",
                 firstA ? "talk net_mender probe_east3" : "talk merchant probe_west3", "drain", "saveReload",
-                "task probe COMPLETE", "state TASK_STAGE:probe:2 FALSE",
+                "task probe COMPLETE", "pending probe -", "state TASK_STAGE:probe:2 FALSE",
                 "flag probe_east " + firstA, "flag probe_west " + !firstA);
             StoryReplay.run("staged.story", lines, root, bundle);
         }
@@ -414,7 +500,7 @@ class StoryVerificationTest {
         Path pack = root.resolve("failed");
         stagedPack(pack);
         StoryReplay.run("failed.story", List.of("talk porter probe_failed0", "drain", "saveReload",
-            "task probe FAILED", "state TASK_STATE:probe:FAILED TRUE", "state TASK_STAGE:probe:1 FALSE",
+            "task probe FAILED", "pending probe -", "state TASK_STATE:probe:FAILED TRUE", "state TASK_STAGE:probe:1 FALSE",
             "flag probe_a false"), root, StoryContentBundle.load(pack));
     }
 
