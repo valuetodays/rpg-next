@@ -100,3 +100,15 @@ base db8d8b7b7ba922a94d20b96f0634d54e5c122d6c，head 383cfd59bdb0cc7ed808e37ceab
 浏览器按阶段展示有序目标和规则，失败旗标可追查。调试面板读取实际状态、当前阶段与待完成旗标，零表示无活跃阶段。审查从空旗标集合沿已声明的任务写入推进，对可达的活跃状态若无非失败出口给出 NO_PROGRESS。忽略其他任务、物品、地图及场景条件，不能证明完整剧情可达。只遍历已声明的提交和到达的状态。
 
 综合用例覆盖两种收集顺序与两条互斥路线的四种组合、磁盘重载后领取、ANY 两条替代路线、拒绝回退、删除一条顺序所需的写入后定位断点、面板只读及支线失败后走完第一章再读结局档。沿用隔离内容，不改 v22、综合试玩版或正式数值。
+
+## 12. F22.04B / 05 工程验收与阶段结论
+
+F22.04B / 05 [PR #338](https://github.com/valuetodays/rpg-next/pull/338) 已合并，[PR CI #909](https://github.com/valuetodays/rpg-next/actions/runs/52524947671) 与独立 [Main CI #910](https://github.com/valuetodays/rpg-next/actions/runs/52525759506) FULL SUCCESS。main `0246de12e657c33df6480c51fad2eaef4845c0ae`。每轮 178 XML、871/871（Core 377、GDX 494），失败、错误和跳过均为零。保留 866 个既有测试标识，新增 5 项。F15 排序后 205 行一致，F21 九组输出一致。Unicode 通过，WGL/OpenGL 缺失导致桌面启动 BLOCKED_ENVIRONMENT，未进行玩家验收。
+
+base 1dc46c13d00d9153d83a96b29de75ba4f199ebf9，head ae89d836fc98dc52c01252e06a205046de55953a，preview 5fa4cfd5c9ca72b48edaacc8e727df043e0f2aeb。两轮已核对 plan 变更路径及提交、五阶段、audit errors=[]、生产 GDX JAR 隔离和 F21.09 检查器。按 XML / plan / audit / desktop 顺序，PR 18145468887 / 18145972424 / 18145024439 / 18146248741，Main 18148275504 / 18147150377 / 18147890077 / 18146996366。下载后逐份核验 SHA-256。
+
+首次 [PR CI #908](https://github.com/valuetodays/rpg-next/actions/runs/52523895178) 在 stagedBrowserAndLiveFactsPreserveGroupingAndOrder 失败。XML 记录 TriggerFact.Interaction 拒绝非相邻目标。测试改为读取刚交谈的相邻 NPC，保留相邻校验和全部断言。仅以修正后的 #909 和独立 #910 为验收依据。
+
+F22.00–05 自动化工程验收完成。以 #893 的 850 项为起点，依次增加 7、3、3、3、5 项。隔离包实测两种收集顺序与两条路线的四种组合，任务失败后走完第一章并重读结局档，未领取奖励。验证了 ALL、ANY、ONE、拒绝回退、旧档改选、领取失败与成功、重访不重复发放、缺少第二顺序时定位到 probe_b。当前版本存档沿用原字段。保留旧任务和正式内容，未向 v22 或综合试玩版加入测试任务。
+
+NO_PROGRESS 仅检查任务自身推进，其他条件仍可能影响真实可达性。调试面板和浏览器验证限于只读数据及 HTML 输出。未验收桌面显示、玩家体验或正式剧情接入。不发布 RC2，不关闭反馈 Issue，图片和其他延期项保持暂停。
