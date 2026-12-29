@@ -166,9 +166,13 @@ final class StoryDiagnosis {
 
     /** Trace is bounded and local to the current map load; absence is not a failure. */
     static EventScheduler.Trace latestTransaction(GameSession game, String eventId) {
+        return latestAction(game, eventId, "RESOURCE_TRANSACTION");
+    }
+
+    static EventScheduler.Trace latestAction(GameSession game, String eventId, String type) {
         var r = game.runtime();
         return r.history().stream().filter(t -> t.eventId().equals(eventId)
-            && t.fact().mapLoadId() == r.mapLoadId() && "RESOURCE_TRANSACTION".equals(t.actionType())
+            && t.fact().mapLoadId() == r.mapLoadId() && type.equals(t.actionType())
             && (t.outcome() == EventScheduler.Outcome.SUCCESS || t.outcome() == EventScheduler.Outcome.FAILED))
             .reduce((first, last) -> last).orElse(null);
     }
@@ -183,6 +187,11 @@ final class StoryDiagnosis {
         var branches = StoryPreview.actorBranches(candidates, fact);
         var eligible = StoryPreview.eligible(r, fact, resources(game));
         var rows = new ArrayList<String>();
+        for (var group : r.map().obstacleGroups()) {
+            rows.add("Obstacle " + group.id() + " " + (group.blocked(r.progress()::flag) ? "BLOCKED" : "OPEN")
+                + " " + group.flag() + "=" + r.progress().flag(group.flag())
+                + (group.tiles().contains(target) ? " AHEAD" : ""));
+        }
         var winner = branches.isEmpty() || eligible.isEmpty() ? null : eligible.getFirst();
         for (var e : candidates) {
             var why = blockers(game, e);
@@ -207,6 +216,13 @@ final class StoryDiagnosis {
             }
             rows.addAll(choices(game, e));
             rows.addAll(transactions(game, e));
+            if (e.actions().getLast() instanceof SetObstacle change) {
+                rows.add("SET_OBSTACLE " + change.obstacleId() + (change.blocked() ? " BLOCKED" : " OPEN"));
+                var trace = latestAction(game, e.id(), "SET_OBSTACLE");
+                if (trace != null) {
+                    rows.add("obstacle trace " + trace.outcome() + " " + trace.detail());
+                }
+            }
         }
         return rows;
     }
@@ -235,7 +251,7 @@ final class StoryDiagnosis {
         }
         enter.remove(player);
         var access = new StoryAccess(Set.of(player),
-            tile -> map.collision().isWalkable(tile) && !occupied.contains(tile), enter);
+            tile -> r.movement().isWalkable(tile) && !occupied.contains(tile), enter);
         var results = new TreeMap<String, String>();
         for (var e : map.events()) {
             for (var t : e.triggers()) {

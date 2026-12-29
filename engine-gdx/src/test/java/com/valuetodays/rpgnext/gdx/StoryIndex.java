@@ -115,7 +115,7 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
         var nodes = new LinkedHashMap<String, Node>();
         for (EventMap map : new TreeMap<>(bundle.chapter().catalog().maps()).values()) {
             for (var e : map.events()) {
-                var node = describe(map.id(), e);
+                var node = describe(map.id(), e, map);
                 if (nodes.putIfAbsent(node.key(), node) != null) {
                     throw new IllegalArgumentException("Duplicate event key " + node.key());
                 }
@@ -150,6 +150,10 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
     }
 
     static Node describe(String map, EventDefinition event) {
+        return describe(map, event, null);
+    }
+
+    private static Node describe(String map, EventDefinition event, EventMap definition) {
         var actors = new LinkedHashSet<String>();
         var needs = new LinkedHashSet<Flag>();
         var guards = new LinkedHashSet<Flag>();
@@ -199,6 +203,10 @@ record StoryIndex(Map<String, Node> nodes, List<Link> links) {
             if (commit != null) {
                 new TreeMap<>(commit.expected()).forEach((id, value) -> guards.add(new Flag(id, value)));
                 new TreeMap<>(commit.updates()).forEach((id, value) -> writes.add(new Flag(id, value)));
+            }
+            if (action instanceof SetObstacle change && definition != null) {
+                var group = definition.dynamicObstacles().group(change.obstacleId());
+                writes.add(new Flag(group.flag(), change.blocked() == group.blockedWhen()));
             }
             if (action instanceof SetFlag flag) {
                 writes.add(new Flag(flag.flagId(), flag.value()));

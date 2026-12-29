@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** UTF-8 test scripts. The script has no file, state mutation or arbitrary code primitives. */
 public final class StoryReplay {
     private static final Map<String, Integer> ARITY = Map.ofEntries(
+        Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
         Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("saveReload", 0),
         Map.entry("state", 2), Map.entry("var", 2), Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
@@ -40,7 +41,7 @@ public final class StoryReplay {
 
     static void run(String name, List<String> lines, Path root, StoryContentBundle bundle) throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough(bundle);
-        var flags = new HashSet<String>();
+        var flags = new HashSet<>(bundle.chapter().catalog().obstacleFlags());
         var events = StoryIndex.from(bundle);
         for (var n : events.nodes().values()) {
             n.writes().forEach(f -> flags.add(f.id()));
@@ -139,6 +140,15 @@ public final class StoryReplay {
                         .anyMatch(t -> t.id().equals(a[1]) && t.state().name().equals(a[2])));
                     case "complete" -> assertTrue(game.runtime().history().stream().anyMatch(t ->
                         t.eventId().equals(a[1]) && t.state() == com.valuetodays.rpgnext.core.event.EventScheduler.State.COMPLETED));
+                    case "obstacle" -> {
+                        var group = bundle.chapter().catalog().map(a[1]).dynamicObstacles().group(a[2]);
+                        assertEquals(a[3], group.blocked(game.runtime().progress()::flag) ? "BLOCKED" : "OPEN");
+                    }
+                    case "obstacleResult" -> {
+                        var trace = StoryDiagnosis.latestAction(game, a[1], "SET_OBSTACLE");
+                        assertNotNull(trace, "No obstacle action result on current map load");
+                        assertEquals(a[2], trace.outcome().name());
+                    }
                     case "transaction" -> {
                         var node = events.nodes().get(p.map() + "/" + a[1]);
                         assertNotNull(node, "Unknown event on current map");

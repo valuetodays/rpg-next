@@ -23,7 +23,7 @@ final class StoryAudit {
         var available = new HashSet<>(items.initial().counts().keySet());
         items.shops().values().forEach(shop -> available.addAll(shop.prices().keySet()));
         items.drops().values().forEach(drop -> available.addAll(drop.keySet()));
-        var knownReads = new HashSet<String>();
+        var knownReads = new HashSet<>(bundle.chapter().catalog().obstacleFlags());
         var producers = new HashSet<Flag>();
         var journal = bundle.chapter().journal();
         journal.items().forEach(item -> {
@@ -58,6 +58,14 @@ final class StoryAudit {
         }
 
         var result = new ArrayList<Finding>();
+        for (var map : bundle.chapter().catalog().maps().values()) {
+            for (var group : map.obstacleGroups()) {
+                if (!group.blockedWhen() && !producers.contains(new StoryIndex.Flag(group.flag(), true))) {
+                    result.add(new Finding(map.id() + "/" + group.id(), "NO_OPENER",
+                        "初始关闭且缺少开启动作 " + group.flag()));
+                }
+            }
+        }
         var graph = new HashMap<String, Set<String>>();
         for (var edge : index.links()) {
             // A counter has an initial value. Its writer is not a prerequisite for reading it.
@@ -249,6 +257,9 @@ final class StoryAudit {
         warnings.forEach(System.out::println);
         var risks = StoryAccess.check(bundle, index);
         System.out.println("STORY_ACCESS risks=" + risks.size());
+        if (!bundle.chapter().catalog().obstacleFlags().isEmpty()) {
+            System.out.println("STATIC_POTENTIAL 静态通路未模拟动态障碍，请用 scan 复核当前状态");
+        }
         risks.forEach(System.out::println);
     }
 }
