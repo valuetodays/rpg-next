@@ -89,7 +89,12 @@ public record ContentPack(String title, String playerName, String initialMap,
         if (objectives.isEmpty() || !objectives.getLast().fallback()) {
             throw new IllegalArgumentException("Objectives require a final unconditional fallback");
         }
-        var flags = new HashSet<String>();
+        var reserved = catalog.obstacleFlags();
+        if (reserved.contains(ending.flag())
+            || battle.companions().stream().anyMatch(c -> reserved.contains(c.membershipFlag()))) {
+            throw new IllegalArgumentException("Obstacle flag cannot control party membership or ending");
+        }
+        var flags = new HashSet<>(reserved);
         for (var map : catalog.maps().values()) {
             for (var event : map.events()) {
                 for (var action : event.actions()) {

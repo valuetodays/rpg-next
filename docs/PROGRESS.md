@@ -1,6 +1,6 @@
 # RPG Next Progress
 
-Updated: 2026-12-28
+Updated: 2026-12-29
 
 ## 当前决策 · F21 战斗伤害模型研究（待 F19、F20 验收）
 
@@ -10,7 +10,13 @@ Updated: 2026-12-28
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F20.02B1 工程完成 / F20.02B2a 专用动作候选
+## 当前交接 · F20.02B2a 工程完成 / F20.02B2b 候选
+
+F20.02B2a [PR #303](https://github.com/valuetodays/rpg-next/pull/303) 已合并。[PR CI #835](https://github.com/valuetodays/rpg-next/actions/runs/52329353368) 与独立 [Main CI #836](https://github.com/valuetodays/rpg-next/actions/runs/52336114832) 均 FULL SUCCESS，main `d1a927634f81e6d638df4177b4002373cfb87eaf`。两轮各 165 XML、812/812（Core 61 XML / 365，GDX 104 XML / 447），零失败、错误及跳过。对照 #833 保留全部 805 个测试标识，新增 7 个 Core，两轮标识相同，三轮 F15 205 条输出按行排序完全一致。plan、Windows 五阶段、audit、build 成功，errors=[]。空格及中文路径桌面均因 WGL/OpenGL 缺失 BLOCKED_ENVIRONMENT，Unicode self-check PASS，未执行玩家验收。 [验收记录](https://github.com/valuetodays/rpg-next/pull/303#issuecomment-8169679709)。
+
+F20.02B2b 候选：基础内容和章节地图共用障碍组解析及 SET_OBSTACLE，保留声明顺序与严格布尔值，目录提供只读旗标引用，复用既有全局写入隔离及保护格校验，补充独立章节入口保护。新增 5 项 Core 隔离测试，预计 166 XML / 817（370 + 447），待精确 PR 与独立 Main FULL、标识和 F15 比对。正式 v22、综合试玩版、图片、数值及延期项不变。下一阶段 F20.03 工具与手册，F20.04 综合回归后才启动 F21。
+
+## 历史交接 · F20.02B1 工程完成 / F20.02B2a 专用动作候选
 
 F20.02B1 [PR #302](https://github.com/valuetodays/rpg-next/pull/302) 已合并，精确 [PR CI #832](https://github.com/valuetodays/rpg-next/actions/runs/52323572433) 与独立 [Main CI #833](https://github.com/valuetodays/rpg-next/actions/runs/52327002319) FULL SUCCESS；实际 main `f857f9a8fd97e663fc0b2f24912c24a0d97b7d29`，两轮实际 165 XML / 805/805（Core 61 XML/358、GDX 104 XML/447），零失败、错误、跳过；保留旧 800 个 test IDs，新五项，PR/Main 805 IDs 与 F15 205 条输出完全一致，scope audit errors=[]。[PR 实证](https://github.com/valuetodays/rpg-next/pull/302#issuecomment-8155318247) / [Main 实证](https://github.com/valuetodays/rpg-next/pull/302#issuecomment-8155494234)。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，非玩家验收。 F20.02B2a 候选：内部 Java SetObstacle 专用终止动作、当前地图/PLAYER/ALL 独占校验、实际占用与预留保护、off-grid NPC ledger 检查、显式开关及幂等、失败和取消不消耗 ONCE、终止动作 trace、旗标角色隔离（任务/物品/迁移、会话成员与结局）。仍不开放外置配置，普通旗标写入门禁不变。新增七项 Core 隔离回归，预计 165 XML / 812（Core365、GDX447），未本地运行；待精确 PR 和独立 Main FULL 实测。F20.02B2b 扩展严格外置解析、完整内容引用和跨图路线保护；F20.03 工具、F20.04 综合后才启动 F21 实验。正式 v22、数值、图片、剧情、人工集中试玩及既定延期项不变。 [详细设计](design/f20-dynamic-obstacles.md) §15–16。
 

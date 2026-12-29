@@ -73,7 +73,11 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
         regions = Map.copyOf(regions);
         events = List.copyOf(events);
         obstacleGroups = List.copyOf(obstacleGroups);
-        new DynamicObstacles(collision, obstacleGroups);
+        try {
+            new DynamicObstacles(collision, obstacleGroups);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("map." + id + ".obstacles: " + ex.getMessage(), ex);
+        }
         requireObstacleFree(id, obstacleGroups, defaultSpawn, "default spawn");
         for (var entry : npcSpawns.entrySet()) {
             requireObstacleFree(id, obstacleGroups, entry.getValue(), "NPC anchor " + entry.getKey());
@@ -271,7 +275,7 @@ public record EventMap(String id, CollisionMap collision, TilePosition defaultSp
         return new DynamicObstacles(collision, obstacleGroups);
     }
 
-    void requireObstacleFree(TilePosition tile, String role) {
+    public void requireObstacleFree(TilePosition tile, String role) {
         requireObstacleFree(id, obstacleGroups, tile, role);
     }
 
