@@ -21,9 +21,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class DamageStressTest {
     @TempDir Path root;
     private static final int LIMIT = 32;
-    private enum Gear { NONE, SWORD, COAT, BOTH }
+    enum Gear { NONE, SWORD, COAT, BOTH }
 
-    private static Entry hero(StoryContentBundle bundle, int level, Gear gear, int mp) {
+    static Entry hero(StoryContentBundle bundle, int level, Gear gear, int mp) {
         var pack = bundle.base();
         var actor = CharacterState.start(pack.battle().heroGrowth(), level);
         if (gear == Gear.SWORD || gear == Gear.BOTH) {
