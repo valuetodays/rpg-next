@@ -39,7 +39,32 @@ battleDelta STORY silver 0
 
 - FIGHT 从开战到末回合结束，未确认奖励。REWARD 从终局到确认完成，含经验、升级和实际入袋掉落。STORY 从确认完成到紧接的第一次 drain 结束，可能包含多步事件。各阶段只统计净变化。
 - 资源为 `hp/身份`、`mp/身份`、`xp/身份`、`level/身份`、`bag/物品ID` 或 `silver`。只接受实际参战者，物品须已定义。名册中未参战的人不能用零差额代替。
-- battle 后可连续检查 FIGHT、REWARD。紧接一次 drain 后三阶段均可检查。空行和整行注释不计，其他操作（含 saveReload）、第二次 drain 或新战斗使旧记录失效。沿用胜利重放，不支持逃跑、失败或任意资源写入。
+- battle 后可连续检查 FIGHT、REWARD。紧接一次 drain 后三阶段均可检查。空行和整行注释不计，其他操作（含 saveReload）、第二次 drain 或新战斗使旧记录失效。胜利和成功逃跑均可核对，战败后无结算差额可读。
+
+### F13 · 战败重试与逃跑重放
+
+以下片段从 v22 的 kite.story 到达 M04 后开始，要求已接取纸鸢任务。
+
+```text
+retrySave
+region kite_tree kite_tree
+drain
+defeat kite_robbery
+mode TITLE
+retryLoad
+mode EXPLORING
+flag paper_kite_taken false
+region kite_tree kite_tree
+drain
+battle kite_robbery
+drain
+flag paper_kite_taken true
+saveReload
+```
+
+- retrySave 在可保存状态写入当前重放的固定临时槽，重复保存取最后一次。defeat 校验遭遇 ID，持续防御，128 回合内必须实际战败。确认回标题后只允许 mode 和 retryLoad，必须恢复后才能正常结束脚本。
+- retryLoad 只接受本次重放保存且未消费的槽，在标题校验文件字节，按当前存档格式恢复并比较快照。不会覆盖玩家存档。
+- `escape 遭遇ID` 只用于允许逃跑的战斗。首位待命玩家角色尝试一次，其余防御。禁逃、无可用角色或未成功均报错。沿用重放固定随机选择，不代表真实成功率。成功后用 battleDelta FIGHT 检查已发生的损耗，REWARD 检查无额外结算，紧接 drain 后可查 STORY。正式 kite_robbery 禁逃。
 
 ### F14.01 · 组合事件条件
 
