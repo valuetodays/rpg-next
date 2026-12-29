@@ -400,6 +400,93 @@ class StoryVerificationTest {
             "M01/probe_failed0", "M01/probe_east3", "M01/probe_west3"), sources);
     }
 
+    @Test void stagedBrowserAndLiveFactsPreserveGroupingAndOrder() throws Exception {
+        Path pack = root.resolve("staged-ui");
+        stagedPack(pack);
+        var bundle = StoryContentBundle.load(pack);
+        var index = StoryIndex.from(bundle);
+        var html = new StoryBrowser(bundle, index, null).render();
+        assertTrue(html.contains("ALL　全部完成"));
+        assertTrue(html.contains("ONE　互斥单选"));
+        assertTrue(html.contains("失败　<button class='link' data-query='probe_failed'"));
+        assertFalse(StoryAudit.check(bundle, index).stream().anyMatch(f -> f.code().equals("NO_PROGRESS")));
+        var p = new ChapterOnePlaythroughTest.Playthrough(bundle);
+        p.talkActor("merchant", "probe_b0");
+        var before = p.game.snapshot();
+        var rows = StoryDiagnosis.front(p.game, before.world().positions().get("net_mender"));
+        assertTrue(rows.contains("Task probe ACTIVE stage=1 pending=[probe_a]"));
+        assertEquals(before, p.game.snapshot());
+        p.talkActor("net_mender", "probe_a2");
+        var ready = p.game.snapshot();
+        assertTrue(StoryDiagnosis.front(p.game, ready.world().positions().get("merchant"))
+            .contains("Task probe ACTIVE stage=2 pending=[probe_east, probe_west]"));
+        assertEquals(ready, p.game.snapshot());
+    }
+
+    @Test void stagedAuditFindsMissingSecondOrderDespiteIndividualWriters() throws Exception {
+        Path pack = root.resolve("staged-gap");
+        String source = stagedPack(pack).replace("probe_b0,probe_a2,", "probe_b0,")
+            .replaceAll("(?m)^map[.]M01[.]event[.]probe_a2[.].*\\R?", "");
+        Files.writeString(pack.resolve("content/chapter-01-map-content.properties"), source);
+        var bundle = StoryContentBundle.load(pack);
+        var gaps = StoryAudit.check(bundle, StoryIndex.from(bundle)).stream()
+            .filter(f -> f.code().equals("NO_PROGRESS")).toList();
+        assertEquals(1, gaps.size());
+        assertEquals("task/probe", gaps.getFirst().event());
+        assertTrue(gaps.getFirst().detail().contains("[probe_b]"));
+    }
+
+    @Test void stagedRoutesReachSingleReceiptAcrossDiskReloads() throws Exception {
+        var bundle = rewardPack(root.resolve("chain"));
+        for (boolean a : List.of(true, false)) {
+            for (boolean east : List.of(true, false)) {
+                StoryReplay.run("chain.story", List.of("silver 0", "pending probe probe_a,probe_b",
+                    a ? "talk net_mender probe_a0" : "talk merchant probe_b0", "drain", "saveReload",
+                    a ? "talk merchant probe_b1" : "talk net_mender probe_a2", "drain", "saveReload",
+                    "pending probe probe_east,probe_west", "state TASK_STAGE:probe:2 TRUE",
+                    east ? "talk net_mender probe_east3" : "talk merchant probe_west3", "drain", "saveReload",
+                    "flag probe_east " + east, "flag probe_west " + !east, "task probe COMPLETE",
+                    "pending probe -", "flag probe_paid false", "silver 0", "talk porter probe_reward", "drain",
+                    "complete probe_reward", "silver 17", "saveReload", "task probe COMPLETE",
+                    "flag probe_paid true", "silver 17"), root, bundle);
+            }
+        }
+    }
+
+    @Test void failedSideTaskSurvivesMainRouteAndEndingReloadWithoutPayout() throws Exception {
+        var p = new ChapterOnePlaythroughTest.Playthrough(rewardPack(root.resolve("failure-ending")));
+        p.talkActor("porter", "probe_failed0");
+        p.roundTrip(root.resolve("failure.sav"));
+        var chapter = new ChapterOnePlaythroughTest();
+        chapter.directory = root;
+        chapter.run(p, false, false, false);
+        p.roundTrip(root.resolve("failure-ending.sav"));
+        assertTrue(p.game.completed());
+        assertTrue(p.game.storyTasks().stream().anyMatch(t -> t.id().equals("probe")
+            && t.state() == com.valuetodays.rpgnext.core.content.StoryJournal.TaskState.FAILED));
+        assertFalse(p.game.runtime().progress().flag("probe_paid"));
+        assertFalse(p.game.runtime().progress().completedOnce().contains(new EventKey("M01", "probe_reward")));
+    }
+
+    @Test void stagedAnyTargetsCloseOnEitherAlternativeAndRejectRollback() throws Exception {
+        Path pack = root.resolve("alternative");
+        String data = stagedPack(pack).replace("route.rule=ONE", "route.rule=ANY");
+        Path file = pack.resolve("content/chapter-01-map-content.properties");
+        Files.writeString(file, data);
+        var bundle = StoryContentBundle.load(pack);
+        for (boolean east : List.of(true, false)) {
+            StoryReplay.run("alternative.story", List.of("talk net_mender probe_a0", "drain",
+                "talk merchant probe_b1", "drain", "pending probe probe_east,probe_west",
+                east ? "talk net_mender probe_east3" : "talk merchant probe_west3", "drain",
+                "saveReload", "task probe COMPLETE", "pending probe -"), root, bundle);
+        }
+        String rollback = data.replace("probe_east3.action.2.updates=probe_east:true",
+            "probe_east3.action.2.updates=probe_east:true;probe_a:false");
+        assertNotEquals(data, rollback);
+        Files.writeString(file, rollback);
+        assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(pack));
+    }
+
     @Test void stagedSideTaskSupportsBothOrdersAndBothRoutesAcrossReload() throws Exception {
         Path pack = root.resolve("staged");
         stagedPack(pack);

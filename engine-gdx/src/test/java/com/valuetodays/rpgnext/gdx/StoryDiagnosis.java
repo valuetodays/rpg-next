@@ -91,6 +91,10 @@ final class StoryDiagnosis {
             case StoryStateCondition.TaskStateCondition c -> String.valueOf(facts.tasks().get(c.taskId()).view(flags));
             case StoryStateCondition.TaskStageCondition c -> {
                 var task = facts.tasks().get(c.taskId());
+                if (task.plan() != null) {
+                    yield task.view(flags).state() + " stage=" + task.activeStage(flags)
+                        + " pending=" + task.pending(flags).stream().map(step -> step.doneFlag()).toList();
+                }
                 long done = task.steps().stream().filter(step -> flags.getOrDefault(step.doneFlag(), false)).count();
                 yield task.view(flags).state() + " completedSteps=" + done;
             }
@@ -187,6 +191,12 @@ final class StoryDiagnosis {
         var branches = StoryPreview.actorBranches(candidates, fact);
         var eligible = StoryPreview.eligible(r, fact, resources(game));
         var rows = new ArrayList<String>();
+        var flags = r.progress().flags();
+        for (var task : game.conditionResources().storyFacts().tasks().values().stream()
+                .filter(t -> t.plan() != null).sorted(java.util.Comparator.comparing(t -> t.id())).toList()) {
+            rows.add("Task " + task.id() + " " + task.view(flags).state() + " stage=" + task.activeStage(flags)
+                + " pending=" + task.pending(flags).stream().map(step -> step.doneFlag()).toList());
+        }
         for (var group : r.map().obstacleGroups()) {
             rows.add("Obstacle " + group.id() + " " + (group.blocked(r.progress()::flag) ? "BLOCKED" : "OPEN")
                 + " " + group.flag() + "=" + r.progress().flag(group.flag())

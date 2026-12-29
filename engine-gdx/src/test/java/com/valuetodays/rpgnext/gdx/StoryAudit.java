@@ -32,6 +32,9 @@ final class StoryAudit {
         });
         journal.tasks().forEach(task -> {
             knownReads.add(task.startFlag());
+            if (task.plan() != null && task.plan().failure() != null) {
+                knownReads.add(task.plan().failure());
+            }
             task.steps().forEach(step -> knownReads.add(step.doneFlag()));
         });
         knownReads.add(bundle.base().ending().flag());
@@ -150,6 +153,9 @@ final class StoryAudit {
             }
         }
         for (var task : journal.tasks()) {
+            if (task.plan() != null) {
+                checkProgress(task, index, result);
+            }
             for (var step : task.steps()) {
                 if (!producers.contains(new Flag(step.doneFlag(), true))) {
                     result.add(new Finding("task/" + task.id(), "FOLLOWUP", "本章未见完成步骤的写入 " + step.doneFlag()));
@@ -157,6 +163,48 @@ final class StoryAudit {
             }
         }
         return List.copyOf(result);
+    }
+
+    // Follow only declared, fully guarded task transitions. Other game conditions may narrow these paths.
+    private static void checkProgress(com.valuetodays.rpgnext.core.content.StoryJournal.Task task,
+                                      StoryIndex index, List<Finding> result) {
+        var keys = new HashSet<String>();
+        task.steps().forEach(step -> keys.add(step.doneFlag()));
+        if (task.startFlag() != null) {
+            keys.add(task.startFlag());
+        }
+        if (task.plan().failure() != null) {
+            keys.add(task.plan().failure());
+        }
+        var outgoing = new HashMap<Set<String>, List<Set<String>>>();
+        for (var node : index.nodes().values()) {
+            if (!(node.event().actions().getLast() instanceof CommitFlags commit)
+                || java.util.Collections.disjoint(keys, commit.updates().keySet())) {
+                continue;
+            }
+            var before = new HashSet<>(keys);
+            before.removeIf(key -> !commit.expected().get(key));
+            var after = new HashSet<>(before);
+            after.addAll(commit.updates().keySet());
+            outgoing.computeIfAbsent(before, ignored -> new ArrayList<>()).add(after);
+        }
+        var queue = new ArrayDeque<Set<String>>();
+        var seen = new HashSet<Set<String>>();
+        queue.add(Set.of());
+        while (!queue.isEmpty()) {
+            var current = queue.remove();
+            if (!seen.add(current)) {
+                continue;
+            }
+            var flags = new HashMap<String, Boolean>();
+            current.forEach(key -> flags.put(key, true));
+            var next = outgoing.getOrDefault(current, List.of());
+            if (task.activeStage(flags) > 0 && next.stream().noneMatch(s -> task.plan().failure() == null || !s.contains(task.plan().failure()))) {
+                result.add(new Finding("task/" + task.id(), "NO_PROGRESS",
+                    "当前任务状态缺少非失败推进事件 " + new java.util.TreeSet<>(current)));
+            }
+            queue.addAll(next);
+        }
     }
 
     static boolean cycles(Map<String, Set<String>> graph, String origin) {

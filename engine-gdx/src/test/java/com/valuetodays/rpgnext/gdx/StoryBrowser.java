@@ -230,6 +230,30 @@ final class StoryBrowser {
                 put("开始　");
                 query(task.startFlag());
             }
+            if (task.plan() != null) {
+                if (task.plan().failure() != null) {
+                    put("失败　");
+                    query(task.plan().failure());
+                }
+                put("<ol>");
+                int index = 0;
+                for (var stage : task.plan().stages()) {
+                    String rule = switch (stage.rule()) {
+                        case ALL -> "全部完成";
+                        case ANY -> "至少一项";
+                        case ONE -> "互斥单选";
+                    };
+                    put("<li>", stage.rule().name(), "　", rule, "<ul>");
+                    for (String id : stage.flags()) {
+                        put("<li>", esc(task.steps().get(index++).objective()), "　");
+                        query(id);
+                        put("</li>");
+                    }
+                    put("</ul></li>");
+                }
+                put("</ol></div>");
+                continue;
+            }
             put("<ol>");
             for (var step : task.steps()) {
                 put("<li>", esc(step.objective()), "　");
