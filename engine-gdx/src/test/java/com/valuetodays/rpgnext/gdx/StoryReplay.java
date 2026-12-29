@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** UTF-8 test scripts. The script has no file, state mutation or arbitrary code primitives. */
 public final class StoryReplay {
     private static final Map<String, Integer> ARITY = Map.ofEntries(
+        Map.entry("battleDelta", 3),
         Map.entry("vitals", 4), Map.entry("knows", 3), Map.entry("poisoned", 2),
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
@@ -49,6 +50,7 @@ public final class StoryReplay {
             n.writes().forEach(f -> flags.add(f.id()));
             n.needs().forEach(f -> flags.add(f.id()));
         }
+        BattleAudit audit = null;
         int count = 0;
         for (int i = 0; i < lines.size(); i++) {
             var line = lines.get(i).strip();
@@ -62,6 +64,9 @@ public final class StoryReplay {
                 }
                 count++;
                 var game = p.game;
+                if (!a[0].equals("battleDelta") && !a[0].equals("drain")) {
+                    audit = null;
+                }
                 switch (a[0]) {
                     case "bag" -> game.content().inventory().item(a[1]);
                     case "equip" -> assertInstanceOf(com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment.class,
@@ -97,7 +102,18 @@ public final class StoryReplay {
                         p.enter(a[1]);
                         p.expectEvent(a[2]);
                     }
-                    case "drain" -> p.drain();
+                    case "drain" -> {
+                        p.drain();
+                        if (audit != null && audit.followup() == null) {
+                            audit = audit.afterDrain(game);
+                        } else {
+                            audit = null;
+                        }
+                    }
+                    case "battleDelta" -> {
+                        assertNotNull(audit, "Expected adjacent battle");
+                        audit.check(a[1], a[2], Long.parseLong(a[3]));
+                    }
                     case "choose" -> choose(p, a[1]);
                     case "choice" -> {
                         var r = awaitChoice(p);
@@ -113,7 +129,7 @@ public final class StoryReplay {
                     case "battle" -> {
                         assertEquals(GameSession.Mode.BATTLE, game.mode());
                         assertEquals(a[1], game.runtime().battleRequest().encounterId());
-                        p.fight(true);
+                        audit = BattleAudit.resolve(p, a[1]);
                     }
                     case "vitals", "knows", "poisoned" -> checkCharacter(game, a);
                     case "saveReload" -> p.roundTrip(root.resolve("round-trip.sav"));
@@ -180,6 +196,74 @@ public final class StoryReplay {
         }
         assertTrue(p.game.canSave(), "Unfinished scene in " + name);
         System.out.println("F13_REPLAY " + name + " steps=" + count + " map=" + p.map());
+    }
+
+    /** Read the engine before acknowledgement clears it. Never infer drops from net bag change. */
+    private record BattleAudit(List<String> ids, Map<String, Long> before, Map<String, Long> terminal,
+                               Map<String, Long> settled, Map<String, Long> followup) {
+        private static Map<String, Long> snapshot(GameSession game, List<String> ids, boolean inBattle) {
+            var values = new TreeMap<String, Long>();
+            values.put("silver", game.silver());
+            var bag = inBattle ? game.battle().bag() : game.bag();
+            for (var item : game.content().inventory().items().keySet()) {
+                values.put("bag/" + item, (long) bag.count(item));
+            }
+            for (var id : ids) {
+                var member = game.characterByIdentity(id).orElseThrow();
+                var view = inBattle ? game.battle().combatant(id) : null;
+                values.put("hp/" + id, (long) (inBattle ? view.hp() : member.hp()));
+                values.put("mp/" + id, (long) (inBattle ? view.mp() : member.mp()));
+                values.put("xp/" + id, member.experience());
+                values.put("level/" + id, (long) member.level());
+            }
+            return Map.copyOf(values);
+        }
+
+        static BattleAudit resolve(ChapterOnePlaythroughTest.Playthrough p, String encounterId) {
+            var game = p.game;
+            var ids = game.battle().combatants().stream()
+                .filter(v -> v.definition().side() == com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side.PARTY)
+                .map(v -> v.definition().id()).toList();
+            var before = snapshot(game, ids, true);
+            p.resolveFight(true);
+            var terminal = snapshot(game, ids, true);
+            var encounter = game.content().battle().encounter(encounterId);
+            var expectedBag = game.battle().bag();
+            for (var drop : game.pendingDrops().entrySet()) {
+                expectedBag = expectedBag.add(drop.getKey(), drop.getValue());
+            }
+            var expected = new HashMap<String, com.valuetodays.rpgnext.core.character.CharacterState>();
+            for (var id : ids) {
+                var member = game.characterByIdentity(id).orElseThrow();
+                expected.put(id, member.afterBattle(game.battle().combatant(id)).gainExperience(encounter.experience()));
+            }
+            game.acknowledgeBattle();
+            assertEquals(expectedBag, game.bag(), "Victory bag");
+            assertEquals(Math.addExact(terminal.get("silver").longValue(), (long) encounter.silver()), game.silver(),
+                "Victory silver");
+            expected.forEach((id, member) -> assertEquals(member, game.characterByIdentity(id).orElseThrow(), id));
+            var settled = snapshot(game, ids, false);
+            p.observe("");
+            return new BattleAudit(ids, before, terminal, settled, null);
+        }
+
+        BattleAudit afterDrain(GameSession game) {
+            return new BattleAudit(ids, before, terminal, settled, snapshot(game, ids, false));
+        }
+
+        void check(String phase, String key, long expected) {
+            assertTrue(before.containsKey(key), "Unknown resource or nonparticipant: " + key);
+            long actual = switch (phase) {
+                case "FIGHT" -> terminal.get(key) - before.get(key);
+                case "REWARD" -> settled.get(key) - terminal.get(key);
+                case "STORY" -> {
+                    assertNotNull(followup, "STORY requires drain");
+                    yield followup.get(key) - settled.get(key);
+                }
+                default -> throw new IllegalArgumentException("Unknown battle phase: " + phase);
+            };
+            assertEquals(expected, actual, phase + " " + key);
+        }
     }
 
     private static void checkCharacter(GameSession game, String[] args) {
