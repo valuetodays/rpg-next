@@ -176,6 +176,7 @@ final class StoryAudit {
         if (task.plan().failure() != null) {
             keys.add(task.plan().failure());
         }
+        var sources = new java.util.TreeMap<String, Set<String>>();
         var outgoing = new HashMap<Set<String>, List<Set<String>>>();
         for (var node : index.nodes().values()) {
             if (!(node.event().actions().getLast() instanceof CommitFlags commit)
@@ -184,6 +185,7 @@ final class StoryAudit {
             }
             var before = new HashSet<>(keys);
             before.removeIf(key -> !commit.expected().get(key));
+            sources.put(node.key(), before);
             var after = new HashSet<>(before);
             after.addAll(commit.updates().keySet());
             outgoing.computeIfAbsent(before, ignored -> new ArrayList<>()).add(after);
@@ -204,6 +206,12 @@ final class StoryAudit {
                     "当前任务状态缺少非失败推进事件 " + new java.util.TreeSet<>(current)));
             }
             queue.addAll(next);
+        }
+        for (var source : sources.entrySet()) {
+            if (!seen.contains(source.getValue())) {
+                result.add(new Finding(source.getKey(), "UNREACHABLE_TASK_WRITER",
+                    "任务 " + task.id() + " 无法到达写入前置状态 " + new java.util.TreeSet<>(source.getValue())));
+            }
         }
     }
 
