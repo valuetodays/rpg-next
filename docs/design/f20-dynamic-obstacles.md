@@ -122,3 +122,17 @@ F20.02B2a 候选：内部 Java SetObstacle 专用终止动作、当前地图/PLA
 
 - SetObstacle(obstacleId, blocked) 只引用本地图组；不是任意 flag 写入，不能放在 CHOICE/并行、不能与其他变更混合，仅允许前置 SAY/WAIT/CONFIRM/PLAY_SOUND，必须为 PLAYER/ALL 顶层末项。终止前按既有逻辑重新判断资格、交互、条件。锁定并等待已接受移动稳定；不强行取消行走，不先修改任何旗标。GridMovement.prepareObstacleChange 再检查完整组当前占用及预留；未显示的当前图世界 NPC ledger 亦不能被关闭覆盖，活跃 NPC 按真实位置而不是过期 ledger 判断。
 - UNCHANGED 不写入；PREPARED 在同一逻辑线程调用 GameProgress 的既有前置校验及一次旗标提交。拒绝以实际 SET_OBSTACLE FAILED trace 记录，不标记 ONCE 成功；取消为 CANCELLED；动作成功在当前图生效。会话与 journal 保证专用旗标不能用于成员、任务、物品、迁移及结局，避免无关副作用。B2b 再完成所有内容解析和引用检查（包括跨章入口保护）；F20.03 补作者诊断和回放。
+
+## 17. F20.02B2a · 独立工程验收
+
+F20.02B2a [PR #303](https://github.com/valuetodays/rpg-next/pull/303) 已合并。[PR CI #835](https://github.com/valuetodays/rpg-next/actions/runs/52329353368) 与独立 [Main CI #836](https://github.com/valuetodays/rpg-next/actions/runs/52336114832) 均 FULL SUCCESS，main `d1a927634f81e6d638df4177b4002373cfb87eaf`。两轮各 165 XML、812/812（Core 61 XML / 365，GDX 104 XML / 447），零失败、错误及跳过。对照 #833 保留全部 805 个测试标识，新增 7 个 Core，两轮标识相同，三轮 F15 205 条输出按行排序完全一致。plan、Windows 五阶段、audit、build 成功，errors=[]。空格及中文路径桌面均因 WGL/OpenGL 缺失 BLOCKED_ENVIRONMENT，Unicode self-check PASS，未执行玩家验收。
+
+base `f857f9a8fd97e663fc0b2f24912c24a0d97b7d29`，head `74c126d29d49a8decc2d96ab0c8a2365e7d392e4`，preview `f98862fb8f75bc81ab04673cba5136359f064d46`。按 XML / plan / audit / desktop 顺序，PR 制品 18065196564 / 18065340631 / 18062908838 / 18064487719，Main 制品 18066073941 / 18067790731 / 18066309555 / 18068140976，与 #833 XML 18063038511 均下载核对 SHA-256。
+
+## 18. F20.02B2b · 外置配置候选
+
+F20.02B2b 候选：基础内容和章节地图共用障碍组解析及 SET_OBSTACLE，保留声明顺序与严格布尔值，目录提供只读旗标引用，复用既有全局写入隔离及保护格校验，补充独立章节入口保护。新增 5 项 Core 隔离测试，预计 166 XML / 817（370 + 447），待精确 PR 与独立 Main FULL、标识和 F15 比对。正式 v22、综合试玩版、图片、数值及延期项不变。下一阶段 F20.03 工具与手册，F20.04 综合回归后才启动 F21。
+
+采用 §3–4 的键和动作参数。省略 obstacles 或空列表表示无组，声明组必须有非空 tiles、flag 和 blockedWhen。组 ID 和旗标限英文字母、数字、下划线和连字符。章节入口经 ChapterRoute 单独检查，默认开放也不能覆盖落点。测试仅修改内存中的内容副本。
+
+首次 PR CI #837 为 166 XML / 817 项，指令索引一致性测试失败，遗漏 SET_OBSTACLE。将手册动作索引与外置语法同步提前至 B2b，工具说明仍归 F20.03。保留所有测试，重新执行 FULL。

@@ -62,6 +62,7 @@ public record ChapterRoute(List<Entry> entries, String endingMessage) {
             var transfer = entry.transfer();
             var map = catalog.map(transfer.mapId());
             map.initialPositions(transfer.spawn());
+            map.requireObstacleFree(transfer.spawn(), "chapter entry " + entry.key());
             var opener = map.events().stream().filter(e -> e.id().equals(transfer.nextEvent()))
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("Unknown opener: " + entry.key()));
             if (opener.repeat() != Repeat.ONCE || !(opener.triggers().getFirst() instanceof SceneContinuation)

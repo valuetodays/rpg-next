@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.CollisionMap;
+import com.valuetodays.rpgnext.core.DynamicObstacles;
 import com.valuetodays.rpgnext.core.MapSpatialCatalog;
 import com.valuetodays.rpgnext.core.MapSpatialData;
 import com.valuetodays.rpgnext.core.TileMap;
@@ -149,7 +150,8 @@ public final class ContentLoader {
                 events.add(event(event, prefix + "event." + event + "."));
             }
             maps.put(id, new EventMap(id, collision, tile(take(prefix + "spawn")), npcs, regions, events,
-                Map.of(), Set.of(), routines(prefix, npcs.keySet()), routineAvoid(prefix), worldNpcs(prefix, npcs.keySet())));
+                Map.of(), Set.of(), routines(prefix, npcs.keySet()), routineAvoid(prefix), worldNpcs(prefix, npcs.keySet()),
+                obstacles(prefix)));
             views.put(id, new ContentPack.MapView(name, names));
         }
         var objectives = new ArrayList<ContentPack.Objective>();
@@ -174,6 +176,33 @@ public final class ContentLoader {
             throw new IllegalArgumentException("Unknown content keys: " + data.keySet());
         }
         return new ContentPack(title, player, initial, new EventCatalog(maps), views, objectives, battle, inventory, ending);
+    }
+
+    private List<DynamicObstacles.Group> obstacles(String prefix) {
+        String index = prefix + "obstacles";
+        if (!data.containsKey(index)) {
+            return List.of();
+        }
+        var result = new ArrayList<DynamicObstacles.Group>();
+        String key = index;
+        try {
+            var names = ids(index);
+            if (names.size() > DynamicObstacles.MAX_GROUPS) {
+                throw new IllegalArgumentException("Too many obstacle groups");
+            }
+            for (var id : names) {
+                key = prefix + "obstacle." + id + ".";
+                var cells = list(take(key + "tiles"), ";").stream().map(ContentLoader::tile).toList();
+                String flag = take(key + "flag");
+                if (!flag.matches("[a-zA-Z0-9_-]+")) {
+                    throw new IllegalArgumentException("Invalid obstacle flag: " + flag);
+                }
+                result.add(new DynamicObstacles.Group(id, cells, flag, bool(take(key + "blockedWhen"))));
+            }
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(source + " " + key + ": " + ex.getMessage(), ex);
+        }
+        return List.copyOf(result);
     }
 
     private StoryVariables readVariables() {
@@ -263,7 +292,8 @@ public final class ContentLoader {
             validateSpatialEvents(spatial, events);
             validateNpcDialogues(id, npcs.keySet(), events);
             maps.put(id, new EventMap(id, spatial.collision(), spatial.defaultSpawn(),
-                npcs, spatial.regions(), events, presence, sceneOnly, routines(prefix, npcs.keySet()), routineAvoid(prefix), worldNpcs(prefix, npcs.keySet())));
+                npcs, spatial.regions(), events, presence, sceneOnly, routines(prefix, npcs.keySet()), routineAvoid(prefix), worldNpcs(prefix, npcs.keySet()),
+                obstacles(prefix)));
             views.put(id, new ContentPack.MapView(name, names));
         }
         var journal = storyJournal(spatialCatalog);
@@ -272,7 +302,8 @@ public final class ContentLoader {
         if (!data.isEmpty()) {
             throw new IllegalArgumentException("Unknown chapter map content keys: " + data.keySet());
         }
-        var declaredFlags = new HashSet<String>();
+        var catalog = new EventCatalog(maps, variables);
+        var declaredFlags = new HashSet<>(catalog.obstacleFlags());
         for (var map : maps.values()) {
             for (var event : map.events()) {
                 for (var action : event.actions()) {
@@ -317,7 +348,7 @@ public final class ContentLoader {
                 }
             }
         }
-        return new ChapterOneMapContent(title, player, initial, new EventCatalog(maps, variables), views, journal, environment,
+        return new ChapterOneMapContent(title, player, initial, catalog, views, journal, environment,
             com.valuetodays.rpgnext.core.event.SceneActorIdentities.empty(), new MapObjectCatalog(objects), relocations);
     }
 
@@ -737,6 +768,7 @@ public final class ContentLoader {
                         throw new IllegalArgumentException(source + " " + key + ": " + ex.getMessage(), ex);
                     }
                 }
+                case "SET_OBSTACLE" -> new SetObstacle(take(key + "obstacle"), bool(take(key + "blocked")));
                 case "SET_FLAG" -> new SetFlag(take(key + "flag"), bool(take(key + "value")));
                 case "COMMIT_FLAGS" -> new CommitFlags(flagValues(take(key + "expected")), flagValues(take(key + "updates")));
                 case "WAIT" -> new Wait(Double.parseDouble(take(key + "seconds")));
