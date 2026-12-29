@@ -124,10 +124,15 @@ public sealed interface StoryStateCondition extends EventDefinition.Condition {
             }
             case CharacterCondition c -> requireKnownCharacter(characters, c.characterId());
             case LeaderCondition c -> requireKnownCharacter(characters, c.characterId());
-            case TaskStateCondition c -> requireKnownTask(tasks, c.taskId());
+            case TaskStateCondition c -> {
+                var task = requireKnownTask(tasks, c.taskId());
+                if (c.expected() == StoryJournal.TaskState.FAILED && (task.plan() == null || task.plan().failure() == null)) {
+                    throw new IllegalArgumentException("Task cannot fail: " + c.taskId());
+                }
+            }
             case TaskStageCondition c -> {
                 var task = requireKnownTask(tasks, c.taskId());
-                if (c.step() > task.steps().size()) {
+                if (c.step() > task.stageCount()) {
                     throw new IllegalArgumentException("Unknown task stage: " + c.taskId() + ":" + c.step());
                 }
             }
@@ -181,11 +186,7 @@ public sealed interface StoryStateCondition extends EventDefinition.Condition {
                 if (task == null) {
                     yield Truth.UNKNOWN;
                 }
-                if (task.view(flags).state() != StoryJournal.TaskState.ACTIVE) {
-                    yield Truth.FALSE;
-                }
-                long completed = task.steps().stream().filter(s -> flags.getOrDefault(s.doneFlag(), false)).count();
-                yield Truth.of(completed + 1 == c.step());
+                yield Truth.of(task.activeStage(flags) == c.step());
             }
         };
     }

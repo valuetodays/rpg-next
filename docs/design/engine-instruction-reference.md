@@ -66,6 +66,28 @@ saveReload
 - retryLoad 只接受本次重放保存且未消费的槽，在标题校验文件字节，按当前存档格式恢复并比较快照。不会覆盖玩家存档。
 - `escape 遭遇ID` 只用于允许逃跑的战斗。首位待命玩家角色尝试一次，其余防御。禁逃、无可用角色或未成功均报错。沿用重放固定随机选择，不代表真实成功率。成功后用 battleDelta FIGHT 检查已发生的损耗，REWARD 检查无额外结算，紧接 drain 后可查 STORY。正式 kite_robbery 禁逃。
 
+### F22 · 分阶段支线
+
+下面是加入 story.tasks 后的定义片段。仍需配置写入事件。旧任务继续用 steps。主线不允许 stages 或 failure。
+
+```properties
+story.task.probe.name=收集线索
+story.task.probe.main=false
+story.task.probe.start=
+story.task.probe.failure=probe_failed
+story.task.probe.stages=collect
+story.task.probe.stage.collect.rule=ALL
+story.task.probe.stage.collect.targets=a,b
+story.task.probe.stage.collect.a.done=probe_a
+story.task.probe.stage.collect.a.objective=寻找甲线索
+story.task.probe.stage.collect.b.done=probe_b
+story.task.probe.stage.collect.b.objective=寻找乙线索
+```
+
+ALL 全部满足，ANY 至少一项，ONE 恰好一项。关闭阶段后禁止再写。start 为空则自动开始。failure 可省略。仅显式写入失败旗标会失败。失败或互斥选择后需读旧档才能重试或改选。TASK_STAGE 从 1 开始，非进行中一律不匹配。TASK_STATE 的 FAILED 仅适用于配置了 failure 的支线。
+
+从初态取得甲线索，使用 PLAYER、ALL 锁，末动作 COMMIT_FLAGS，之前仅可 SAY。conditions 为 `FLAG_FALSE:probe_a;FLAG_FALSE:probe_b;FLAG_FALSE:probe_failed`，expected 为 `probe_a:false;probe_b:false;probe_failed:false`，updates 为 `probe_a:true`。乙已完成时须另配对应前置状态。全部目标和失败旗标均须有合法写者。[详细约束](f22-nonlinear-tasks.md)。
+
 ### F14.01 · 组合事件条件
 
 保留必填的 conditions 行，可为空。可选的 when 与原有条件同时生效。示例片段要求 char_a 在队，并且永久主角装备了剑或共享背包有剑，且尚未帮助孩子。
@@ -139,7 +161,7 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 条件 | `CHARACTER_STATUS` | `character:POISON` | 在队角色持久中毒 |
 | 条件 | `CHARACTER_HAS_SKILL` | `character:skill` | 在队角色拥有有效武学（成长或独立习得） |
 | 条件 | `LEADER_IS` | `character` | 当前有效地图领队 |
-| 条件 | `TASK_STATE` | `task:NOT_STARTED/ACTIVE/COMPLETE` | 任务日志状态 |
+| 条件 | `TASK_STATE` | `task:NOT_STARTED/ACTIVE/COMPLETE/FAILED` | 任务日志状态 |
 | 条件 | `TASK_STAGE` | `task:step` | 进行中任务的下一待完成步骤，从 1 开始 |
 | 动作 | `PARALLEL` | `count,[skippable],parallel.N.delay,parallel.N.type` | 2～32步并行，不可嵌套 |
 | 动作 | `SAY` | `speaker,text,[portraitActor,expression,gaze]` | 对白与角色表现 |

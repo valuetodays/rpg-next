@@ -531,6 +531,27 @@ public final class ContentLoader {
             boolean main = bool(take(p + "main"));
             String start = take(p + "start");
             var steps = new ArrayList<StoryJournal.Step>();
+            if (data.containsKey(p + "stages")) {
+                if (main || data.containsKey(p + "steps")) {
+                    throw new IllegalArgumentException("Staged tasks require a side task without steps: " + id);
+                }
+                var groups = new ArrayList<TaskStages.Stage>();
+                for (String group : ids(p + "stages")) {
+                    String prefix = p + "stage." + group + ".";
+                    var rule = TaskStages.Rule.valueOf(take(prefix + "rule"));
+                    var flags = new ArrayList<String>();
+                    for (String target : ids(prefix + "targets")) {
+                        String key = prefix + target + ".";
+                        String done = take(key + "done");
+                        flags.add(done);
+                        steps.add(new StoryJournal.Step(done, take(key + "objective")));
+                    }
+                    groups.add(new TaskStages.Stage(rule, flags));
+                }
+                var plan = new TaskStages(start.isEmpty() ? null : start, data.remove(p + "failure"), groups);
+                tasks.add(new StoryJournal.Task(id, name, false, plan.start(), steps, plan));
+                continue;
+            }
             for (String step : ids(p + "steps")) {
                 steps.add(new StoryJournal.Step(take(p + step + ".done"), take(p + step + ".objective")));
             }
