@@ -1,4 +1,4 @@
-# F21 · 战斗伤害模型研究（F21.01–04B 已验收）
+# F21 · 战斗伤害模型研究（F21.01–05 已验收）
 
 以下是 2026-12-28 的计划基线，实际进度见 §5–6。用户明确授权将本计划写入正式文档，**F19、F20 全部工程验收完成后才启动实验；暂不修改正式战斗数值。** 现在仅归档研究计划，不新增引擎代码、实验、测试、配置或资产，不改变现有研发顺序。F21 原“复合武学”仅候选，保留于未排期能力池，不按旧编号并行实施。
 
@@ -60,6 +60,8 @@ A=有效攻击，D=目标有效防御，P=武学额外固定威力，m=武学攻
 | F21.02 真实输入配对实验 | 已验收，见 §9 |
 | F21.03 报告及验收 | 已验收，见 §11 |
 | F21.04 及补充实验 | 已验收，见 §13–15 |
+| F21.05 节奏扫描 | 已验收，见 §16–17 |
+| F21.05B 攻击力对照 | 待验收，见 §18 |
 | 正式战斗模型/数值调整 | 不在本计划研发授权范围；另行产品决策 |
 
 F19、F20 已完成工程验收，F21.01 结果见 §7。复合武学、非线性任务状态、多阶段战斗等仍作为未排期候选，不因本计划自动实施。
@@ -258,3 +260,35 @@ F21.05 战斗节奏候选。正式 M0 下扫描 120 个组合、24000 次合成�
 - BASIC 和 TACTICAL 沿用 BASIC_V1 和 TACTICAL_V1。2、3 级增加两组技能列表隔离对照，SLASH_ONLY 只允许清风剑，WIND_ONLY 只允许流云剑，均用 TACTICAL_V1，MP 不足时按原策略选招。仅改变测试副本。原 HP 的 slashCommands、windCommands 为提交指令数，spentMP 为实际 MP 差值，未执行的指令不能算成功施放。
 - F15 真实路线不套用上述区间。取同轮 F21.03 的 M0 样本，按 §10 去重并保留两种策略和 20 个 seed。单独统计真实遭遇回合。不能据此推断合成单挑的玩家体验。
 - 运行 `./gradlew :engine-gdx:test --tests '*BattleTempoTest' --tests '*DamagePairTest' --rerun-tasks`，打包两份 XML 或直接用 Actions test-reports.zip。执行 `python tools/f21_tempo_report.py test-reports.zip out-tempo`（Python 3.10+，目录须不存在）。[导出器](../../tools/f21_tempo_report.py) 校验各点结果、区间和覆盖率，输出 windows.csv、scan.csv、routes-m0.csv。
+
+## 17. F21.05 节奏扫描结果
+
+F21.05 [PR #315](https://github.com/valuetodays/rpg-next/pull/315) 已合并，[PR CI #861](https://github.com/valuetodays/rpg-next/actions/runs/52446055975) 和独立 [Main CI #862](https://github.com/valuetodays/rpg-next/actions/runs/52446980421) FULL SUCCESS。main 460b848901251c097f2301eb327c073af5339561，两轮各 173 XML / 834/834（Core 370、GDX 464），零失败、错误及跳过，原测试标识全部保留，F15 205 行排序后相同，F21 旧实验统计输出不变。plan、五阶段、audit、build 和生产 GDX JAR 隔离检查通过，errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，未进行玩家验收。
+
+base ee978ef4e2a9b6a0976bfbc0cedeefef51e9d729，head e016fe93b2784911aca58cac3b0a0a2ade5d2e68，preview 0e0f2fa21a47ad49884df6177a910989e95ae2f0。已核对 SHA-256，按 XML / plan / audit / desktop 顺序，PR 18113331959 / 18112373788 / 18112909986 / 18113796128，Main 18114581625 / 18113911754 / 18113727104 / 18112534976。
+
+两轮导出逐字节一致。windows.csv、scan.csv、routes-m0.csv 的 SHA-256 依次为
+
+```text
+bb4cdcacdf9bb716b3559b6bfa8a722e9ea60ae443be413a5452128821993e12
+1b7ef7e9a1d6a80c98b162204fe3601a0d7fa27049a9aa20d96741a265dffb7f
+703915fa347032230536b46b3af6076b83c42e0beac79ce23bef648496eb3b03
+```
+
+每种敌人取 3 等级 × 4 装备 × 2 常规策略。对每个 HP 统计窗口内取胜的配置数，取最大值。配置等权，比例不代表玩家胜率。
+
+| 单敌 | 原 HP 命中 | 最优固定 HP 命中 | 达到最大值的 HP |
+| --- | ---: | ---: | --- |
+| ambush | 24/24 | 24/24 | 23、24 |
+| cellar_guard | 10/24 | 18/24 | 55–60、64–66 |
+| boss | 0/24 | 1/24 | 61–70、79–91、103–112、121–133 |
+
+cellar_guard 原 HP 的 10 组均为 BASIC。boss 原 HP 下 20 负、4 胜（5–6 回合）。只有 3 级穿护甲的四种常规配置能在扫描范围内找到窗口，四段区间按表中顺序分别对应 COAT 普攻、BOTH 普攻、COAT 战术、BOTH 战术。另看隔离策略，3 级仅护甲时，原 HP 战术策略提交 6 次清风剑，消耗 18 MP，第 6 回合胜。仅允许流云剑时提交 3 次，消耗 15 MP，第 7 回合胜。这不代表更长战斗更好。
+
+去重后的真实路线 M0 共 200 场，均胜。kite_robbery 两策略各 40 场均为 2 回合。chapter_hired 普攻 60 场均为 5 回合，战术各 30 场为 4、5 回合。没有真实路线的 boss 样本。
+
+## 18. F21.05B 攻击力对照
+
+[对照测试](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/BossTempoTest.java) 保持 §16 的 boss 单挑条件，仅取常规 24 组。敌方攻击设为 8、10、12、14、16，各自逐点扫描 HP 1–200。记录原 HP 胜负、能在任一 HP 命中窗口的配置数和单个固定 HP 的最大覆盖数。另统计第 7 回合前已落败的配置，区分过早取胜与无法坚持。攻击力取值仅为实验对照。
+
+§16 的 Gradle 命令追加 `--tests '*BossTempoTest'`，打包三份 XML。导出命令追加 `--boss`，会强制检查 120 组输入、24000 个结果，攻击 16 对照的整行数据含逐点轨迹必须与 §16 相同。另输出 boss-windows.csv 和 boss-scan.csv。
