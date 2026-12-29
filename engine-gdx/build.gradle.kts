@@ -35,6 +35,9 @@ tasks.named("build") { dependsOn(e05Tools) }
 
 // Validate the actual native E05 rule fixture in the normal test task, without copying it into product resources.
 tasks.processTestResources {
+    from(rootProject.file("engine-core/src/main/java/com/valuetodays/rpgnext/core/battle/BattleEngine.java")) {
+        into("damage-contract")
+    }
     from(rootProject.file("tools/e05")) {
         include("rules.json", "art.properties")
         into("e05")
