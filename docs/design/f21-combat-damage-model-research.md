@@ -57,8 +57,8 @@ A=有效攻击，D=目标有效防御，P=武学额外固定威力，m=武学攻
 | --- | --- |
 | F21.00 计划归档 | 已在主线归档 |
 | F21.01 纯公式实验 | 已验收，见 §7 |
-| F21.02 真实输入配对实验 | 候选见 §8 |
-| F21.03 报告及验收 | 未开始 |
+| F21.02 真实输入配对实验 | 已验收，见 §9 |
+| F21.03 报告及验收 | 候选见 §10 |
 | 正式战斗模型/数值调整 | 不在本计划研发授权范围；另行产品决策 |
 
 F19、F20 已完成工程验收，F21.01 结果见 §7。复合武学、非线性任务状态、多阶段战斗等仍作为未排期候选，不因本计划自动实施。
@@ -107,3 +107,20 @@ F21.02 候选。测试侧复用 F15 真实路线快照、命令选择与策略�
 - chapter-01-classified-v22，captureEachRoute 提取 8 条路线共 12 个已观测的路线与遭遇组合。未观测场景不伪造。从每份相同初始快照独立运行 BASIC_V1、TACTICAL_V1，seed 0–19，每场上限 128 回合。策略只从合法选项选取。不同战斗可能改变随机流消耗次序。
 - 模型及参数沿用 §6，每个模型 480 场。TIMEOUT 保留，运行错误直接失败。CSV 中 hp、mp 是我方终态合计，items 是消耗件数，hits、floor、theoretical、loss 是双方直接命中次数、理论下限次数、理论伤害和实扣总和，排除中毒和治疗。原始引擎重跑不扩大分母。
 - 仓库根目录执行 `./gradlew :engine-gdx:test --tests '*DamagePairTest' --rerun-tasks`。在 test-reports 的 TEST-com.valuetodays.rpgnext.gdx.DamagePairTest.xml 中读取 system-out 的 F21_PAIRS 及后续 CSV。场景 ID 包含路线、地图、事件和遭遇。统计用于本组输入的配对研究，不能推断实际玩家胜率或直接选定正式模型。
+
+## 9. F21.02 实测
+
+F21.02 [PR #309](https://github.com/valuetodays/rpg-next/pull/309) 已合并，[PR CI #848](https://github.com/valuetodays/rpg-next/actions/runs/52430233619) 和独立 [Main CI #849](https://github.com/valuetodays/rpg-next/actions/runs/52431026229) FULL SUCCESS。main `5410eb9828ab09a86567e50ff801347a2a739889`，两轮各 170 XML / 828/828（Core 370、GDX 458），零失败、错误及跳过，原测试标识全部保留，F15 205 行排序后相同。plan、五阶段、audit、build 成功，errors=[]。桌面 WGL/OpenGL BLOCKED_ENVIRONMENT，Unicode self-check PASS，未进行玩家验收。
+
+base `9889aef454405ee25f287dd0bc59dba46f80705c`，head `f9e33217d90185b2ac51b269a11306b443b95d9f`，preview `ae40d4433e4ea2c30ce3acd79c8cb9727d235e90`。已核对 SHA-256，按 XML / plan / audit / desktop 顺序，PR 18107310584 / 18105253831 / 18105184878 / 18107195881，Main 18106028545 / 18107275835 / 18105344876 / 18105219971。
+
+两轮 M0 报告均为 480/480 全等，随后六种模型/参数共 2880 行，原始 CSV SHA-256（UTF-8 LF）均为 `b643bcd41eda859bdd614cd00f7edb94adfbe6b664ab0b4124c89aaf5e1b6245`。仅 kite_robbery 与 chapter_hired 两种遭遇。全部胜利，未出现最低直接伤害。M2_K7 有 200/480 场多用一至两回合；M4_M150_SUB 有 400/480 场少用一至两回合。M3 的本次输出指标逐行与 M0 相同，不能推断公式等价。F21.03 保留原列再追加指标。
+
+## 10. F21.03 报告协议
+
+F21.03 候选：按战前输入去重，补充伤害武学 MP 与实扣统计、CSV/JSON 导出、直接伤害曲线数据及生产 GDX JAR 隔离检查。预计 170 XML / 829，待精确 PR 和独立 Main FULL、制品复算。保持正式公式、内容和所有延期项不变。
+
+在仓库根目录用 Python 3.10+ 执行 `python tools/f21_damage_report.py test-reports.zip out-f21 <完整源码提交SHA>`。输入为 F21.03 的 Actions 原始 test-reports 制品；输出目录必须尚未存在。提交号由调用者按 GitHub 制品元数据核对后提供。脚本见[导出器](../../tools/f21_damage_report.py)。
+
+- samples.csv 按场景、策略、seed 对齐 M0，给出候选减基线的差值。inputId 对 Scenario 仅去掉场景名，按 entries、bag、medicines 和 escapeChance 的完整值分组。summary.csv 和 report.json 分别按全路线和每组字典序首个场景汇总，胜利回合只用胜场、p95 用最近秩，终态计数保留全部场次。HP/MP、倒地人数和消耗为合计。单位 MP 伤害只统计我方成功的 DAMAGE 武学，按所有目标实扣之和除以该类施法 MP 总消耗；分母为零时留空。
+- curves.csv 保留 §6 的合成网格及单点增量，增加相对 M0 的理论伤害差。与真实路线样本分别计数。生产 verifyPlaytestIsolation 增加测试资源路径、研究类及其嵌套类检查。

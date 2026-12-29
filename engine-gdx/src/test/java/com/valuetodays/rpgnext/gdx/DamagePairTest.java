@@ -37,9 +37,31 @@ class DamagePairTest {
         }
     }
 
-    private record Sample(BattleSimulation.Scenario scenario, Report baseline) {}
+    private record Sample(BattleSimulation.Scenario scenario, Report baseline, int inputId) {}
 
-    private static String row(Report report, Hits hits) {
+    private static long[] damageSkills(Report report) {
+        long mp = 0, dealt = 0;
+        for (var turn : report.turns()) {
+            for (var action : turn.result().actions()) {
+                if (action.outcome() != BattleEngine.Outcome.SKILL
+                    || action.skillEffect() != com.valuetodays.rpgnext.core.battle.SkillDefinition.Effect.DAMAGE) {
+                    continue;
+                }
+                var caster = report.initial().stream()
+                    .filter(v -> v.definition().id().equals(action.actorId())).findFirst().orElseThrow();
+                if (caster.definition().side() != Side.PARTY) {
+                    continue;
+                }
+                mp += caster.skills().stream().filter(s -> s.id().equals(action.skillId()))
+                    .findFirst().orElseThrow().mpCost();
+                dealt -= action.impacts().stream().mapToLong(BattleEngine.TargetImpact::hpDelta).sum();
+            }
+        }
+        return new long[]{mp, dealt};
+    }
+
+    private static String row(Report report, Hits hits, int inputId) {
+        var skills = damageSkills(report);
         var party = report.terminal().stream().filter(v -> v.definition().side() == Side.PARTY).toList();
         return String.join(",", report.scenarioId(), report.policy().name(), String.valueOf(report.seed()),
             hits.model.name(), report.end().name(), String.valueOf(report.rounds()),
@@ -48,7 +70,7 @@ class DamagePairTest {
             String.valueOf(report.fallenParty()),
             String.valueOf(report.consumed().values().stream().mapToLong(Integer::longValue).sum()),
             String.valueOf(hits.count), String.valueOf(hits.floor), String.valueOf(hits.theoretical),
-            String.valueOf(hits.loss));
+            String.valueOf(hits.loss), String.valueOf(inputId), String.valueOf(skills[0]), String.valueOf(skills[1]));
     }
 
     private static String measure(IsolatedDamageEngine isolated, Sample sample, Model model) throws Exception {
@@ -65,7 +87,13 @@ class DamagePairTest {
             assertEquals(ref, result, () -> ref.scenarioId() + "/" + ref.policy() + "/" + ref.seed());
         }
         assertTrue(hits.count > 0);
-        return row(result, hits);
+        return row(result, hits, sample.inputId());
+    }
+
+    @Test void formulaHookIsAbsentFromProductionEngine() {
+        assertThrows(NoSuchFieldException.class, () -> BattleEngine.class.getDeclaredField("research"));
+        assertNotEquals(IsolatedDamageEngine.class.getProtectionDomain().getCodeSource().getLocation(),
+            BattleEngine.class.getProtectionDomain().getCodeSource().getLocation());
     }
 
     @Test void everyM0TraceMatchesBeforePairedCandidates() throws Exception {
@@ -81,10 +109,14 @@ class DamagePairTest {
         }
         assertEquals(12, sources.size());
         var cases = new ArrayList<Sample>();
+        var inputs = new java.util.LinkedHashMap<BattleSimulation.Scenario, Integer>();
         for (var scenario : sources.values()) {
+            var normalized = new BattleSimulation.Scenario("input", scenario.entries(), scenario.bag(),
+                scenario.medicines(), scenario.escapeChance());
+            int inputId = inputs.computeIfAbsent(normalized, ignored -> inputs.size() + 1);
             for (var policy : List.of(Policy.BASIC_V1, Policy.TACTICAL_V1)) {
                 for (long seed = 0; seed < SEEDS; seed++) {
-                    cases.add(new Sample(scenario, BattleSimulation.run(scenario, policy, seed, LIMIT)));
+                    cases.add(new Sample(scenario, BattleSimulation.run(scenario, policy, seed, LIMIT), inputId));
                 }
             }
         }
@@ -107,7 +139,7 @@ class DamagePairTest {
             assertEquals(ref, BattleSimulation.run(sample.scenario(), ref.policy(), ref.seed(), LIMIT));
         }
         System.out.println("F21_PAIRS traceEqual=" + cases.size() + " rows=" + rows.size());
-        System.out.println("scenario,policy,seed,model,end,rounds,hp,mp,fallen,items,hits,floor,theoretical,loss");
+        System.out.println("scenario,policy,seed,model,end,rounds,hp,mp,fallen,items,hits,floor,theoretical,loss,inputId,skillMP,skillLoss");
         rows.forEach(System.out::println);
     }
 }

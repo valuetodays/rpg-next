@@ -84,12 +84,12 @@ val verifyPlaytestIsolation by tasks.registering {
     val archive = tasks.named<Jar>("jar").flatMap { it.archiveFile }
     inputs.file(archive)
     doLast {
-        val tools = setOf("IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
+        val tools = setOf("IsolatedDamageEngine", "DamagePairTest", "DamageResearchTest", "IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
             "BattleSimulation", "BattleSimulationTest", "BattleObservations", "BattleObservationsTest", "BattleSim", "BattleSimTest", "StoryDiff", "StoryBindings", "StoryCompatibility", "StoryVerificationTest", "StoryDiagnosis", "StoryReplay", "StoryTimeline", "StoryAuthorTest", "StoryPreview", "StoryIndex", "StoryAudit", "StoryAccess", "StoryCleanup", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
             "DebugWalkLauncher", "DebugRoomLauncher")
         ZipFile(archive.get().asFile).use { jar ->
             val leaks = jar.entries().asSequence().map { it.name }.filter { path ->
-                path.startsWith("f13/") || path.startsWith("story-browser/") || path.startsWith("playtest/") || path.startsWith("debug-room/") ||
+                path.startsWith("damage-contract/") || path.startsWith("f13/") || path.startsWith("story-browser/") || path.startsWith("playtest/") || path.startsWith("debug-room/") ||
                     (path.endsWith(".class") && path.substringAfterLast('/').removeSuffix(".class")
                         .substringBefore('$') in tools)
             }.toList()
