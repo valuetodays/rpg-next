@@ -2,7 +2,7 @@
 
 ## F12.01 · 当前可配置指令索引
 
-本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、20 个条件关键字、1 个仅用于 when 的整数比较关键字、44 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
+本节根据 ContentLoader 的外置事件解析分支整理，取代下方 D24.09 基线的数量和旧版“尚未支持”清单。5 个触发、20 个条件关键字、1 个仅用于 when 的整数比较关键字、45 个动作关键字。内部 Java 类型、别名和动作子字段不额外计数。下方按版本保留详细示例和组合限制。参数方括号表示选填，守卫为成对的 expected 和 updates。动作使用 action.N.type 和同前缀参数，编号从 1 开始。条件和触发用冒号接参数。
 
 可用 [F12 事件索引、逻辑审查和离线浏览器](f12-story-authoring.md) 追查条件读写与真实路线覆盖。
 
@@ -87,6 +87,7 @@ map.M01.event.example.conditions=IFITEM:sword;FLAG_TRUE:healer_joined
 | 动作 | `SET_VAR` | `id,value` | 给已声明变量赋值 |
 | 动作 | `ADD_VAR` | `id,value` | 加非负整数 |
 | 动作 | `SUB_VAR` | `id,value` | 减非负整数 |
+| 动作 | `SET_OBSTACLE` | `obstacle,blocked` | 显式设置本图障碍组，PLAYER/ALL 顶层末项 |
 | 动作 | `SET_FLAG` | `flag,value` | 设置单个标记 |
 | 动作 | `COMMIT_FLAGS` | `expected,updates` | 校验并提交多标记 |
 | 动作 | `WAIT` | `seconds` | 逻辑等待 |
@@ -510,3 +511,23 @@ F10.04A2b 可进一步显式启用 `sceneTail=true`（必须同时 `dialogueTail
 ### 条件对白的开发重放断言（F14.04B）
 
 开发专用 storyReplay 中，`choice <id> <HIDDEN|DISABLED|SELECTED|ENABLED>` 断言当前 CHOICE 投影中指定稳定 ID 的状态，先推进到实际等待选项输入，不确认选项；`choose <id>` 仍仅确认可用 ID，`choose cancel` 取消。未知原始 ID、不可用确认以及状态不符都会报告断言失败。该断言不属于产品剧情指令，不允许直接修改标记、任务或变量，也不改变存档。
+
+### 地图动态障碍与 SET_OBSTACLE（F20）
+
+以下示例仅用于隔离内容。在静态可走的格上附加阻挡，每图最多 64 组，每组 1–64 个格，地图内 ID 和格不能重复。省略 obstacles 表示无组。
+
+```properties
+map.trial.obstacles=gate
+map.trial.obstacle.gate.tiles=3,4;3,5
+map.trial.obstacle.gate.flag=trial_gate_open
+map.trial.obstacle.gate.blockedWhen=false
+map.trial.event.open.action.1.type=SET_OBSTACLE
+map.trial.event.open.action.1.obstacle=gate
+map.trial.event.open.action.1.blocked=false
+```
+
+示例动作需放在已声明的 PLAYER 事件中，lock=ALL，顶层最后一条，之前只允许 SAY、WAIT、CONFIRM、PLAY_SOUND。blocked=false 开放，true 关闭，布尔值严格小写。旗标缺失视为 false，等于 blockedWhen 时阻挡，所以上例初始关闭，成功开放写入 true。blockedWhen=true 则初始开放，成功关闭写入 true。重复设置相同状态成功但不额外写入。
+
+旗标全局专用，可供条件和对白读取。普通动作、分支、资源事务不得写入，也不能复用作变量、NPC 在场、成员资格、任务、物品、迁移或结局旗标。仅能操作本图组。禁止覆盖静态墙、默认出生格、NPC 与临时演员出生锚点、传送落点、定向门入口、章节入口、世界 NPC 通道和重定位保护格。交互目标可被阻挡，角色须从合法邻格操作。
+
+已接受的移动先按调度规则稳定，关闭预检覆盖整组占用和预留。失败不部分关闭，失败和取消均保留 ONCE 重试资格。换图和同版读档从当前旗标重建阻挡，新局恢复默认。
