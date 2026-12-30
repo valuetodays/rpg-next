@@ -1,0 +1,65 @@
+package com.valuetodays.rpgnext.core.battle;
+
+import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
+import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+
+/** One optional successor to the opening lineup. No event or reward ownership. */
+public record BattlePhase(String id, Trigger trigger, String target, int percent,
+                          List<Entry> enemies, int restoreHp, int restoreMp, Cleanse cleanse) {
+    public enum Trigger { CLEAR, ADD, REPLACE }
+    public enum Cleanse { KEEP, TEMPORARY, ALL }
+
+    public BattlePhase {
+        Objects.requireNonNull(trigger);
+        Objects.requireNonNull(cleanse);
+        enemies = List.copyOf(enemies);
+        if (id == null || id.isBlank() || enemies.isEmpty() || restoreHp < 0 || restoreMp < 0) {
+            throw new IllegalArgumentException("Invalid phase or recovery: " + id);
+        }
+        if (trigger == Trigger.CLEAR) {
+            if (target != null || percent != 0) {
+                throw new IllegalArgumentException(id + ": CLEAR takes no HP condition");
+            }
+        } else if (target == null || target.isBlank() || percent < 1 || percent > 99) {
+            throw new IllegalArgumentException(id + ": invalid HP condition");
+        }
+        for (var entry : enemies) {
+            if (entry.definition().side() != Side.ENEMY || entry.hp() == 0) {
+                throw new IllegalArgumentException(id + ": expected living enemy " + entry.definition().id());
+            }
+        }
+    }
+
+    public static void validate(List<Entry> initial, List<BattlePhase> phases) {
+        var party = new HashSet<String>();
+        var possible = new HashSet<String>();
+        for (var entry : initial) {
+            if (entry.definition().side() == Side.PARTY) {
+                party.add(entry.definition().id());
+            } else if (entry.hp() > 0) {
+                possible.add(entry.definition().id());
+            }
+        }
+        var ids = new HashSet<String>();
+        for (var phase : phases) {
+            if (!ids.add(phase.id())) {
+                throw new IllegalArgumentException("Repeated phase: " + phase.id());
+            }
+            if (phase.trigger() != Trigger.CLEAR && !possible.contains(phase.target())) {
+                throw new IllegalArgumentException(phase.id() + ": unknown threshold target " + phase.target());
+            }
+            if (phase.trigger() != Trigger.ADD) {
+                possible.clear();
+            }
+            for (var entry : phase.enemies()) {
+                String enemy = entry.definition().id();
+                if (party.contains(enemy) || !possible.add(enemy)) {
+                    throw new IllegalArgumentException(phase.id() + ": combatant collision " + enemy);
+                }
+            }
+        }
+    }
+}

@@ -372,6 +372,41 @@ expected/updates 格式示例：`expected=parcel_held:true;delivered:false`、`u
 | REST | price | 非负 long 银两；同 SHOP；恢复当前全队至满并复活/解毒；状态良好无需休整不收费（先校验余额） |
 | LOOT | items, silver | items=item:quantity;item:quantity，单项1..99；silver 非负 long；两者不可同时为空/零；同 SHOP 并必须 ONCE |
 
+#### F23 多阶段遭遇（隔离验证）
+
+仍只写一次 BATTLE。下列键追加在已有遭遇规则中，展示 Core 读取的扁平键。正式 v22 未启用。不要复制到地图动作字段。
+
+```properties
+encounter.sample.phases=help,form
+encounter.sample.phase.help.trigger=ADD
+encounter.sample.phase.help.target=boss
+encounter.sample.phase.help.percent=50
+encounter.sample.phase.help.enemies=guard
+encounter.sample.phase.help.enemy.guard.name=护卫
+encounter.sample.phase.help.enemy.guard.hp=10
+encounter.sample.phase.help.enemy.guard.mp=0
+encounter.sample.phase.help.enemy.guard.attack=4
+encounter.sample.phase.help.enemy.guard.defense=1
+encounter.sample.phase.help.enemy.guard.speed=3
+encounter.sample.phase.form.trigger=REPLACE
+encounter.sample.phase.form.target=boss
+encounter.sample.phase.form.percent=25
+encounter.sample.phase.form.enemies=next
+encounter.sample.phase.form.enemy.next.name=第二形态
+encounter.sample.phase.form.enemy.next.hp=30
+encounter.sample.phase.form.enemy.next.mp=0
+encounter.sample.phase.form.enemy.next.attack=6
+encounter.sample.phase.form.enemy.next.defense=2
+encounter.sample.phase.form.enemy.next.speed=5
+encounter.sample.phase.form.restoreHp=5
+encounter.sample.phase.form.restoreMp=2
+encounter.sample.phase.form.cleanse=TEMPORARY
+```
+
+首阵须已定义 boss。phases 只列后继阶段，按顺序消费。CLEAR 触发于全灭，不填 target、percent。ADD 保留存活敌人并加入新敌。REPLACE 替换全体敌人。后两种在指定敌人 HP 不高于 1–99 的整数百分比时触发，致死也触发。一次完整行动最多切换一段，超额伤害不结转。回放结束后 Enter 或 Space 确认，重新下令。阶段间不可存档或返回地图。
+
+恢复量为非负整数，省略为 0，存活成员恢复至多到上限。cleanse 默认 KEEP，保留剩余时效。TEMPORARY 清除临时状态和修正，保留毒。ALL 同时解毒。阶段内不可重复声明经验、银两、掉落或逃跑率。配置与边界见 [F23](f23-multi-stage-battles.md)。
+
 LOOT 是独立的普通背包/银两奖励，整体检查容量和溢出后提交，可在失败后重试；不是剧情物品交接。战斗胜利经验、银两与掉落走战斗独立结算。基础旧内容 ContentPack 另有一次性/区域 ENTER 遭遇约束，正式 chapter map 的事件以实际加载器校验为准。不能编写不存在的 defeat branch、OPEN_SHOP、GRANT_LOOT 等配置 token。
 
 ### 5.5 资源事务（8）

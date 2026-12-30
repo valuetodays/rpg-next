@@ -225,6 +225,9 @@ public final class BattleEngine {
     private final Choice choice;
     private final int escapeChance;
     private final Map<String, Medicine> medicines;
+    private final List<BattlePhase> phases;
+    private int phaseIndex;
+    private Transition pending;
     private Inventory bag;
     private int round;
     private Result result = Result.ONGOING;
@@ -239,6 +242,15 @@ public final class BattleEngine {
 
     public BattleEngine(List<Entry> entries, Choice choice, Inventory bag, Map<String, Medicine> medicines,
                         int escapeChance) {
+        this(entries, choice, bag, medicines, escapeChance, List.of());
+    }
+
+    public BattleEngine(List<Entry> entries, Choice choice, Inventory bag, Map<String, Medicine> medicines,
+                        int escapeChance, List<BattlePhase> phases) {
+        this.phases = List.copyOf(phases);
+        if (!this.phases.isEmpty()) {
+            BattlePhase.validate(entries, this.phases);
+        }
         if (escapeChance < 0 || escapeChance > 100) {
             throw new IllegalArgumentException("Escape chance must be 0..100");
         }
@@ -259,6 +271,52 @@ public final class BattleEngine {
         if (!alive(Side.PARTY) || !alive(Side.ENEMY)) {
             throw new IllegalArgumentException("Both sides need a living combatant");
         }
+    }
+
+    /** Only the token issued by this encounter at this boundary can resume combat. */
+    public record Transition(String phaseId, int round) {}
+
+    public Transition pendingTransition() { return pending; }
+
+    public void confirmTransition(Transition token) {
+        if (pending == null || pending != token) {
+            throw new IllegalStateException("No matching phase transition");
+        }
+        var phase = phases.get(phaseIndex);
+        actors.values().removeIf(a -> a.definition.side() == Side.ENEMY
+            && (phase.trigger() != BattlePhase.Trigger.ADD || !a.alive()));
+        for (var actor : actors.values()) {
+            if (actor.definition.side() != Side.PARTY) {
+                continue;
+            }
+            if (actor.alive()) {
+                actor.hp = (int) Math.min(actor.definition.maxHp(), (long) actor.hp + phase.restoreHp());
+                actor.mp = (int) Math.min(actor.definition.maxMp(), (long) actor.mp + phase.restoreMp());
+            }
+            if (phase.cleanse() != BattlePhase.Cleanse.KEEP) {
+                actor.statuses.removeIf(s -> s != Status.POISON || phase.cleanse() == BattlePhase.Cleanse.ALL);
+                actor.statusExpiry.clear();
+                actor.modifiers.clear();
+            }
+        }
+        for (var entry : phase.enemies()) {
+            actors.put(entry.definition().id(), new Actor(entry));
+        }
+        phaseIndex++;
+        pending = null;
+    }
+
+    private boolean readyForPhase() {
+        if (phaseIndex == phases.size()) {
+            return false;
+        }
+        var phase = phases.get(phaseIndex);
+        if (phase.trigger() == BattlePhase.Trigger.CLEAR) {
+            return !alive(Side.ENEMY);
+        }
+        // Validation proves a missing target was removed as a casualty during reinforcement.
+        var target = actors.get(phase.target());
+        return target == null || 100L * target.hp <= (long) phase.percent() * target.definition.maxHp();
     }
 
     public Result result() { return result; }
@@ -286,7 +344,7 @@ public final class BattleEngine {
     }
 
     public List<String> awaitingCommands() {
-        if (result != Result.ONGOING) {
+        if (result != Result.ONGOING || pending != null) {
             return List.of();
         }
         return living().stream().filter(a -> a.definition.playerControlled())
@@ -297,6 +355,9 @@ public final class BattleEngine {
     public RoundResult resolve(List<Command> playerCommands) {
         if (result != Result.ONGOING) {
             throw new IllegalStateException("Battle already finished");
+        }
+        if (pending != null) {
+            throw new IllegalStateException("Awaiting phase confirmation");
         }
         var commands = new LinkedHashMap<String, Command>();
         var expected = Set.copyOf(awaitingCommands());
@@ -362,6 +423,9 @@ public final class BattleEngine {
                 }
             }
             checkResult();
+            if (pending != null) {
+                break;
+            }
         }
         if (result == Result.ONGOING) {
             expireEffects(records);
@@ -656,6 +720,8 @@ public final class BattleEngine {
         if (result == Result.ONGOING) {
             if (!alive(Side.PARTY)) {
                 result = Result.DEFEAT;
+            } else if (readyForPhase()) {
+                pending = new Transition(phases.get(phaseIndex).id(), round);
             } else if (!alive(Side.ENEMY)) {
                 result = Result.VICTORY;
             }
