@@ -54,6 +54,7 @@ public final class StoryReplay {
             n.needs().forEach(f -> flags.add(f.id()));
         }
         BattleAudit audit = null;
+        PhaseTrace phaseLog = null;
         Path retrySlot = root.resolve("before-defeat.sav");
         byte[] retryBytes = null;
         int count = 0;
@@ -69,11 +70,16 @@ public final class StoryReplay {
                 }
                 count++;
                 var game = p.game;
-                if (game.mode() == GameSession.Mode.TITLE && !Set.of("mode", "retryLoad").contains(a[0])) {
+                boolean title = game.mode() == GameSession.Mode.TITLE;
+                boolean phaseCheck = a[0].equals("battlePhases") || a[0].equals("battleCauses");
+                if (title && !phaseCheck && !Set.of("mode", "retryLoad").contains(a[0])) {
                     throw new IllegalStateException("Expected retryLoad after defeat");
                 }
-                if (!Set.of("battleDelta", "battlePhases", "battleCauses", "drain").contains(a[0])) {
+                if (!phaseCheck && !Set.of("battleDelta", "drain").contains(a[0])) {
                     audit = null;
+                    if (!title || !a[0].equals("mode")) {
+                        phaseLog = null;
+                    }
                 }
                 switch (a[0]) {
                     case "bag" -> game.content().inventory().item(a[1]);
@@ -119,9 +125,9 @@ public final class StoryReplay {
                         }
                     }
                     case "battlePhases", "battleCauses" -> {
-                        assertNotNull(audit, "Expected adjacent battle");
-                        var trace = a[0].equals("battlePhases") ? audit.phases() : audit.causes();
-                        assertEquals(a[1], trace.isEmpty() ? "-" : String.join(",", trace));
+                        assertNotNull(phaseLog, "Expected adjacent battle");
+                        var values = a[0].equals("battlePhases") ? phaseLog.phases() : phaseLog.causes();
+                        assertEquals(a[1], values.isEmpty() ? "-" : String.join(",", values));
                     }
                     case "battleDelta" -> {
                         assertNotNull(audit, "Expected adjacent battle");
@@ -161,6 +167,7 @@ public final class StoryReplay {
                         assertEquals(GameSession.Mode.BATTLE, game.mode());
                         assertEquals(a[1], game.runtime().battleRequest().encounterId());
                         p.resolveFight(false);
+                        phaseLog = PhaseTrace.capture(p);
                         acknowledgeDefeat(game);
                     }
                     case "forcedDefeat" -> {
@@ -172,6 +179,7 @@ public final class StoryReplay {
                         assertEquals(round, game.battle().round(), "Defeat round");
                         assertEquals(a[4], p.phaseTrace.isEmpty() ? "-" : String.join(",", p.phaseTrace),
                             "Defeat phases");
+                        phaseLog = PhaseTrace.capture(p);
                         acknowledgeDefeat(game);
                     }
                     case "battle", "escape", "escapeAfter", "forcedBattle" -> {
@@ -183,6 +191,7 @@ public final class StoryReplay {
                             delayed ? BattleAudit.escapePlan(a[2]) : List.of(),
                             forced ? BattleSimulation.Policy.valueOf(a[2]) : null,
                             forced ? Integer.parseInt(a[3]) : 0);
+                        phaseLog = PhaseTrace.capture(p);
                     }
                     case "vitals", "knows", "poisoned" -> checkCharacter(game, a);
                     case "saveReload" -> p.roundTrip(root.resolve("round-trip.sav"));
@@ -274,9 +283,14 @@ public final class StoryReplay {
         assertEquals(0L, game.silver());
     }
 
+    private record PhaseTrace(List<String> phases, List<String> causes) {
+        static PhaseTrace capture(ChapterOnePlaythroughTest.Playthrough p) {
+            return new PhaseTrace(List.copyOf(p.phaseTrace), List.copyOf(p.phaseCauses));
+        }
+    }
+
     /** Read the engine before acknowledgement clears it. Never infer drops from net bag change. */
-    private record BattleAudit(List<String> phases, List<String> causes, List<String> ids,
-                                Map<String, Long> before, Map<String, Long> terminal,
+    private record BattleAudit(List<String> ids, Map<String, Long> before, Map<String, Long> terminal,
                                Map<String, Long> settled, Map<String, Long> followup) {
         private static Map<String, Long> snapshot(GameSession game, List<String> ids, boolean inBattle) {
             var values = new TreeMap<String, Long>();
@@ -422,12 +436,11 @@ public final class StoryReplay {
             expected.forEach((id, member) -> assertEquals(member, game.characterByIdentity(id).orElseThrow(), id));
             var settled = snapshot(game, ids, false);
             p.observe("");
-            return new BattleAudit(List.copyOf(p.phaseTrace), List.copyOf(p.phaseCauses), ids,
-                before, terminal, settled, null);
+            return new BattleAudit(ids, before, terminal, settled, null);
         }
 
         BattleAudit afterDrain(GameSession game) {
-            return new BattleAudit(phases, causes, ids, before, terminal, settled, snapshot(game, ids, false));
+            return new BattleAudit(ids, before, terminal, settled, snapshot(game, ids, false));
         }
 
         void check(String phase, String key, long expected) {

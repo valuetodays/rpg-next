@@ -62,7 +62,7 @@ flag paper_kite_taken true
 saveReload
 ```
 
-- retrySave 在可保存状态写入当前重放的固定临时槽，重复保存取最后一次。defeat 校验遭遇 ID，持续防御，128 回合内必须实际战败。确认回标题后只允许 mode 和 retryLoad，必须恢复后才能正常结束脚本。
+- retrySave 在可保存状态写入当前重放的固定临时槽，重复保存取最后一次。defeat 校验遭遇 ID，持续防御，128 回合内必须实际战败。确认回标题后只允许 mode、battlePhases、battleCauses 和 retryLoad，必须恢复后才能正常结束脚本。
 - retryLoad 只接受本次重放保存且未消费的槽，在标题校验文件字节，按当前存档格式恢复并比较快照。不会覆盖玩家存档。
 - `escape 遭遇ID` 只用于允许逃跑的战斗。首位待命玩家角色尝试一次，其余防御。禁逃、无可用角色或未成功均报错。沿用重放固定随机选择，不代表真实成功率。成功后用 battleDelta FIGHT 检查已发生的损耗，REWARD 检查无额外结算，紧接 drain 后可查 STORY。正式 kite_robbery 禁逃。
 
@@ -703,7 +703,7 @@ storyAudit 输出 STORY_BATTLE_RISK，剧情浏览器的复查页可定位事件
 
 `forcedDefeat ambush SKILL_PROBE_V1 2 reinforce@1` 要求当前不可逃跑的 ambush 用指定策略在第 2 轮战败，且只在第 1 轮确认了 reinforce。轮次为 1–1000 的精确值，既是执行上限，也须与实际战败轮相同。阶段按确认顺序以英文逗号连接，无阶段写 `-`。策略和轮次计算与 forcedBattle 相同。
 
-在进入遭遇前执行 retrySave。失败匹配后自动核对无奖励、确认回标题，此时只允许 mode 和 retryLoad，脚本须读档才能继续。可重新进入同一遭遇并用 forcedBattle 核对另一种策略。提前死亡、胜利、超时、阶段不符均使脚本失败。此指令仅用于开发重放，不写入剧情配置。
+在进入遭遇前执行 retrySave。失败匹配后自动核对无奖励、确认回标题，此时只允许 mode、battlePhases、battleCauses 和 retryLoad，脚本须读档才能继续。可重新进入同一遭遇并用 forcedBattle 核对另一种策略。提前死亡、胜利、超时、阶段不符均使脚本失败。此指令仅用于开发重放，不写入剧情配置。
 
 ## F23.10 分轮行动后逃跑
 
@@ -738,3 +738,20 @@ storyAudit 输出 STORY_BATTLE_RISK，剧情浏览器的复查页可定位事件
 | REMOVED | 指定目标先前倒地并在增援时移除，下一次检查时已不在场 |
 
 以当前阶段配置为准。指定目标倒地即使同时清场也记 LETHAL。REMOVED 不放宽对未定义目标和替换后失效引用的校验。
+
+### F23.17 战败回标题后核对阶段
+
+defeat 和 forcedDefeat 回标题后仍可读取本次战败的阶段与原因。可在 mode TITLE 前后重复核对。无阶段时两项都写 `-`。forcedDefeat 原有的精确轮次与阶段参数仍必填。示例取自隔离测试，未修改正式遭遇。
+
+```text
+retrySave
+enter east_exit east_exit_locked
+drain
+forcedDefeat ambush BASIC_V1 4 reinforce@2,final_form@3
+mode TITLE
+battleCauses reinforce=THRESHOLD,final_form=LETHAL
+battlePhases reinforce@2,final_form@3
+retryLoad
+```
+
+标题下没有战斗结算快照，不能执行 battleDelta、drain 或存档。脚本必须执行 retryLoad，恢复后立即失去对旧阶段的读取权限。
