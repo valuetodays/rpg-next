@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public final class StoryReplay {
     private static final Map<String, Integer> ARITY = Map.ofEntries(
         Map.entry("retrySave", 0), Map.entry("retryLoad", 0), Map.entry("defeat", 1), Map.entry("escape", 1),
-        Map.entry("battleDelta", 3),
+        Map.entry("battleDelta", 3), Map.entry("forcedBattle", 3),
         Map.entry("vitals", 4), Map.entry("knows", 3), Map.entry("poisoned", 2),
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
@@ -169,10 +169,13 @@ public final class StoryReplay {
                         assertTrue(game.bag().counts().isEmpty());
                         assertEquals(0L, game.silver());
                     }
-                    case "battle", "escape" -> {
+                    case "battle", "escape", "forcedBattle" -> {
                         assertEquals(GameSession.Mode.BATTLE, game.mode());
                         assertEquals(a[1], game.runtime().battleRequest().encounterId());
-                        audit = BattleAudit.resolve(p, a[1], a[0].equals("escape"));
+                        boolean forced = a[0].equals("forcedBattle");
+                        audit = BattleAudit.resolve(p, a[1], a[0].equals("escape"),
+                            forced ? BattleSimulation.Policy.valueOf(a[2]) : null,
+                            forced ? Integer.parseInt(a[3]) : 0);
                     }
                     case "vitals", "knows", "poisoned" -> checkCharacter(game, a);
                     case "saveReload" -> p.roundTrip(root.resolve("round-trip.sav"));
@@ -287,7 +290,38 @@ public final class StoryReplay {
             assertTrue(game.pendingDrops().isEmpty());
         }
 
-        static BattleAudit resolve(ChapterOnePlaythroughTest.Playthrough p, String encounterId, boolean escaping) {
+        private static void forced(ChapterOnePlaythroughTest.Playthrough p, String encounterId,
+                                   BattleSimulation.Policy policy, int limit) {
+            var game = p.game;
+            var battle = game.battle();
+            assertFalse(battle.escapeAllowed(), "Expected a non-escapable encounter");
+            assertEquals(0, battle.round(), "Expected round zero");
+            if (limit < 1 || limit > BattleSimulation.MAX_ROUNDS) {
+                throw new IllegalArgumentException("Invalid forced battle round limit " + limit);
+            }
+            p.phaseTrace.clear();
+            while (battle.result() == BattleEngine.Result.ONGOING && battle.round() < limit) {
+                game.resolveRound(BattleSimulation.commands(battle, policy));
+                var transition = battle.pendingTransition();
+                if (transition != null) {
+                    assertFalse(game.canSave());
+                    assertNull(game.reward());
+                    assertTrue(game.pendingDrops().isEmpty());
+                    p.phaseTrace.add(transition.phaseId() + "@" + transition.round());
+                    game.confirmBattlePhase(transition);
+                }
+            }
+            String end = battle.result() == BattleEngine.Result.ONGOING ? "TIMEOUT" : battle.result().name();
+            String trace = encounterId + " policy=" + policy + " end=" + end + " rounds=" + battle.round()
+                + " phases=" + p.phaseTrace;
+            if (battle.result() != BattleEngine.Result.VICTORY) {
+                throw new AssertionError(trace);
+            }
+            System.out.println("FORCED_BATTLE " + trace);
+        }
+
+        static BattleAudit resolve(ChapterOnePlaythroughTest.Playthrough p, String encounterId, boolean escaping,
+                                   BattleSimulation.Policy policy, int limit) {
             var game = p.game;
             var ids = game.battle().combatants().stream()
                 .filter(v -> v.definition().side() == com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side.PARTY)
@@ -295,6 +329,13 @@ public final class StoryReplay {
             var before = snapshot(game, ids, true);
             if (escaping) {
                 escape(game);
+            } else if (policy != null) {
+                try {
+                    forced(p, encounterId, policy, limit);
+                } catch (AssertionError failure) {
+                    throw new AssertionError(failure.getMessage() + " before=" + before
+                        + " terminal=" + snapshot(game, ids, true), failure);
+                }
             } else {
                 p.resolveFight(true);
             }

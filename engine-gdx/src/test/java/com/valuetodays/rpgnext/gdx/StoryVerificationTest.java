@@ -262,7 +262,10 @@ class StoryVerificationTest {
     }
 
     private Path phasePack() throws Exception {
-        var pack = root.resolve("phase-test");
+        return phasePack(root.resolve("phase-test"));
+    }
+
+    static Path phasePack(Path pack) throws Exception {
         StoryContentBundle.exportBundled(pack);
         var rules = pack.resolve("content/encounters.json");
         String phases = """
@@ -432,7 +435,7 @@ class StoryVerificationTest {
         return data;
     }
 
-    private static StoryContentBundle rewardPack(Path pack) throws Exception {
+    static StoryContentBundle rewardPack(Path pack) throws Exception {
         String data = stagedPack(pack).replace("map.M01.events=", "map.M01.events=probe_reward,") + """
 
             map.M01.event.probe_reward.triggers=ACTOR:porter

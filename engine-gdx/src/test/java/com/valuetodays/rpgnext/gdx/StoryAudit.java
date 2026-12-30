@@ -311,6 +311,9 @@ final class StoryAudit {
             }
         }
         warnings.forEach(System.out::println);
+        var battleRisks = StoryBattleRisk.check(bundle, index);
+        System.out.println("STORY_BATTLE_RISK count=" + battleRisks.size());
+        battleRisks.forEach(System.out::println);
         var risks = StoryAccess.check(bundle, index);
         System.out.println("STORY_ACCESS risks=" + risks.size());
         if (!bundle.chapter().catalog().obstacleFlags().isEmpty()) {

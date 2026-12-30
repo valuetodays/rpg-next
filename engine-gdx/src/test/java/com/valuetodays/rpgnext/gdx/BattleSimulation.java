@@ -187,6 +187,20 @@ final class BattleSimulation {
         }
     }
 
+    static List<Command> commands(BattleEngine battle, Policy policy) {
+        var select = new BattleCommandSelection(battle);
+        while (!select.ready()) {
+            var options = select.options();
+            if (options.isEmpty()) {
+                throw new IllegalStateException("No legal commands for " + select.actorId());
+            }
+            select.move(policy.choose(battle, select, options) - select.cursor());
+            select.choose();
+        }
+        // An all-AI round legitimately has an empty player batch.
+        return select.commands();
+    }
+
     static Report run(Scenario scenario, Policy policy, long seed, int maxRounds) {
         Objects.requireNonNull(scenario);
         Objects.requireNonNull(policy);
@@ -198,17 +212,7 @@ final class BattleSimulation {
         var initialBag = battle.bag();
         var turns = new ArrayList<Turn>();
         while (battle.result() == BattleEngine.Result.ONGOING && turns.size() < maxRounds) {
-            var select = new BattleCommandSelection(battle);
-            while (!select.ready()) {
-                var options = select.options();
-                if (options.isEmpty()) {
-                    throw new IllegalStateException("No legal commands for " + select.actorId());
-                }
-                select.move(policy.choose(battle, select, options) - select.cursor());
-                select.choose();
-            }
-            // An all-AI round legitimately has an empty player batch.
-            var commands = select.commands();
+            var commands = commands(battle, policy);
             int before = battle.round();
             var result = battle.resolve(commands);
             if (battle.round() != before + 1 || result.round() != battle.round()
