@@ -112,7 +112,7 @@ class DamagePairTest {
         var inputs = new java.util.LinkedHashMap<BattleSimulation.Scenario, Integer>();
         for (var scenario : sources.values()) {
             var normalized = new BattleSimulation.Scenario("input", scenario.entries(), scenario.bag(),
-                scenario.medicines(), scenario.escapeChance());
+                scenario.medicines(), scenario.escapeChance(), scenario.phases());
             int inputId = inputs.computeIfAbsent(normalized, ignored -> inputs.size() + 1);
             for (var policy : List.of(Policy.BASIC_V1, Policy.TACTICAL_V1)) {
                 for (long seed = 0; seed < SEEDS; seed++) {

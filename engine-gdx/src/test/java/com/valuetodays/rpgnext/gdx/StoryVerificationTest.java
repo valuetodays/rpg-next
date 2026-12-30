@@ -302,6 +302,38 @@ class StoryVerificationTest {
     }
 
     @Test
+    void capturedPhaseSimulationMatchesLiveStoryWithoutAdvancingIt() throws Exception {
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(phasePack()));
+        p.enter("east_exit");
+        p.expectEvent("east_exit_locked");
+        p.drain();
+        var game = p.game;
+        var live = game.battle();
+        var initial = live.combatants();
+        var observed = new HashMap<String, BattleObservations.Source>();
+        BattleObservations.observe(game, "isolated", Map.of("ambush", List.of("M01/east_exit_locked")), observed);
+        var scenario = observed.get("ambush").scenario();
+        assertEquals(2, scenario.phases().size());
+        var policy = BattleSimulation.Policy.SKILL_PROBE_V1;
+        var report = BattleSimulation.run(scenario, policy, 7, 10);
+        assertEquals(BattleSimulation.End.VICTORY, report.end());
+        assertEquals(3, report.rounds());
+        assertEquals(report, BattleSimulation.run(scenario, policy, 7, 10));
+        assertEquals(0, live.round());
+        assertEquals(initial, live.combatants());
+        assertNull(game.reward());
+        p.resolveFight(true);
+        var trace = report.turns().stream().filter(t -> t.enteredPhase() != null)
+            .map(t -> t.enteredPhase() + "@" + t.result().round()).toList();
+        assertEquals(List.of("reinforce@1", "final_form@2"), trace);
+        assertEquals(p.phaseTrace, trace);
+        assertEquals(live.combatants(), report.terminal());
+        assertEquals(game.bag(), report.terminalBag());
+        assertEquals(0, game.silver());
+        assertEquals(0, game.experience());
+    }
+
+    @Test
     void pendingPhaseDiagnosticsCannotAdvanceTheBattle() throws Exception {
         var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(phasePack()));
         p.enter("east_exit");

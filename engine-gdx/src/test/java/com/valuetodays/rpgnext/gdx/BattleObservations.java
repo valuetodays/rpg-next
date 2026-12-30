@@ -94,7 +94,7 @@ final class BattleObservations {
         return new Catalog(bundle.manifest().revision(), triggers, observed, routes);
     }
 
-    private static void observe(GameSession game, String route, Map<String, List<String>> triggers,
+    static void observe(GameSession game, String route, Map<String, List<String>> triggers,
                                 Map<String, Source> observed) {
         if (game.mode() != GameSession.Mode.BATTLE || game.battle().round() != 0) {
             return;
@@ -120,7 +120,7 @@ final class BattleObservations {
         entries.addAll(encounter.enemies());
         var battle = game.battle();
         var scenario = new BattleSimulation.Scenario(route + "/" + map + "/" + event + "/" + id,
-            entries, battle.bag(), battle.medicines(), encounter.escapeChance());
+            entries, battle.bag(), battle.medicines(), encounter.escapeChance(), encounter.phases());
         var copy = scenario.newBattle(0);
         if (!copy.combatants().equals(battle.combatants()) || !copy.bag().equals(game.bag())
             || !copy.medicines().equals(battle.medicines()) || copy.escapeAllowed() != battle.escapeAllowed()

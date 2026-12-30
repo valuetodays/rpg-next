@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
+import com.valuetodays.rpgnext.core.battle.BattlePhase;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Command;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Kind;
@@ -132,8 +133,13 @@ final class BattleSimulation {
     enum End { VICTORY, DEFEAT, ESCAPED, TIMEOUT }
 
     record Scenario(String id, List<Entry> entries, Inventory bag, Map<String, Medicine> medicines,
-                    int escapeChance) {
+                    int escapeChance, List<BattlePhase> phases) {
+        Scenario(String id, List<Entry> entries, Inventory bag, Map<String, Medicine> medicines, int escapeChance) {
+            this(id, entries, bag, medicines, escapeChance, List.of());
+        }
+
         Scenario {
+            phases = List.copyOf(phases);
             if (id == null || id.isBlank()) {
                 throw new IllegalArgumentException("Scenario ID required");
             }
@@ -146,11 +152,15 @@ final class BattleSimulation {
         }
 
         BattleEngine newBattle(long seed) {
-            return new BattleEngine(entries, new Random(seed)::nextInt, bag, medicines, escapeChance);
+            return new BattleEngine(entries, new Random(seed)::nextInt, bag, medicines, escapeChance, phases);
         }
     }
 
-    record Turn(List<Command> commands, RoundResult result) {
+    record Turn(List<Command> commands, RoundResult result, String enteredPhase) {
+        Turn(List<Command> commands, RoundResult result) {
+            this(commands, result, null);
+        }
+
         Turn {
             commands = List.copyOf(commands);
             Objects.requireNonNull(result);
@@ -205,7 +215,12 @@ final class BattleSimulation {
                 || result.result() != battle.result()) {
                 throw new IllegalStateException("Inconsistent battle round result");
             }
-            turns.add(new Turn(commands, result));
+            // Confirmation is not another round. Preserve pre-transition action snapshots.
+            var transition = battle.pendingTransition();
+            if (transition != null) {
+                battle.confirmTransition(transition);
+            }
+            turns.add(new Turn(commands, result, transition == null ? null : transition.phaseId()));
         }
         var end = switch (battle.result()) {
             case VICTORY -> End.VICTORY;
