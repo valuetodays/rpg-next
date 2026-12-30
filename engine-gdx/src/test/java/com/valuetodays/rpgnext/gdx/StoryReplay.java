@@ -22,6 +22,7 @@ public final class StoryReplay {
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
         Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("battlePhases", 1),
+        Map.entry("phaseActor", 7), Map.entry("phaseRoster", 3),
         Map.entry("battleCauses", 1), Map.entry("saveReload", 0),
         Map.entry("state", 2), Map.entry("var", 2), Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
         Map.entry("bag", 2), Map.entry("equip", 2), Map.entry("silver", 1), Map.entry("party", 2),
@@ -75,7 +76,7 @@ public final class StoryReplay {
                 if (title && !phaseCheck && !Set.of("mode", "retryLoad").contains(a[0])) {
                     throw new IllegalStateException("Expected retryLoad after defeat");
                 }
-                if (!phaseCheck && !Set.of("battleDelta", "drain").contains(a[0])) {
+                if (!phaseCheck && !Set.of("battleDelta", "drain", "phaseActor", "phaseRoster").contains(a[0])) {
                     audit = null;
                     if (!title || !a[0].equals("mode")) {
                         phaseLog = null;
@@ -128,6 +129,10 @@ public final class StoryReplay {
                         assertNotNull(phaseLog, "Expected adjacent battle");
                         var values = a[0].equals("battlePhases") ? phaseLog.phases() : phaseLog.causes();
                         assertEquals(a[1], values.isEmpty() ? "-" : String.join(",", values));
+                    }
+                    case "phaseActor", "phaseRoster" -> {
+                        assertNotNull(phaseLog, "Expected adjacent battle");
+                        phaseLog.checkActors(a);
                     }
                     case "battleDelta" -> {
                         assertNotNull(audit, "Expected adjacent battle");
@@ -281,9 +286,45 @@ public final class StoryReplay {
         assertEquals(0L, game.silver());
     }
 
-    private record PhaseTrace(List<String> phases, List<String> causes) {
+    static String statusTrace(BattleEngine.View actor) {
+        var statuses = actor.statuses().stream().map(status -> {
+            var expiry = actor.statusExpiry().get(status);
+            return expiry == null ? status.name() : status.name() + "@" + expiry;
+        }).sorted().toList();
+        return statuses.isEmpty() ? "-" : String.join(",", statuses);
+    }
+
+    static String modifierTrace(BattleEngine.View actor) {
+        var modifiers = actor.modifiers().values().stream()
+            .map(m -> m.skillId() + "@" + m.expiresAfterRound()).sorted().toList();
+        return modifiers.isEmpty() ? "-" : String.join(",", modifiers);
+    }
+
+    private record PhaseTrace(List<String> phases, List<String> causes,
+                              Map<String, ChapterOnePlaythroughTest.Playthrough.PhaseActors> actors) {
         static PhaseTrace capture(ChapterOnePlaythroughTest.Playthrough p) {
-            return new PhaseTrace(List.copyOf(p.phaseTrace), List.copyOf(p.phaseCauses));
+            return new PhaseTrace(List.copyOf(p.phaseTrace), List.copyOf(p.phaseCauses), Map.copyOf(p.phaseActors));
+        }
+
+        void checkActors(String[] a) {
+            var snapshot = actors.get(a[1]);
+            assertNotNull(snapshot, "Unconfirmed phase " + a[1]);
+            var views = switch (a[2]) {
+                case "BEFORE" -> snapshot.before();
+                case "AFTER" -> snapshot.after();
+                default -> throw new IllegalArgumentException("Expected BEFORE or AFTER");
+            };
+            var ids = views.stream().map(v -> v.definition().id()).sorted().toList();
+            if (a[0].equals("phaseRoster")) {
+                assertEquals(a[3], String.join(",", ids), "Phase roster");
+                return;
+            }
+            var actor = views.stream().filter(v -> v.definition().id().equals(a[3])).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown phase actor " + a[3] + " in " + ids));
+            assertEquals(Integer.parseInt(a[4]), actor.hp(), "Phase HP");
+            assertEquals(Integer.parseInt(a[5]), actor.mp(), "Phase MP");
+            assertEquals(a[6], statusTrace(actor), "Phase statuses");
+            assertEquals(a[7], modifierTrace(actor), "Phase modifiers");
         }
     }
 
@@ -332,8 +373,7 @@ public final class StoryReplay {
                 assertFalse(game.canSave());
                 assertNull(game.reward());
                 assertTrue(game.pendingDrops().isEmpty());
-                p.recordPhase(transition);
-                game.confirmBattlePhase(transition);
+                p.confirmAndRecordPhase(transition);
             }
         }
 
