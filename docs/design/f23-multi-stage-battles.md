@@ -450,3 +450,19 @@ F23.16 的重放原因依赖结算快照，战败回标题时没有这份快照�
 上轮发现资源快照虽由 TreeMap 构造，但 Map.copyOf 不保证保留迭代顺序。改为只读有序视图，底层表仅在快照函数内创建且不再写入。强制胜利与战败共用结果核对，在不符合预期时同时输出轮次、阶段、触发原因及两份有序资源快照。提前战败和阶段不符也在回标题前诊断。
 
 隔离回归覆盖超时重复运行、意外胜利且未发奖、过早战败、未发生的阶段。比较两轮 CI 的原始风险日志，并与上轮按键值核对。仅修改重放测试工具及文档。
+
+## 36. F23.18 自动化工程验收
+
+[PR #372](https://github.com/valuetodays/rpg-next/pull/372) 已合并。PR CI [#980](https://github.com/valuetodays/rpg-next/actions/runs/52765656082) 和独立 Main CI [#981](https://github.com/valuetodays/rpg-next/actions/runs/52766732802) 均 FULL SUCCESS。代码基线 54a003d83384bc7ca71c358280f908c716381b5e。两轮各 191 XML、970/970（Core 413、GDX 557），零失败、错误和跳过。保留 #977 全部 966 个测试标识，新增 4 项。F15 的 205 行、F21 九组和 F23 既有实验结果保持一致。
+
+- 超时重跑两次诊断相同，只记录第 1 轮增援。意外获胜时，结算前银两和经验均为 0，herb 仍为 2。敌方先手第 1 轮击倒主角时，HP 从 48 到 0，阶段和原因均为空。错误阶段断言不会产生虚假切换。详见[指令手册](engine-instruction-reference.md) F23.18。
+- 两轮 StoryBattleRiskTest 的 XML 标准输出直接相等。对比 #977 时仅对旧风险日志按键排序并补入预期的 reinforce=THRESHOLD。ForcedDefeatReplayTest 减少三行原先在轮次和阶段核对前打印的 FORCED_BATTLE 日志，分别对应提前战败、错误顺序和遗漏阶段，其他输出按行计数一致。纸鸢重试日志忽略 JUnit 临时目录随机编号。
+
+基线 37eb1d00c39a6579242882254e235441ea90d047，PR head 6e38ea2cd9ed7d1d452642e98340af4e1342650d，预览 49b96254e3559fccff9ebb3fe3f9f02702b59ece。独立 push 检出合并后的代码基线。变更为两个测试源文件和两份文档。逐件校验 SHA-256，计划与审计匹配，五阶段通过，PLAYTEST_ISOLATION_PASS。按模块、类、用例名比较两轮 XML，测试标识一致。
+
+| CI | test-reports | ci-scope-plan | ci-scope-audit | desktop-evidence |
+| --- | --- | --- | --- | --- |
+| #980 | 18247950709 | 18245354965 | 18246967581 | 18248210714 |
+| #981 | 18247018166 | 18248365475 | 18247634088 | 18246099810 |
+
+两轮 Unicode 自检通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Unicode 路径桌面启动均为 BLOCKED_ENVIRONMENT。未进行玩家试玩。
