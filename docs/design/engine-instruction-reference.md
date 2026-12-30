@@ -710,3 +710,12 @@ storyAudit 输出 STORY_BATTLE_RISK，剧情浏览器的复查页可定位事件
 `escapeAfter ambush SKILL_PROBE_V1,ITEM_PROBE_V1,SKILL_PROBE_V1` 表示在允许逃跑的 ambush 中，前三轮分别优先选技能、物品、技能，第 4 轮实际尝试逃跑。策略按合法命令选择，是否真正消耗物品须另用 `battleDelta FIGHT bag/herb -1` 等断言核对。
 
 策略以英文逗号分隔，不含空格，允许 1–999 轮，禁止空项及 ESCAPE_PROBE_V1。阶段确认不占轮次。提前结束、逃跑失败均使重放失败。开场逃跑仍用 escape。可紧跟 battlePhases 和 battleDelta，差额从第一轮前开始计算。此指令仅供开发重放，不修改遭遇的逃跑概率。
+
+## F23.14 定位遭遇配置错误
+
+- `encounter.ambush.phases[1].id` 指向 ambush 的第二个后续阶段。ID 缺失、无效或重复时，按数组位置定位，下标从 0 开始，不含初始阵容。
+- `encounter.ambush.phase.final_form.enemy.last.hp` 指向 final_form 阶段中 last 的 HP。JSON 要使用整数，不能把数字加引号。转换到引擎整数时还须在 32 位有符号范围内。
+- trigger、cleanse 和 aiTarget 的非法枚举提示包含候选值。HP 阈值 percent 只能取 1–99，CLEAR 不配置目标或百分比。restoreHp 和 restoreMp 不能为负数。
+- 出现 unknown threshold target 时，从初始阵容按顺序检查前一阶段是否已替换目标。修正后重新加载整个内容包并核对 battlePhases。
+
+上述路径按规则 ID 或原数组位置定位。JSON 类型错误会带分类文件路径，核心规则错误使用扁平键。

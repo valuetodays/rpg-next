@@ -14,6 +14,7 @@ import com.valuetodays.rpgnext.core.event.GridRegion;
 import com.valuetodays.rpgnext.core.event.NpcRoutine;
 import com.valuetodays.rpgnext.core.event.SceneAnimation;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
+import com.valuetodays.rpgnext.core.battle.BattleEngine.AiTarget;
 import com.valuetodays.rpgnext.core.battle.BattlePhase;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
@@ -1008,19 +1009,26 @@ public final class ContentLoader {
                 }
                 for (String phaseId : phaseIds) {
                     String key = p + "phase." + phaseId + ".";
+                    var trigger = ruleEnum(key + "trigger", BattlePhase.Trigger.class);
+                    String targetId = trigger == BattlePhase.Trigger.CLEAR ? null : take(key + "target");
+                    int percent = trigger == BattlePhase.Trigger.CLEAR ? 0 : ruleNumber(key + "percent");
+                    var cleanse = data.containsKey(key + "cleanse")
+                        ? ruleEnum(key + "cleanse", BattlePhase.Cleanse.class) : BattlePhase.Cleanse.KEEP;
+                    var lineup = enemies(key, skills);
+                    int hp = data.containsKey(key + "restoreHp") ? ruleNumber(key + "restoreHp") : 0;
+                    int mp = data.containsKey(key + "restoreMp") ? ruleNumber(key + "restoreMp") : 0;
                     try {
-                        var trigger = BattlePhase.Trigger.valueOf(take(key + "trigger"));
-                        String targetId = trigger == BattlePhase.Trigger.CLEAR ? null : take(key + "target");
-                        int percent = trigger == BattlePhase.Trigger.CLEAR ? 0 : Integer.parseInt(take(key + "percent"));
-                        var cleanse = data.containsKey(key + "cleanse")
-                            ? BattlePhase.Cleanse.valueOf(take(key + "cleanse")) : BattlePhase.Cleanse.KEEP;
-                        phases.add(new BattlePhase(phaseId, trigger, targetId, percent, enemies(key, skills),
-                            optionalInt(key + "restoreHp"), optionalInt(key + "restoreMp"), cleanse, data.remove(key + "message")));
+                        phases.add(new BattlePhase(phaseId, trigger, targetId, percent, lineup,
+                            hp, mp, cleanse, data.remove(key + "message")));
                     } catch (IllegalArgumentException invalid) {
                         throw new IllegalArgumentException(key + " " + invalid.getMessage(), invalid);
                     }
                 }
-                BattlePhase.validate(enemies, phases);
+                try {
+                    BattlePhase.validate(enemies, phases);
+                } catch (IllegalArgumentException invalid) {
+                    throw new IllegalArgumentException(p + "phases: " + invalid.getMessage(), invalid);
+                }
             }
             if (encounters.putIfAbsent(id, new BattleContent.Encounter(take(p + "name"), enemies,
                 Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver")), optionalInt(p + "escapeChance"), phases)) != null) {
@@ -1028,6 +1036,25 @@ public final class ContentLoader {
             }
         }
         return new BattleContent(hero, encounters, companions, skills);
+    }
+
+    private int ruleNumber(String key) {
+        String value = take(key);
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException invalid) {
+            throw new IllegalArgumentException(key + ": expected 32-bit integer, got " + value, invalid);
+        }
+    }
+
+    private <E extends Enum<E>> E ruleEnum(String key, Class<E> type) {
+        String value = take(key);
+        try {
+            return Enum.valueOf(type, value);
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException(key + ": expected " + java.util.Arrays.toString(type.getEnumConstants())
+                + ", got " + value, invalid);
+        }
     }
 
     private List<Entry> enemies(String p, Map<String, SkillDefinition> skills) {
@@ -1039,14 +1066,13 @@ public final class ContentLoader {
                 for (String skillId : ids(prefix + "skills")) {
                     var skill = skills.get(skillId);
                     if (skill == null) {
-                        throw new IllegalArgumentException("Unknown enemy skill: " + skillId);
+                        throw new IllegalArgumentException(prefix + "skills: Unknown enemy skill: " + skillId);
                     }
                     learned.add(skill);
                 }
             }
-            String target = data.remove(prefix + "aiTarget");
-            var strategy = target == null ? com.valuetodays.rpgnext.core.battle.BattleEngine.AiTarget.RANDOM
-                : com.valuetodays.rpgnext.core.battle.BattleEngine.AiTarget.valueOf(target);
+            var strategy = data.containsKey(prefix + "aiTarget")
+                ? ruleEnum(prefix + "aiTarget", AiTarget.class) : AiTarget.RANDOM;
             enemies.add(Entry.full(combatant(enemy, take(prefix + "name"), prefix, Side.ENEMY), learned, strategy));
         }
         return enemies;
@@ -1079,9 +1105,9 @@ public final class ContentLoader {
 
     private CombatantDefinition combatant(String id, String name, String p, Side side) {
         return new CombatantDefinition(id, name, side, side == Side.PARTY,
-            Integer.parseInt(take(p + "hp")), Integer.parseInt(take(p + "mp")),
-            Integer.parseInt(take(p + "attack")), Integer.parseInt(take(p + "defense")),
-            Integer.parseInt(take(p + "speed")));
+            ruleNumber(p + "hp"), ruleNumber(p + "mp"),
+            ruleNumber(p + "attack"), ruleNumber(p + "defense"),
+            ruleNumber(p + "speed"));
     }
 
     private InventoryContent inventory(BattleContent battle) {
