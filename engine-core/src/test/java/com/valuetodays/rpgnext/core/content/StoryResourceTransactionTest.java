@@ -136,9 +136,30 @@ class StoryResourceTransactionTest {
         }
     }
 
+    @Test
+    void moneyGainRejectsPartialCreditAndKeepsEventRetryable() throws Exception {
+        String source = fixture("type=GAIN_MONEY\namount=2\nexpected=briefed:false\nupdates=briefed:true");
+        var game = funded(source, GameSession.SILVER_LIMIT - 1);
+        var before = game.snapshot();
+        interact(game);
+        assertNotCommitted(game);
+        assertEquals(before, game.snapshot());
+        assertTrue(game.drainResourceFeedback().isEmpty());
+        game.restore(new GameSave(before.world(), before.characters(), before.bag(),
+            GameSession.SILVER_LIMIT - 2, before.leaderScopes()));
+        game.update(0, RuntimeCoordinator.Input.NONE);
+        interact(game);
+        assertEquals(GameSession.SILVER_LIMIT, game.silver());
+        assertTrue(game.runtime().progress().completedOnce().contains(KEY));
+        assertTrue(game.runtime().progress().flag("briefed"));
+        assertEquals(List.of(ResourceFeedback.money(2)), game.drainResourceFeedback());
+    }
+
     @Test void overflowAndCapacityFailureAreAtomic() throws Exception {
         String overflow = TRANSACTION.replace("SPEND_MONEY", "GAIN_MONEY");
-        assertRejected(funded(fixture(overflow), Long.MAX_VALUE));
+        assertThrows(IllegalArgumentException.class, () -> funded(fixture(overflow), Long.MAX_VALUE));
+        assertRejected(funded(fixture(overflow), GameSession.SILVER_LIMIT));
+        assertRejected(funded(fixture(overflow.replace("amount=20", "amount=" + Long.MAX_VALUE)), 1));
         var g = funded(fixture(TRANSACTION), 30);
         var save = g.snapshot();
         g.restore(new GameSave(save.world(), save.characters(), save.bag().add("shoes", 99),

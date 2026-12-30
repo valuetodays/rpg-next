@@ -1,5 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
+import com.valuetodays.rpgnext.core.content.GameSession;
+
 import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.content.GameSave;
 import com.valuetodays.rpgnext.core.content.MapObjectCatalog;
@@ -165,11 +167,11 @@ class ChestObjectContentTest {
         assertTrue(p.game.notice().contains("背包已满"));
         p.roundTrip(directory.resolve("failed-full.sav"));
         assertChest(p, false);
-        resources(p, before.bag(), Long.MAX_VALUE);
+        resources(p, before.bag(), GameSession.SILVER_LIMIT);
         p.interactRegion("q02_herb");
         assertChest(p, false);
         assertEquals(before.bag(), p.game.bag());
-        assertEquals(Long.MAX_VALUE, p.game.silver());
+        assertEquals(GameSession.SILVER_LIMIT, p.game.silver());
         assertTrue(p.game.drainResourceFeedback().isEmpty());
         p.roundTrip(directory.resolve("failed-overflow.sav"));
         assertChest(p, false);

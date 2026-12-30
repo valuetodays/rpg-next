@@ -1,5 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
+import com.valuetodays.rpgnext.core.content.GameSession;
+
 import com.valuetodays.rpgnext.core.content.GameSave;
 import com.valuetodays.rpgnext.core.content.SaveFile;
 import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
@@ -460,7 +462,7 @@ class StoryVerificationTest {
         var ready = p.game.snapshot();
         Path save = root.resolve("payout.save");
         SaveFile.write(save, ready);
-        p.game.restore(new GameSave(ready.world(), ready.characters(), ready.bag(), Long.MAX_VALUE, ready.leaderScopes()));
+        p.game.restore(new GameSave(ready.world(), ready.characters(), ready.bag(), GameSession.SILVER_LIMIT, ready.leaderScopes()));
         p.speed();
         var before = p.game.snapshot();
         p.talkActor("porter", "probe_reward");

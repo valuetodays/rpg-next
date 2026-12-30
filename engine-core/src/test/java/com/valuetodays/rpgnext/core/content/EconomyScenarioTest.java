@@ -58,6 +58,52 @@ class EconomyScenarioTest {
         assertEquals(GameSession.Mode.SHOP, g.mode());
     }
 
+    private static GameSession funded(long amount) throws Exception {
+        var g = game(false);
+        var save = g.snapshot();
+        g.restore(new GameSave(save.world(), save.characters(), save.bag(), amount, save.leaderScopes()));
+        release(g);
+        return g;
+    }
+
+    @Test
+    void excessiveBalanceCannotBecomeASave() throws Exception {
+        var snapshot = game(false).snapshot();
+        for (long bad : List.of(-1L, GameSession.SILVER_LIMIT + 1, Long.MAX_VALUE)) {
+            assertThrows(IllegalArgumentException.class, () ->
+                new GameSave(snapshot.world(), snapshot.characters(), snapshot.bag(), bad));
+        }
+    }
+
+    @Test
+    void chestRemainsAvailableAndSellingIsAtomicAtCap() throws Exception {
+        var g = funded(GameSession.SILVER_LIMIT - 1);
+        var initialBag = g.bag();
+        chest(g);
+        assertEquals(GameSession.SILVER_LIMIT - 1, g.silver());
+        assertEquals(initialBag, g.bag());
+        assertEquals(1, g.lootMarkers().size());
+        assertTrue(g.drainResourceFeedback().isEmpty());
+        merchant(g);
+        assertThrows(ArithmeticException.class, () -> g.trade("herb", false, 1));
+        assertEquals(initialBag, g.bag());
+        assertEquals(GameSession.SILVER_LIMIT - 1, g.silver());
+        assertTrue(g.drainResourceFeedback().isEmpty());
+        g.trade("herb", true, 1);
+        g.trade("herb", false, 3);
+        assertEquals(GameSession.SILVER_LIMIT, g.silver());
+        assertEquals(0, g.bag().count("herb"));
+    }
+
+    @Test
+    void chestMayFillLastEightSilverExactly() throws Exception {
+        var g = funded(GameSession.SILVER_LIMIT - 8);
+        chest(g);
+        assertEquals(GameSession.SILVER_LIMIT, g.silver());
+        assertEquals(1, g.bag().count("shoes"));
+        assertTrue(g.lootMarkers().isEmpty());
+    }
+
     @Test void lootAndTradeAreAtomicAndOneTime() throws Exception {
         var g = game(false);
         assertEquals(1, g.lootMarkers().size());

@@ -316,8 +316,10 @@ public final class StoryReplay {
                 assertNull(game.battle());
             }
             assertEquals(expectedBag, game.bag(), "Settlement bag");
-            assertEquals(Math.addExact(terminal.get("silver").longValue(), escaping ? 0L : encounter.silver()), game.silver(),
-                "Settlement silver");
+            long previousSilver = terminal.get("silver");
+            long expectedSilver = escaping ? previousSilver
+                : Math.min(GameSession.SILVER_LIMIT, previousSilver + encounter.silver());
+            assertEquals(expectedSilver, game.silver(), "Settlement silver");
             expected.forEach((id, member) -> assertEquals(member, game.characterByIdentity(id).orElseThrow(), id));
             var settled = snapshot(game, ids, false);
             p.observe("");

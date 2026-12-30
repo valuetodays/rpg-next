@@ -34,7 +34,17 @@ public final class GameSession {
             tiles = Set.copyOf(tiles);
         }
     }
+    public static final long SILVER_LIMIT = 9_999_999L;
+
+    /** Actual victory credit, after applying the shared silver limit. */
     public record Reward(int experience, int silver) {}
+
+    private long creditExact(long amount) {
+        if (amount < 0 || amount > SILVER_LIMIT - silver) {
+            throw new ArithmeticException("Silver limit exceeded");
+        }
+        return silver + amount;
+    }
 
     private final ContentPack content;
     private final ChapterOneMapContent chapterMapContent;
@@ -311,7 +321,12 @@ public final class GameSession {
     public BattleEngine.RoundResult lastRound() { return lastRound; }
     public Reward reward() {
         return battle != null && battle.result() == BattleEngine.Result.VICTORY
-            ? new Reward(encounter.experience(), encounter.silver()) : null;
+            ? new Reward(encounter.experience(), (int) Math.min(encounter.silver(), SILVER_LIMIT - silver)) : null;
+    }
+
+    public boolean battleSilverLimited() {
+        var pending = reward();
+        return pending != null && pending.silver() < encounter.silver();
     }
 
     public String objective() {
@@ -875,7 +890,7 @@ public final class GameSession {
         }
         long next;
         try {
-            next = money.gain() ? Math.addExact(silver, money.amount()) : silver - money.amount();
+            next = money.gain() ? creditExact(money.amount()) : silver - money.amount();
         } catch (ArithmeticException rejected) {
             warn("银两超限，无法领取");
             runtime.completeSessionAction(false);
@@ -1019,6 +1034,11 @@ public final class GameSession {
             return;
         }
         var prepared = (ResourceTransactionPreparation.Prepared) result;
+        if (prepared.silver() > SILVER_LIMIT) {
+            warn("银两超限，无法领取");
+            runtime.completeSessionAction(false);
+            return;
+        }
         var receipts = new ArrayList<ResourceFeedback>();
         var skills = new ArrayList<String>();
         for (var operation : transaction.spec().operations()) {
@@ -1052,7 +1072,7 @@ public final class GameSession {
                 }
                 next = next.add(item.getKey(), item.getValue());
             }
-            nextSilver = Math.addExact(silver, loot.silver());
+            nextSilver = creditExact(loot.silver());
         } catch (IllegalArgumentException | ArithmeticException rejected) {
             warn("背包已满或银两超限，整理后再领取");
             runtime.completeSessionAction(false);
@@ -1107,7 +1127,7 @@ public final class GameSession {
             nextSilver = silver - amount;
         } else {
             next = bag.remove(id, quantity);
-            nextSilver = Math.addExact(silver, amount);
+            nextSilver = creditExact(amount);
         }
         bag = next;
         silver = nextSilver;
@@ -1272,7 +1292,7 @@ public final class GameSession {
             throw new IllegalStateException("No finished battle");
         }
         if (battle.result() == BattleEngine.Result.VICTORY) {
-            long nextSilver = Math.addExact(silver, encounter.silver());
+            long nextSilver = creditExact(reward().silver());
             var nextBag = victoryBag();
             var updated = new LinkedHashMap<String, CharacterState>();
             for (var member : battleParticipants) {

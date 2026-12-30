@@ -1195,14 +1195,14 @@ class ChapterOnePlaythroughTest {
         assertFalse(p.game.runtime().progress().completedOnce().contains(payKey));
         assertTrue(p.game.canSave());
 
-        // Overflow fault injection through a valid disk-save DTO, not authored gameplay.
+        // Inject a valid balance at the gameplay ceiling through a save DTO.
         var beforeGain = p.game.snapshot();
         var max = new com.valuetodays.rpgnext.core.content.GameSave(beforeGain.world(),
-            beforeGain.characters(), beforeGain.bag(), Long.MAX_VALUE);
+            beforeGain.characters(), beforeGain.bag(), GameSession.SILVER_LIMIT);
         p.game.restore(max);
         p.speed();
         p.interactRegion("rest_point");
-        assertEquals(Long.MAX_VALUE, p.game.silver());
+        assertEquals(GameSession.SILVER_LIMIT, p.game.silver());
         assertTrue(p.game.drainResourceFeedback().isEmpty());
         assertFalse(p.game.runtime().progress().flag("fixture_funded"));
         assertFalse(p.game.runtime().progress().completedOnce().contains(gainKey));
