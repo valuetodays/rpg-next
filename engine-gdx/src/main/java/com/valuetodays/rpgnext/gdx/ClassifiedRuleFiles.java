@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /** Transport adapter only; all gameplay/reference validation remains in ContentLoader. */
 final class ClassifiedRuleFiles {
@@ -31,7 +32,13 @@ final class ClassifiedRuleFiles {
                 case "skills" -> reader.skills(root);
                 case "growth" -> reader.growth(root);
                 case "items" -> reader.items(root);
-                case "encounters" -> reader.encounters(root);
+                case "encounters" -> {
+                    try {
+                        reader.encounters(root);
+                    } catch (IllegalArgumentException invalid) {
+                        throw new IllegalArgumentException(paths.get(category) + ": " + invalid.getMessage(), invalid);
+                    }
+                }
                 default -> throw new IllegalArgumentException("Unknown rule category");
             }
         }
@@ -141,22 +148,38 @@ final class ClassifiedRuleFiles {
         return String.join(";", pairs);
     }
 
+    private static <T> T at(String path, Supplier<T> read) {
+        try {
+            return read.get();
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException(path + ": " + invalid.getMessage(), invalid);
+        }
+    }
+
+    private static void objectAt(String path, JsonValue value, String... allowed) {
+        try {
+            object(value, allowed);
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException(path + " " + invalid.getMessage(), invalid);
+        }
+    }
+
     private void strings(JsonValue value, String prefix, String... keys) {
         for (String key : keys) {
-            put(prefix + key, text(require(value, key)));
+            put(prefix + key, at(prefix + key, () -> text(require(value, key))));
         }
     }
 
     private void integers(JsonValue value, String prefix, String... keys) {
         for (String key : keys) {
-            put(prefix + key, integer(require(value, key)));
+            put(prefix + key, at(prefix + key, () -> integer(require(value, key))));
         }
     }
 
     private void optionalIntegers(JsonValue value, String prefix, String... keys) {
         for (String key : keys) {
             if (value.has(key)) {
-                put(prefix + key, integer(require(value, key)));
+                put(prefix + key, at(prefix + key, () -> integer(require(value, key))));
             }
         }
     }
@@ -180,14 +203,17 @@ final class ClassifiedRuleFiles {
     }
 
     private List<JsonValue> entries(JsonValue value, String key) {
-        var list = array(value);
+        var list = at(key, () -> array(value));
         var ids = new ArrayList<String>();
+        var seen = new HashSet<String>();
         for (var entry : list) {
-            object(entry);
-            ids.add(id(require(entry, "id")));
-        }
-        if (new HashSet<>(ids).size() != ids.size()) {
-            throw new IllegalArgumentException("Duplicate IDs: " + key);
+            String path = key + "[" + ids.size() + "]";
+            objectAt(path, entry);
+            String name = at(path + ".id", () -> id(require(entry, "id")));
+            if (!seen.add(name)) {
+                throw new IllegalArgumentException(path + ".id: Duplicate IDs: " + key + " (" + name + ")");
+            }
+            ids.add(name);
         }
         put(key, String.join(",", ids));
         return list;
@@ -286,46 +312,42 @@ final class ClassifiedRuleFiles {
     private void encounters(JsonValue root) {
         version(root, "encounters");
         for (var encounter : entries(require(root, "encounters"), "encounters")) {
-            object(encounter, "id", "name", "experience", "silver", "escapeChance", "drops", "enemies", "phases");
             String p = "encounter." + id(require(encounter, "id")) + ".";
+            objectAt(p, encounter, "id", "name", "experience", "silver", "escapeChance", "drops", "enemies", "phases");
             strings(encounter, p, "name");
             integers(encounter, p, "experience", "silver");
             optionalIntegers(encounter, p, "escapeChance");
             put(p + "drops", quantities(require(encounter, "drops")));
             enemies(encounter, p);
             if (encounter.has("phases")) {
-                for (var phase : entries(require(encounter, "phases"), p + "phases")) {
+                for (var phase : entries(at(p + "phases", () -> require(encounter, "phases")), p + "phases")) {
                     String key = p + "phase." + id(require(phase, "id")) + ".";
-                    try {
-                        object(phase, "id", "trigger", "target", "percent", "restoreHp", "restoreMp", "cleanse", "message", "enemies");
-                        strings(phase, key, "trigger");
-                        if (phase.has("target")) {
-                            put(key + "target", id(require(phase, "target")));
-                        }
-                        optionalIntegers(phase, key, "percent", "restoreHp", "restoreMp");
-                        if (phase.has("cleanse")) {
-                            strings(phase, key, "cleanse");
-                        }
-                        if (phase.has("message")) {
-                            strings(phase, key, "message");
-                        }
-                        enemies(phase, key);
-                    } catch (IllegalArgumentException invalid) {
-                        throw new IllegalArgumentException("encounters.json " + key + " " + invalid.getMessage(), invalid);
+                    objectAt(key, phase, "id", "trigger", "target", "percent", "restoreHp", "restoreMp", "cleanse", "message", "enemies");
+                    strings(phase, key, "trigger");
+                    if (phase.has("target")) {
+                        put(key + "target", at(key + "target", () -> id(require(phase, "target"))));
                     }
+                    optionalIntegers(phase, key, "percent", "restoreHp", "restoreMp");
+                    if (phase.has("cleanse")) {
+                        strings(phase, key, "cleanse");
+                    }
+                    if (phase.has("message")) {
+                        strings(phase, key, "message");
+                    }
+                    enemies(phase, key);
                 }
             }
         }
     }
 
     private void enemies(JsonValue encounter, String p) {
-        for (var enemy : entries(require(encounter, "enemies"), p + "enemies")) {
-            object(enemy, "id", "name", "hp", "mp", "attack", "defense", "speed", "skills", "aiTarget");
+        for (var enemy : entries(at(p + "enemies", () -> require(encounter, "enemies")), p + "enemies")) {
             String e = p + "enemy." + id(require(enemy, "id")) + ".";
+            objectAt(e, enemy, "id", "name", "hp", "mp", "attack", "defense", "speed", "skills", "aiTarget");
             strings(enemy, e, "name");
             integers(enemy, e, "hp", "mp", "attack", "defense", "speed");
             if (enemy.has("skills")) {
-                put(e + "skills", ids(require(enemy, "skills")));
+                put(e + "skills", at(e + "skills", () -> ids(require(enemy, "skills"))));
             }
             if (enemy.has("aiTarget")) {
                 strings(enemy, e, "aiTarget");

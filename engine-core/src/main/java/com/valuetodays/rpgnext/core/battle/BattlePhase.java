@@ -25,15 +25,19 @@ public record BattlePhase(String id, Trigger trigger, String target, int percent
         Objects.requireNonNull(trigger);
         Objects.requireNonNull(cleanse);
         enemies = List.copyOf(enemies);
-        if (id == null || id.isBlank() || enemies.isEmpty() || restoreHp < 0 || restoreMp < 0) {
-            throw new IllegalArgumentException("Invalid phase or recovery: " + id);
+        if (id == null || id.isBlank() || enemies.isEmpty()) {
+            throw new IllegalArgumentException("Invalid phase or empty enemies: " + id);
+        }
+        if (restoreHp < 0 || restoreMp < 0) {
+            String field = restoreHp < 0 ? "restoreHp" : "restoreMp";
+            throw new IllegalArgumentException(id + ": " + field + " must be nonnegative");
         }
         if (trigger == Trigger.CLEAR) {
             if (target != null || percent != 0) {
                 throw new IllegalArgumentException(id + ": CLEAR takes no HP condition");
             }
         } else if (target == null || target.isBlank() || percent < 1 || percent > 99) {
-            throw new IllegalArgumentException(id + ": invalid HP condition");
+            throw new IllegalArgumentException(id + ": invalid HP condition (target required, percent must be 1..99)");
         }
         for (var entry : enemies) {
             if (entry.definition().side() != Side.ENEMY || entry.hp() == 0) {
