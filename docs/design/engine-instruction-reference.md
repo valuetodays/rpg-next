@@ -759,3 +759,17 @@ retryLoad
 ### F23.18 强制战斗失败诊断
 
 forcedBattle、forcedDefeat 的实际结果与预期不符，或战败轮次、阶段不符时，按确认顺序列出 phases 与 causes。before 和 terminal 按资源键升序列出战前与停止时的数值。terminal 取自确认结果之前，不含胜利奖励。TIMEOUT 仅表示到达模拟上限。指令参数不变。
+
+### F23.20 重放中的阶段快照
+
+在 battle、forcedBattle、escapeAfter、escape 后核对已确认阶段。BEFORE 为本轮行动、毒伤及到期处理完毕后，AFTER 为确认完成、下一轮行动前。两者均包含仍在场的倒地成员。
+
+```text
+phaseRoster reinforce AFTER bandit,char_a,zz_guard
+phaseActor final_form BEFORE char_a 48 6 - -
+phaseActor final_form AFTER char_a 48 7 - -
+```
+
+phaseRoster 依次填写阶段 ID、时点和按 ID 升序排列的完整名单。phaseActor 依次填写阶段 ID、时点、角色 ID、HP、MP、状态和属性修正。状态如 POISON,SEAL@4，修正如 down@3,up@5。各项按输出文本升序排列，英文逗号连接，无项目写 -。@ 后为绝对到期轮，无到期轮的状态仅写名称。修正核对技能 ID 和期限，不比较百分比。
+
+可与 battlePhases、battleCauses、battleDelta、drain 连用。新战斗替换记录，saveReload 等其他步骤终止相邻关系。标题页仍只允许原有的阶段轮次和原因检查、mode 和 retryLoad。示例仅适用于隔离测试包。

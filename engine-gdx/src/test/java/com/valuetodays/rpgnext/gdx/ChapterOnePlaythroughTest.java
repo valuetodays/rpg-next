@@ -3584,17 +3584,24 @@ class ChapterOnePlaythroughTest {
         }
 
         final List<String> phaseTrace = new ArrayList<>();
+        record PhaseActors(List<BattleEngine.View> before, List<BattleEngine.View> after) {}
+        final Map<String, PhaseActors> phaseActors = new HashMap<>();
         final List<String> phaseCauses = new ArrayList<>();
 
         void resetPhaseTrace() {
             phaseTrace.clear();
             phaseCauses.clear();
+            phaseActors.clear();
         }
 
-        void recordPhase(BattleEngine.Transition token) {
+        void confirmAndRecordPhase(BattleEngine.Transition token) {
             assertSame(token, game.battle().pendingTransition());
             var cause = game.battle().pendingCause();
             assertNotNull(cause);
+            var before = game.battle().combatants();
+            game.confirmBattlePhase(token);
+            var actors = new PhaseActors(before, game.battle().combatants());
+            assertNull(phaseActors.put(token.phaseId(), actors));
             phaseTrace.add(token.phaseId() + "@" + token.round());
             phaseCauses.add(token.phaseId() + "=" + cause);
         }
@@ -3622,8 +3629,7 @@ class ChapterOnePlaythroughTest {
                     assertFalse(game.canSave());
                     assertNull(game.reward());
                     assertTrue(game.pendingDrops().isEmpty());
-                    recordPhase(pending);
-                    game.confirmBattlePhase(pending);
+                    confirmAndRecordPhase(pending);
                 }
             }
             assertEquals(win ? BattleEngine.Result.VICTORY : BattleEngine.Result.DEFEAT, game.battle().result());
