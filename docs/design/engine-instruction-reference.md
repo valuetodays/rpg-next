@@ -704,3 +704,9 @@ storyAudit 输出 STORY_BATTLE_RISK，剧情浏览器的复查页可定位事件
 `forcedDefeat ambush SKILL_PROBE_V1 2 reinforce@1` 要求当前不可逃跑的 ambush 用指定策略在第 2 轮战败，且只在第 1 轮确认了 reinforce。轮次为 1–1000 的精确值，既是执行上限，也须与实际战败轮相同。阶段按确认顺序以英文逗号连接，无阶段写 `-`。策略和轮次计算与 forcedBattle 相同。
 
 在进入遭遇前执行 retrySave。失败匹配后自动核对无奖励、确认回标题，此时只允许 mode 和 retryLoad，脚本须读档才能继续。可重新进入同一遭遇并用 forcedBattle 核对另一种策略。提前死亡、胜利、超时、阶段不符均使脚本失败。此指令仅用于开发重放，不写入剧情配置。
+
+## F23.10 分轮行动后逃跑
+
+`escapeAfter ambush SKILL_PROBE_V1,ITEM_PROBE_V1,SKILL_PROBE_V1` 表示在允许逃跑的 ambush 中，前三轮分别优先选技能、物品、技能，第 4 轮实际尝试逃跑。策略按合法命令选择，是否真正消耗物品须另用 `battleDelta FIGHT bag/herb -1` 等断言核对。
+
+策略以英文逗号分隔，不含空格，允许 1–999 轮，禁止空项及 ESCAPE_PROBE_V1。阶段确认不占轮次。提前结束、逃跑失败均使重放失败。开场逃跑仍用 escape。可紧跟 battlePhases 和 battleDelta，差额从第一轮前开始计算。此指令仅供开发重放，不修改遭遇的逃跑概率。
