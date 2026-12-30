@@ -14,6 +14,7 @@ import com.valuetodays.rpgnext.core.event.GridRegion;
 import com.valuetodays.rpgnext.core.event.NpcRoutine;
 import com.valuetodays.rpgnext.core.event.SceneAnimation;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
+import com.valuetodays.rpgnext.core.battle.BattlePhase;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 import com.valuetodays.rpgnext.core.battle.SkillDefinition;
@@ -998,30 +999,57 @@ public final class ContentLoader {
         var encounters = new HashMap<String, BattleContent.Encounter>();
         for (String id : ids("encounters")) {
             String p = "encounter." + id + ".";
-            var enemies = new ArrayList<Entry>();
-            for (String enemy : ids(p + "enemies")) {
-                String prefix = p + "enemy." + enemy + ".";
-                var learned = new ArrayList<SkillDefinition>();
-                if (data.containsKey(prefix + "skills")) {
-                    for (String skillId : ids(prefix + "skills")) {
-                        var skill = skills.get(skillId);
-                        if (skill == null) {
-                            throw new IllegalArgumentException("Unknown enemy skill: " + skillId);
-                        }
-                        learned.add(skill);
+            var enemies = enemies(p, skills);
+            var phases = new ArrayList<BattlePhase>();
+            if (data.containsKey(p + "phases")) {
+                var phaseIds = ids(p + "phases");
+                if (phaseIds.isEmpty()) {
+                    throw new IllegalArgumentException(p + "phases is empty");
+                }
+                for (String phaseId : phaseIds) {
+                    String key = p + "phase." + phaseId + ".";
+                    try {
+                        var trigger = BattlePhase.Trigger.valueOf(take(key + "trigger"));
+                        String targetId = trigger == BattlePhase.Trigger.CLEAR ? null : take(key + "target");
+                        int percent = trigger == BattlePhase.Trigger.CLEAR ? 0 : Integer.parseInt(take(key + "percent"));
+                        var cleanse = data.containsKey(key + "cleanse")
+                            ? BattlePhase.Cleanse.valueOf(take(key + "cleanse")) : BattlePhase.Cleanse.KEEP;
+                        phases.add(new BattlePhase(phaseId, trigger, targetId, percent, enemies(key, skills),
+                            optionalInt(key + "restoreHp"), optionalInt(key + "restoreMp"), cleanse, data.remove(key + "message")));
+                    } catch (IllegalArgumentException invalid) {
+                        throw new IllegalArgumentException(key + " " + invalid.getMessage(), invalid);
                     }
                 }
-                String target = data.remove(prefix + "aiTarget");
-                var strategy = target == null ? com.valuetodays.rpgnext.core.battle.BattleEngine.AiTarget.RANDOM
-                    : com.valuetodays.rpgnext.core.battle.BattleEngine.AiTarget.valueOf(target);
-                enemies.add(Entry.full(combatant(enemy, take(prefix + "name"), prefix, Side.ENEMY), learned, strategy));
+                BattlePhase.validate(enemies, phases);
             }
             if (encounters.putIfAbsent(id, new BattleContent.Encounter(take(p + "name"), enemies,
-                Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver")), optionalInt(p + "escapeChance"))) != null) {
+                Integer.parseInt(take(p + "experience")), Integer.parseInt(take(p + "silver")), optionalInt(p + "escapeChance"), phases)) != null) {
                 throw new IllegalArgumentException("Duplicate encounter definition: " + id);
             }
         }
         return new BattleContent(hero, encounters, companions, skills);
+    }
+
+    private List<Entry> enemies(String p, Map<String, SkillDefinition> skills) {
+        var enemies = new ArrayList<Entry>();
+        for (String enemy : ids(p + "enemies")) {
+            String prefix = p + "enemy." + enemy + ".";
+            var learned = new ArrayList<SkillDefinition>();
+            if (data.containsKey(prefix + "skills")) {
+                for (String skillId : ids(prefix + "skills")) {
+                    var skill = skills.get(skillId);
+                    if (skill == null) {
+                        throw new IllegalArgumentException("Unknown enemy skill: " + skillId);
+                    }
+                    learned.add(skill);
+                }
+            }
+            String target = data.remove(prefix + "aiTarget");
+            var strategy = target == null ? com.valuetodays.rpgnext.core.battle.BattleEngine.AiTarget.RANDOM
+                : com.valuetodays.rpgnext.core.battle.BattleEngine.AiTarget.valueOf(target);
+            enemies.add(Entry.full(combatant(enemy, take(prefix + "name"), prefix, Side.ENEMY), learned, strategy));
+        }
+        return enemies;
     }
 
     private GrowthDefinition growth(String id, String name, boolean controlled, String prefix,

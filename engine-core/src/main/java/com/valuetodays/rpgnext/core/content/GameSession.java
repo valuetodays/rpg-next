@@ -1236,7 +1236,7 @@ public final class GameSession {
                         medicines.put(medicine.id(), medicine);
                     }
                 }
-                battle = new BattleEngine(entries, choice, bag, medicines, encounter.escapeChance());
+                battle = new BattleEngine(entries, choice, bag, medicines, encounter.escapeChance(), encounter.phases());
                 battleParticipants = participants;
                 selection = new BattleCommandSelection(battle);
                 lastRound = null;
@@ -1257,6 +1257,15 @@ public final class GameSession {
         return lastRound;
     }
 
+    public void confirmBattlePhase(BattleEngine.Transition token) {
+        if (mode != Mode.BATTLE) {
+            throw new IllegalStateException("No active battle");
+        }
+        battle.confirmTransition(token);
+        selection = new BattleCommandSelection(battle);
+        lastRound = null;
+    }
+
     /** One acknowledgement commits victory rewards and the map event, or abandons a lost game. */
     public void acknowledgeBattle() {
         if (mode != Mode.BATTLE || battle.result() == BattleEngine.Result.ONGOING) {
@@ -1273,9 +1282,9 @@ public final class GameSession {
             }
             // Victory has already resolved. Membership changes after the battle must see actual HP.
             roster.characters.putAll(updated);
-            runtime.completeBattle(true);
             silver = nextSilver;
             bag = nextBag;
+            runtime.completeBattle(true);
             mode = Mode.EXPLORING;
         } else if (battle.result() == BattleEngine.Result.ESCAPED) {
             var updated = new LinkedHashMap<String, CharacterState>();

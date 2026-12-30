@@ -183,6 +183,20 @@ final class StoryDiagnosis {
 
     static List<String> front(GameSession game, TilePosition target) {
         var r = game.runtime();
+        var rows = new ArrayList<String>();
+        if (game.mode() == GameSession.Mode.BATTLE) {
+            var battle = game.battle();
+            var pending = battle.pendingTransition();
+            rows.add("Battle " + r.battleRequest().encounterId() + " round=" + battle.round()
+                + " pending=" + (pending == null ? "-" : pending.phaseId()) + " result=" + battle.result()
+                + " phase=" + battle.currentPhaseId() + " reward=" + game.reward() + " bag=" + new TreeMap<>(battle.bag().counts()));
+            for (var actorView : battle.combatants()) {
+                rows.add("Combatant " + actorView.definition().id() + " hp=" + actorView.hp() + " mp=" + actorView.mp()
+                    + " statuses=" + new TreeSet<>(actorView.statuses()) + " expiry=" + new TreeMap<>(actorView.statusExpiry())
+                    + " modifiers=" + new TreeMap<>(actorView.modifiers()));
+            }
+            return rows;
+        }
         var positions = r.movement().positions();
         var actor = positions.entrySet().stream().filter(e -> target.equals(e.getValue()))
             .map(Map.Entry::getKey).findFirst().orElse(null);
@@ -190,7 +204,6 @@ final class StoryDiagnosis {
         var candidates = EventMatcher.candidates(r.map(), fact);
         var branches = StoryPreview.actorBranches(candidates, fact);
         var eligible = StoryPreview.eligible(r, fact, resources(game));
-        var rows = new ArrayList<String>();
         var flags = r.progress().flags();
         for (var task : game.conditionResources().storyFacts().tasks().values().stream()
                 .filter(t -> t.plan() != null).sorted(java.util.Comparator.comparing(t -> t.id())).toList()) {

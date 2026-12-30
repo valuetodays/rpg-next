@@ -849,6 +849,13 @@ public final class StoryGame extends ApplicationAdapter {
             }
             return;
         }
+        if (b.pendingTransition() != null) {
+            if (edge(Keys.ENTER) || edge(Keys.SPACE)) {
+                session.confirmBattlePhase(b.pendingTransition());
+                playback = null;
+            }
+            return;
+        }
         var selection = session.selection();
         if (edge(Keys.ESCAPE)) {
             selection.menuBack();
@@ -1975,10 +1982,10 @@ public final class StoryGame extends ApplicationAdapter {
         boolean playing = playback != null && !playback.finished();
         var active = playing ? playback.active() : null;
         var views = playing ? playback.visible() : b.combatants();
-        text("战斗  ·  回合 " + (b.round() + (!playing && b.result() == BattleEngine.Result.ONGOING ? 1 : 0)),
+        text("战斗  ·  回合 " + (b.round() + (!playing && b.pendingTransition() == null && b.result() == BattleEngine.Result.ONGOING ? 1 : 0)),
             24, 510, 910, Align.center, Color.valueOf("eacb92"));
         int allies = (int) views.stream().filter(v -> v.definition().side() == Side.PARTY).count();
-        boolean choosing = !playing && b.result() == BattleEngine.Result.ONGOING;
+        boolean choosing = !playing && b.pendingTransition() == null && b.result() == BattleEngine.Result.ONGOING;
         String highlightedTarget = choosing ? session.selection().highlightedTargetId() : null;
         rect(250, 190, 460, 294, Color.valueOf("172c30"));
         rect(479, 205, 2, 264, Color.valueOf("284144"));
@@ -1997,7 +2004,7 @@ public final class StoryGame extends ApplicationAdapter {
             boolean hit = playing && playback.impacted() && active.affects(id);
             int hpDelta = hit ? playback.hpDelta(id) : 0;
             int mpDelta = playing && playback.impacted() ? playback.mpDelta(id) : 0;
-            boolean selected = !playing && b.result() == BattleEngine.Result.ONGOING
+            boolean selected = !playing && b.pendingTransition() == null && b.result() == BattleEngine.Result.ONGOING
                 && id.equals(session.selection().actorId());
             Color panel = Color.valueOf(ally ? "234555" : "613a34");
             if (acting || selected) {
@@ -2084,6 +2091,11 @@ public final class StoryGame extends ApplicationAdapter {
         } else if (b.result() == BattleEngine.Result.DEFEAT) {
             text("胜败乃兵家常事", 44, 92, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  返回菜单", 44, 55, 872, Align.left, Color.WHITE);
+        } else if (b.pendingTransition() != null) {
+            if (b.pendingMessage() != null) {
+                text(b.pendingMessage(), 44, 144, 872, Align.left, Color.WHITE);
+            }
+            text("Enter / Space  进入下一阶段", 44, 92, 872, Align.left, Color.valueOf("eacb92"));
         } else {
             var selection = session.selection();
             if (selection.ready()) {

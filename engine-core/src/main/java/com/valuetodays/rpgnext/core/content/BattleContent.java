@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.core.content;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
+import com.valuetodays.rpgnext.core.battle.BattlePhase;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
 import com.valuetodays.rpgnext.core.battle.SkillDefinition;
 import com.valuetodays.rpgnext.core.character.GrowthDefinition;
@@ -29,7 +30,16 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
         }
     }
 
-    public record Encounter(String name, List<Entry> enemies, int experience, int silver, int escapeChance) {
+    public record Encounter(String name, List<Entry> enemies, int experience, int silver, int escapeChance,
+                            List<BattlePhase> phases) {
+        public Encounter(String name, List<Entry> enemies, int experience, int silver, int escapeChance) {
+            this(name, enemies, experience, silver, escapeChance, List.of());
+        }
+
+        private java.util.stream.Stream<Entry> allEnemies() {
+            return java.util.stream.Stream.concat(enemies.stream(), phases.stream().flatMap(p -> p.enemies().stream()));
+        }
+
         public Encounter(String name, List<Entry> enemies, int experience, int silver) {
             this(name, enemies, experience, silver, 0);
         }
@@ -39,6 +49,8 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
                 throw new IllegalArgumentException("Invalid encounter");
             }
             enemies = List.copyOf(enemies);
+            phases = List.copyOf(phases);
+            BattlePhase.validate(enemies, phases);
             var ids = new HashSet<String>();
             if (enemies.isEmpty() || enemies.stream().anyMatch(e -> e.definition().side() != Side.ENEMY
                 || e.hp() <= 0 || !ids.add(e.definition().id()))) {
@@ -85,7 +97,7 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
             throw new IllegalArgumentException("Invalid initial hero");
         }
         for (var encounter : encounters.values()) {
-            if (encounter.enemies().stream().anyMatch(e -> ids.contains(e.definition().id()))) {
+            if (encounter.allEnemies().anyMatch(e -> ids.contains(e.definition().id()))) {
                 throw new IllegalArgumentException("Enemy and hero ID collision");
             }
         }
@@ -97,7 +109,7 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
         hero.levels().forEach(level -> level.learn().forEach(skill -> addSkill(result, skill)));
         companions.forEach(companion -> companion.growth().levels()
             .forEach(level -> level.learn().forEach(skill -> addSkill(result, skill))));
-        encounters.values().forEach(encounter -> encounter.enemies()
+        encounters.values().forEach(encounter -> encounter.allEnemies()
             .forEach(enemy -> enemy.skills().forEach(skill -> addSkill(result, skill))));
         return result;
     }

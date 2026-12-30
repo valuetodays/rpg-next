@@ -259,6 +259,77 @@ class StoryVerificationTest {
         StoryReplay.run("escape.story", lines, root, StoryContentBundle.load(pack));
     }
 
+    private Path phasePack() throws Exception {
+        var pack = root.resolve("phase-test");
+        StoryContentBundle.exportBundled(pack);
+        var rules = pack.resolve("content/encounters.json");
+        String phases = """
+            "id": "ambush", "phases": [
+              {"id":"reinforce","message":"<Hold>","trigger":"ADD","target":"bandit","percent":50,
+               "enemies":[{"id":"zz_guard","name":"Guard","hp":2,"mp":0,"attack":1,"defense":0,"speed":1}]},
+              {"id":"final_form","trigger":"REPLACE","target":"bandit","percent":20,
+               "restoreMp":1,"cleanse":"TEMPORARY",
+               "enemies":[{"id":"last","name":"Last","hp":2,"mp":0,"attack":1,"defense":0,"speed":1}]}]
+            """;
+        Files.writeString(rules, Files.readString(rules).replace("\"id\": \"ambush\"", phases.strip()));
+        var chapter = pack.resolve("content/chapter-01-map-content.properties");
+        String key = "map.M01.event.east_exit_locked.";
+        Files.writeString(chapter, Files.readString(chapter)
+            .replace(key + "action.1.", key + "action.2.")
+            .replace(key + "actions=1", key + "actions=2\n" + key + "action.1.type=BATTLE\n"
+                + key + "action.1.encounter=ambush")
+            .replace(key + "lock=PARTICIPANTS", key + "lock=ALL"));
+        return pack;
+    }
+
+    @Test
+    void phaseJsonRoundTripBrowserAndReplayCheckActualTurnNumbers() throws Exception {
+        var bundle = StoryContentBundle.load(phasePack());
+        var html = new StoryBrowser(bundle, StoryIndex.from(bundle), null).render();
+        assertTrue(html.contains("阶段 <code>reinforce</code>"));
+        assertTrue(html.contains("&lt;Hold&gt;"));
+        assertTrue(html.contains("bandit HP ≤ 50%"));
+        assertTrue(html.contains("final_form"));
+        var lines = List.of("enter east_exit east_exit_locked", "drain", "battle ambush",
+            "battlePhases reinforce@1,final_form@2", "battleDelta FIGHT mp/char_a -8",
+            "battleDelta REWARD silver 12", "battleDelta REWARD xp/char_a 20",
+            "battleDelta REWARD bag/herb 1", "drain", "saveReload");
+        StoryReplay.run("phases.story", lines, root, bundle);
+        var wrong = new ArrayList<>(lines);
+        wrong.set(3, "battlePhases reinforce@1,final_form@3");
+        var failure = assertThrows(AssertionError.class, () -> StoryReplay.run("wrong.story", wrong, root, bundle));
+        assertTrue(failure.getMessage().contains("wrong.story:4"), failure::getMessage);
+    }
+
+    @Test
+    void pendingPhaseDiagnosticsCannotAdvanceTheBattle() throws Exception {
+        var p = new ChapterOnePlaythroughTest.Playthrough(StoryContentBundle.load(phasePack()));
+        p.enter("east_exit");
+        p.expectEvent("east_exit_locked");
+        p.drain();
+        var game = p.game;
+        game.resolveRound(List.of(com.valuetodays.rpgnext.core.battle.BattleEngine.Command
+            .skill("char_a", "bandit", "slash")));
+        var token = game.battle().pendingTransition();
+        assertNotNull(token);
+        assertEquals("<Hold>", game.battle().pendingMessage());
+        var views = game.battle().combatants();
+        var rows = StoryDiagnosis.front(game, game.runtime().movement().position("player"));
+        assertTrue(rows.stream().anyMatch(s -> s.contains("Battle ambush round=1 pending=reinforce")));
+        assertTrue(rows.stream().anyMatch(s -> s.startsWith("Combatant char_a ")));
+        assertSame(token, game.battle().pendingTransition());
+        assertEquals(views, game.battle().combatants());
+    }
+
+    @Test
+    void phaseJsonRejectsLocalRewardsWithSourceLocation() throws Exception {
+        var pack = phasePack();
+        var rules = pack.resolve("content/encounters.json");
+        Files.writeString(rules, Files.readString(rules).replace("\"restoreMp\":1", "\"silver\":99"));
+        var failure = assertThrows(java.io.IOException.class, () -> StoryContentBundle.load(pack));
+        assertTrue(failure.getMessage().contains("encounter.ambush.phase.final_form."), failure::getMessage);
+    }
+
     private static String stagedPack(Path pack) throws Exception {
         return stagedPack(pack, false);
     }

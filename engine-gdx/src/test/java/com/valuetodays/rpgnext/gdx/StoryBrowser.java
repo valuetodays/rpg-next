@@ -200,6 +200,19 @@ final class StoryBrowser {
                     put("<br>守卫　", esc(new TreeMap<>(tx.transition().expected())),
                         "<br>更新　", esc(new TreeMap<>(tx.transition().updates())));
                 }
+            } else if (a instanceof StartBattle start) {
+                put("<code>", esc(a), "</code>");
+                for (var phase : bundle.base().battle().encounter(start.encounterId()).phases()) {
+                    put("<br>阶段 <code>", esc(phase.id()), "</code>　", esc(phase.trigger()));
+                    if (phase.message() != null) {
+                        put("　", esc(phase.message()));
+                    }
+                    if (phase.target() != null) {
+                        put("　", esc(phase.target()), " HP ≤ ", esc(phase.percent()), "%");
+                    }
+                    put("　敌人 ", esc(phase.enemies().stream().map(e -> e.definition().id()).toList()),
+                        "　HP +", esc(phase.restoreHp()), "　MP +", esc(phase.restoreMp()), "　", esc(phase.cleanse()));
+                }
             } else if (a instanceof Parallel group) {
                 put("并行演出　", String.valueOf(group.steps().size()), " 步");
             } else {
