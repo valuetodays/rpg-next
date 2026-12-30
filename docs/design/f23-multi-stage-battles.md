@@ -384,3 +384,19 @@ Unicode 自检均通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Uni
 加载器原已拒绝敌人与整个角色名册重名，但统一报告与主角冲突。现在按遭遇 ID 排序检查名册冲突，输出初始或后续敌人的路径及主角或同伴来源。阶段链保留当前阵容的 ID 来源，并记录 CLEAR、REPLACE 移除旧阵容的阶段。增援冲突同时指出旧定义，阈值目标无效时区分从未引入和已经移除。
 
 不改变 ID 的作用范围。仅在临时包中验证初始阵容、增援、替换、多个遭遇同时出错、未引入及失效引用；另重放替换时复用旧 ID 的合法样例，核对结算与存读档。
+
+## 30. F23.15 自动化工程验收
+
+[PR #366](https://github.com/valuetodays/rpg-next/pull/366) 已合并。PR CI [#968](https://github.com/valuetodays/rpg-next/actions/runs/52724945228) 和独立 Main CI [#969](https://github.com/valuetodays/rpg-next/actions/runs/52726037248) 均 FULL SUCCESS。代码基线 facbd5ff1512defa6819b0d521951b9a483cc917。两轮各 190 XML、956/956（Core 413、GDX 543），零失败、错误和跳过。保留 #965 全部 951 个标识，新增 5 项。F15 205 行、F21 九组及 F23 既有实验输出保持一致。
+
+- 初始敌人与主角、增援与同伴、换形敌人与主角的三组冲突均定位双方。两个遭遇同时与名册冲突时，连续加载三次均先报 ambush。增援重复使用初始或前次增援 ID 时均指出旧定义。
+- 未引入目标、REPLACE 移除目标、CLEAR 移除目标三种错误分别给出原因。替换后使用原敌人 ID 的合法对照 reuse.story 共 8 步，第 1 轮增援、第 2 轮换形、第 3 轮胜利，存读档后保留 12 两。原 repaired.story 仍完成 6 步。配置关系检查不预测实战中每一名敌人的存活状态。详见[指令手册](engine-instruction-reference.md) F23.15。
+
+基线 308bc5cb0447d3981b6ecca13037cd7953ae101c，PR head 1bd3b4b6d463782ec2e8d7203ec5874b74c6713e，预览 ddc6018e71f58ba9f612740b8d614b5ea61f77d7。独立 push 检出合并后的代码基线。变更为两个生产源文件、一个既有测试类和两份文档。逐件校验 SHA-256，计划与审计匹配，五阶段通过，PLAYTEST_ISOLATION_PASS。按模块、类、用例名比较两轮 XML，标识集合与重放输出一致。
+
+| CI | test-reports | ci-scope-plan | ci-scope-audit | desktop-evidence |
+| --- | --- | --- | --- | --- |
+| #968 | 18229823022 | 18229717316 | 18230486156 | 18229249410 |
+| #969 | 18230222603 | 18230017675 | 18231565511 | 18230766660 |
+
+两轮 Unicode 自检通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Unicode 路径桌面启动均为 BLOCKED_ENVIRONMENT。未进行玩家试玩。
