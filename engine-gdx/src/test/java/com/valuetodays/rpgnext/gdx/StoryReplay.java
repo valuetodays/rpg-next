@@ -174,11 +174,9 @@ public final class StoryReplay {
                         assertEquals(GameSession.Mode.BATTLE, game.mode());
                         assertEquals(a[1], game.runtime().battleRequest().encounterId());
                         int round = Integer.parseInt(a[3]);
+                        var ids = BattleAudit.partyIds(game);
                         BattleAudit.forced(p, a[1], BattleSimulation.Policy.valueOf(a[2]), round,
-                            BattleEngine.Result.DEFEAT);
-                        assertEquals(round, game.battle().round(), "Defeat round");
-                        assertEquals(a[4], p.phaseTrace.isEmpty() ? "-" : String.join(",", p.phaseTrace),
-                            "Defeat phases");
+                            ids, BattleAudit.snapshot(game, ids, true), a[4]);
                         phaseLog = PhaseTrace.capture(p);
                         acknowledgeDefeat(game);
                     }
@@ -307,7 +305,7 @@ public final class StoryReplay {
                 values.put("xp/" + id, member.experience());
                 values.put("level/" + id, (long) member.level());
             }
-            return Map.copyOf(values);
+            return Collections.unmodifiableSortedMap(values);
         }
 
         private static void escape(GameSession game) {
@@ -358,8 +356,15 @@ public final class StoryReplay {
             return List.copyOf(plan);
         }
 
+        private static List<String> partyIds(GameSession game) {
+            return game.battle().combatants().stream()
+                .filter(v -> v.definition().side() == com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side.PARTY)
+                .map(v -> v.definition().id()).toList();
+        }
+
         private static void forced(ChapterOnePlaythroughTest.Playthrough p, String encounterId,
-                                   BattleSimulation.Policy policy, int limit, BattleEngine.Result expected) {
+                                   BattleSimulation.Policy policy, int limit, List<String> ids,
+                                   Map<String, Long> before, String defeatPhases) {
             var game = p.game;
             var battle = game.battle();
             assertFalse(battle.escapeAllowed(), "Expected a non-escapable encounter");
@@ -374,8 +379,19 @@ public final class StoryReplay {
             String end = battle.result() == BattleEngine.Result.ONGOING ? "TIMEOUT" : battle.result().name();
             String trace = encounterId + " policy=" + policy + " end=" + end + " rounds=" + battle.round()
                 + " phases=" + p.phaseTrace;
-            if (battle.result() != expected) {
-                throw new AssertionError(trace + " expected=" + expected);
+            var expected = defeatPhases == null ? BattleEngine.Result.VICTORY : BattleEngine.Result.DEFEAT;
+            try {
+                if (battle.result() != expected) {
+                    throw new AssertionError("expected=" + expected);
+                }
+                if (expected == BattleEngine.Result.DEFEAT) {
+                    assertEquals(limit, battle.round(), "Defeat round");
+                    assertEquals(defeatPhases, p.phaseTrace.isEmpty() ? "-" : String.join(",", p.phaseTrace),
+                        "Defeat phases");
+                }
+            } catch (AssertionError failure) {
+                throw new AssertionError(trace + " " + failure.getMessage() + " causes=" + p.phaseCauses
+                    + " before=" + before + " terminal=" + snapshot(game, ids, true), failure);
             }
             System.out.println("FORCED_BATTLE " + trace);
         }
@@ -384,9 +400,7 @@ public final class StoryReplay {
                                    List<BattleSimulation.Policy> plan,
                                    BattleSimulation.Policy policy, int limit) {
             var game = p.game;
-            var ids = game.battle().combatants().stream()
-                .filter(v -> v.definition().side() == com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side.PARTY)
-                .map(v -> v.definition().id()).toList();
+            var ids = partyIds(game);
             var before = snapshot(game, ids, true);
             if (escaping) {
                 assertTrue(game.battle().escapeAllowed(), "Escape disabled");
@@ -402,12 +416,7 @@ public final class StoryReplay {
                         + " phases=" + p.phaseTrace + " plan=" + plan);
                 }
             } else if (policy != null) {
-                try {
-                    forced(p, encounterId, policy, limit, BattleEngine.Result.VICTORY);
-                } catch (AssertionError failure) {
-                    throw new AssertionError(failure.getMessage() + " before=" + before
-                        + " terminal=" + snapshot(game, ids, true), failure);
-                }
+                forced(p, encounterId, policy, limit, ids, before, null);
             } else {
                 p.resolveFight(true);
             }
