@@ -428,3 +428,19 @@ Unicode 自检均通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Uni
 F23.16 的重放原因依赖结算快照，战败回标题时没有这份快照。将已确认的阶段和原因单独复制为只读列表，供 defeat 与 forcedDefeat 返回标题后核对。标题仍无角色、背包和战斗实例，不允许结算断言。retryLoad 使旧记录失效。仅改开发重放与测试工具，不把记录写进存档。
 
 平衡模拟在确认前读取同一原因并随回合返回。隔离试验对照第 2 轮超时、第 4 轮战败、读档换技能策略获胜和全程防御战败，验证错误原因、非法标题操作、缺少读档与过期记录。
+
+## 34. F23.17 自动化工程验收
+
+[PR #370](https://github.com/valuetodays/rpg-next/pull/370) 已合并。PR CI [#976](https://github.com/valuetodays/rpg-next/actions/runs/52747892640) 和独立 Main CI [#977](https://github.com/valuetodays/rpg-next/actions/runs/52749098251) 均 FULL SUCCESS。代码基线 b2dd3d665d657cc88d3eff4b782c467dd9809f88。两轮各 191 XML、966/966（Core 413、GDX 553），零失败、错误和跳过。保留 #973 全部 961 个测试标识，新增 5 项。F15 的 205 行、F21 九组和 F23 既有实验结果保持一致。
+
+- loss-causes.story 共 18 步。普通攻击第 2 轮触发增援（THRESHOLD），第 3 轮换形（LETHAL），第 4 轮战败。读档后银两为零，改用技能第 3 轮胜利，存读档后保留 12 两。defend-causes.story 共 9 步，全程防御至战败，阶段与原因均为空。
+- 第 2 轮达到模拟上限时，已记录增援原因，前两轮与同 seed 的战败模拟一致。捕获的实际会话仍为第 0 轮。错误阶段和原因均定位标题下的错误行，不能读取奖励、推进事件、保存或跳过重试。读档后两类旧断言均被拒绝。详见[指令手册](engine-instruction-reference.md) F23.17。
+
+基线 700a1d167cd642db2ca110351038a2941893504e，PR head 855b1bab3927e9722a363b0d07ac230f16450aa8，预览 daf76ba0b65f720cb3e7b302a170a7cbfe88dcc3。独立 push 检出合并后的代码基线。变更为三个测试源文件和两份文档。逐件校验 SHA-256，计划与审计匹配，五阶段通过，PLAYTEST_ISOLATION_PASS。按模块、类、用例名比较 XML。F15、F21 逐行比较，纸鸢重试日志忽略 JUnit 临时目录随机编号，风险诊断按键值比较资源表，战败重放保留原输出并增加新场景。
+
+| CI | test-reports | ci-scope-plan | ci-scope-audit | desktop-evidence |
+| --- | --- | --- | --- | --- |
+| #976 | 18240705474 | 18238554232 | 18238848639 | 18239958631 |
+| #977 | 18240817210 | 18240441381 | 18239639221 | 18241076577 |
+
+两轮 Unicode 自检通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Unicode 路径桌面启动均为 BLOCKED_ENVIRONMENT。未进行玩家试玩。

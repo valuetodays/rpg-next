@@ -10,7 +10,13 @@ Updated: 2026-12-30
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F23.16 阶段触发原因
+## 当前交接 · F23.17 战败阶段重放与模拟
+
+[PR #370](https://github.com/valuetodays/rpg-next/pull/370) 已合并。PR CI [#976](https://github.com/valuetodays/rpg-next/actions/runs/52747892640) 和独立 Main CI [#977](https://github.com/valuetodays/rpg-next/actions/runs/52749098251) 均 FULL SUCCESS。代码基线 b2dd3d665d657cc88d3eff4b782c467dd9809f88。两轮各 191 XML、966/966（Core 413、GDX 553），零失败、错误和跳过。保留 #973 全部 961 个测试标识，新增 5 项。F15 的 205 行、F21 九组和 F23 既有实验结果保持一致。
+
+标题下可只读核对战败阶段，retryLoad 后旧记录失效。详见 docs/design/f23-multi-stage-battles.md §33–34。正式 v22、综合试玩版、M0 和暂缓项不变。Unicode 自检通过，桌面 BLOCKED_ENVIRONMENT，未进行玩家验收。
+
+## 历史交接 · F23.16 阶段触发原因
 
 [PR #368](https://github.com/valuetodays/rpg-next/pull/368) 已合并。PR CI [#972](https://github.com/valuetodays/rpg-next/actions/runs/52731666711) 和独立 Main CI [#973](https://github.com/valuetodays/rpg-next/actions/runs/52732890518) 均 FULL SUCCESS。代码基线 df0eb224fde803e963a87a06a3015fcbcfe9d40f。两轮各 191 XML、961/961（Core 413、GDX 548），零失败、错误和跳过。保留 #969 全部 956 个测试标识，新增 5 项。F15 的 205 行、F21 九组和 F23 既有实验输出保持一致。
 
