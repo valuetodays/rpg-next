@@ -363,3 +363,18 @@ Unicode 自检均通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Uni
 原 JSON 适配器在收集 ID 时可能只报告缺少 id，在读取整数时可能只报告类型。核心加载器的阶段引用检查发生在创建单个阶段之后，缺少所属遭遇。此次在分类文件转换时保留文件路径、父键与字段，核心层补充规则键、枚举候选、整数溢出及阶段链上下文。保留原异常原因，不调整合法取值或战斗行为。
 
 用临时双阶段配置分别注入 16 个错误，检查 ID、类型、枚举、范围、技能和前序替换后的失效目标。修复后重新加载并核对重放与存读档。诊断为配置路径，未提供 JSON 行列号。
+
+## 28. F23.14 自动化工程验收
+
+[PR #364](https://github.com/valuetodays/rpg-next/pull/364) 已合并。PR CI [#964](https://github.com/valuetodays/rpg-next/actions/runs/52713702951) 和独立 Main CI [#965](https://github.com/valuetodays/rpg-next/actions/runs/52714801264) 均 FULL SUCCESS。代码基线 deb2f0710de03d92ba5ed844b43b48032c3fea22。两轮各 190 XML、951/951（Core 413、GDX 538），零失败、错误和跳过。保留 #961 全部 946 个标识，新增 5 项。F15 205 行、F21 九组及 F23 既有阶段、逃跑、双人菜单与倒地实验输出保持一致。
+
+两轮均拒绝 16 个错误样本。ID 缺失和重复 3 个，嵌套类型和字段 4 个，枚举 3 个，溢出与范围 4 个，引用 2 个。缺少第二阶段 ID 时定位到 encounter.ambush.phases[1].id，最终形态敌人的 HP 类型错误定位到 encounter.ambush.phase.final_form.enemy.last.hp。引用已替换目标时保留所属遭遇、阶段和目标名。还原临时文件后，repaired.story 共 6 步，第 1 轮增援、第 2 轮换形，战后读档回到 M01。定位说明见[指令手册](engine-instruction-reference.md) F23.14。
+
+基线 02d8be224efa6b8f0f307142746e9ddb09362ebf，PR head 57375ba1fccf75c48cf28d3a4978d29b8e6b9bb0，预览 e472bd44ee0a61b0be686f0729f18031183953a1。独立 push 检出合并后的代码基线。变更为三个生产源文件、一个测试类和两份文档。逐件校验 SHA-256，计划与审计匹配，五阶段通过，PLAYTEST_ISOLATION_PASS。按模块、类、用例名比较两轮 XML，标识集合与重放输出一致。
+
+| CI | test-reports | ci-scope-plan | ci-scope-audit | desktop-evidence |
+| --- | --- | --- | --- | --- |
+| #964 | 18226240110 | 18224409106 | 18224693402 | 18226295021 |
+| #965 | 18224764315 | 18224404773 | 18225767321 | 18226625172 |
+
+两轮 Unicode 自检通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Unicode 路径桌面启动均为 BLOCKED_ENVIRONMENT。未进行玩家试玩。
