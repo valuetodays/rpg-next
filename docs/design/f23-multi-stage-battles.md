@@ -494,3 +494,19 @@ F23.16 的重放原因依赖结算快照，战败回标题时没有这份快照�
 整场 MP 净变化不能单独证明恢复发生在哪个阶段。重放在同一令牌确认前后各采集一次不可变战斗视图，以阶段 ID 索引，复用同一次确认。新增 phaseActor 和 phaseRoster 分别检查角色状态与完整名单。快照只在测试工具内存中保留，不进入存档。见[指令手册](engine-instruction-reference.md) F23.20。
 
 用隔离遭遇检查确认前后的 MP、敌人倒地与移除、战后查询、读档和逃跑重入。用构造视图单独检查多状态与修正的排序和到期轮表示。正式引擎和配置不变。
+
+## 40. F23.20 自动化工程验收
+
+[PR #376](https://github.com/valuetodays/rpg-next/pull/376) 已合并。PR CI [#988](https://github.com/valuetodays/rpg-next/actions/runs/52784809497) 和独立 Main CI [#989](https://github.com/valuetodays/rpg-next/actions/runs/52786040104) 均 FULL SUCCESS。代码基线 c9c4f7b000c00a2586eca33c71edb845b1ae7641。两轮各 193 XML、979/979（Core 417、GDX 562），零失败、错误和跳过。保留 #985 全部 974 个测试标识，新增 5 项。F15 的 205 行、F21 九组和 F23 既有实验结果保持一致。
+
+- restore.story 15 步，主角增援前 MP 为 9，换形前为 6，确认后为 7，全场净消耗 8。战后仍能核对第一阶段，存读档后保留 12 两。slots.story 9 步，增援时移除倒地目标，换形前增援敌人 HP 为 0，第三轮胜利。
+- 八种错误断言分别定位到第 4 行及具体字段。读档后旧快照失效，逃跑重入立即逃跑时不能沿用上场记录。状态和修正的多项排序、绝对到期轮及无期限中毒使用构造视图验证，未在此组重放中实战施加全部效果。
+
+基线 62409e7168cbb29812dee57c4c313bcef16c08c2，PR head 9197a7cc85158340c4ace5a937ae43b90fe220ad，预览 453541c4a85f00dd2a65a7cf7c19ad2fb25e22dd。独立 push 检出合并后的代码基线。变更为三个测试源文件和两份文档。逐件校验 SHA-256，计划与审计匹配，五阶段通过，PLAYTEST_ISOLATION_PASS。按模块、类、用例名比较两轮 XML，标识和新增重放输出一致。纸鸢重试日志仅忽略临时目录随机编号。
+
+| CI | test-reports | ci-scope-plan | ci-scope-audit | desktop-evidence |
+| --- | --- | --- | --- | --- |
+| #988 | 18254623787 | 18255352299 | 18255776646 | 18255102893 |
+| #989 | 18255267689 | 18256056000 | 18256590804 | 18255088041 |
+
+两轮 Unicode 自检通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Unicode 路径桌面启动均为 BLOCKED_ENVIRONMENT。未进行玩家试玩。
