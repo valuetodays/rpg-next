@@ -141,3 +141,32 @@ Windows Unicode 自检 PASS，普通与中文目录桌面均因缺 WGL/OpenGL �
 - 保留可重试奖励和交易的原子性。宝箱、出售、单项发钱与资源事务超限时整笔拒绝。底层准备器继续校验 long 算术极限，游戏会话在发布预备结果前检查产品上限。
 - GameSave 拒绝余额越界。0.0.1 前不迁移超过新上限的旧开发档。原有上限场景保留相同测试标识，输入切换为有效的产品上限。保留底层 long 溢出测试并增加非法存档验证。
 - 新回归核对剩余 0、1、11 两时的战斗奖励、满额磁盘档、单项发奖拒绝后再领、宝箱恰好到顶、出售失败保留物品、支出后重新出售。限额不扩展到经验和其他资源。
+
+## 12. F23.06 工程验收
+
+F23.06A–C [#348](https://github.com/valuetodays/rpg-next/pull/348) 已合并。PR CI [#931](https://github.com/valuetodays/rpg-next/actions/runs/52661788274) 与独立 Main CI [#932](https://github.com/valuetodays/rpg-next/actions/runs/52662867054) 均 FULL SUCCESS。main a2ee1f36ecbad25ef57ad524e7fea5320cc2077d。两轮各 181 XML、914/914（Core 410、GDX 504），零失败、错误及跳过。保留 #924 全部 899 个标识，新增 15 项。F15 205 行、F21 九组与 F23 两项实验输出保持一致。Unicode 自检 PASS，WGL/OpenGL 不可用，桌面 BLOCKED_ENVIRONMENT。未进行玩家验收。
+
+2026-12-30 用户决定设置共享银两上限，采用 9,999,999 两。胜利按剩余空间发放，宝箱、出售与可重试资源奖励保持整笔原子性。超过上限的旧开发档不迁移。F15 已支持全阶段模拟。详见 docs/design/f23-multi-stage-battles.md §9–12。正式 v22、综合试玩版、M0、基础奖励和剧情不变，保留全部延期项。
+
+| 批次 | PR | PR CI | Main CI | 每轮 XML | Core | GDX | 合计 |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| A 结算与剧情 | [#346](https://github.com/valuetodays/rpg-next/pull/346) | [#927](https://github.com/valuetodays/rpg-next/actions/runs/52659722513) | [#928](https://github.com/valuetodays/rpg-next/actions/runs/52660735671) | 181 | 405 | 500 | 905 |
+| B 模拟器 | [#347](https://github.com/valuetodays/rpg-next/pull/347) | [#929](https://github.com/valuetodays/rpg-next/actions/runs/52660745980) | [#930](https://github.com/valuetodays/rpg-next/actions/runs/52661776369) | 181 | 405 | 504 | 909 |
+| C 银两上限 | [#348](https://github.com/valuetodays/rpg-next/pull/348) | [#931](https://github.com/valuetodays/rpg-next/actions/runs/52661788274) | [#932](https://github.com/valuetodays/rpg-next/actions/runs/52662867054) | 181 | 410 | 504 | 914 |
+
+每批以模块、类和用例名比对，分别增加 6、4、5 项。每批两轮标识一致，逐批保留此前全部标识。逐份核对 SHA-256、事件、计划路径与提交，五阶段及 build 成功，audit errors=[]。六轮 Windows 日志均含 PLAYTEST_ISOLATION_PASS。
+
+- [#346](https://github.com/valuetodays/rpg-next/pull/346) base bcd9cbfb36ea039c499630fe2e25d1922d69d9b2，head ddabed998bb78a237595e3411c0f1f4f0c258a6f，preview 720f48f284daf08cf34d06118f3c1ef4c82d96f3，main afaa735b1f8e708c034525b89392acce1f5248aa。
+- [#347](https://github.com/valuetodays/rpg-next/pull/347) base afaa735b1f8e708c034525b89392acce1f5248aa，head c45ce22cae2d560b6e5b3a2fad925b711c18f21f，preview e93eb3ac814bc58d515ac6152e7a5c59d5b8865e，main b0ead85c1f076fa0c5cfcd1bba4f07736d560e15。
+- [#348](https://github.com/valuetodays/rpg-next/pull/348) base b0ead85c1f076fa0c5cfcd1bba4f07736d560e15，head ddb9231b32b6c06d46449fe2da564fa9fc184b1a，preview 7bb17e1dd3eb5719f41c796b19d8c2d6b0671125，main a2ee1f36ecbad25ef57ad524e7fea5320cc2077d。
+
+| CI | XML | plan | audit | desktop |
+| --- | --- | --- | --- | --- |
+| #927 | 18203487872 | 18201764343 | 18204120350 | 18203561468 |
+| #928 | 18203541974 | 18202889438 | 18203742178 | 18202399009 |
+| #929 | 18203661488 | 18202979146 | 18202543462 | 18203816188 |
+| #930 | 18203842159 | 18203377583 | 18203764211 | 18204450992 |
+| #931 | 18205105201 | 18204131096 | 18204905780 | 18204501368 |
+| #932 | 18204682517 | 18203602814 | 18204279273 | 18204861982 |
+
+实测增援和换形分别发生在第 1、2 轮，第 3 轮胜利，模拟与剧情重放的最终角色、资源一致。另一组八个种子全部在第二波战败，未误判为首波胜利。容量负例保留物品和事件，余额只剩 0、1、11 两空间时，原 12 两战斗奖励分别入账 0、1、11 两。两类掉落、经验、ONCE 和磁盘档独立核验。
