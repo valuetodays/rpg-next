@@ -156,9 +156,10 @@ final class BattleSimulation {
         }
     }
 
-    record Turn(List<Command> commands, RoundResult result, String enteredPhase) {
+    record Turn(List<Command> commands, RoundResult result, String enteredPhase,
+                BattleEngine.PhaseCause cause) {
         Turn(List<Command> commands, RoundResult result) {
-            this(commands, result, null);
+            this(commands, result, null, null);
         }
 
         Turn {
@@ -221,10 +222,11 @@ final class BattleSimulation {
             }
             // Confirmation is not another round. Preserve pre-transition action snapshots.
             var transition = battle.pendingTransition();
+            var cause = battle.pendingCause();
             if (transition != null) {
                 battle.confirmTransition(transition);
             }
-            turns.add(new Turn(commands, result, transition == null ? null : transition.phaseId()));
+            turns.add(new Turn(commands, result, transition == null ? null : transition.phaseId(), cause));
         }
         var end = switch (battle.result()) {
             case VICTORY -> End.VICTORY;
