@@ -8,7 +8,13 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F23.06 结算和模拟器
+## Current handoff · F23.07 外置内容审查与连续强制战
+
+[PR #350](https://github.com/valuetodays/rpg-next/pull/350) 已合并。PR CI [#935](https://github.com/valuetodays/rpg-next/actions/runs/52665203702) 和独立 Main CI [#936](https://github.com/valuetodays/rpg-next/actions/runs/52666170755) 均 FULL SUCCESS。代码基线 6e6cf285c4af74d9ab65b00b4e17abb5399760ce。两轮各 182 XML、921/921（Core 410、GDX 511），零失败、错误和跳过。保留 #932 全部 914 个标识，新增 7 项。F15 205 行、F21 九组和 F23 两项实验输出保持一致。
+
+正式 v22 仅提示 M01/kite_child_return 的 5 两奖励在余额超过 9,999,994 时缺少空间。连续战败风险仅在隔离实验复现。详见 docs/design/f23-multi-stage-battles.md §13–14。银两上限 9,999,999 与既有结算规则不变。正式内容、综合试玩版、M0 和全部暂缓项不变。Unicode 自检通过，桌面 BLOCKED_ENVIRONMENT，未进行玩家验收。
+
+## Historical handoff · F23.06 结算和模拟器
 
 F23.06A–C [#348](https://github.com/valuetodays/rpg-next/pull/348) 已合并。PR CI [#931](https://github.com/valuetodays/rpg-next/actions/runs/52661788274) 与独立 Main CI [#932](https://github.com/valuetodays/rpg-next/actions/runs/52662867054) 均 FULL SUCCESS。main a2ee1f36ecbad25ef57ad524e7fea5320cc2077d。两轮各 181 XML、914/914（Core 410、GDX 504），零失败、错误及跳过。保留 #924 全部 899 个标识，新增 15 项。F15 205 行、F21 九组与 F23 两项实验输出保持一致。Unicode 自检 PASS，WGL/OpenGL 不可用，桌面 BLOCKED_ENVIRONMENT。未进行玩家验收。
 
