@@ -6,6 +6,12 @@ import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.event.EventScheduler;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.function.UnaryOperator;
+import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -50,10 +56,14 @@ class EncounterScenarioTest {
         """;
 
     private static GameSession staged(String extra) throws Exception {
+        return staged(extra, UnaryOperator.identity());
+    }
+
+    private static GameSession staged(String extra, UnaryOperator<String> edit) throws Exception {
         try (var stream = ContentLoader.class.getResourceAsStream("/content/prologue.properties")) {
             assertNotNull(stream);
             String source = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-            var game = new GameSession(ContentLoader.load(new StringReader(source + "\n" + extra)), n -> 0);
+            var game = new GameSession(ContentLoader.load(new StringReader(edit.apply(source) + "\n" + extra)), n -> 0);
             game.newGame();
             return game;
         }
@@ -152,6 +162,140 @@ class EncounterScenarioTest {
             PHASE + "encounter.ambush.phase.last.silver=1\n")) {
             assertThrows(IllegalArgumentException.class, () -> staged(invalid));
         }
+    }
+
+    private static GameSession stocked(int herbs, int coats, long silver) throws Exception {
+        var game = staged(PHASE, source -> source.replace("drops=herb:1;coat:1", "drops=herb:3;coat:3"));
+        var initial = game.snapshot();
+        var bag = initial.bag().add("herb", herbs - initial.bag().count("herb")).add("coat", coats);
+        game.restore(new GameSave(initial.world(), initial.characters(), bag, silver, initial.leaderScopes()));
+        game.update(0, RuntimeCoordinator.Input.NONE);
+        game.pause();
+        game.equip("coat", "char_a");
+        game.resume();
+        return game;
+    }
+
+    private static void winTwoWaves(GameSession game) {
+        encounter(game);
+        game.resolveRound(List.of(BattleEngine.Command.skill("char_a", "bandit", "slash")));
+        game.resolveRound(List.of(BattleEngine.Command.attack("char_a", "bandit")));
+        assertNull(game.reward());
+        assertTrue(game.pendingDrops().isEmpty());
+        game.confirmBattlePhase(game.battle().pendingTransition());
+        assertEquals(BattleEngine.Result.VICTORY,
+            game.resolveRound(List.of(BattleEngine.Command.attack("char_a", "extra"))).result());
+    }
+
+    @Test
+    void partialDropsCountEquippedGearAndSurviveDiskReload(@TempDir Path directory) throws Exception {
+        var game = stocked(98, 97, 0);
+        winTwoWaves(game);
+        var before = game.bag();
+        var preview = game.pendingDrops();
+        assertEquals(Map.of("herb", 1, "coat", 2), preview);
+        assertEquals(preview, game.pendingDrops());
+        assertEquals(before, game.bag());
+        game.acknowledgeBattle();
+        assertEquals(99, game.bag().count("herb"));
+        assertEquals(98, game.bag().count("coat"));
+        game.update(0, RuntimeCoordinator.Input.NONE);
+        var path = directory.resolve("after-waves.sav");
+        SaveFile.write(path, game.snapshot());
+        var loaded = stocked(2, 1, 0);
+        loaded.restore(SaveFile.read(path));
+        assertEquals(game.snapshot(), loaded.snapshot());
+        loaded.pause();
+        loaded.unequip("char_a", Slot.ARMOR);
+        assertEquals(99, loaded.bag().count("coat"));
+        assertEquals(20, loaded.experience());
+        assertEquals(12, loaded.silver());
+    }
+
+    @Test
+    void corruptedGearOwnershipCannotReplaceSettledSession() throws Exception {
+        var game = stocked(98, 99, 0);
+        winTwoWaves(game);
+        game.acknowledgeBattle();
+        game.update(0, RuntimeCoordinator.Input.NONE);
+        var saved = game.snapshot();
+        var corrupt = new GameSave(saved.world(), saved.characters(), saved.bag().add("coat", 1),
+            saved.silver(), saved.leaderScopes());
+        assertThrows(IllegalArgumentException.class, () -> game.restore(corrupt));
+        assertEquals(saved, game.snapshot());
+        assertThrows(IllegalStateException.class, game::acknowledgeBattle);
+    }
+
+    @Test
+    void fullStacksStillAllowExperienceSilverAndOnceCompletion() throws Exception {
+        var game = stocked(99, 99, Long.MAX_VALUE - 12);
+        winTwoWaves(game);
+        assertEquals(new GameSession.Reward(20, 12), game.reward());
+        assertTrue(game.pendingDrops().isEmpty());
+        var bag = game.bag();
+        game.acknowledgeBattle();
+        assertEquals(bag, game.bag());
+        assertEquals(Long.MAX_VALUE, game.silver());
+        assertEquals(20, game.experience());
+        assertTrue(game.runtime().progress().completedOnce().contains(new EventKey("trail", "ambush")));
+        assertThrows(IllegalStateException.class, game::acknowledgeBattle);
+    }
+
+    @Test
+    void spentMedicineFreesOnlyOneDropSlotAcrossWaves() throws Exception {
+        var game = stocked(99, 99, 0);
+        encounter(game);
+        game.resolveRound(List.of(BattleEngine.Command.skill("char_a", "bandit", "slash")));
+        game.resolveRound(List.of(BattleEngine.Command.item("char_a", "char_a", "herb")));
+        assertEquals(98, game.bag().count("herb"));
+        game.resolveRound(List.of(BattleEngine.Command.attack("char_a", "bandit")));
+        assertTrue(game.pendingDrops().isEmpty());
+        game.confirmBattlePhase(game.battle().pendingTransition());
+        assertEquals(98, game.bag().count("herb"));
+        game.resolveRound(List.of(BattleEngine.Command.attack("char_a", "extra")));
+        assertEquals(Map.of("herb", 1), game.pendingDrops());
+        game.acknowledgeBattle();
+        assertEquals(99, game.bag().count("herb"));
+        assertEquals(98, game.bag().count("coat"));
+    }
+
+    @Test
+    void rewardsPrecedeDialogueAndOnceWaitsForLastFlag() throws Exception {
+        String prefix = "map.trail.event.ambush.";
+        var game = staged(PHASE, source -> source.replace(prefix + "action.2.", prefix + "action.3.")
+            .replace(prefix + "actions=2", prefix + "actions=3\n"
+                + prefix + "action.2.type=SAY\n" + prefix + "action.2.speaker=山道行人\n"
+                + prefix + "action.2.text=多谢相助。"));
+        winTwoWaves(game);
+        game.acknowledgeBattle();
+        var key = new EventKey("trail", "ambush");
+        assertEquals("多谢相助。", game.runtime().dialogue().text());
+        assertEquals(20, game.experience());
+        assertEquals(12, game.silver());
+        assertEquals(3, game.bag().count("herb"));
+        assertEquals(1, game.bag().count("coat"));
+        assertFalse(game.canSave());
+        assertTrue(game.markers().isEmpty());
+        assertFalse(game.runtime().progress().completedOnce().contains(key));
+        assertFalse(game.runtime().progress().flag("ambush_won"));
+        assertThrows(IllegalStateException.class, game::acknowledgeBattle);
+        input(game, 0, null, false, true);
+        input(game, 0, null, false, false);
+        assertTrue(game.runtime().progress().flag("ambush_won"));
+        assertTrue(game.runtime().progress().completedOnce().contains(key));
+        assertTrue(game.canSave());
+        assertEquals(12, game.silver());
+        assertEquals(20, game.experience());
+    }
+
+    @Test
+    void battleTailCannotBypassResourceActionRestrictions() {
+        String prefix = "map.trail.event.ambush.action.2.";
+        var error = assertThrows(IllegalArgumentException.class, () -> staged(PHASE,
+            source -> source.replace(prefix + "type=SET_FLAG", prefix + "type=GAIN_MONEY")
+                .replace(prefix + "flag=ambush_won", prefix + "amount=12")
+                .replace(prefix + "value=true", "")));
+        assertTrue(error.getMessage().contains("Resource change must be final"), error::getMessage);
     }
 
     private static void input(GameSession g, double elapsed, Direction d, boolean interact, boolean confirm) {
