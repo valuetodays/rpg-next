@@ -406,3 +406,19 @@ Unicode 自检均通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Uni
 同样是第 1 轮增援、第 2 轮换形，原目标可能活到第 2 轮，也可能在第 1 轮倒地并随增援移除。单看阶段 ID 与轮次无法区分。沿用现有阶段判定和下一次检查的时机，直接从同一个判定函数读取原因。只在等待确认期间提供 pendingCause，确认后返回空。原因不进入存档，不新增配置和战斗指令。
 
 隔离验证覆盖存活越阈值、致命一击、已移除目标与清场。用仍满血的增援和防御行动排除清场，核对只读面板、令牌、禁止存档与新形态 HP。重放检查一次结算、存读档、错误行号、断开相邻关系及逃跑重入。正式内容、数值和 M0 均不调整。
+
+## 32. F23.16 自动化工程验收
+
+[PR #368](https://github.com/valuetodays/rpg-next/pull/368) 已合并。PR CI [#972](https://github.com/valuetodays/rpg-next/actions/runs/52731666711) 和独立 Main CI [#973](https://github.com/valuetodays/rpg-next/actions/runs/52732890518) 均 FULL SUCCESS。代码基线 df0eb224fde803e963a87a06a3015fcbcfe9d40f。两轮各 191 XML、961/961（Core 413、GDX 548），零失败、错误和跳过。保留 #969 全部 956 个测试标识，新增 5 项。F15 的 205 行、F21 九组和 F23 既有实验输出保持一致。
+
+- lethal.story 完成 12 步。首轮击倒触发增援（LETHAL），第 2 轮因旧目标已移除而换形（REMOVED），第 3 轮获胜。一次结算 12 两、20 经验、1 份 herb，存读档后仍为 12 两。独立防御对照中增援仍为 60 HP，面板查询未改变令牌或战场，确认后新形态为 2 HP。
+- threshold.story 和 clear.story 各 5 步，分别核对 THRESHOLD → LETHAL 和 LETHAL → CLEAR。错误原因定位到 wrong.story 第 4 行，读档后的过期断言被拒绝。escape-causes.story 11 步，增援后第 2 轮逃跑，再入立即逃跑，原因列表清空且银两为零。详见[指令手册](engine-instruction-reference.md) F23.16。
+
+基线 9a9c4619133748cd0c3365379ed62ed2263178bf，PR head daa58d7488ee03a5316977f6edb97b839444d802，预览 934254dae202738acdb486907406c202dd79da2c。独立 push 检出合并后的代码基线。变更为一个生产源文件、四个测试源文件和两份文档。逐件校验 SHA-256，计划与审计匹配，五阶段通过，PLAYTEST_ISOLATION_PASS。按模块、类、用例名比较两轮 XML，标识集合与重放输出一致。
+
+| CI | test-reports | ci-scope-plan | ci-scope-audit | desktop-evidence |
+| --- | --- | --- | --- | --- |
+| #972 | 18232258319 | 18232531924 | 18232917874 | 18231983784 |
+| #973 | 18233658550 | 18234225165 | 18233867684 | 18233492484 |
+
+两轮 Unicode 自检通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Unicode 路径桌面启动均为 BLOCKED_ENVIRONMENT。未进行玩家试玩。
