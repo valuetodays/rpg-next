@@ -229,3 +229,25 @@ PR 与 Main 的 base 均为 d81c7b996636f175d2c8abb6b8c74c0247bb0809。PR head �
 F23.07 遇到战败会中断 forcedBattle，原 defeat 持续防御，无法断言主动攻击后在哪一阶段战败。开发重放新增 forcedDefeat，复用同一套真实指令和阶段确认流程，要求不可逃跑、战败轮次和完整阶段轨迹精确匹配。复用原回标题检查和 retryLoad 的磁盘字节、快照核对。无战中保存或自动复活。
 
 隔离对照只改临时最终形态的 HP 和攻击。先用普通攻击战败，再读同一战前档改用技能，核对单次经验、银两、两类掉落和战后读档。另将 §14 连战实验接入重试，第二场前覆盖临时槽，验证恢复第一场结算后的资源。负例区分胜利、超时、过早死亡、错误阶段与缺少存档。
+
+## 18. F23.09 自动化工程验收
+
+[PR #354](https://github.com/valuetodays/rpg-next/pull/354) 已合并。PR CI [#943](https://github.com/valuetodays/rpg-next/actions/runs/52683939611) 和独立 Main CI [#944](https://github.com/valuetodays/rpg-next/actions/runs/52685009393) 均 FULL SUCCESS。代码基线 317fdb4fde0ff5d35ecd90d90f0ea44c4c93e006。两轮各 184 XML、928/928（Core 410、GDX 518），零失败、错误和跳过。保留 #940 全部 924 个标识，新增 4 项。F15 205 行、F21 九组及 F23 两项既有实验输出保持一致。
+
+| 隔离重放 | 策略 | 增援轮 | 换形轮 | 结果 |
+| --- | --- | ---: | ---: | --- |
+| duel 首战 | BASIC_V1 | 2 | 3 | 第 4 轮战败 |
+| duel 恢复战前档 | SKILL_PROBE_V1 | 1 | 2 | 第 3 轮获胜 |
+| stress 第一场 | SKILL_PROBE_V1 | 1 | 2 | 第 3 轮获胜 |
+| stress 第二场 | SKILL_PROBE_V1 | 1 | 未进入 | 第 2 轮战败 |
+
+duel 仅将隔离样例最终形态设为 HP 11、攻击 100。23 步重放确认战败无奖励，读回 1 级、HP 48、MP 12、0 两、草药 2 份。改用技能后仅获经验 20、银两 12、草药和外衣各 1 件，战后再读档核对物品与银两。stress 共 17 步，第二场前覆盖临时槽。战败读回 2 级、HP 24、MP 4、草药 3 份和 12 两，再次存读档核对生命与内力。未调整正式敌人或推断正式平衡。
+
+两轮基线均为 de7f547d77ca2c3e8127f93e271b30adfd36d66e。PR head b0c79ed98645d6e328a48e61c07feb270f72d8c6，预览 cdafecff13502c8d0695fa707a1ba2c976ec9c5c。独立 push 检出合并后的代码基线。仅修改 GDX 重放工具、测试及两份文档。逐件校验 SHA-256，计划与审计匹配，五阶段通过，PLAYTEST_ISOLATION_PASS。按模块、类、用例名比对 XML 集合，两轮相同，新增重放轨迹逐行一致。
+
+| CI | test-reports | ci-scope-plan | ci-scope-audit | desktop-evidence |
+| --- | --- | --- | --- | --- |
+| #943 | 18213049993 | 18213021386 | 18212992357 | 18213831060 |
+| #944 | 18213632134 | 18212399022 | 18212899832 | 18213259882 |
+
+Unicode 自检均通过。Windows 缺少可用 WGL/OpenGL 驱动，空格和 Unicode 路径的桌面启动均为 BLOCKED_ENVIRONMENT。未进行玩家试玩。
