@@ -143,4 +143,61 @@ class StoryBattleRiskTest {
             StoryReplay.run("optional.story", lines, root, attrition("optional", 8, true)));
         assertTrue(optional.getMessage().contains("non-escapable"), optional::getMessage);
     }
+
+    private String mismatch(StoryContentBundle bundle, String command) {
+        var error = assertThrows(AssertionError.class, () -> StoryReplay.run("mismatch.story",
+            List.of("enter east_exit east_exit_locked", "drain", command), root, bundle));
+        String message = error.getMessage();
+        assertTrue(message.contains("mismatch.story:3"), message);
+        for (var label : List.of(" before={", " terminal={")) {
+            assertTrue(message.contains(label), message);
+            int start = message.indexOf(label) + label.length();
+            var entries = message.substring(start, message.indexOf('}', start)).split(", ");
+            var keys = java.util.Arrays.stream(entries).map(e -> e.substring(0, e.indexOf('='))).toList();
+            assertEquals(keys.stream().distinct().sorted().toList(), keys);
+            assertTrue(keys.containsAll(List.of("hp/char_a", "mp/char_a", "level/char_a", "xp/char_a",
+                "silver", "bag/herb")), message);
+        }
+        return message;
+    }
+
+    @Test
+    void timeoutShowsStableSnapshotsAndOnlyConfirmedCauses() throws Exception {
+        var bundle = attrition("repeat", 8, false);
+        String command = "forcedBattle ambush SKILL_PROBE_V1 1";
+        var message = mismatch(bundle, command);
+        assertEquals(message, mismatch(bundle, command));
+        assertTrue(message.contains("end=TIMEOUT rounds=1 phases=[reinforce@1] expected=VICTORY"), message);
+        assertTrue(message.contains("causes=[reinforce=THRESHOLD]"), message);
+        assertTrue(message.contains("mp/char_a=12"), message);
+        assertTrue(message.contains("mp/char_a=9"), message);
+    }
+
+    @Test
+    void unexpectedVictoryReportsPreRewardState() throws Exception {
+        var message = mismatch(attrition("win", 8, false), "forcedDefeat ambush SKILL_PROBE_V1 3 -");
+        assertTrue(message.contains("end=VICTORY"), message);
+        assertTrue(message.contains("causes=[reinforce=THRESHOLD, final_form=LETHAL]"), message);
+        var terminal = message.substring(message.indexOf(" terminal="));
+        assertTrue(terminal.contains("silver=0"), terminal);
+        assertTrue(terminal.contains("xp/char_a=0"), terminal);
+        assertTrue(terminal.contains("bag/herb=2"), terminal);
+    }
+
+    @Test
+    void earlyDefeatReportsRoundAndEmptyTrace() throws Exception {
+        var message = mismatch(attrition("early", 100, false), "forcedDefeat ambush BASIC_V1 2 -");
+        assertTrue(message.contains("end=DEFEAT rounds=1 phases=[] Defeat round"), message);
+        assertTrue(message.contains("causes=[]"), message);
+        assertTrue(message.contains("hp/char_a=48"), message);
+        assertTrue(message.contains("hp/char_a=0"), message);
+    }
+
+    @Test
+    void wrongDefeatPhaseDoesNotInventATransition() throws Exception {
+        var message = mismatch(attrition("phase", 100, false), "forcedDefeat ambush BASIC_V1 1 reinforce@1");
+        assertTrue(message.contains("Defeat phases"), message);
+        assertTrue(message.contains("phases=[]"), message);
+        assertTrue(message.contains("causes=[]"), message);
+    }
 }

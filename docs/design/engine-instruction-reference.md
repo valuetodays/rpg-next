@@ -755,3 +755,7 @@ retryLoad
 ```
 
 标题下没有战斗结算快照，不能执行 battleDelta、drain 或存档。脚本必须执行 retryLoad，恢复后立即失去对旧阶段的读取权限。
+
+### F23.18 强制战斗失败诊断
+
+forcedBattle、forcedDefeat 的实际结果与预期不符，或战败轮次、阶段不符时，按确认顺序列出 phases 与 causes。before 和 terminal 按资源键升序列出战前与停止时的数值。terminal 取自确认结果之前，不含胜利奖励。TIMEOUT 仅表示到达模拟上限。指令参数不变。
