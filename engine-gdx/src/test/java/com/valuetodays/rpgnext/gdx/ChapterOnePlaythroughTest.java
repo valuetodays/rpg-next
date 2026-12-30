@@ -3584,9 +3584,23 @@ class ChapterOnePlaythroughTest {
         }
 
         final List<String> phaseTrace = new ArrayList<>();
+        final List<String> phaseCauses = new ArrayList<>();
+
+        void resetPhaseTrace() {
+            phaseTrace.clear();
+            phaseCauses.clear();
+        }
+
+        void recordPhase(BattleEngine.Transition token) {
+            assertSame(token, game.battle().pendingTransition());
+            var cause = game.battle().pendingCause();
+            assertNotNull(cause);
+            phaseTrace.add(token.phaseId() + "@" + token.round());
+            phaseCauses.add(token.phaseId() + "=" + cause);
+        }
 
         void resolveFight(boolean win) {
-            phaseTrace.clear();
+            resetPhaseTrace();
             for (int i = 0; i < 128 && game.battle().result() == BattleEngine.Result.ONGOING; i++) {
                 var battle = game.battle();
                 var enemy = battle.combatants().stream()
@@ -3608,7 +3622,7 @@ class ChapterOnePlaythroughTest {
                     assertFalse(game.canSave());
                     assertNull(game.reward());
                     assertTrue(game.pendingDrops().isEmpty());
-                    phaseTrace.add(pending.phaseId() + "@" + pending.round());
+                    recordPhase(pending);
                     game.confirmBattlePhase(pending);
                 }
             }

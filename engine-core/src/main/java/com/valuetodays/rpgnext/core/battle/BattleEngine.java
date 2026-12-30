@@ -314,17 +314,31 @@ public final class BattleEngine {
         pending = null;
     }
 
-    private boolean readyForPhase() {
+    /** Why the current transition was reached. No cause is exposed outside the confirmation window. */
+    public enum PhaseCause { CLEAR, THRESHOLD, LETHAL, REMOVED }
+
+    public PhaseCause pendingCause() {
+        return pending == null ? null : phaseCause();
+    }
+
+    private PhaseCause phaseCause() {
         if (phaseIndex == phases.size()) {
-            return false;
+            return null;
         }
         var phase = phases.get(phaseIndex);
         if (phase.trigger() == BattlePhase.Trigger.CLEAR) {
-            return !alive(Side.ENEMY);
+            return alive(Side.ENEMY) ? null : PhaseCause.CLEAR;
         }
         // Validation proves a missing target was removed as a casualty during reinforcement.
         var target = actors.get(phase.target());
-        return target == null || 100L * target.hp <= (long) phase.percent() * target.definition.maxHp();
+        if (target == null) {
+            return PhaseCause.REMOVED;
+        }
+        if (!target.alive()) {
+            return PhaseCause.LETHAL;
+        }
+        return 100L * target.hp <= (long) phase.percent() * target.definition.maxHp()
+            ? PhaseCause.THRESHOLD : null;
     }
 
     public Result result() { return result; }
@@ -728,7 +742,7 @@ public final class BattleEngine {
         if (result == Result.ONGOING) {
             if (!alive(Side.PARTY)) {
                 result = Result.DEFEAT;
-            } else if (readyForPhase()) {
+            } else if (phaseCause() != null) {
                 pending = new Transition(phases.get(phaseIndex).id(), round);
             } else if (!alive(Side.ENEMY)) {
                 result = Result.VICTORY;

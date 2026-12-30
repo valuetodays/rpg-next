@@ -21,7 +21,8 @@ public final class StoryReplay {
         Map.entry("vitals", 4), Map.entry("knows", 3), Map.entry("poisoned", 2),
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
-        Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("battlePhases", 1), Map.entry("saveReload", 0),
+        Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("battlePhases", 1),
+        Map.entry("battleCauses", 1), Map.entry("saveReload", 0),
         Map.entry("state", 2), Map.entry("var", 2), Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
         Map.entry("bag", 2), Map.entry("equip", 2), Map.entry("silver", 1), Map.entry("party", 2),
         Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("pending", 2), Map.entry("task", 2), Map.entry("complete", 1), Map.entry("transaction", 2));
@@ -71,7 +72,7 @@ public final class StoryReplay {
                 if (game.mode() == GameSession.Mode.TITLE && !Set.of("mode", "retryLoad").contains(a[0])) {
                     throw new IllegalStateException("Expected retryLoad after defeat");
                 }
-                if (!Set.of("battleDelta", "battlePhases", "drain").contains(a[0])) {
+                if (!Set.of("battleDelta", "battlePhases", "battleCauses", "drain").contains(a[0])) {
                     audit = null;
                 }
                 switch (a[0]) {
@@ -117,9 +118,10 @@ public final class StoryReplay {
                             audit = null;
                         }
                     }
-                    case "battlePhases" -> {
+                    case "battlePhases", "battleCauses" -> {
                         assertNotNull(audit, "Expected adjacent battle");
-                        assertEquals(a[1], audit.phases().isEmpty() ? "-" : String.join(",", audit.phases()));
+                        var trace = a[0].equals("battlePhases") ? audit.phases() : audit.causes();
+                        assertEquals(a[1], trace.isEmpty() ? "-" : String.join(",", trace));
                     }
                     case "battleDelta" -> {
                         assertNotNull(audit, "Expected adjacent battle");
@@ -273,7 +275,8 @@ public final class StoryReplay {
     }
 
     /** Read the engine before acknowledgement clears it. Never infer drops from net bag change. */
-    private record BattleAudit(List<String> phases, List<String> ids, Map<String, Long> before, Map<String, Long> terminal,
+    private record BattleAudit(List<String> phases, List<String> causes, List<String> ids,
+                                Map<String, Long> before, Map<String, Long> terminal,
                                Map<String, Long> settled, Map<String, Long> followup) {
         private static Map<String, Long> snapshot(GameSession game, List<String> ids, boolean inBattle) {
             var values = new TreeMap<String, Long>();
@@ -317,7 +320,7 @@ public final class StoryReplay {
                 assertFalse(game.canSave());
                 assertNull(game.reward());
                 assertTrue(game.pendingDrops().isEmpty());
-                p.phaseTrace.add(transition.phaseId() + "@" + transition.round());
+                p.recordPhase(transition);
                 game.confirmBattlePhase(transition);
             }
         }
@@ -350,7 +353,7 @@ public final class StoryReplay {
             if (limit < 1 || limit > BattleSimulation.MAX_ROUNDS) {
                 throw new IllegalArgumentException("Invalid forced battle round limit " + limit);
             }
-            p.phaseTrace.clear();
+            p.resetPhaseTrace();
             while (battle.result() == BattleEngine.Result.ONGOING && battle.round() < limit) {
                 advance(p, policy);
             }
@@ -373,7 +376,7 @@ public final class StoryReplay {
             var before = snapshot(game, ids, true);
             if (escaping) {
                 assertTrue(game.battle().escapeAllowed(), "Escape disabled");
-                p.phaseTrace.clear();
+                p.resetPhaseTrace();
                 for (var turn : plan) {
                     advance(p, turn);
                     assertEquals(BattleEngine.Result.ONGOING, game.battle().result(),
@@ -419,11 +422,12 @@ public final class StoryReplay {
             expected.forEach((id, member) -> assertEquals(member, game.characterByIdentity(id).orElseThrow(), id));
             var settled = snapshot(game, ids, false);
             p.observe("");
-            return new BattleAudit(List.copyOf(p.phaseTrace), ids, before, terminal, settled, null);
+            return new BattleAudit(List.copyOf(p.phaseTrace), List.copyOf(p.phaseCauses), ids,
+                before, terminal, settled, null);
         }
 
         BattleAudit afterDrain(GameSession game) {
-            return new BattleAudit(phases, ids, before, terminal, settled, snapshot(game, ids, false));
+            return new BattleAudit(phases, causes, ids, before, terminal, settled, snapshot(game, ids, false));
         }
 
         void check(String phase, String key, long expected) {
