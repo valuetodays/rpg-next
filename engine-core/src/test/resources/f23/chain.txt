@@ -1,0 +1,4 @@
+opening START - 0 guard 0 0 KEEP
+leader CLEAR - 0 boss 5 2 TEMPORARY
+support ADD boss 50 aide 0 0 KEEP
+final REPLACE boss 25 form 10 3 ALL
