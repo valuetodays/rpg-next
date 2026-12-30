@@ -72,7 +72,7 @@ public record GameSave(RuntimeCoordinator.Snapshot world, Map<String, Person> ch
                 throw new IllegalArgumentException("Duplicate scope or missing saved leader character");
             }
         }
-        if (silver < 0 || characters.isEmpty()) {
+        if (silver < 0 || silver > GameSession.SILVER_LIMIT || characters.isEmpty()) {
             throw new IllegalArgumentException("Invalid saved session");
         }
     }

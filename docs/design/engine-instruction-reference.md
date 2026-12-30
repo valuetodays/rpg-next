@@ -372,6 +372,12 @@ expected/updates 格式示例：`expected=parcel_held:true;delivered:false`、`u
 | REST | price | 非负 long 银两；同 SHOP；恢复当前全队至满并复活/解毒；状态良好无需休整不收费（先校验余额） |
 | LOOT | items, silver | items=item:quantity;item:quantity，单项1..99；silver 非负 long；两者不可同时为空/零；同 SHOP 并必须 ONCE |
 
+#### 银两上限
+
+共享银两范围为 0–9,999,999。战斗胜利时按剩余空间发放银两，结算面板显示实际金额，发生截断时提示已达上限。余额已满时本次银两为 0，照常处理经验、掉落和胜利剧情。单场和多阶段战斗共用这条规则。
+
+GAIN_MONEY、RESOURCE_TRANSACTION、LOOT 和出售需要完整入账。超限时整笔拒绝，不消耗物品、不提交对应奖励旗标或 ONCE，腾出余额后可重试。编写主线时避免用必须完整领取的大额奖励阻断唯一进度。存档必须在范围内。
+
 #### F23 多阶段遭遇（隔离验证）
 
 仍只写一次 BATTLE。下列键追加在已有遭遇规则中，展示 Core 读取的扁平键。正式 v22 未启用。不要复制到地图动作字段。

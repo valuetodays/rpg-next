@@ -228,17 +228,44 @@ class EncounterScenarioTest {
 
     @Test
     void fullStacksStillAllowExperienceSilverAndOnceCompletion() throws Exception {
-        var game = stocked(99, 99, Long.MAX_VALUE - 12);
+        var game = stocked(99, 99, GameSession.SILVER_LIMIT - 12);
         winTwoWaves(game);
         assertEquals(new GameSession.Reward(20, 12), game.reward());
+        assertFalse(game.battleSilverLimited());
         assertTrue(game.pendingDrops().isEmpty());
         var bag = game.bag();
         game.acknowledgeBattle();
         assertEquals(bag, game.bag());
-        assertEquals(Long.MAX_VALUE, game.silver());
+        assertEquals(GameSession.SILVER_LIMIT, game.silver());
         assertEquals(20, game.experience());
         assertTrue(game.runtime().progress().completedOnce().contains(new EventKey("trail", "ambush")));
         assertThrows(IllegalStateException.class, game::acknowledgeBattle);
+    }
+
+    @Test
+    void limitedSilverDoesNotBlockDropsExperienceOrOnce(@TempDir Path directory) throws Exception {
+        assertEquals(9_999_999L, GameSession.SILVER_LIMIT);
+        for (int room : List.of(0, 1, 11)) {
+            var game = stocked(98, 97, GameSession.SILVER_LIMIT - room);
+            winTwoWaves(game);
+            assertEquals(new GameSession.Reward(20, room), game.reward());
+            assertTrue(game.battleSilverLimited());
+            assertEquals(GameSession.SILVER_LIMIT - room, game.silver());
+            game.acknowledgeBattle();
+            assertFalse(game.battleSilverLimited());
+            assertEquals(GameSession.SILVER_LIMIT, game.silver());
+            assertEquals(20, game.experience());
+            assertEquals(99, game.bag().count("herb"));
+            assertEquals(98, game.bag().count("coat"));
+            assertTrue(game.runtime().progress().completedOnce().contains(new EventKey("trail", "ambush")));
+            assertThrows(IllegalStateException.class, game::acknowledgeBattle);
+            game.update(0, RuntimeCoordinator.Input.NONE);
+            var path = directory.resolve("cap-" + room + ".sav");
+            SaveFile.write(path, game.snapshot());
+            var copy = stocked(2, 1, 0);
+            copy.restore(SaveFile.read(path));
+            assertEquals(game.snapshot(), copy.snapshot());
+        }
     }
 
     @Test
