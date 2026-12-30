@@ -23,7 +23,13 @@ class PhasePartyMenuTest {
         var rules = pack.resolve("content/encounters.json");
         Files.writeString(rules, Files.readString(rules).replaceFirst("\"speed\": 6", "\"speed\": 16"));
         var growth = pack.resolve("content/growth.json");
-        Files.writeString(growth, Files.readString(growth).replaceFirst("\"speed\": 12", "\"speed\": " + speed));
+        String data = Files.readString(growth);
+        int ally = data.indexOf("\"id\": \"char_b\"");
+        assertTrue(ally >= 0);
+        String key = "\"speed\": 12";
+        int at = data.indexOf(key, ally);
+        assertTrue(at > ally && at < data.indexOf("\"learn\"", ally));
+        Files.writeString(growth, data.substring(0, at) + "\"speed\": " + speed + data.substring(at + key.length()));
         var p = new Playthrough(StoryContentBundle.load(pack));
         p.openInvestigation();
         p.door("exit_to_m01", "M01", "from_pharmacy");
@@ -34,6 +40,7 @@ class PhasePartyMenuTest {
         p.drain();
         assertEquals("ambush", p.game.runtime().battleRequest().encounterId());
         assertEquals(List.of("char_a", "char_b"), p.game.battle().awaitingCommands());
+        assertEquals(10, p.game.battle().combatant("char_a").definition().speed());
         assertEquals(speed, p.game.battle().combatant("char_b").definition().speed());
         assertEquals(1, p.game.bag().count("tonic"));
         return p;
