@@ -725,3 +725,16 @@ storyAudit 输出 STORY_BATTLE_RISK，剧情浏览器的复查页可定位事件
 - 敌人不能使用主角或任意已定义同伴的 ID，即使同伴尚未入队。对照错误中的敌人路径与成长配置 hero.id 或 companions[0].id 等位置，数组下标从 0 开始。多场遭遇同时与名册冲突时，按遭遇 ID 排序报告首项。
 - ADD 仍保留原阵容，若新敌人与已有敌人 ID 相同，检查 conflicts with 后面的原始位置。REPLACE 和 CLEAR 移除旧阵容后，新阵容可重新使用原敌人 ID。
 - 阈值目标报 not introduced before this phase 时，检查拼写及定义顺序。报 removed by 时，检查提示中的替换或清场阶段，改为引用当前阵容中的敌人。加载检查只验证配置关系，不能保证实战中敌人仍然存活。
+
+### F23.16 阶段原因与重放断言
+
+待确认期间，调试面板显示 `Phase <阶段ID> cause=<原因>`。剧情重放可在 battle、forcedBattle、escape、escapeAfter 后用 `battleCauses reinforce=LETHAL,final_form=REMOVED` 按顺序核对。无切换写 `battleCauses -`。可穿插 battleDelta、battlePhases 和 drain。saveReload 等其他步骤终止相邻关系。此断言仅用于测试脚本。
+
+| 原因 | 触发时的状态 |
+| --- | --- |
+| CLEAR | 配置为清场且敌方已无存活者 |
+| THRESHOLD | 指定目标存活，HP 已达到或低于阈值 |
+| LETHAL | 指定目标仍在战场名册中且已倒地 |
+| REMOVED | 指定目标先前倒地并在增援时移除，下一次检查时已不在场 |
+
+以当前阶段配置为准。指定目标倒地即使同时清场也记 LETHAL。REMOVED 不放宽对未定义目标和替换后失效引用的校验。

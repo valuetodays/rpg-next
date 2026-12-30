@@ -190,6 +190,9 @@ final class StoryDiagnosis {
             rows.add("Battle " + r.battleRequest().encounterId() + " round=" + battle.round()
                 + " pending=" + (pending == null ? "-" : pending.phaseId()) + " result=" + battle.result()
                 + " phase=" + battle.currentPhaseId() + " reward=" + game.reward() + " bag=" + new TreeMap<>(battle.bag().counts()));
+            if (pending != null) {
+                rows.add("Phase " + pending.phaseId() + " cause=" + battle.pendingCause());
+            }
             for (var actorView : battle.combatants()) {
                 rows.add("Combatant " + actorView.definition().id() + " hp=" + actorView.hp() + " mp=" + actorView.mp()
                     + " statuses=" + new TreeSet<>(actorView.statuses()) + " expiry=" + new TreeMap<>(actorView.statusExpiry())
