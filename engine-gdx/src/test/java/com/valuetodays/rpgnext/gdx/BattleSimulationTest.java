@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
+import com.valuetodays.rpgnext.core.battle.BattlePhase;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition;
 import com.valuetodays.rpgnext.core.battle.SkillDefinition;
 import com.valuetodays.rpgnext.core.character.Attributes;
@@ -40,6 +41,58 @@ class BattleSimulationTest {
 
     private static View view(List<View> views, String id) {
         return views.stream().filter(v -> v.definition().id().equals(id)).findFirst().orElseThrow();
+    }
+
+    private static Scenario twoWaves(int heroHp, int secondAttack) {
+        var phases = new ArrayList<BattlePhase>();
+        phases.add(new BattlePhase("second", BattlePhase.Trigger.CLEAR, null, 0,
+            List.of(entry("next", ENEMY, false, 20, secondAttack, 1, 0, Set.of(), List.of())),
+            0, 2, BattlePhase.Cleanse.KEEP));
+        var scenario = new Scenario("waves", List.of(hero(heroHp, 10, Set.of()), enemy(1, 1, 1)),
+            Inventory.empty(), Map.of(), 0, phases);
+        phases.clear();
+        return scenario;
+    }
+
+    @Test
+    void roundBudgetIncludesAllWavesButNotConfirmation() {
+        var scenario = twoWaves(40, 4);
+        var first = run(scenario, Policy.BASIC_V1, 11, 1);
+        assertEquals(End.TIMEOUT, first.end());
+        assertEquals(Result.ONGOING, first.engineResult());
+        assertEquals("second", first.turns().getFirst().enteredPhase());
+        assertEquals(5, view(first.terminal(), "a").mp());
+        assertEquals(20, view(first.terminal(), "next").hp());
+        var full = run(scenario, Policy.BASIC_V1, 11, 3);
+        assertEquals(End.VICTORY, full.end());
+        assertEquals(first.turns().getFirst(), full.turns().getFirst());
+        assertEquals(List.of(Command.attack("a", "next")), full.turns().get(1).commands());
+        assertEquals(36, view(full.terminal(), "a").hp());
+        assertEquals(3, full.rounds());
+    }
+
+    @Test
+    void isolatedM0RebuildsPhaseEntriesAndMatchesEveryTurn(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        var scenario = twoWaves(40, 4);
+        var expected = run(scenario, Policy.BASIC_V1, 7, 3);
+        try (var isolated = new IsolatedDamageEngine(dir)) {
+            assertNotSame(BattlePhase.class, isolated.loadClass(BattlePhase.class.getName()));
+            var actual = isolated.run(scenario, Policy.BASIC_V1, 7, 3, values ->
+                DamageResearchTest.evaluate(DamageResearchTest.Model.M0, new DamageResearchTest.Input(
+                    values[0], values[1], values[2], values[3], values[4] != 0)).loss());
+            assertEquals(expected, actual);
+        }
+    }
+
+    @Test
+    void fatalSecondWaveOverridesFirstWaveClearAcrossTheBatch() {
+        var scenario = twoWaves(4, 4);
+        var batch = BattleObservations.simulate(scenario, Policy.BASIC_V1, 10, 8, 4);
+        assertEquals(8, batch.counts().get(End.DEFEAT).intValue());
+        assertEquals(0, batch.counts().get(End.VICTORY).intValue());
+        assertTrue(batch.samples().stream().allMatch(row -> row.rounds() == 2 && row.fallen() == 1
+            && row.hpAfter() == 0 && row.mpAfter() == 5));
     }
 
     @Test void sameSeedReplaysEveryCommandAndActionAndOtherSeedChangesActualBranch() {

@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
+import com.valuetodays.rpgnext.core.battle.BattlePhase;
 import com.valuetodays.rpgnext.core.content.BattleCommandSelection;
 import java.io.IOException;
 import java.lang.reflect.RecordComponent;
@@ -21,7 +22,7 @@ import javax.tools.ToolProvider;
 /** Compile only a temporary BattleEngine. Selection and simulation reuse their exact test/runtime bytecode. */
 final class IsolatedDamageEngine extends URLClassLoader {
     private static final ClassLoader HOST = BattleSimulation.class.getClassLoader();
-    private static final List<String> LOCAL = List.of(BattleEngine.class.getName(),
+    private static final List<String> LOCAL = List.of(BattleEngine.class.getName(), BattlePhase.class.getName(),
         BattleSimulation.class.getName(), BattleCommandSelection.class.getName());
 
     private static boolean local(String name) {
