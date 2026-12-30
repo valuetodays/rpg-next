@@ -25,7 +25,9 @@ final class StoryBrowser {
         this.bundle = bundle;
         this.index = index;
         this.coverage = coverage;
-        findings = StoryAudit.check(bundle, index);
+        var combined = new java.util.ArrayList<>(StoryAudit.check(bundle, index));
+        combined.addAll(StoryBattleRisk.check(bundle, index));
+        findings = List.copyOf(combined);
         risks = StoryAccess.check(bundle, index);
     }
 

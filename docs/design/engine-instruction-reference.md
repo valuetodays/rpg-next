@@ -681,3 +681,20 @@ map.trial.event.open.action.1.blocked=false
 已接受的移动先按调度规则稳定，关闭预检覆盖整组占用和预留。失败不部分关闭，失败和取消均保留 ONCE 重试资格。换图和同版读档从当前旗标重建阻挡，新局恢复默认。静态审查仅报告潜在通路，实时 scan 计入当前阻挡、实体和预留。剧情面板展示当前图的组状态，面对控制事件可查看本次地图加载的最近动作结果。
 
 开发重放支持 `obstacle M01 trial BLOCKED` 或 `obstacle M01 trial OPEN`，按指定地图定义和当前旗标只读断言。用 `obstacleResult trial_gate SUCCESS` 或 `obstacleResult trial_gate FAILED` 检查当前地图本次加载仍保留的最近实际 SET_OBSTACLE 动作。确认前取消不产生动作结果，不能用事件结束代替动作结果。详见[详细设计](f20-dynamic-obstacles.md)。
+
+## F23.07 开发工具中的风险检查
+
+storyAudit 输出 STORY_BATTLE_RISK，剧情浏览器的复查页可定位事件。
+
+| 代码 | 复查项 |
+| --- | --- |
+| SILVER_GATE | 直接余额条件与游戏余额区间无交集 |
+| SILVER_COST | 支出超过直接条件允许的最大余额 |
+| SILVER_BLOCKED | 满足直接条件的余额均无法完整领取 |
+| SILVER_ROOM | 部分余额可能无法完整领取，查看可领取上限 |
+| PHASE_LETHAL_ONLY | 正整数 HP 下无法满足，仅倒地时满足 |
+| PHASE_ALREADY_MET | 同目标增援后下一阈值已满足，下一次行动后再判 |
+
+这些提示不阻止加载。涉及主线写入时，检查替代入口、能否先支出和实际任务进度。when 分支未展开求解。
+
+重放脚本中的 `forcedBattle ambush SKILL_PROBE_V1 8` 表示当前不可逃跑的 ambush 必须在 8 轮内取胜。轮数范围 1–1000，阶段确认不另占一轮。策略取 BattleSimulation.Policy，例如 BASIC_V1、SKILL_PROBE_V1、TACTICAL_V1。可紧跟 battlePhases、battleDelta 和 drain，再经 saveReload 进入下一场。TIMEOUT 表示预算耗尽，DEFEAT 表示实际战败。两者都不能单独证明所有玩家策略均失败。该指令只在开发重放中使用。
