@@ -8,7 +8,13 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F23.11 逃跑概率与失败重试
+## Current handoff · F23.12 双人菜单与阶段中断
+
+[PR #360](https://github.com/valuetodays/rpg-next/pull/360) 已合并。PR CI [#956](https://github.com/valuetodays/rpg-next/actions/runs/52702235418) 和独立 Main CI [#957](https://github.com/valuetodays/rpg-next/actions/runs/52702964447) 均 FULL SUCCESS。代码基线 1e8271dc492b8d007b3dcb152357f844a1e63961。两轮各 188 XML、942/942（Core 413、GDX 529），零失败、错误和跳过。保留 #952 全部 938 个标识，新增 4 项。F15 205 行、F21 九组及 F23 既有阶段与逃跑实验输出保持一致。
+
+已验证双人菜单、先后手与同速、资源预留和战后读档。首次 #955 临时成长数据定位错误已修正。详见 docs/design/f23-multi-stage-battles.md §23–24。正式 v22、综合试玩版、M0 和暂缓项不变。Unicode 自检通过，桌面 BLOCKED_ENVIRONMENT，未进行玩家验收。
+
+## Historical handoff · F23.11 逃跑概率与失败重试
 
 [PR #358](https://github.com/valuetodays/rpg-next/pull/358) 已合并。PR CI [#951](https://github.com/valuetodays/rpg-next/actions/runs/52696735567) 和独立 Main CI [#952](https://github.com/valuetodays/rpg-next/actions/runs/52697679485) 均 FULL SUCCESS。代码基线 c0f942cec8f49adce1a05deea799febb71623f6e。两轮各 187 XML、938/938（Core 413、GDX 525），零失败、错误和跳过。保留 #948 全部 933 个标识，新增 5 项。F15 205 行、F21 九组及 F23 两项既有实验输出保持一致。
 
