@@ -2092,6 +2092,9 @@ public final class StoryGame extends ApplicationAdapter {
             text("胜败乃兵家常事", 44, 92, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  返回菜单", 44, 55, 872, Align.left, Color.WHITE);
         } else if (b.pendingTransition() != null) {
+            if (b.pendingMessage() != null) {
+                text(b.pendingMessage(), 44, 144, 872, Align.left, Color.WHITE);
+            }
             text("Enter / Space  进入下一阶段", 44, 92, 872, Align.left, Color.valueOf("eacb92"));
         } else {
             var selection = session.selection();

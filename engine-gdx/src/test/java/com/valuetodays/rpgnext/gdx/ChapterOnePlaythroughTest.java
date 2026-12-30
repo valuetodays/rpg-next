@@ -3583,7 +3583,10 @@ class ChapterOnePlaythroughTest {
             observe("");
         }
 
+        final List<String> phaseTrace = new ArrayList<>();
+
         void resolveFight(boolean win) {
+            phaseTrace.clear();
             for (int i = 0; i < 128 && game.battle().result() == BattleEngine.Result.ONGOING; i++) {
                 var battle = game.battle();
                 var enemy = battle.combatants().stream()
@@ -3600,6 +3603,14 @@ class ChapterOnePlaythroughTest {
                     }
                 }
                 game.resolveRound(commands);
+                var pending = battle.pendingTransition();
+                if (pending != null) {
+                    assertFalse(game.canSave());
+                    assertNull(game.reward());
+                    assertTrue(game.pendingDrops().isEmpty());
+                    phaseTrace.add(pending.phaseId() + "@" + pending.round());
+                    game.confirmBattlePhase(pending);
+                }
             }
             assertEquals(win ? BattleEngine.Result.VICTORY : BattleEngine.Result.DEFEAT, game.battle().result());
         }

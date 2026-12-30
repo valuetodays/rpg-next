@@ -278,6 +278,14 @@ public final class BattleEngine {
 
     public Transition pendingTransition() { return pending; }
 
+    public String pendingMessage() {
+        return pending == null ? null : phases.get(phaseIndex).message();
+    }
+
+    public String currentPhaseId() {
+        return phaseIndex == 0 ? null : phases.get(phaseIndex - 1).id();
+    }
+
     public void confirmTransition(Transition token) {
         if (pending == null || pending != token) {
             throw new IllegalStateException("No matching phase transition");

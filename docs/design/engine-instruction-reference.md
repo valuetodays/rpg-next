@@ -403,6 +403,23 @@ encounter.sample.phase.form.restoreMp=2
 encounter.sample.phase.form.cleanse=TEMPORARY
 ```
 
+实际分包使用 encounters.json 中遭遇对象的可选 phases 数组，原有 enemies 仍为第一阵。示例为数组内的一项。
+
+```json
+{
+  "id": "second",
+  "trigger": "CLEAR",
+  "message": "援兵到了！",
+  "restoreHp": 5,
+  "cleanse": "TEMPORARY",
+  "enemies": [
+    {"id": "guard", "name": "护卫", "hp": 10, "mp": 0, "attack": 4, "defense": 1, "speed": 3}
+  ]
+}
+```
+
+message 是可选单行提示，限制为 28 个非代理 BMP 字符，不含控制字符。仅在回放后等待确认时展示，不执行地图动作。剧情重放在 battle 后用 `battlePhases help@1,form@2` 核对实际切换顺序和全局轮次，未发生切换用 `battlePhases -`。可以与 battleDelta 连用。战斗失败不生成奖励审计。
+
 首阵须已定义 boss。phases 只列后继阶段，按顺序消费。CLEAR 触发于全灭，不填 target、percent。ADD 保留存活敌人并加入新敌。REPLACE 替换全体敌人。后两种在指定敌人 HP 不高于 1–99 的整数百分比时触发，致死也触发。一次完整行动最多切换一段，超额伤害不结转。回放结束后 Enter 或 Space 确认，重新下令。阶段间不可存档或返回地图。
 
 恢复量为非负整数，省略为 0，存活成员恢复至多到上限。cleanse 默认 KEEP，保留剩余时效。TEMPORARY 清除临时状态和修正，保留毒。ALL 同时解毒。阶段内不可重复声明经验、银两、掉落或逃跑率。配置与边界见 [F23](f23-multi-stage-battles.md)。

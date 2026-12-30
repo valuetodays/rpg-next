@@ -8,11 +8,20 @@ import java.util.Objects;
 
 /** One optional successor to the opening lineup. No event or reward ownership. */
 public record BattlePhase(String id, Trigger trigger, String target, int percent,
-                          List<Entry> enemies, int restoreHp, int restoreMp, Cleanse cleanse) {
+                          List<Entry> enemies, int restoreHp, int restoreMp, Cleanse cleanse, String message) {
+    public BattlePhase(String id, Trigger trigger, String target, int percent, List<Entry> enemies,
+                       int restoreHp, int restoreMp, Cleanse cleanse) {
+        this(id, trigger, target, percent, enemies, restoreHp, restoreMp, cleanse, null);
+    }
+
     public enum Trigger { CLEAR, ADD, REPLACE }
     public enum Cleanse { KEEP, TEMPORARY, ALL }
 
     public BattlePhase {
+        if (message != null && (message.isBlank() || message.length() > 28
+            || message.chars().anyMatch(c -> Character.isISOControl(c) || Character.isSurrogate((char) c)))) {
+            throw new IllegalArgumentException(id + ": expected a short, single-line phase message");
+        }
         Objects.requireNonNull(trigger);
         Objects.requireNonNull(cleanse);
         enemies = List.copyOf(enemies);

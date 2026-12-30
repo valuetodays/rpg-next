@@ -1015,7 +1015,7 @@ public final class ContentLoader {
                         var cleanse = data.containsKey(key + "cleanse")
                             ? BattlePhase.Cleanse.valueOf(take(key + "cleanse")) : BattlePhase.Cleanse.KEEP;
                         phases.add(new BattlePhase(phaseId, trigger, targetId, percent, enemies(key, skills),
-                            optionalInt(key + "restoreHp"), optionalInt(key + "restoreMp"), cleanse));
+                            optionalInt(key + "restoreHp"), optionalInt(key + "restoreMp"), cleanse, data.remove(key + "message")));
                     } catch (IllegalArgumentException invalid) {
                         throw new IllegalArgumentException(key + " " + invalid.getMessage(), invalid);
                     }

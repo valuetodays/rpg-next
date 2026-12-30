@@ -119,6 +119,9 @@ class EncounterScenarioTest {
         assertEquals(0, game.silver());
         assertEquals(0, game.experience());
         game.restore(start);
+        assertTrue(game.runtime().suppressingArrows());
+        game.update(0, RuntimeCoordinator.Input.NONE);
+        assertFalse(game.runtime().suppressingArrows());
         reachBoundary(game);
         assertThrows(IllegalStateException.class, () -> game.confirmBattlePhase(old));
     }
@@ -135,6 +138,9 @@ class EncounterScenarioTest {
         game.acknowledgeBattle();
         assertEquals(GameSession.Mode.TITLE, game.mode());
         game.restore(before);
+        assertTrue(game.runtime().suppressingArrows());
+        game.update(0, RuntimeCoordinator.Input.NONE);
+        assertFalse(game.runtime().suppressingArrows());
         assertEquals(before.bag(), game.bag());
         reachBoundary(game);
     }

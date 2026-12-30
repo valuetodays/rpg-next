@@ -286,23 +286,49 @@ final class ClassifiedRuleFiles {
     private void encounters(JsonValue root) {
         version(root, "encounters");
         for (var encounter : entries(require(root, "encounters"), "encounters")) {
-            object(encounter, "id", "name", "experience", "silver", "escapeChance", "drops", "enemies");
+            object(encounter, "id", "name", "experience", "silver", "escapeChance", "drops", "enemies", "phases");
             String p = "encounter." + id(require(encounter, "id")) + ".";
             strings(encounter, p, "name");
             integers(encounter, p, "experience", "silver");
             optionalIntegers(encounter, p, "escapeChance");
             put(p + "drops", quantities(require(encounter, "drops")));
-            for (var enemy : entries(require(encounter, "enemies"), p + "enemies")) {
-                object(enemy, "id", "name", "hp", "mp", "attack", "defense", "speed", "skills", "aiTarget");
-                String e = p + "enemy." + id(require(enemy, "id")) + ".";
-                strings(enemy, e, "name");
-                integers(enemy, e, "hp", "mp", "attack", "defense", "speed");
-                if (enemy.has("skills")) {
-                    put(e + "skills", ids(require(enemy, "skills")));
+            enemies(encounter, p);
+            if (encounter.has("phases")) {
+                for (var phase : entries(require(encounter, "phases"), p + "phases")) {
+                    String key = p + "phase." + id(require(phase, "id")) + ".";
+                    try {
+                        object(phase, "id", "trigger", "target", "percent", "restoreHp", "restoreMp", "cleanse", "message", "enemies");
+                        strings(phase, key, "trigger");
+                        if (phase.has("target")) {
+                            put(key + "target", id(require(phase, "target")));
+                        }
+                        optionalIntegers(phase, key, "percent", "restoreHp", "restoreMp");
+                        if (phase.has("cleanse")) {
+                            strings(phase, key, "cleanse");
+                        }
+                        if (phase.has("message")) {
+                            strings(phase, key, "message");
+                        }
+                        enemies(phase, key);
+                    } catch (IllegalArgumentException invalid) {
+                        throw new IllegalArgumentException("encounters.json " + key + " " + invalid.getMessage(), invalid);
+                    }
                 }
-                if (enemy.has("aiTarget")) {
-                    strings(enemy, e, "aiTarget");
-                }
+            }
+        }
+    }
+
+    private void enemies(JsonValue encounter, String p) {
+        for (var enemy : entries(require(encounter, "enemies"), p + "enemies")) {
+            object(enemy, "id", "name", "hp", "mp", "attack", "defense", "speed", "skills", "aiTarget");
+            String e = p + "enemy." + id(require(enemy, "id")) + ".";
+            strings(enemy, e, "name");
+            integers(enemy, e, "hp", "mp", "attack", "defense", "speed");
+            if (enemy.has("skills")) {
+                put(e + "skills", ids(require(enemy, "skills")));
+            }
+            if (enemy.has("aiTarget")) {
+                strings(enemy, e, "aiTarget");
             }
         }
     }
