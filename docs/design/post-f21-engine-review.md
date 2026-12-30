@@ -59,3 +59,7 @@ base b25d0ed68c8e61eb41ca40b174da924da7a8b2ba，head cff8709119323d7d99f01438bce
 ## F22 研究启动
 
 非线性任务已进入[设计和隔离原型](f22-nonlinear-tasks.md)。多阶段战斗和复合武学仍未排期。
+
+## F23 多阶段战斗
+
+[研究、实施与实测](f23-multi-stage-battles.md) 见 §1–8。已接入引擎并在隔离内容验证，正式剧情未启用。复合武学仍保留为候选。

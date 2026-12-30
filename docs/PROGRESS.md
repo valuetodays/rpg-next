@@ -10,7 +10,13 @@ Updated: 2026-12-29
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F22.06 自动化工程验收完成
+## 当前交接 · F23 多阶段战斗隔离工程验收
+
+F23.00–05 [PR #344](https://github.com/valuetodays/rpg-next/pull/344) 已合并，[PR CI #923](https://github.com/valuetodays/rpg-next/actions/runs/52651811219) 与独立 [Main CI #924](https://github.com/valuetodays/rpg-next/actions/runs/52652628930) FULL SUCCESS。main 71f4c10227cfd42c70c0a7038c23fb1dbab2d703。两轮各 181 XML、899/899（Core 399、GDX 500），零失败、错误及跳过。保留 #914 全部 874 个标识，合计新增 25 项。F15 205 行、F21 九组基线未变。Unicode 自检通过，桌面缺少 WGL/OpenGL 驱动，BLOCKED_ENVIRONMENT。未进行玩家验收。
+
+用户确认致死越阈值必进下一形态、超额伤害不带入，换形和增援结束本轮，下一轮全队重选，按阶段配置恢复与清除。多阶段战斗仅在隔离内容启用。详见 docs/design/f23-multi-stage-battles.md §8。正式 v22、综合试玩版、M0、存档格式及延期项保持不变。
+
+## 历史交接 · F22.06 自动化工程验收完成
 
 F22.06 [PR #340](https://github.com/valuetodays/rpg-next/pull/340) 已合并，[PR CI #913](https://github.com/valuetodays/rpg-next/actions/runs/52532014211) 与独立 [Main CI #914](https://github.com/valuetodays/rpg-next/actions/runs/52533016063) FULL SUCCESS。main `d1613f24a49f120a03b96a8428ed6583a15c24bf`。两轮各 178 XML、874/874（Core 377、GDX 497），零失败、错误及跳过。保留 #910 全部 871 个标识，新增 3 项。F15 205 行排序后相同，F21 九组输出保持一致。Unicode 自检通过，桌面启动因 WGL/OpenGL 缺失而 BLOCKED_ENVIRONMENT，未进行玩家验收。
 
