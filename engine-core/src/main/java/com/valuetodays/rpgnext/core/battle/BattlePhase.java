@@ -2,6 +2,7 @@ package com.valuetodays.rpgnext.core.battle;
 
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Entry;
 import com.valuetodays.rpgnext.core.battle.CombatantDefinition.Side;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -48,12 +49,14 @@ public record BattlePhase(String id, Trigger trigger, String target, int percent
 
     public static void validate(List<Entry> initial, List<BattlePhase> phases) {
         var party = new HashSet<String>();
-        var possible = new HashSet<String>();
+        var possible = new HashMap<String, String>();
+        var removedBy = new HashMap<String, String>();
         for (var entry : initial) {
             if (entry.definition().side() == Side.PARTY) {
                 party.add(entry.definition().id());
             } else if (entry.hp() > 0) {
-                possible.add(entry.definition().id());
+                String id = entry.definition().id();
+                possible.put(id, "enemy." + id + ".id");
             }
         }
         var ids = new HashSet<String>();
@@ -61,16 +64,26 @@ public record BattlePhase(String id, Trigger trigger, String target, int percent
             if (!ids.add(phase.id())) {
                 throw new IllegalArgumentException("Repeated phase: " + phase.id());
             }
-            if (phase.trigger() != Trigger.CLEAR && !possible.contains(phase.target())) {
-                throw new IllegalArgumentException(phase.id() + ": unknown threshold target " + phase.target());
+            String path = "phase." + phase.id() + ".";
+            if (phase.trigger() != Trigger.CLEAR && !possible.containsKey(phase.target())) {
+                String reason = removedBy.getOrDefault(phase.target(), "not introduced before this phase");
+                throw new IllegalArgumentException(path + "target: " + phase.id() + ": unknown threshold target "
+                    + phase.target() + " (" + reason + ")");
             }
             if (phase.trigger() != Trigger.ADD) {
+                String reason = "removed by " + phase.trigger() + " phase " + phase.id();
+                for (String id : possible.keySet()) {
+                    removedBy.put(id, reason);
+                }
                 possible.clear();
             }
             for (var entry : phase.enemies()) {
                 String enemy = entry.definition().id();
-                if (party.contains(enemy) || !possible.add(enemy)) {
-                    throw new IllegalArgumentException(phase.id() + ": combatant collision " + enemy);
+                String location = path + "enemy." + enemy + ".id";
+                String previous = party.contains(enemy) ? "party member " + enemy : possible.putIfAbsent(enemy, location);
+                if (previous != null) {
+                    throw new IllegalArgumentException(location + ": combatant collision " + enemy
+                        + " (conflicts with " + previous + ")");
                 }
             }
         }
