@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** UTF-8 test scripts. The script has no file, state mutation or arbitrary code primitives. */
 public final class StoryReplay {
     private static final Map<String, Integer> ARITY = Map.ofEntries(
-        Map.entry("retrySave", 0), Map.entry("retryLoad", 0), Map.entry("defeat", 1), Map.entry("escape", 1),
+        Map.entry("retrySave", 0), Map.entry("retryLoad", 0), Map.entry("defeat", 1), Map.entry("escape", 1), Map.entry("escapeAfter", 2),
         Map.entry("battleDelta", 3), Map.entry("forcedBattle", 3), Map.entry("forcedDefeat", 4),
         Map.entry("vitals", 4), Map.entry("knows", 3), Map.entry("poisoned", 2),
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
@@ -172,11 +172,13 @@ public final class StoryReplay {
                             "Defeat phases");
                         acknowledgeDefeat(game);
                     }
-                    case "battle", "escape", "forcedBattle" -> {
+                    case "battle", "escape", "escapeAfter", "forcedBattle" -> {
                         assertEquals(GameSession.Mode.BATTLE, game.mode());
                         assertEquals(a[1], game.runtime().battleRequest().encounterId());
                         boolean forced = a[0].equals("forcedBattle");
-                        audit = BattleAudit.resolve(p, a[1], a[0].equals("escape"),
+                        boolean delayed = a[0].equals("escapeAfter");
+                        audit = BattleAudit.resolve(p, a[1], delayed || a[0].equals("escape"),
+                            delayed ? BattleAudit.escapePlan(a[2]) : List.of(),
                             forced ? BattleSimulation.Policy.valueOf(a[2]) : null,
                             forced ? Integer.parseInt(a[3]) : 0);
                     }
@@ -292,7 +294,6 @@ public final class StoryReplay {
         }
 
         private static void escape(GameSession game) {
-            assertTrue(game.battle().escapeAllowed(), "Escape disabled");
             var commands = new ArrayList<BattleEngine.Command>();
             for (var id : game.battle().awaitingCommands()) {
                 if (commands.isEmpty()) {
@@ -307,6 +308,39 @@ public final class StoryReplay {
             assertTrue(game.pendingDrops().isEmpty());
         }
 
+        private static void advance(ChapterOnePlaythroughTest.Playthrough p, BattleSimulation.Policy policy) {
+            var game = p.game;
+            var battle = game.battle();
+            game.resolveRound(BattleSimulation.commands(battle, policy));
+            var transition = battle.pendingTransition();
+            if (transition != null) {
+                assertFalse(game.canSave());
+                assertNull(game.reward());
+                assertTrue(game.pendingDrops().isEmpty());
+                p.phaseTrace.add(transition.phaseId() + "@" + transition.round());
+                game.confirmBattlePhase(transition);
+            }
+        }
+
+        private static List<BattleSimulation.Policy> escapePlan(String sequence) {
+            var names = sequence.split(",", -1);
+            if (names.length >= BattleSimulation.MAX_ROUNDS) {
+                throw new IllegalArgumentException("Reserve one round for escape");
+            }
+            var plan = new ArrayList<BattleSimulation.Policy>();
+            for (var name : names) {
+                if (name.isBlank()) {
+                    throw new IllegalArgumentException("Empty strategy at round " + (plan.size() + 1));
+                }
+                var policy = BattleSimulation.Policy.valueOf(name);
+                if (policy == BattleSimulation.Policy.ESCAPE_PROBE_V1) {
+                    throw new IllegalArgumentException("Escape belongs to the final round");
+                }
+                plan.add(policy);
+            }
+            return List.copyOf(plan);
+        }
+
         private static void forced(ChapterOnePlaythroughTest.Playthrough p, String encounterId,
                                    BattleSimulation.Policy policy, int limit, BattleEngine.Result expected) {
             var game = p.game;
@@ -318,15 +352,7 @@ public final class StoryReplay {
             }
             p.phaseTrace.clear();
             while (battle.result() == BattleEngine.Result.ONGOING && battle.round() < limit) {
-                game.resolveRound(BattleSimulation.commands(battle, policy));
-                var transition = battle.pendingTransition();
-                if (transition != null) {
-                    assertFalse(game.canSave());
-                    assertNull(game.reward());
-                    assertTrue(game.pendingDrops().isEmpty());
-                    p.phaseTrace.add(transition.phaseId() + "@" + transition.round());
-                    game.confirmBattlePhase(transition);
-                }
+                advance(p, policy);
             }
             String end = battle.result() == BattleEngine.Result.ONGOING ? "TIMEOUT" : battle.result().name();
             String trace = encounterId + " policy=" + policy + " end=" + end + " rounds=" + battle.round()
@@ -338,6 +364,7 @@ public final class StoryReplay {
         }
 
         static BattleAudit resolve(ChapterOnePlaythroughTest.Playthrough p, String encounterId, boolean escaping,
+                                   List<BattleSimulation.Policy> plan,
                                    BattleSimulation.Policy policy, int limit) {
             var game = p.game;
             var ids = game.battle().combatants().stream()
@@ -345,7 +372,18 @@ public final class StoryReplay {
                 .map(v -> v.definition().id()).toList();
             var before = snapshot(game, ids, true);
             if (escaping) {
+                assertTrue(game.battle().escapeAllowed(), "Escape disabled");
+                p.phaseTrace.clear();
+                for (var turn : plan) {
+                    advance(p, turn);
+                    assertEquals(BattleEngine.Result.ONGOING, game.battle().result(),
+                        "Battle ended before escape at round " + game.battle().round());
+                }
                 escape(game);
+                if (!plan.isEmpty()) {
+                    System.out.println("ESCAPE_AFTER " + encounterId + " round=" + game.battle().round()
+                        + " phases=" + p.phaseTrace + " plan=" + plan);
+                }
             } else if (policy != null) {
                 try {
                     forced(p, encounterId, policy, limit, BattleEngine.Result.VICTORY);
@@ -381,7 +419,7 @@ public final class StoryReplay {
             expected.forEach((id, member) -> assertEquals(member, game.characterByIdentity(id).orElseThrow(), id));
             var settled = snapshot(game, ids, false);
             p.observe("");
-            return new BattleAudit(escaping ? List.of() : List.copyOf(p.phaseTrace), ids, before, terminal, settled, null);
+            return new BattleAudit(List.copyOf(p.phaseTrace), ids, before, terminal, settled, null);
         }
 
         BattleAudit afterDrain(GameSession game) {
