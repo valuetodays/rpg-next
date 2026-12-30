@@ -719,3 +719,9 @@ storyAudit 输出 STORY_BATTLE_RISK，剧情浏览器的复查页可定位事件
 - 出现 unknown threshold target 时，从初始阵容按顺序检查前一阶段是否已替换目标。修正后重新加载整个内容包并核对 battlePhases。
 
 上述路径按规则 ID 或原数组位置定位。JSON 类型错误会带分类文件路径，核心规则错误使用扁平键。
+
+## F23.15 战斗 ID 冲突排查
+
+- 敌人不能使用主角或任意已定义同伴的 ID，即使同伴尚未入队。对照错误中的敌人路径与成长配置 hero.id 或 companions[0].id 等位置，数组下标从 0 开始。多场遭遇同时与名册冲突时，按遭遇 ID 排序报告首项。
+- ADD 仍保留原阵容，若新敌人与已有敌人 ID 相同，检查 conflicts with 后面的原始位置。REPLACE 和 CLEAR 移除旧阵容后，新阵容可重新使用原敌人 ID。
+- 阈值目标报 not introduced before this phase 时，检查拼写及定义顺序。报 removed by 时，检查提示中的替换或清场阶段，改为引用当前阵容中的敌人。加载检查只验证配置关系，不能保证实战中敌人仍然存活。

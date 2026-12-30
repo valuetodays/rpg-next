@@ -83,22 +83,39 @@ public record BattleContent(GrowthDefinition heroGrowth, Map<String, Encounter> 
         if (companions.size() >= MAX_ROSTER) {
             throw new IllegalArgumentException("Character roster exceeds " + MAX_ROSTER);
         }
-        var ids = new HashSet<String>();
+        var roster = new HashMap<String, String>();
         requireCharacterId(heroGrowth.id());
-        ids.add(heroGrowth.id());
+        roster.put(heroGrowth.id(), "hero.id");
         var flags = new HashSet<String>();
-        for (var companion : companions) {
-            requireCharacterId(companion.growth().id());
-            if (!ids.add(companion.growth().id()) || !flags.add(companion.membershipFlag())) {
+        for (int index = 0; index < companions.size(); index++) {
+            var companion = companions.get(index);
+            String id = companion.growth().id();
+            requireCharacterId(id);
+            if (roster.putIfAbsent(id, "companions[" + index + "].id") != null
+                || !flags.add(companion.membershipFlag())) {
                 throw new IllegalArgumentException("Duplicate companion or membership flag");
             }
         }
         if (hero.definition().side() != Side.PARTY || !hero.definition().playerControlled() || hero.hp() <= 0) {
             throw new IllegalArgumentException("Invalid initial hero");
         }
-        for (var encounter : encounters.values()) {
-            if (encounter.allEnemies().anyMatch(e -> ids.contains(e.definition().id()))) {
-                throw new IllegalArgumentException("Enemy and hero ID collision");
+        // Map.copyOf does not preserve declaration order. Keep the first diagnostic reproducible.
+        for (String id : encounters.keySet().stream().sorted().toList()) {
+            var encounter = encounters.get(id);
+            String path = "encounter." + id + ".";
+            checkRoster(path, encounter.enemies(), roster);
+            for (var phase : encounter.phases()) {
+                checkRoster(path + "phase." + phase.id() + ".", phase.enemies(), roster);
+            }
+        }
+    }
+
+    private static void checkRoster(String path, List<Entry> enemies, Map<String, String> roster) {
+        for (var enemy : enemies) {
+            String id = enemy.definition().id();
+            String source = roster.get(id);
+            if (source != null) {
+                throw new IllegalArgumentException(path + "enemy." + id + ".id: conflicts with " + source);
             }
         }
     }
