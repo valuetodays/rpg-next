@@ -698,3 +698,9 @@ storyAudit 输出 STORY_BATTLE_RISK，剧情浏览器的复查页可定位事件
 这些提示不阻止加载。涉及主线写入时，检查替代入口、能否先支出和实际任务进度。when 分支未展开求解。
 
 重放脚本中的 `forcedBattle ambush SKILL_PROBE_V1 8` 表示当前不可逃跑的 ambush 必须在 8 轮内取胜。轮数范围 1–1000，阶段确认不另占一轮。策略取 BattleSimulation.Policy，例如 BASIC_V1、SKILL_PROBE_V1、TACTICAL_V1。可紧跟 battlePhases、battleDelta 和 drain，再经 saveReload 进入下一场。TIMEOUT 表示预算耗尽，DEFEAT 表示实际战败。两者都不能单独证明所有玩家策略均失败。该指令只在开发重放中使用。
+
+## F23.09 指定策略的战败重放
+
+`forcedDefeat ambush SKILL_PROBE_V1 2 reinforce@1` 要求当前不可逃跑的 ambush 用指定策略在第 2 轮战败，且只在第 1 轮确认了 reinforce。轮次为 1–1000 的精确值，既是执行上限，也须与实际战败轮相同。阶段按确认顺序以英文逗号连接，无阶段写 `-`。策略和轮次计算与 forcedBattle 相同。
+
+在进入遭遇前执行 retrySave。失败匹配后自动核对无奖励、确认回标题，此时只允许 mode 和 retryLoad，脚本须读档才能继续。可重新进入同一遭遇并用 forcedBattle 核对另一种策略。提前死亡、胜利、超时、阶段不符均使脚本失败。此指令仅用于开发重放，不写入剧情配置。

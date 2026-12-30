@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public final class StoryReplay {
     private static final Map<String, Integer> ARITY = Map.ofEntries(
         Map.entry("retrySave", 0), Map.entry("retryLoad", 0), Map.entry("defeat", 1), Map.entry("escape", 1),
-        Map.entry("battleDelta", 3), Map.entry("forcedBattle", 3),
+        Map.entry("battleDelta", 3), Map.entry("forcedBattle", 3), Map.entry("forcedDefeat", 4),
         Map.entry("vitals", 4), Map.entry("knows", 3), Map.entry("poisoned", 2),
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
@@ -159,15 +159,18 @@ public final class StoryReplay {
                         assertEquals(GameSession.Mode.BATTLE, game.mode());
                         assertEquals(a[1], game.runtime().battleRequest().encounterId());
                         p.resolveFight(false);
-                        assertNull(game.reward());
-                        assertTrue(game.pendingDrops().isEmpty());
-                        game.acknowledgeBattle();
-                        assertEquals(GameSession.Mode.TITLE, game.mode());
-                        assertNull(game.runtime());
-                        assertNull(game.battle());
-                        assertTrue(game.characters().isEmpty());
-                        assertTrue(game.bag().counts().isEmpty());
-                        assertEquals(0L, game.silver());
+                        acknowledgeDefeat(game);
+                    }
+                    case "forcedDefeat" -> {
+                        assertEquals(GameSession.Mode.BATTLE, game.mode());
+                        assertEquals(a[1], game.runtime().battleRequest().encounterId());
+                        int round = Integer.parseInt(a[3]);
+                        BattleAudit.forced(p, a[1], BattleSimulation.Policy.valueOf(a[2]), round,
+                            BattleEngine.Result.DEFEAT);
+                        assertEquals(round, game.battle().round(), "Defeat round");
+                        assertEquals(a[4], p.phaseTrace.isEmpty() ? "-" : String.join(",", p.phaseTrace),
+                            "Defeat phases");
+                        acknowledgeDefeat(game);
                     }
                     case "battle", "escape", "forcedBattle" -> {
                         assertEquals(GameSession.Mode.BATTLE, game.mode());
@@ -253,6 +256,20 @@ public final class StoryReplay {
         System.out.println("F13_REPLAY " + name + " steps=" + count + " map=" + p.map());
     }
 
+    private static void acknowledgeDefeat(GameSession game) {
+        assertEquals(BattleEngine.Result.DEFEAT, game.battle().result());
+        assertFalse(game.canSave());
+        assertNull(game.reward());
+        assertTrue(game.pendingDrops().isEmpty());
+        game.acknowledgeBattle();
+        assertEquals(GameSession.Mode.TITLE, game.mode());
+        assertNull(game.runtime());
+        assertNull(game.battle());
+        assertTrue(game.characters().isEmpty());
+        assertTrue(game.bag().counts().isEmpty());
+        assertEquals(0L, game.silver());
+    }
+
     /** Read the engine before acknowledgement clears it. Never infer drops from net bag change. */
     private record BattleAudit(List<String> phases, List<String> ids, Map<String, Long> before, Map<String, Long> terminal,
                                Map<String, Long> settled, Map<String, Long> followup) {
@@ -291,7 +308,7 @@ public final class StoryReplay {
         }
 
         private static void forced(ChapterOnePlaythroughTest.Playthrough p, String encounterId,
-                                   BattleSimulation.Policy policy, int limit) {
+                                   BattleSimulation.Policy policy, int limit, BattleEngine.Result expected) {
             var game = p.game;
             var battle = game.battle();
             assertFalse(battle.escapeAllowed(), "Expected a non-escapable encounter");
@@ -314,8 +331,8 @@ public final class StoryReplay {
             String end = battle.result() == BattleEngine.Result.ONGOING ? "TIMEOUT" : battle.result().name();
             String trace = encounterId + " policy=" + policy + " end=" + end + " rounds=" + battle.round()
                 + " phases=" + p.phaseTrace;
-            if (battle.result() != BattleEngine.Result.VICTORY) {
-                throw new AssertionError(trace);
+            if (battle.result() != expected) {
+                throw new AssertionError(trace + " expected=" + expected);
             }
             System.out.println("FORCED_BATTLE " + trace);
         }
@@ -331,7 +348,7 @@ public final class StoryReplay {
                 escape(game);
             } else if (policy != null) {
                 try {
-                    forced(p, encounterId, policy, limit);
+                    forced(p, encounterId, policy, limit, BattleEngine.Result.VICTORY);
                 } catch (AssertionError failure) {
                     throw new AssertionError(failure.getMessage() + " before=" + before
                         + " terminal=" + snapshot(game, ids, true), failure);
