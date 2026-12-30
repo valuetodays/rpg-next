@@ -183,13 +183,6 @@ final class StoryDiagnosis {
 
     static List<String> front(GameSession game, TilePosition target) {
         var r = game.runtime();
-        var positions = r.movement().positions();
-        var actor = positions.entrySet().stream().filter(e -> target.equals(e.getValue()))
-            .map(Map.Entry::getKey).findFirst().orElse(null);
-        var fact = new TriggerFact.Interaction(r.mapLoadId(), "player", positions.get("player"), target, actor);
-        var candidates = EventMatcher.candidates(r.map(), fact);
-        var branches = StoryPreview.actorBranches(candidates, fact);
-        var eligible = StoryPreview.eligible(r, fact, resources(game));
         var rows = new ArrayList<String>();
         if (game.mode() == GameSession.Mode.BATTLE) {
             var battle = game.battle();
@@ -202,7 +195,15 @@ final class StoryDiagnosis {
                     + " statuses=" + new TreeSet<>(actorView.statuses()) + " expiry=" + new TreeMap<>(actorView.statusExpiry())
                     + " modifiers=" + new TreeMap<>(actorView.modifiers()));
             }
+            return rows;
         }
+        var positions = r.movement().positions();
+        var actor = positions.entrySet().stream().filter(e -> target.equals(e.getValue()))
+            .map(Map.Entry::getKey).findFirst().orElse(null);
+        var fact = new TriggerFact.Interaction(r.mapLoadId(), "player", positions.get("player"), target, actor);
+        var candidates = EventMatcher.candidates(r.map(), fact);
+        var branches = StoryPreview.actorBranches(candidates, fact);
+        var eligible = StoryPreview.eligible(r, fact, resources(game));
         var flags = r.progress().flags();
         for (var task : game.conditionResources().storyFacts().tasks().values().stream()
                 .filter(t -> t.plan() != null).sorted(java.util.Comparator.comparing(t -> t.id())).toList()) {
