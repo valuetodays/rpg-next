@@ -89,3 +89,23 @@ M05/warehouse_battle_none -=40 tail=34
 - 每个事件只写一次，逐行覆盖全部顶层动作。名称用英文字母、数字、下划线，长度为正整数。每个同名段至少出现在两个事件中，各自长度相同，在一个事件中只出现一次。`-=N` 显式略过 N 个独有动作。未知事件、单边段、重复、未覆盖或越界都会拒绝，避免提示错误的动作位置。
 - 对同名段内的同一偏移按动作值分组。并行或选择整体算一个顶层动作。不同组报告段名、段内序号、各事件真实动作号与动作值。例如 `SEGMENT ending#1` 对应两条单线索的第 47 步、双线索的第 53 步和无线索的第 41 步。所有序号从 1 开始。
 - 与原 storyDiff 一样，差异供复核，DIFF_ROWS 给出不同位置的数量。结果为零只说明所列对应段的解析值相同。触发条件、角色是否在场、实际分派、道具是否入账等仍由原审计和重放验证。布局文件属于开发工具，不加入正式内容包。
+
+## 7. F25.01 自动化工程验收
+
+[研究文档 PR #389](https://github.com/valuetodays/rpg-next/pull/389) 的 [#1016](https://github.com/valuetodays/rpg-next/actions/runs/52949226633)、[#1017](https://github.com/valuetodays/rpg-next/actions/runs/52949539647) 均为 DOCS，核对计划、审计和必需检查。
+
+[PR #390](https://github.com/valuetodays/rpg-next/pull/390) 的 PR CI [#1018](https://github.com/valuetodays/rpg-next/actions/runs/52949668741) 与独立 Main CI [#1019](https://github.com/valuetodays/rpg-next/actions/runs/52950660440) 均 FULL SUCCESS。代码基线 `c978d2c90cb66251817d4763731333af49c6b60c`。每轮 200 份 XML，1008/1008（Core 419、GDX 589），零失败、错误和跳过。保留 #1013 全部 1004 个测试标识并新增 4 项。按模块、类、用例名排序，每行制表符分隔、LF 结束，两轮标识 SHA-256 均为 `cc9b92c334461203530c0a711a8bbc26e36a2ff007be6f7f7d1bc70a01304ea4`。
+
+- 两轮 StorySegmentsTest 四项通过。内置 v22 和临时组装的 chapter-01-integrated-01 均 DIFF_ROWS=0。隔离副本只改说话人、道具样式和提交字段时得到 ending 段的第 1、32、34 步。药铺核对对白只改一条线时定位 both#49 与 pharmacy#45，同步修改后清零。独有段略过、错误布局拒绝及输入文件未被工具改写的断言通过。测试直接调用 Java 入口，未将此计为另行手工运行 Gradle 命令。
+- 重新核对主线 #989、#994、#996、#1013、本轮的 XML，用例标识逐组包含前一组，979 → 984 → 987 → 1004 → 1008。F15 的 205 行和 F21 九组均通过原检查器。两轮相对 #1013 的 30 组战斗与剧情工具输出一致，含阶段状态与综合战败、逃跑重放。PR 和 Main 之间另计新增分段工具后，31 组输出一致。比较时去掉 START、END 计时行，归一化 JUnit 临时目录编号，按行排序保留重复次数。
+- PR base `b70c787b3009af8325d841b4775a32951ced5294`，head `1f9009ce35fa4138d573cbd6f60eafcaef71e0d9`，预合并 checkout `dafc8f2beeb73ebff984ef68fa9a64fc46d782d5`。独立 push 的 base 相同，head 和 checkout 均为上述代码基线。两次范围均为七个文件。计划、五阶段、隔离检查、审计和最终 build 通过，审计零错误。逐件核对运行归属、大小、SHA-256 与 ZIP 完整性。内容和原生更新回退通过。
+- Chrome DOM 与 Unicode 自检通过。Windows 两条路径启动均因 WGL/OpenGL 不可用而 BLOCKED_ENVIRONMENT。未进行实机目视或玩家验收。未修改生产 Java、正式内容、玩法、工作流或 Ruleset。
+
+| 制品 | PR #1018 | Main #1019 |
+| --- | ---: | ---: |
+| test-reports | 18322524895 | 18325125098 |
+| ci-scope-plan | 18321774995 | 18323473914 |
+| ci-scope-audit | 18324455943 | 18324051749 |
+| desktop-evidence | 18323003615 | 18323712919 |
+| content-update-evidence | 18323901445 | 18322829144 |
+| native-content-evidence | 18324050771 | 18323687883 |
