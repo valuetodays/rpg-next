@@ -26,7 +26,7 @@ public final class StoryReplay {
         Map.entry("battleCauses", 1), Map.entry("saveReload", 0),
         Map.entry("state", 2), Map.entry("var", 2), Map.entry("map", 1), Map.entry("mode", 1), Map.entry("flag", 2), Map.entry("actor", 2),
         Map.entry("bag", 2), Map.entry("equip", 2), Map.entry("silver", 1), Map.entry("party", 2),
-        Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("pending", 2), Map.entry("task", 2), Map.entry("complete", 1), Map.entry("transaction", 2));
+        Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("routeCheck", 3), Map.entry("pending", 2), Map.entry("task", 2), Map.entry("complete", 1), Map.entry("transaction", 2));
 
     static List<String> sample() throws Exception {
         try (var in = Objects.requireNonNull(StoryReplay.class.getResourceAsStream("/f13/kite.story"))) {
@@ -252,6 +252,12 @@ public final class StoryReplay {
                         var trace = StoryDiagnosis.latestTransaction(game, a[1]);
                         assertNotNull(trace, "No terminal transaction trace on current map load");
                         assertEquals(expected, trace.outcome());
+                    }
+                    case "routeCheck" -> {
+                        var result = StoryRouteCheck.inspect(game, a[1]);
+                        System.out.println("ROUTE_CHECK " + p.map() + "/" + a[1] + " " + result);
+                        assertEquals(a[2], result.code(), result::toString);
+                        assertEquals(a[3], result.key(), result::toString);
                     }
                     case "scan" -> {
                         assertTrue(game.canSave(), "Expected stable state");

@@ -371,7 +371,7 @@ class StoryVerificationTest {
         return stagedPack(pack, false);
     }
 
-    private static String stagedPack(Path pack, boolean explicitStart) throws Exception {
+    static String stagedPack(Path pack, boolean explicitStart) throws Exception {
         StoryContentBundle.exportBundled(pack);
         Path file = pack.resolve("content/chapter-01-map-content.properties");
         String source = Files.readString(file).replace("story.tasks=", "story.tasks=probe,");
