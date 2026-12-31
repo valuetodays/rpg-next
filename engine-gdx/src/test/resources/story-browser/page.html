@@ -35,6 +35,15 @@ summary{font-weight:600;cursor:pointer}.card{padding:16px;margin:12px 0}.card h3
 .step{display:grid;grid-template-columns:54px minmax(0,1fr);gap:9px}.step.line b{color:var(--jade)}.line{background:#fbfaf2}
 .command{color:var(--faint);font-size:13px}.warn,.miss{color:#94431e;background:#fff1e0}.warn{padding:8px 12px;border-left:3px solid #c67c44}
 #audit .row{grid-template-columns:110px 1fr}progress{accent-color:var(--jade);width:34%;height:10px}label{cursor:pointer}input{accent-color:var(--jade)}
+.replay{border:1px solid #c9dcd2;border-left:4px solid var(--jade);padding:14px 16px;margin-top:16px;border-radius:8px}
+.replay h3,.replay p{margin:0 0 6px}.runline,.locator{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.runline{background:#153c35;color:#f4fcf7;padding:9px 12px;border-radius:6px;margin:5px 0 10px;font-size:14px;justify-content:space-between}
+.replay code{font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+.replay button{font-size:13px;padding:4px 9px;border:1px solid #b8d0c5;border-radius:5px}.runline button:hover{color:#ffe0ab}
+.locator{margin-top:10px}.locator input{width:5em;border:1px solid var(--rule);border-radius:4px;padding:3px}
+.replay ol{font:14px/1.7 ui-monospace,Consolas,monospace;margin:10px 0 0;padding:8px 8px 8px 3.5em;background:#f4f6f1;max-height:19em;overflow:auto}
+.replay li{min-height:1.7em;padding-left:8px}.replay li::marker{color:var(--faint)}.milestone{background:#dcece3}
+.replay li[aria-current]{background:#fff0c8;box-shadow:inset 3px 0 #b8733e;color:#683508}
 @media(max-width:760px){#events,.edges,.row{grid-template-columns:1fr}aside{position:static}#list{min-height:0;max-height:165px}
 section,main,section:not(#events){padding:12px}nav{gap:14px;font-size:14px}.version{max-width:46%;font-size:11px;overflow-wrap:anywhere}h1{font-size:21px}.meta{grid-template-columns:66px 1fr}.step{grid-template-columns:39px minmax(0,1fr)}}
 </style></head>
@@ -47,7 +56,7 @@ const articles=new Map(all('article').map(a=>[a.dataset.event,a]));
 const rows=all('.entry').map(button=>{
   const article=articles.get(button.dataset.key);
   return {button,article,key:button.dataset.key,
-    text:[button.dataset.key,...Array.from(article.querySelectorAll('h2,.meta,.step'),n=>n.textContent)].join(' ').toLowerCase(),
+    text:[button.dataset.key,...Array.from(article.querySelectorAll('h2,.meta,.step,.replay summary'),n=>n.textContent)].join(' ').toLowerCase(),
     actors:Array.from(article.querySelectorAll('[data-actor]'),a=>a.dataset.actor)};
 });
 let active=null;
@@ -110,7 +119,23 @@ document.addEventListener('click',e=>{
     return;
   }
   const d=b.dataset;
-  if(d.tab){
+  if(b.classList.contains('select-run')){
+    const range=document.createRange();
+    range.selectNodeContents(b.closest('.runline').querySelector('code'));
+    const selection=window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  else if(b.classList.contains('go-line')){
+    const panel=b.closest('details'), input=panel.querySelector('input');
+    if(!input.reportValidity()){return}
+    const row=panel.querySelectorAll('li')[input.valueAsNumber-1];
+    if(!row){return}
+    panel.querySelector('li[aria-current]')?.removeAttribute('aria-current');
+    row.setAttribute('aria-current','location');
+    row.scrollIntoView({block:'center'});
+  }
+  else if(d.tab){
     go(d.tab);
   }
   else if(d.key||d.jump){

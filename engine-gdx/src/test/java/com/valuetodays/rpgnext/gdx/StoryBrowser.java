@@ -17,11 +17,29 @@ final class StoryBrowser {
     private final StoryContentBundle bundle;
     private final StoryIndex index;
     private final StoryCoverage coverage;
+    private final List<ReplayExample> examples;
     private final List<StoryAudit.Finding> findings;
     private final List<StoryAccess.Risk> risks;
     private final StringBuilder out = new StringBuilder();
 
     StoryBrowser(StoryContentBundle bundle, StoryIndex index, StoryCoverage coverage) {
+        this(bundle, index, coverage, List.of());
+    }
+
+    // Only this entry point binds examples. A copied revision or matching event ID is not provenance.
+    static StoryBrowser bundled(Path work) throws Exception {
+        var bundle = StoryContentBundle.load((Path) null);
+        var index = StoryIndex.from(bundle);
+        var coverage = StoryCoverage.run(bundle, index, work);
+        return new StoryBrowser(bundle, index, coverage, List.of(ReplayExample.values()));
+    }
+
+    StoryCoverage coverage() {
+        return coverage;
+    }
+
+    private StoryBrowser(StoryContentBundle bundle, StoryIndex index, StoryCoverage coverage, List<ReplayExample> examples) {
+        this.examples = examples;
         this.bundle = bundle;
         this.index = index;
         this.coverage = coverage;
@@ -74,7 +92,7 @@ final class StoryBrowser {
         }
     }
 
-    private void directory() {
+    private void directory() throws java.io.IOException {
         put("<section id='events'><aside><input id='q' type='search' aria-label='查找事件' placeholder='搜索事件、对白、标记…'>",
             "<select id='map' aria-label='地图'><option value=''>全部地图</option>");
         new TreeMap<>(bundle.chapter().views()).forEach((id, view) ->
@@ -111,7 +129,28 @@ final class StoryBrowser {
         };
     }
 
-    private void detail(StoryIndex.Node n) {
+    private void replay(ReplayExample example) throws java.io.IOException {
+        var lines = example.lines();
+        int start = ReplayExample.lineOf(lines, example.trigger);
+        int fight = ReplayExample.lineOf(lines, "battle " + example.encounter);
+        put("<div class='replay' data-example='", esc(example.id), "'><h3>重放样例 · ", esc(example.start),
+            "</h3><p>", esc(example.prerequisites), "</p>",
+            "<small>在仓库根目录运行 · 仅使用内置内容与临时存档</small>",
+            "<div class='runline'><code>", esc(example.command()), "</code>",
+            "<button type='button' class='select-run'>选中命令</button></div>",
+            "<details><summary>", esc(example.filename()), "　触发 L", String.valueOf(start),
+            " · 战斗 L", String.valueOf(fight), "</summary>",
+            "<div class='locator'><label>报错行 <input type='number' required min='1' max='", String.valueOf(lines.size()),
+            "' value='", String.valueOf(start), "'></label><button type='button' class='go-line'>定位</button>",
+            "<small>含注释及空行</small></div><ol>");
+        for (int i = 0; i < lines.size(); i++) {
+            put(i + 1 == start || i + 1 == fight ? "<li class='milestone'>" : "<li>",
+                "<code>", esc(lines.get(i)), "</code></li>");
+        }
+        put("</ol></details></div>");
+    }
+
+    private void detail(StoryIndex.Node n) throws java.io.IOException {
         var event = n.event();
         put("<article data-event='", esc(n.key()), "' hidden><small>", esc(n.map()), "　",
             esc(bundle.chapter().views().get(n.map()).name()), "　/　优先级 ", String.valueOf(event.priority()),
@@ -145,6 +184,11 @@ final class StoryBrowser {
             put("<b>完成路线</b><span>", esc(routes(coverage.rows(EVENT).get(n.key()))), "</span>");
         }
         put("</div>");
+        for (var example : examples) {
+            if (example.key.equals(n.key())) {
+                replay(example);
+            }
+        }
         findings.stream().filter(w -> w.event().equals(n.key())).forEach(w ->
             put("<p class='warn'>", esc(w.code()), "　", esc(w.detail()), "</p>"));
         put("<h3>标记追查</h3>");
@@ -364,10 +408,15 @@ final class StoryBrowser {
         try {
             boolean trial = args.length == 1 && args[0].equals("--f12-08");
             Path source = args.length == 0 || trial ? null : Path.of(args[0]).toRealPath();
-            var bundle = trial ? StoryCleanup.candidate(work.resolve("candidate")) : StoryContentBundle.load(source);
-            var index = StoryIndex.from(bundle);
-            var coverage = source == null ? StoryCoverage.run(bundle, index, work) : null;
-            var html = new StoryBrowser(bundle, index, coverage).render();
+            String html;
+            if (args.length == 0) {
+                html = bundled(work).render();
+            } else {
+                var bundle = trial ? StoryCleanup.candidate(work.resolve("candidate")) : StoryContentBundle.load(source);
+                var index = StoryIndex.from(bundle);
+                var coverage = trial ? StoryCoverage.run(bundle, index, work) : null;
+                html = new StoryBrowser(bundle, index, coverage).render();
+            }
             Path output = Path.of("engine-gdx/build/reports/story",
                 trial ? "f12-08.html" : source == null ? "index.html" : "external.html").toAbsolutePath().normalize();
             if (source != null && output.startsWith(source)) {
