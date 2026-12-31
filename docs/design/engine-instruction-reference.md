@@ -803,6 +803,28 @@ routeCheck probe_east3 CLEAR -
 
 首期面向单一 ACTOR 入口。CLEAR 不能保证后续演出、队伍变更、开关门或其他动作成功。应继续用 talk、drain、transaction、obstacleResult 和存读档核对实际结果。一次受阻也不代表整个任务无法完成。
 
+### F25.02 指定站位、交互预览与实际分派
+
+仅用于开发重放。在稳定、可存档的探索状态使用。坐标为当前地图的游戏格坐标，向上时 y 增大。运行[药铺完整脚本](../../engine-gdx/src/test/resources/f13/pharmacy-counter.story)可从第 04 个检查点重放接单、确认、采药、交付及读档。
+
+```bash
+./gradlew storyReplay --args="engine-gdx/src/test/resources/f13/pharmacy-counter.story"
+```
+
+下面是接单后回到药铺的一段。
+
+```text
+faceAt 11 8 UP
+saveReload
+frontCheck REGION q02_confirm,q02_deliver q02_confirm
+dispatchHere q02_confirm:COMPLETED,q02_deliver:CANCELLED
+flag q02_confirmed true
+```
+
+- `faceAt x y 方向` 使用原有通关寻路和实际方向输入走到玩家格，面向 UP、DOWN、LEFT 或 RIGHT。不会按交互键。目标格可以有演员，无法按指定朝向抵达时报告失败。
+- `frontCheck 分派类型 候选列表 当前可用列表` 只读。按当前朝向取前方一格。存在匹配的演员分支时为 ACTOR，只预览首个合格演员事件。仅有区域候选时为 REGION，无候选为 NONE。候选按优先级降序、同级 ID 升序，每个事件只出现一次。可用列表再考虑重复限制、条件和演员优先。列表用逗号分隔，空列表写 `-`。输出 FRONT_CHECK 包括实际站位、目标、演员和两张列表。
+- `dispatchHere 事件ID:终态,事件ID:终态` 从当前站位实际交互一次，沿用 drain 推进场景，按本次入队顺序核对每个执行编号的 COMPLETED、CANCELLED 或 FAILED。无入队写 `-`。区域候选中尚可重复的事件即使当前条件为假也能入队，执行前会重新检查，取消不消耗 ONCE。输出 DISPATCH_HERE。只适用于能在同一次地图加载内自动收尾的场景。跳图、中途进入战斗或商店、缺少必要跟踪记录都不能作为成功依据。需要手动选择分支的脚本继续用 talk、region 和 choose。
+
 ### F24.04 由事件详情查找内置重放
 
 在仓库根目录运行 `./gradlew storyBrowser`，打开输出的 index.html。搜索事件 ID 或样例文件名，点击“选中命令”后复制到终端。也可以直接运行下列命令。

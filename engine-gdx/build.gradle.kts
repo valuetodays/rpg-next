@@ -85,7 +85,7 @@ val verifyPlaytestIsolation by tasks.registering {
     inputs.file(archive)
     doLast {
         val tools = setOf("IsolatedDamageEngine", "DamagePairTest", "DamageStressTest", "DamageHorizonTest", "BattleTempoTest", "BossTempoTest", "PartyTempoTest", "EnemyTempoTest", "EnduranceTest", "DamageResearchTest", "IntegratedPlaytest", "PlaytestEntry", "PlaytestWindow", "PlaytestOverlay",
-            "BattleSimulation", "BattleSimulationTest", "BattleObservations", "BattleObservationsTest", "BattleSim", "BattleSimTest", "StoryDiff", "StorySegments", "StorySegmentsTest", "StoryBindings", "StoryCompatibility", "StoryVerificationTest", "StoryDiagnosis", "StoryReplay", "StoryTimeline", "StoryAuthorTest", "StoryPreview", "StoryIndex", "StoryAudit", "StoryAccess", "StoryCleanup", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
+            "BattleSimulation", "BattleSimulationTest", "BattleObservations", "BattleObservationsTest", "BattleSim", "BattleSimTest", "StoryDiff", "StorySegments", "StorySegmentsTest", "StoryBindings", "StoryCompatibility", "StoryVerificationTest", "StoryDiagnosis", "StoryInteraction", "StoryInteractionTest", "StoryReplay", "StoryTimeline", "StoryAuthorTest", "StoryPreview", "StoryIndex", "StoryAudit", "StoryAccess", "StoryCleanup", "StoryCoverage", "StoryBrowser", "EventInspector", "GridInspector", "PlaytestAudit", "ChapterOnePlaythroughTest",
             "DebugWalkLauncher", "DebugRoomLauncher")
         ZipFile(archive.get().asFile).use { jar ->
             val leaks = jar.entries().asSequence().map { it.name }.filter { path ->

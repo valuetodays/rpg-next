@@ -3389,7 +3389,14 @@ class ChapterOnePlaythroughTest {
             return value.tiles();
         }
 
-        private void interact() {
+        void faceAt(TilePosition origin, Direction facing) {
+            // Allow occupied targets so the real actor/region policy decides what happens on E.
+            approach(Set.of(front(origin, facing)), false, true, facing);
+            assertEquals(origin, player());
+            assertEquals(facing, game.runtime().facing("player"));
+        }
+
+        void interact() {
             release();
             update(0, new RuntimeCoordinator.Input(null, null, true, false, List.of()));
         }
@@ -3403,7 +3410,7 @@ class ChapterOnePlaythroughTest {
             update(STEP, new RuntimeCoordinator.Input(direction, null, false, false, List.of()));
         }
 
-        private static TilePosition front(TilePosition tile, Direction facing) {
+        static TilePosition front(TilePosition tile, Direction facing) {
             return switch (facing) {
                 case LEFT -> new TilePosition(tile.x() - 1, tile.y());
                 case RIGHT -> new TilePosition(tile.x() + 1, tile.y());
