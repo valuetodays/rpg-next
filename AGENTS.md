@@ -8,7 +8,15 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F23.23 多阶段战斗自动化工程验收完成
+## Current handoff · F24.00–01 完成战后中断与重入研究
+
+[PR #381](https://github.com/valuetodays/rpg-next/pull/381) 的 PR CI [#999](https://github.com/valuetodays/rpg-next/actions/runs/52907120976) 和独立 Main CI [#1000](https://github.com/valuetodays/rpg-next/actions/runs/52908018672) 均 FULL SUCCESS。代码基线 `3bddd818ea02b58f407a9951480adbb37189d396`。每轮 197 XML、992/992（Core 419、GDX 573），零失败、错误和跳过。保留 #996 全部 987 个测试标识，新增 5 项。F15 的 205 行、F21 九组与既有 F23 输出保持一致。
+
+外置隔离包复现 ONCE 事件胜利后取消或最终守卫拒绝，重入再胜可再次获得奖励。正式 v22 五个战斗入口尚未发现相同路径。下一步待用户确定重入与领奖规则。本批仅新增测试与文档，正式内容、chapter-01-integrated-01、M0 和存档格式未变。Unicode 自检通过，桌面 BLOCKED_ENVIRONMENT，玩家集中验收暂缓。
+
+[实验、边界和验收制品](docs/design/f24-post-battle-reentry.md)
+
+## Historical handoff · F23.23 多阶段战斗自动化工程验收完成
 
 F23.21 [#378](https://github.com/valuetodays/rpg-next/pull/378) 的 #993 / #994 均 FULL SUCCESS，984/984。F23.22 [#379](https://github.com/valuetodays/rpg-next/pull/379) 的 [PR CI #995](https://github.com/valuetodays/rpg-next/actions/runs/52885286242) 和独立 [Main CI #996](https://github.com/valuetodays/rpg-next/actions/runs/52886247845) 均 FULL SUCCESS，代码基线 `09c3c8d8883bf26ac347d05a89bd1acbec6dd3b8`。两轮各 196 XML、987/987（Core 419、GDX 568），零失败、错误和跳过。F23 共 21 组 FULL，复核 #914 以来全部标识，净增 113 项。F15 的 205 行、F21 九组和既有 F23 实验保持一致。
 
