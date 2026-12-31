@@ -10,7 +10,15 @@ Updated: 2026-12-31
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F24.00–01 完成战后中断与重入研究
+## 当前交接 · F24.02 一次性战斗首胜结算完成自动化工程验收
+
+[PR #383](https://github.com/valuetodays/rpg-next/pull/383) 的 PR CI [#1004](https://github.com/valuetodays/rpg-next/actions/runs/52925373990) 和独立 Main CI [#1005](https://github.com/valuetodays/rpg-next/actions/runs/52926394681) 均 FULL SUCCESS。代码基线 `ebb389344afd49416942827bdf97fc9aff8e47c8`。每轮 197 XML、996/996（Core 419、GDX 577），零失败、错误和跳过。保留 #1000 的 992 个测试标识，新增 4 项。F15 的 205 行、F21 九组及 F23 既有实验均与基线一致。
+
+ONCE 战后取消或失败可重入再战，经验、银两和掉落只结算首胜。重战保留实际战斗消耗。仅有已领奖且未完成的事件时写 v7，完成后沿用 ONCE 标记。正式 v22、chapter-01-integrated-01 和 M0 不变。Unicode 自检通过，桌面 BLOCKED_ENVIRONMENT，玩家集中验收暂缓。
+
+[F24 §5–6 行为及证据](design/f24-post-battle-reentry.md)
+
+## 历史交接 · F24.00–01 完成战后中断与重入研究
 
 [PR #381](https://github.com/valuetodays/rpg-next/pull/381) 的 PR CI [#999](https://github.com/valuetodays/rpg-next/actions/runs/52907120976) 和独立 Main CI [#1000](https://github.com/valuetodays/rpg-next/actions/runs/52908018672) 均 FULL SUCCESS。代码基线 `3bddd818ea02b58f407a9951480adbb37189d396`。每轮 197 XML、992/992（Core 419、GDX 573），零失败、错误和跳过。保留 #996 全部 987 个测试标识，新增 5 项。F15 的 205 行、F21 九组与既有 F23 输出保持一致。
 
