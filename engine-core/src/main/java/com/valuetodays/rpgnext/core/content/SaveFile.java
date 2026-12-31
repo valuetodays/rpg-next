@@ -24,7 +24,9 @@ import java.util.*;
  */
 public final class SaveFile {
     private static final int MAGIC = 0x5250474e;
-    public static final int VERSION = 6;
+    private static final int WITH_BATTLE_RECEIPTS = 7;
+    public static final int VERSION = WITH_BATTLE_RECEIPTS;
+    private static final int WITH_SKILLS = 6;
     private static final int WITH_VARIABLES = 5;
     private static final int WITHOUT_VARIABLES = 4;
     private static final int MAX_BYTES = 1024 * 1024;
@@ -47,8 +49,14 @@ public final class SaveFile {
         var bytes = new ByteArrayOutputStream();
         try (var out = new DataOutputStream(bytes)) {
             out.writeInt(MAGIC);
-            int version = save.characters().values().stream().anyMatch(person -> !person.learnedSkillIds().isEmpty())
-                ? VERSION : save.world().variables().isEmpty() ? WITHOUT_VARIABLES : WITH_VARIABLES;
+            int version;
+            if (!save.paidBattles().isEmpty()) {
+                version = VERSION;
+            } else if (save.characters().values().stream().anyMatch(person -> !person.learnedSkillIds().isEmpty())) {
+                version = WITH_SKILLS;
+            } else {
+                version = save.world().variables().isEmpty() ? WITHOUT_VARIABLES : WITH_VARIABLES;
+            }
             out.writeInt(version);
             encode(out, save, version);
         }
@@ -90,7 +98,7 @@ public final class SaveFile {
         try (var in = new DataInputStream(new ByteArrayInputStream(payload))) {
             int magic = in.readInt();
             int version = in.readInt();
-            if (magic != MAGIC || (version != WITHOUT_VARIABLES && version != WITH_VARIABLES && version != VERSION)) {
+            if (magic != MAGIC || version < WITHOUT_VARIABLES || version > VERSION) {
                 throw new IOException("Unsupported save format");
             }
             var save = decode(in, version);
@@ -193,7 +201,7 @@ public final class SaveFile {
                 out.writeInt(entry.getValue());
             }
         }
-        if (version == VERSION) {
+        if (version >= WITH_SKILLS) {
             var learned = new TreeMap<String, GameSave.Person>();
             save.characters().forEach((id, person) -> {
                 if (!person.learnedSkillIds().isEmpty()) {
@@ -210,6 +218,18 @@ public final class SaveFile {
                 for (var id : entry.getValue().learnedSkillIds()) {
                     out.writeUTF(id);
                 }
+            }
+        }
+        if (version >= WITH_BATTLE_RECEIPTS) {
+            if (save.paidBattles().size() > MAX_ENTRIES) {
+                throw new IOException("Too many battle receipts");
+            }
+            out.writeInt(save.paidBattles().size());
+            for (var key : save.paidBattles().keySet().stream().sorted(Comparator.comparing(EventKey::mapId)
+                .thenComparing(EventKey::eventId)).toList()) {
+                out.writeUTF(key.mapId());
+                out.writeUTF(key.eventId());
+                out.writeUTF(save.paidBattles().get(key));
             }
         }
     }
@@ -280,9 +300,9 @@ public final class SaveFile {
                 unique(variables, in.readUTF(), in.readInt());
             }
         }
-        if (version == VERSION) {
+        if (version >= WITH_SKILLS) {
             int size = count(in);
-            if (size == 0 || size > BattleContent.MAX_ROSTER) {
+            if ((version == WITH_SKILLS && size == 0) || size > BattleContent.MAX_ROSTER) {
                 throw new IOException("Invalid learned skill character count");
             }
             var seen = new HashSet<String>();
@@ -302,9 +322,19 @@ public final class SaveFile {
                     person.mp(), person.statuses(), person.equipment(), ids));
             }
         }
+        var paid = new HashMap<EventKey, String>();
+        if (version >= WITH_BATTLE_RECEIPTS) {
+            int size = count(in);
+            if (size == 0) {
+                throw new IOException("Empty battle receipt table");
+            }
+            for (int i = 0; i < size; i++) {
+                unique(paid, new EventKey(in.readUTF(), in.readUTF()), in.readUTF());
+            }
+        }
         return new GameSave(new RuntimeCoordinator.Snapshot(map, positions, facing, flags, once, perLoad,
             worldNpcs, localRoutines, variables),
-            people, new Inventory(bag), silver, scopes);
+            people, new Inventory(bag), silver, scopes, paid);
     }
 
     private static void writeCursor(DataOutputStream out, NpcRoutine.CursorState cursor) throws IOException {

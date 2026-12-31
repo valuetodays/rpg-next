@@ -2079,8 +2079,10 @@ public final class StoryGame extends ApplicationAdapter {
         }
         if (b.result() == BattleEngine.Result.VICTORY) {
             var reward = session.reward();
-            text("胜利  获得经验 " + reward.experience() + "  银两 " + reward.silver()
-                + (session.battleSilverLimited() ? "  已达上限" : ""),
+            String result = session.battleRewardClaimed() ? "胜利  本场奖励已领取"
+                : "胜利  获得经验 " + reward.experience() + "  银两 " + reward.silver()
+                    + (session.battleSilverLimited() ? "  已达上限" : "");
+            text(result,
                 44, 92, 872, Align.left, Color.valueOf("eacb92"));
             String drops = session.pendingDrops().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
                 .map(e -> session.content().inventory().item(e.getKey()).name() + " x" + e.getValue())

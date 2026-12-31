@@ -4,6 +4,7 @@ import com.valuetodays.rpgnext.core.battle.BattleEngine.Status;
 import com.valuetodays.rpgnext.core.battle.SkillDefinition;
 import com.valuetodays.rpgnext.core.character.Attributes;
 import com.valuetodays.rpgnext.core.character.CharacterState;
+import com.valuetodays.rpgnext.core.event.GameProgress.EventKey;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import com.valuetodays.rpgnext.core.item.Inventory;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
@@ -16,7 +17,13 @@ import java.util.HashMap;
 
 /** Save DTO contains stable content IDs, not serialized Java objects or definitions. */
 public record GameSave(RuntimeCoordinator.Snapshot world, Map<String, Person> characters,
-                       Inventory bag, long silver, List<LeaderScope> leaderScopes) {
+                       Inventory bag, long silver, List<LeaderScope> leaderScopes,
+                       Map<EventKey, String> paidBattles) {
+    public GameSave(RuntimeCoordinator.Snapshot world, Map<String, Person> characters,
+                    Inventory bag, long silver, List<LeaderScope> leaderScopes) {
+        this(world, characters, bag, silver, leaderScopes, Map.of());
+    }
+
     /** Oldest to newest assignment; the last active assignment has priority. */
     public record LeaderScope(String scope, String identity) {
         public LeaderScope {
@@ -66,6 +73,12 @@ public record GameSave(RuntimeCoordinator.Snapshot world, Map<String, Person> ch
         Objects.requireNonNull(bag);
         characters = Map.copyOf(characters);
         leaderScopes = List.copyOf(leaderScopes);
+        paidBattles = Map.copyOf(paidBattles);
+        for (var entry : paidBattles.entrySet()) {
+            if (world.completedOnce().contains(entry.getKey()) || entry.getValue().isBlank()) {
+                throw new IllegalArgumentException("Invalid unfinished battle receipt");
+            }
+        }
         var names = new HashSet<String>();
         for (var assignment : leaderScopes) {
             if (!names.add(assignment.scope()) || !characters.containsKey(assignment.identity())) {

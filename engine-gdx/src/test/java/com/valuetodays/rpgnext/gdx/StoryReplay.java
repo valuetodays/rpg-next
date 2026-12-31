@@ -462,6 +462,10 @@ public final class StoryReplay {
             }
             var terminal = snapshot(game, ids, true);
             var encounter = game.content().battle().encounter(encounterId);
+            boolean pays = !escaping && !game.battleRewardClaimed();
+            if (!pays) {
+                assertTrue(game.pendingDrops().isEmpty());
+            }
             var expectedBag = game.battle().bag();
             for (var drop : game.pendingDrops().entrySet()) {
                 expectedBag = expectedBag.add(drop.getKey(), drop.getValue());
@@ -470,7 +474,7 @@ public final class StoryReplay {
             for (var id : ids) {
                 var member = game.characterByIdentity(id).orElseThrow();
                 var survived = member.afterBattle(game.battle().combatant(id));
-                expected.put(id, escaping ? survived : survived.gainExperience(encounter.experience()));
+                expected.put(id, pays ? survived.gainExperience(encounter.experience()) : survived);
             }
             game.acknowledgeBattle();
             if (escaping) {
@@ -479,7 +483,7 @@ public final class StoryReplay {
             }
             assertEquals(expectedBag, game.bag(), "Settlement bag");
             long previousSilver = terminal.get("silver");
-            long expectedSilver = escaping ? previousSilver
+            long expectedSilver = !pays ? previousSilver
                 : Math.min(GameSession.SILVER_LIMIT, previousSilver + encounter.silver());
             assertEquals(expectedSilver, game.silver(), "Settlement silver");
             expected.forEach((id, member) -> assertEquals(member, game.characterByIdentity(id).orElseThrow(), id));
