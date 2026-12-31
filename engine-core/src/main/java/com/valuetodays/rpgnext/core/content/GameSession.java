@@ -58,6 +58,8 @@ public final class GameSession {
     private RuntimeCoordinator runtime;
     private final class PartyRoster {
         final Map<String, CharacterState> characters = new LinkedHashMap<>();
+        // EventDefinition permits a single BATTLE per event. Different events can share one encounter.
+        final Map<EventKey, String> paidBattles = new LinkedHashMap<>();
         List<String> activeParty = List.of();
         MapLeaderState mapLeader = new MapLeaderState();
         // A single serial event can change several scopes. Only its leader edits are transactional.
@@ -143,6 +145,7 @@ public final class GameSession {
     private long silver;
     private Inventory bag = Inventory.empty();
     private String encounterId;
+    private EventKey onceBattle;
     private InventoryContent.Shop shop;
     private String notice = "";
     private String messageNotice = "";
@@ -319,14 +322,21 @@ public final class GameSession {
     }
     public BattleEngine battle() { return battle; }
     public BattleEngine.RoundResult lastRound() { return lastRound; }
+    public boolean battleRewardClaimed() {
+        return onceBattle != null && roster.paidBattles.containsKey(onceBattle);
+    }
+
     public Reward reward() {
-        return battle != null && battle.result() == BattleEngine.Result.VICTORY
-            ? new Reward(encounter.experience(), (int) Math.min(encounter.silver(), SILVER_LIMIT - silver)) : null;
+        if (battle == null || battle.result() != BattleEngine.Result.VICTORY) {
+            return null;
+        }
+        return battleRewardClaimed() ? new Reward(0, 0)
+            : new Reward(encounter.experience(), (int) Math.min(encounter.silver(), SILVER_LIMIT - silver));
     }
 
     public boolean battleSilverLimited() {
         var pending = reward();
-        return pending != null && pending.silver() < encounter.silver();
+        return pending != null && !battleRewardClaimed() && pending.silver() < encounter.silver();
     }
 
     public String objective() {
@@ -445,7 +455,11 @@ public final class GameSession {
         }
         var saved = new LinkedHashMap<String, GameSave.Person>();
         roster.characters.forEach((id, member) -> saved.put(id, GameSave.Person.of(member)));
-        return new GameSave(runtime.snapshot(), saved, bag, silver, roster.mapLeader.savedAssignments());
+        var world = runtime.snapshot();
+        // Completed ONCE events already have a permanent admission guard.
+        var unfinished = new LinkedHashMap<>(roster.paidBattles);
+        unfinished.keySet().removeAll(world.completedOnce());
+        return new GameSave(world, saved, bag, silver, roster.mapLeader.savedAssignments(), unfinished);
     }
 
     /** Rebuild and validate everything before replacing the current session. */
@@ -469,6 +483,18 @@ public final class GameSession {
                 flags, world.completedOnce(), world.completedPerLoad(), world.worldNpcs(), world.localRoutines(), world.variables());
         }
         var nextRoster = new PartyRoster();
+        for (var entry : save.paidBattles().entrySet()) {
+            var key = entry.getKey();
+            var map = activeCatalog().map(key.mapId());
+            boolean valid = map.events().stream()
+                .filter(event -> event.id().equals(key.eventId()) && event.repeat() == Repeat.ONCE)
+                .flatMap(event -> event.actions().stream())
+                .anyMatch(action -> action instanceof StartBattle start && start.encounterId().equals(entry.getValue()));
+            if (!valid) {
+                throw new IllegalArgumentException("Unknown one-time battle receipt: " + key);
+            }
+        }
+        nextRoster.paidBattles.putAll(save.paidBattles());
         var definitions = new LinkedHashMap<String, com.valuetodays.rpgnext.core.character.GrowthDefinition>();
         String heroId = content.battle().heroGrowth().id();
         definitions.put(heroId, content.battle().heroGrowth());
@@ -668,6 +694,9 @@ public final class GameSession {
 
     /** Cap total owned quantity including equipped items; excess drops are discarded. */
     private Inventory victoryBag() {
+        if (battleRewardClaimed()) {
+            return bag;
+        }
         var next = bag;
         for (var drop : content.inventory().drops(encounterId).entrySet()) {
             long equipped = roster.characters.values().stream().flatMap(a -> a.equipment().values().stream())
@@ -1244,6 +1273,10 @@ public final class GameSession {
                     warn("无法开始战斗：参战队员不符合要求");
                     return;
                 }
+                var map = runtime.map();
+                String eventId = runtime.activeEvent().eventId();
+                var event = map.events().stream().filter(e -> e.id().equals(eventId)).findFirst().orElseThrow();
+                onceBattle = event.repeat() == Repeat.ONCE ? new EventKey(map.id(), eventId) : null;
                 encounterId = request.encounterId();
                 encounter = content.battle().encounter(encounterId);
                 var entries = new ArrayList<Entry>();
@@ -1292,18 +1325,23 @@ public final class GameSession {
             throw new IllegalStateException("No finished battle");
         }
         if (battle.result() == BattleEngine.Result.VICTORY) {
-            long nextSilver = creditExact(reward().silver());
+            var credit = reward();
+            long nextSilver = creditExact(credit.silver());
             var nextBag = victoryBag();
             var updated = new LinkedHashMap<String, CharacterState>();
             for (var member : battleParticipants) {
                 var view = battle.combatant(member.growth().id());
-                // All participating party members receive full XP, including fallen allies.
-                updated.put(member.growth().id(), member.afterBattle(view).gainExperience(encounter.experience()));
+                // Re-entry still commits combat costs and persistent statuses, including for fallen allies.
+                var result = member.afterBattle(view);
+                updated.put(member.growth().id(), battleRewardClaimed() ? result : result.gainExperience(credit.experience()));
             }
             // Victory has already resolved. Membership changes after the battle must see actual HP.
             roster.characters.putAll(updated);
             silver = nextSilver;
             bag = nextBag;
+            if (onceBattle != null) {
+                roster.paidBattles.put(onceBattle, encounterId);
+            }
             runtime.completeBattle(true);
             mode = Mode.EXPLORING;
         } else if (battle.result() == BattleEngine.Result.ESCAPED) {
@@ -1338,6 +1376,7 @@ public final class GameSession {
         selection = null;
         encounter = null;
         encounterId = null;
+        onceBattle = null;
         lastRound = null;
     }
 }
