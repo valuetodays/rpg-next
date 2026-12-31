@@ -8,7 +8,6 @@ import com.valuetodays.rpgnext.core.content.SaveFile;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,9 +28,7 @@ public final class StoryReplay {
         Map.entry("checkpoint", 1), Map.entry("scan", 0), Map.entry("routeCheck", 3), Map.entry("pending", 2), Map.entry("task", 2), Map.entry("complete", 1), Map.entry("transaction", 2));
 
     static List<String> sample() throws Exception {
-        try (var in = Objects.requireNonNull(StoryReplay.class.getResourceAsStream("/f13/kite.story"))) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
-        }
+        return ReplayExample.KITE.lines();
     }
 
     private static boolean truth(String value) {
@@ -567,7 +564,7 @@ public final class StoryReplay {
 
     public static void main(String[] args) throws Exception {
         if (args.length > 2) {
-            throw new IllegalArgumentException("Expected [UTF-8 scenario [content-pack directory]]");
+            throw new IllegalArgumentException("Expected --example <ID> or [UTF-8 scenario [content-pack directory]]");
         }
         long start = System.nanoTime();
         System.out.println("START " + Instant.now());
@@ -575,6 +572,12 @@ public final class StoryReplay {
         try {
             if (args.length == 0) {
                 run("kite.story", sample(), root);
+            } else if (args[0].equals("--example")) {
+                if (args.length != 2) {
+                    throw new IllegalArgumentException("Expected --example <bundled example ID>");
+                }
+                var example = ReplayExample.named(args[1]);
+                run(example.filename(), example.lines(), root);
             } else {
                 var file = Path.of(args[0]);
                 var source = args.length == 2 ? Path.of(args[1]).toRealPath() : null;

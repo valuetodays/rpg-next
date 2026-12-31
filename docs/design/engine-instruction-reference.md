@@ -802,3 +802,16 @@ routeCheck probe_east3 CLEAR -
 | CLEAR | 固定写 -，本次检查未发现阻断 |
 
 首期面向单一 ACTOR 入口。CLEAR 不能保证后续演出、队伍变更、开关门或其他动作成功。应继续用 talk、drain、transaction、obstacleResult 和存读档核对实际结果。一次受阻也不代表整个任务无法完成。
+
+### F24.04 由事件详情查找内置重放
+
+在仓库根目录运行 `./gradlew storyBrowser`，打开输出的 index.html。搜索事件 ID 或样例文件名，点击“选中命令”后复制到终端。也可以直接运行下列命令。
+
+| 事件 | 命令 | 实际起点 |
+| --- | --- | --- |
+| M04/kite_tree | `./gradlew storyReplay --args="--example kite"` | 新局，首诊、夜谈、开启调查后接取纸鸢 |
+| M05/warehouse_battle_both | `./gradlew storyReplay --args="--example warehouse-both"` | 先执行 full 路线生成临时档，再恢复检查点 08。药铺、码头均已调查 |
+
+重放失败时，在对应样例下展开脚本，输入报错中的行号并点击“定位”。行号从 1 开始，包含注释和空行。脚本改动后请重新生成报告。页面只展示命令和内容，不启动进程，不访问玩家存档。
+
+`--example` 只接受上表的两个名称，不可附加外置内容包路径。无参数仍运行纸鸢。自定义脚本仍用 `./gradlew storyReplay --args="my-route.story"`，可在脚本名后追加内容包目录。外置包和 F12.08 清理候选报告不展示内置样例。详见 [F24.04](f24-replay-examples.md)。

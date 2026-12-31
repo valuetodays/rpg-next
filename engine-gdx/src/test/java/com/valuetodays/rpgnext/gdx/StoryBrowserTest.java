@@ -15,6 +15,8 @@ class StoryBrowserTest {
         String html = new StoryBrowser(bundle, index, null).render();
         assertTrue(html.contains("外置包未执行正式版路线"));
         assertFalse(html.contains("读档检查点　9/9"));
+        assertFalse(html.contains("data-example="));
+        assertFalse(html.contains("./gradlew storyReplay"));
         assertFalse(html.contains("<!--REPORT-->"));
         assertFalse(html.contains("https://"));
         assertFalse(html.contains("http://"));
@@ -70,6 +72,25 @@ class StoryBrowserTest {
               require(!document.querySelector('#coverage').hidden, 'tab');
               document.querySelector('#gaps').click();
               require(document.querySelector('#coverage').classList.contains('gaps'), 'gaps');
+              openEntry('M04/kite_tree');
+              const kite=document.querySelector('article:not([hidden]) .replay');
+              require(kite.dataset.example==='kite','kite guide');
+              kite.querySelector('.select-run').click();
+              require(window.getSelection().toString()===kite.querySelector('.runline code').textContent,'select command');
+              openEntry('M05/warehouse_battle_both');
+              const guide=document.querySelector('article:not([hidden]) .replay');
+              require(guide.dataset.example==='warehouse-both','both guide');
+              guide.querySelector('summary').click();
+              const field=guide.querySelector('input');
+              require(guide.querySelector('details').open,'show example');
+              guide.querySelector('.go-line').click();
+              require(guide.querySelector('li[aria-current]').textContent==='enter warehouse_battle warehouse_battle_both','trigger');
+              field.value='15';
+              guide.querySelector('.go-line').click();
+              require(guide.querySelectorAll('li[aria-current]').length===1,'single highlight');
+              require(guide.querySelector('li[aria-current]').textContent==='battle chapter_hired','battle line');
+              openEntry('M05/warehouse_battle_none');
+              require(!document.querySelector('article:not([hidden]) .replay'),'no borrowed guide');
               document.body.setAttribute('data-result','story-pass');
             })();
             </script>

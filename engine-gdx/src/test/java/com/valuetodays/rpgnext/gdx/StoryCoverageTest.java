@@ -11,8 +11,10 @@ class StoryCoverageTest {
     @Test void eightRealJourneysRetainBranchAndDiskEvidence(@TempDir Path work) throws Exception {
         var bundle = StoryContentBundle.load((Path) null);
         var index = StoryIndex.from(bundle);
-        var data = StoryCoverage.run(bundle, index, work);
-        String html = new StoryBrowser(bundle, index, data).render();
+        var browser = StoryBrowser.bundled(work);
+        var data = browser.coverage();
+        String html = browser.render();
+        ReplayExampleTest.checkReport(html);
         assertTrue(html.contains("M01/kite_repair_pay#4/cancel"));
         assertTrue(html.contains("读档检查点　9/9"));
         StoryBrowserTest.checkInChrome(work, html);
