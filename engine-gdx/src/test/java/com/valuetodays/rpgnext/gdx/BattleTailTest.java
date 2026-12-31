@@ -248,7 +248,11 @@ class BattleTailTest {
             before = before.credited();
             settle(p, State.CANCELLED, before);
             p.roundTrip(root.resolve("repeatable.sav"));
-            assertTrue(p.game.snapshot().paidBattles().isEmpty());
+            var saved = p.game.snapshot();
+            assertTrue(saved.paidBattles().isEmpty());
+            var invalid = withReceipt(saved, KEY, "kite_robbery");
+            assertThrows(IllegalArgumentException.class, () -> p.game.restore(invalid));
+            assertEquals(saved, p.game.snapshot());
         }
     }
 
@@ -277,9 +281,13 @@ class BattleTailTest {
         win(p, before, false);
         settle(p, State.CANCELLED, before.credited());
         var saved = p.game.snapshot();
+        var completed = new EventKey("M01", "kite_child_request");
+        assertTrue(saved.world().completedOnce().contains(completed));
+        assertThrows(IllegalArgumentException.class, () -> withReceipt(saved, completed, "kite_robbery"));
         for (var invalid : List.of(withReceipt(saved, KEY, "chapter_hired"),
+            withReceipt(saved, new EventKey("M04", "west_exit"), "kite_robbery"),
             withReceipt(saved, new EventKey("M04", "absent"), "kite_robbery"),
-            withReceipt(saved, new EventKey("M01", "kite_child_request"), "kite_robbery"))) {
+            withReceipt(saved, new EventKey("M01", "kite_child_return"), "kite_robbery"))) {
             assertThrows(IllegalArgumentException.class, () -> p.game.restore(invalid));
             assertEquals(saved, p.game.snapshot());
         }
