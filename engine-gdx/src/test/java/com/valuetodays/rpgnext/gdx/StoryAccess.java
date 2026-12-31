@@ -53,6 +53,10 @@ final class StoryAccess {
         return visited;
     }
 
+    List<TilePosition> quietSides(TilePosition target) {
+        return neighbors(target).stream().filter(quiet::contains).toList();
+    }
+
     Result approach(Set<TilePosition> targets) {
         boolean adjacent = false;
         for (var tile : targets) {

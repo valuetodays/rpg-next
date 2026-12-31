@@ -775,3 +775,30 @@ phaseActor final_form AFTER char_a 48 7 - -
 phaseRoster 依次填写阶段 ID、时点和按 ID 升序排列的完整名单。phaseActor 依次填写阶段 ID、时点、角色 ID、HP、MP、状态和属性修正。状态如 POISON,SEAL@4，修正如 down@3,up@5。各项按输出文本升序排列，英文逗号连接，无项目写 -。@ 后为绝对到期轮，无到期轮的状态仅写名称。修正核对技能 ID 和期限，不比较百分比。
 
 可与 battlePhases、battleCauses、battleDelta、drain 连用。新战斗替换记录，saveReload 等其他步骤终止相邻关系。标题页仍只允许原有的阶段轮次和原因检查、mode 和 retryLoad。示例仅适用于隔离测试包。
+
+### F24.03 单个演员交互的联合诊断
+
+开发重放可写 `routeCheck 当前图事件ID 结果码 定位键`。须在可存档的稳定探索状态使用。只读输出 ROUTE_CHECK 和详情，结果码及定位键必须全部匹配。未知事件、参数错误、忙碌状态和断言失败会定位脚本行号。以下各行是[隔离实验](f24-route-diagnosis.md)在不同时间的示例。
+
+```text
+routeCheck trial_pay TASK_STAGE probe
+routeCheck trial_pay INSUFFICIENT_MONEY 2.operation.1
+routeCheck probe_east3 OBSTACLE trial
+routeCheck probe_east3 CLEAR -
+```
+
+先检查重复策略和按配置顺序的条件，再检查当前地图上不经过自动触发区的交互邻格、分支优先级及末尾 RESOURCE_TRANSACTION。定位键如下。
+
+| 结果码 | 定位键 |
+| --- | --- |
+| USED | 重复策略 |
+| TASK_STAGE、TASK_STATE、FLAG | 对应任务或旗标 ID |
+| CONDITION | 其他未满足条件的序号，从 1 开始 |
+| OBSTACLE | 单独解除碰撞即可恢复通路的唯一障碍组 ID |
+| SHADOWED | 占先的事件 ID |
+| GUARD | 事务 expected 不匹配的旗标 ID，按 ID 排序 |
+| INSUFFICIENT_MONEY、INSUFFICIENT_ITEM 等资源准备拒绝原因 | 如 2.operation.1，表示第 2 个动作的首个操作 |
+| REPLAY | TRIGGER、UNKNOWN、ABSENT、SEPARATED、CROSSES_ENTER 或 BRANCH，需要实际重放 |
+| CLEAR | 固定写 -，本次检查未发现阻断 |
+
+首期面向单一 ACTOR 入口。CLEAR 不能保证后续演出、队伍变更、开关门或其他动作成功。应继续用 talk、drain、transaction、obstacleResult 和存读档核对实际结果。一次受阻也不代表整个任务无法完成。

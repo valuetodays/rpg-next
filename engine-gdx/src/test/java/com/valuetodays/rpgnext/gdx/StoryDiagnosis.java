@@ -253,15 +253,20 @@ final class StoryDiagnosis {
         return rows;
     }
 
-    /** Walk from the live player tile. Frozen occupants and ENTER footprints are conservative. */
-    static Map<String, String> scan(GameSession game) {
-        var r = game.runtime();
-        var map = r.map();
+    private static Set<TilePosition> occupied(RuntimeCoordinator r) {
         var positions = r.movement().positions();
         var occupied = new HashSet<>(positions.values());
-        var player = positions.get("player");
         occupied.addAll(r.movement().reservations().keySet());
-        occupied.remove(player);
+        occupied.remove(positions.get("player"));
+        return occupied;
+    }
+
+    /** Walk from the live player tile. Frozen occupants and ENTER footprints are conservative. */
+    static StoryAccess access(GameSession game, Set<TilePosition> opened) {
+        var r = game.runtime();
+        var map = r.map();
+        var occupied = occupied(r);
+        var player = r.movement().position("player");
         var enter = new HashSet<TilePosition>();
         var res = resources(game);
         for (var e : map.events()) {
@@ -276,8 +281,17 @@ final class StoryDiagnosis {
             }
         }
         enter.remove(player);
-        var access = new StoryAccess(Set.of(player),
-            tile -> r.movement().isWalkable(tile) && !occupied.contains(tile), enter);
+        return new StoryAccess(Set.of(player),
+            tile -> !occupied.contains(tile) && (r.movement().isWalkable(tile)
+                || (opened.contains(tile) && map.collision().isWalkable(tile))), enter);
+    }
+
+    static Map<String, String> scan(GameSession game) {
+        var r = game.runtime();
+        var map = r.map();
+        var positions = r.movement().positions();
+        var occupied = occupied(r);
+        var access = access(game, Set.of());
         var results = new TreeMap<String, String>();
         for (var e : map.events()) {
             for (var t : e.triggers()) {
