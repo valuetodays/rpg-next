@@ -1,6 +1,6 @@
-# F25.00 第一章剧情制作与引擎能力复审
+# F25 第一章剧情制作与引擎能力复审
 
-2026-12-31 · 调研基线 `283b412ee1156fae79af0b614d7d89ff610c06ed`，承接 [F24 复核](post-f23-engine-review.md)。本次检查正式 v22 的配置、现有工具和实际测试报告。下文的改动实验只在内存副本进行，未运行修改后的游戏。
+2026-12-31 · 调研基线 `283b412ee1156fae79af0b614d7d89ff610c06ed`，承接 [F24 复核](post-f23-engine-review.md)。本次检查正式 v22 的配置、现有工具和实际测试报告。F25.00 的改动实验只在内存副本进行。第 6–9 节记录后续实现和真实回归，第 11–12 节汇总阶段验收及第一章需求复核。
 
 ## 1. 优先级
 
@@ -57,7 +57,7 @@
 
 - [M03 地图](../../engine-gdx/src/main/resources/maps/chapter-01/m03-pharmacy.tmj) 中 q02_counter 的一个格子包含在 q02_counter_access 的四格内。q02_confirm 和 q02_deliver 共用这两个触发器。[Issue #76](https://github.com/valuetodays/rpg-next/issues/76) 有[历史修复](f07-01-pharmacy-counter-regression.md)，本轮基线的 PharmacyCounterPlaytestRegressionTest 五项通过，包括先查与未查药铺、不同方向和交付。没有证据表明旧故障复发。
 - [StoryDiagnosis](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StoryDiagnosis.java) 已提供 front 和 scan。[EventMatcher](../../engine-core/src/main/java/com/valuetodays/rpgnext/core/event/EventMatcher.java) 按事件匹配任一触发器。演员分支存在时走演员选择，区域可能有多个候选，排队后还会重新判断条件。仅取最高优先级无法代表区域执行结果。
-- 若推进，先复用真实交互事实，对同一格命中两区、演员占格、两事件同轮有资格但前者写旗标改变后者资格做对照。区分当前预览和实际完成记录。若已有 front 与重放足以定位，仅补可断言输出，不另写寻路器。
+- F25.00 的验证建议（结果见第 9 节）是先复用真实交互事实，对同一格命中两区、演员占格、两事件同轮有资格但前者写旗标改变后者资格做对照。区分当前预览和实际完成记录。若已有 front 与重放足以定位，仅补可断言输出，不另写寻路器。
 
 ## 4. 角色知识的边界
 
@@ -167,3 +167,55 @@ PR base `43e15e0fe2efede12025d3a5d112566032c014dc`，head `4437eae3162f3cdb29e0d
 48 次句子与路线的组合检查未见差异。内存副本中将药铺核对句放入 none、从 pharmacy 移除该句、把 both 第 51 步说话人改为沈舟，三处均被识别。战后持短刀男子自述买药是所有路线都能获得的新信息，不能仅按“止血药”一词判定线索提前泄露。
 
 当前限定在上述 12 句和四条路线。该方法没有证明其他台词、各角色全程知情状态或玩家屏幕感知。结合第 4 节，暂不扩展通用角色知识系统。若后续制作出现角色分离、私下获知或跨事件转述的实际需求，再决定哪些事实需单独记录。
+
+## 11. F25.03 整体工程验收
+
+2026-12-31 · **F25 在第 1 节约定范围内通过自动化工程验收，阶段收尾。** 前两项已有开发工具及实际回归，第三项完成限定范围的静态复核。未发现需要为第一章当前剧本改动引擎规则的阻塞项。本次只读复核从 `283b412ee1156fae79af0b614d7d89ff610c06ed` 到 `8492d02ade7b4dd14a0fd5c832fc25c5efaa93f4` 的五个合并提交，沿用已有 FULL 制品，不增加测试数量。
+
+| 合并 PR | PR CI | 独立 Main CI | 两次检出的 Git 文件树前缀 | 核验结果 |
+| --- | --- | --- | --- | --- |
+| [#389](https://github.com/valuetodays/rpg-next/pull/389) 调研 | [#1016](https://github.com/valuetodays/rpg-next/actions/runs/52949226633) | [#1017](https://github.com/valuetodays/rpg-next/actions/runs/52949539647) | `70b0ba32128c` | DOCS |
+| [#390](https://github.com/valuetodays/rpg-next/pull/390) 分段比较 | [#1018](https://github.com/valuetodays/rpg-next/actions/runs/52949668741) | [#1019](https://github.com/valuetodays/rpg-next/actions/runs/52950660440) | `665ad537ae12` | FULL，每轮 200 XML，1008/1008 |
+| [#391](https://github.com/valuetodays/rpg-next/pull/391) 分段验收记录 | [#1020](https://github.com/valuetodays/rpg-next/actions/runs/52951732566) | [#1021](https://github.com/valuetodays/rpg-next/actions/runs/52952045423) | `c64ac846b65c` | DOCS |
+| [#392](https://github.com/valuetodays/rpg-next/pull/392) 交互分派 | [#1023](https://github.com/valuetodays/rpg-next/actions/runs/52976625798) | [#1024](https://github.com/valuetodays/rpg-next/actions/runs/52977541800) | `2bd7bb6a51e4` | FULL，每轮 201 XML，1013/1013 |
+| [#393](https://github.com/valuetodays/rpg-next/pull/393) 交互验收记录 | [#1025](https://github.com/valuetodays/rpg-next/actions/runs/52979332315) | [#1026](https://github.com/valuetodays/rpg-next/actions/runs/52979771587) | `4951bcdd0187` | DOCS |
+
+### 11.1 可追溯性与回归
+
+- 逐组核对 PR 基线、分支提交、预合并提交的两个父提交、push 检出和计划变更路径。每组预合并与实际合并的完整 tree SHA 相等，后一组基线等于上一组合并提交。五组审核涉及 15 个不同路径，包括 5 份 Markdown、7 个测试 Java 文件、2 个测试资源和 GDX 构建脚本。对比两端所有模块的 src/main、GDX 测试资源 playtest 目录和 .github/workflows，共 154 个文件的路径与 Git blob 标识完全相同。
+- [#1016](https://github.com/valuetodays/rpg-next/actions/runs/52949226633) 至 [#1026](https://github.com/valuetodays/rpg-next/actions/runs/52979771587) 共 11 轮，含第 9 节所列的失败轮。重新下载并核验 39 件制品的归属、大小、SHA-256 和 ZIP 完整性。10 轮通过，6 轮 DOCS 只查计划、文档、审计和最终 build，Windows 按规则跳过。4 轮成功 FULL 均通过五阶段、产品包隔离、内容与原生更新回退及范围审计。[#1022](https://github.com/valuetodays/rpg-next/actions/runs/52975890069) 保留为失败记录，修正前后的测试标识集合相同。
+- 4 轮成功 FULL 共 802 份 XML，合计 4,042 次用例执行。按模块、类、用例名逐项比对 [#1013](https://github.com/valuetodays/rpg-next/actions/runs/52942422255)、[#1019](https://github.com/valuetodays/rpg-next/actions/runs/52950660440)、[#1024](https://github.com/valuetodays/rpg-next/actions/runs/52977541800)，从 1,004 项增加到 1,008、1,013 项，先后新增 StorySegmentsTest 4 项、StoryInteractionTest 5 项，无删除。每组通过的 PR 与 Main 标识相同，零失败、错误及跳过。最后一次 FULL 为 Core 419、GDX 594。
+- 用仓库 [F21 检查器](../../tools/f21_baseline.py)复算 F15 的 205 行和 F21 九组实验。按第 7 节的输出口径，#1013 → #1018、#1018 → #1019、#1019 → #1023、#1023 → #1024 分别对照 30、31、31、32 组，既有输出无变化。F23 的阶段、状态、战败与逃跑实验保留。
+
+### 11.2 支持边界
+
+| 范围 | 已核实 | 限制 |
+| --- | --- | --- |
+| 分段比较 | 正式包、临时综合包的仓房四线按七段比较均无差异。说话人、凭证样式、标记写入错改可定位 | 依赖作者指定对应关系。同一错误若写入所有对应段，要靠实际结算和通关断言发现 |
+| 交互诊断 | 真实方向输入、当前候选、可用预览及本次按键的执行终态可分别断言。隔离用例实证排队后资格可以改变 | 限稳定探索及同次地图加载内可收尾的交互。不能替代跨图、手选、商店和战斗流程，跟踪记录不足时拒绝推断 |
+| 角色知识 | 重新核对 12 句 × 4 条路线的条件、说话人和时序，结论同第 10 节 | 静态样本，未实现角色知识推理或全章语义审查 |
+| 展示与验收 | Chrome DOM、Unicode 自检通过 | 空格及 Unicode 路径的 Windows 游戏启动均因 WGL/OpenGL 不可用而 BLOCKED_ENVIRONMENT。最新基线的实机体验和玩家验收均未完成 |
+
+## 12. 第一章制作需求复核与后续次序
+
+### 12.1 用正式内容解释覆盖率
+
+重新读取[正式事件](../../engine-core/src/main/resources/content/chapter-01-map-content.properties)、[遭遇配置](../../engine-gdx/src/main/resources/content/encounters.json)及 [StoryCoverage](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StoryCoverage.java)，并与 #1024 报告交叉核对。
+
+- 8 条通关路线和 8 个独立片段记录地图 8/8、交互演员 21/30、完成事件 112/131、读档检查点 9/9。#1013、#1019、#1024 的 19 个未观测事件按 ID 与 [F12.07 分类](f12-story-authoring.md)完全一致。10 个循环节点均有完成路线，3 个在场冲突仍保留。地图入口的 1 项隔断和 4 项跨自动触发区提示与前述清单有交集，不能相加作为缺陷总数。
+- 任务 24/24 来自主线 10 步、纸鸢 5 步、修补 1 步、一包药 5 步、家书 3 步。选择 4/4 对应离村、修补两处 CONFIRM 的确认和取消。多选对白及 [F22 非线性任务](f22-nonlinear-tasks.md)另有隔离证据。现有剧本没有要求把这些任务改造成多阶段分支。
+- 战斗入口 5/5 来自纸鸢 1 条、仓房 4 条，实际只引用 kite_robbery 与 chapter_hired 两种遭遇。正式配置均未声明多阶段。[F23](f23-multi-stage-battles.md) 的工程实验不能据此视为第一章正式多阶段平衡验收。保留 M0 和现有数值。纸鸢归还的 5 两仍有余额空间提示，已保留消费后重试回归。
+
+### 12.2 优先验证问询到复诊的中断恢复
+
+**候选，未立项，未发现正式包卡关实证。** [接续规则](scene-continuation.md)规定，目的事件准备失败会保留源地图，先前动作已写入的标记不回滚。目的事件启动后失败又是另一种恢复位置。这里涉及主线能否开放调查和队员身份，值得优先确认。
+
+- M02 的 xuyan_interview 第 40 步写 interview_discussed，第 41 步转入 M03 的 next_day_visit。复诊第 20 步一起提交 child_revisited、xuyan_interviewed、healer_joined、investigation_open。正常流程中间不能存档。
+- [核心回归](../../engine-core/src/test/java/com/valuetodays/rpgnext/core/event/RuntimeCoordinatorTest.java)已检查目的条件不符时不发布地图、跨图演出失败时恢复控制。[真实通关](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/ChapterOnePlaythroughTest.java)已检查正常复诊、队员和调查状态。当前覆盖报告里，M02/xuyan_interview_retry 与 M03/next_day_visit_retry 都没有完成回执。按事件 ID 检索 Java，仅命中 [StoryCoverageTest](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StoryCoverageTest.java) 的未观测清单。
+- 若继续，先在隔离内容中分别验证发布目的地图前被拒绝、发布后演出失败。由实际输入经许砚或孩子家人重试，用同版本稳定存档读回、四项标记只提交一次、队员不重复、可选药铺调查未被消费和后续主线可推进作为判据。不得直接拼接中断存档或改写正式剧情。若只能通过永久损坏配置制造失败，应记录限制，不据此引入通用事务回滚。
+
+### 12.3 无需新增引擎机制的事项
+
+本次 GitHub 查询仍有 26 个开放 Issue，编号集合与 [F16 §2](f16-chapter-01-product-readiness.md)一致。未修改或关闭反馈。以 [#133](https://github.com/valuetodays/rpg-next/issues/133) 为例，[生活空间方案](f10-07a4b-formal-living-space.md)已区分西南民居候选和周师傅的工作站位。当前 M01 有五条面向周师傅的交互，送药与修补均有条件。玩家能否辨认居所属于内容表达与实机感受，不能直接推导出需要新室内或日常模拟系统。
+
+不以提高覆盖率为由删除兜底对白，不迁移 F12.08 清理候选。复合武学、阶段分支对白和通用角色知识系统等待具体剧本需求。图片、交易与当铺、村西出口、轻功加速、第二章、RC2 和集中试玩维持原边界。
