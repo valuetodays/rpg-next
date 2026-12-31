@@ -155,6 +155,15 @@ final class StoryArtPlan {
         if (!p.isEmpty()) {
             throw new IllegalArgumentException("Unreferenced art keys: " + p.keySet());
         }
+        // Phase-only IDs can reach the same strict role lookup as the opening lineup.
+        // Resolve them last so required bindings stay required and shared IDs keep their role.
+        for (var encounter : pack.battle().encounters().values()) {
+            for (var phase : encounter.phases()) {
+                for (var enemy : phase.enemies()) {
+                    roles.putIfAbsent(enemy.definition().id(), Role.ENEMY);
+                }
+            }
+        }
         return new StoryArtPlan(themes, roles, actorIdentities, actorNames, spritePlan, battlePresentation, battleEffects, audioPlan,
             battleActors, staticImages, characterArt, iconArt, sceneArt, dialogueStage);
     }
