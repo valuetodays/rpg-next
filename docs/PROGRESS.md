@@ -10,7 +10,15 @@ Updated: 2026-12-31
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## 当前交接 · F25.01 同包剧情分段比较完成自动化工程验收
+## 当前交接 · F25.02 交互预览与实际分派完成自动化工程验收
+
+[PR #392](https://github.com/valuetodays/rpg-next/pull/392) 的 PR CI [#1023](https://github.com/valuetodays/rpg-next/actions/runs/52976625798) 与独立 Main CI [#1024](https://github.com/valuetodays/rpg-next/actions/runs/52977541800) 均 FULL SUCCESS。代码基线 `18e7d19fcde5ebd6969c524b67dc7f5c42562b25`。每轮 201 份 XML，1013/1013（Core 419、GDX 594），零失败、错误和跳过。保留 #1019 全部 1008 个测试标识并新增 5 项。
+
+新增 faceAt、frontCheck、dispatchHere 开发重放指令。药铺 33 步重放、演员优先与条件变化对照通过。仓房条件对白另做四线静态核对，未引入通用角色知识系统。正式内容、M0、暂缓范围及反馈状态不变。Unicode 自检通过，Windows 桌面 BLOCKED_ENVIRONMENT，未进行玩家验收。
+
+[F25 §8–10 失败修正、验收和候选复核](design/f25-engine-capability-review.md)
+
+## 历史交接 · F25.01 同包剧情分段比较完成自动化工程验收
 
 [PR #390](https://github.com/valuetodays/rpg-next/pull/390) 的 PR CI [#1018](https://github.com/valuetodays/rpg-next/actions/runs/52949668741) 与独立 Main CI [#1019](https://github.com/valuetodays/rpg-next/actions/runs/52950660440) 均 FULL SUCCESS。代码基线 `c978d2c90cb66251817d4763731333af49c6b60c`。每轮 200 份 XML，1008/1008（Core 419、GDX 589），零失败、错误和跳过。保留 #1013 全部 1004 个测试标识并新增 4 项。
 
