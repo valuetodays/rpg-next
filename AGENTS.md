@@ -8,7 +8,15 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F23.20 战场快照重放
+## Current handoff · F23.23 多阶段战斗自动化工程验收完成
+
+F23.21 [#378](https://github.com/valuetodays/rpg-next/pull/378) 的 #993 / #994 均 FULL SUCCESS，984/984。F23.22 [#379](https://github.com/valuetodays/rpg-next/pull/379) 的 [PR CI #995](https://github.com/valuetodays/rpg-next/actions/runs/52885286242) 和独立 [Main CI #996](https://github.com/valuetodays/rpg-next/actions/runs/52886247845) 均 FULL SUCCESS，代码基线 `09c3c8d8883bf26ac347d05a89bd1acbec6dd3b8`。两轮各 196 XML、987/987（Core 419、GDX 568），零失败、错误和跳过。F23 共 21 组 FULL，复核 #914 以来全部标识，净增 113 项。F15 的 205 行、F21 九组和既有 F23 实验保持一致。
+
+已验证实战状态与到期、战败重试、带毒逃跑重入和最终结算，修复后续阶段独有敌人 ID 的角色分类查找。正式 v22、chapter-01-integrated-01、M0 和暂缓项不变。Unicode 自检通过，桌面 BLOCKED_ENVIRONMENT，玩家集中验收暂缓。F24 仅完成复审，优先建议检查战后事件中断及重入，等用户确定方向再正式研发。
+
+[F23 §41–45](docs/design/f23-multi-stage-battles.md) · [F24 候选与研究结论](docs/design/post-f23-engine-review.md)
+
+## Historical handoff · F23.20 战场快照重放
 
 [PR #376](https://github.com/valuetodays/rpg-next/pull/376) 已合并。PR CI [#988](https://github.com/valuetodays/rpg-next/actions/runs/52784809497) 和独立 Main CI [#989](https://github.com/valuetodays/rpg-next/actions/runs/52786040104) 均 FULL SUCCESS。代码基线 c9c4f7b000c00a2586eca33c71edb845b1ae7641。两轮各 193 XML、979/979（Core 417、GDX 562），零失败、错误和跳过。保留 #985 全部 974 个测试标识，新增 5 项。F15 的 205 行、F21 九组和 F23 既有实验结果保持一致。
 
