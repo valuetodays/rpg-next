@@ -98,9 +98,10 @@ class StoryInteractionTest {
         var order = assertThrows(AssertionError.class, () -> StoryReplay.run("order.story",
             List.of(door, face, "frontCheck REGION q02_deliver,q02_confirm -"), root));
         assertTrue(order.getMessage().contains("order.story:3 [M03] frontCheck"), order::getMessage);
+        // Step south from the counter. Facing north at the entrance would require crossing the exit.
         var stale = assertThrows(AssertionError.class, () -> StoryReplay.run("old.story",
             List.of(door, face, "dispatchHere q02_confirm:CANCELLED,q02_deliver:CANCELLED",
-                "faceAt 8 2 UP", "frontCheck NONE - -", "dispatchHere q02_confirm:CANCELLED,q02_deliver:CANCELLED"), root));
+                "faceAt 11 7 DOWN", "frontCheck NONE - -", "dispatchHere q02_confirm:CANCELLED,q02_deliver:CANCELLED"), root));
         assertTrue(stale.getMessage().contains("old.story:6 [M03] dispatchHere"), stale::getMessage);
     }
 }
