@@ -22,7 +22,7 @@ class PhaseStatusFlowTest {
     @TempDir Path root;
     private static final String HERO = "char_a";
     private static final String ENTER = "enter east_exit east_exit_locked";
-    private static final String ROSTER = "bandit,char_a,z1,z2,z3,z4,z5,z6";
+    private static final String ROSTER = "bandit,char_a,keeper,pursuer1,pursuer2,sentinel,thief1,thief2";
     private static final String STACK = "char_a 48 0 CONFUSE@2,POISON,SEAL@3,SLEEP@2 ash@3,mist@2";
 
     // All six casters act after the hero but before the poisoned boss. Each can cast only once.
@@ -53,12 +53,15 @@ class PhaseStatusFlowTest {
              {"id":"ash","name":"Ash","mp":1,"power":0,"effect":"DEBUFF","turns":2,
               "attackPercent":-20,"defensePercent":-20,"speedPercent":-20}]
             """);
+        // Opening actors need existing role bindings. Their combat rules are local to this encounter.
+        var casters = List.of("keeper", "pursuer1", "pursuer2", "sentinel", "thief1", "thief2");
+        assertEquals(casters.size(), spells.size);
         for (int i = 0; i < spells.size; i++) {
             var spell = reader.parse(spells.get(i).toJson(JsonWriter.OutputType.json));
             skills.addChild(spell);
             enemies.addChild(reader.parse("""
-                {"id":"z%d","name":"Mage","hp":10,"mp":1,"attack":1,"defense":0,"speed":5,"skills":["%s"]}
-                """.formatted(i + 1, spell.getString("id"))));
+                {"id":"%s","name":"Mage","hp":10,"mp":1,"attack":1,"defense":0,"speed":5,"skills":["%s"]}
+                """.formatted(casters.get(i), spell.getString("id"))));
         }
         Files.writeString(file, rules.toJson(JsonWriter.OutputType.json));
         file = pack.resolve("content/encounters.json");

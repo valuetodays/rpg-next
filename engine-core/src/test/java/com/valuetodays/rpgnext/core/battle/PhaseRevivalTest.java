@@ -53,7 +53,11 @@ class PhaseRevivalTest {
         var r = b.resolve(List.of(Command.skill("healer", "a", "raise"), Command.waitTurn("ally")));
         assertTrue(r.actions().getFirst().impacts().getFirst().revived());
         assertTrue(r.actions().stream().noneMatch(a -> a.actorId().equals("a")));
-        assertEquals(24, b.combatant("a").hp());
+        // The guard picked a living target before the revival. It does not retarget mid-round.
+        assertEquals("guard", r.actions().getLast().actorId());
+        assertEquals("ally", r.actions().getLast().targetId());
+        assertEquals(49, b.combatant("ally").hp());
+        assertEquals(25, b.combatant("a").hp());
         assertEquals(List.of("a", "ally", "healer"), b.awaitingCommands());
     }
 
