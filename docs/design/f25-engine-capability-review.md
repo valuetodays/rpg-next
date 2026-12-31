@@ -68,3 +68,24 @@
 - [PR #387](https://github.com/valuetodays/rpg-next/pull/387) 的 [PR CI #1012](https://github.com/valuetodays/rpg-next/actions/runs/52941330815) 和 [Main CI #1013](https://github.com/valuetodays/rpg-next/actions/runs/52942422255) 均为 FULL。重新校验两轮各六件制品的归属、大小、SHA-256 和 ZIP 完整性，核对审计、五阶段、试玩隔离、内容和原生回退。两轮各 199 XML，1004/1004，Core 419、GDX 585，零失败、错误及跳过。测试标识摘要均为 `2c13bbf5e93ff59b3f0f9bcbb45a4ba1e2d95f2c1240fc784bb0fc60e20890f9`。F15 的 205 行和 F21 九组均通过[基线检查器](../../tools/f21_baseline.py)。
 - #1013 的 StoryCoverage 观测到 112/131 个事件完成、24/24 个任务步骤和 5/5 个战斗入口。入口计数不表示覆盖所有结局。两条内置重放分别为 37 步和 30 步，Chrome DOM 检查通过。[PR #388](https://github.com/valuetodays/rpg-next/pull/388) 的 [#1014](https://github.com/valuetodays/rpg-next/actions/runs/52943449053) 与 [#1015](https://github.com/valuetodays/rpg-next/actions/runs/52943579020) 均为 DOCS，核对计划和审计，Windows 按规则跳过。
 - Unicode 自检通过。Windows 缺少 WGL/OpenGL，游戏桌面为 BLOCKED_ENVIRONMENT。未做集中试玩。以上为既有基线证据及本次配置研究，不计作新增引擎能力验收。正式 v22、chapter-01-integrated-01、M0、图片和暂缓项保持不变。
+
+## 6. F25.01 同包事件分段比较
+
+[实现](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StorySegments.java) · [仓房对应表](../../engine-gdx/src/test/resources/f13/warehouse.segments) · [回归](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StorySegmentsTest.java)
+
+从仓库根目录运行，默认读取内置内容。最后可追加一个已解压内容包的根目录。
+
+```bash
+./gradlew storyDiff --args="--segments engine-gdx/src/test/resources/f13/warehouse.segments"
+```
+
+原有零参数、一目录、双目录的包间比较用法保留。新模式从同一内容包的 StoryIndex 取得解析后的顶层动作。布局单独保存为 UTF-8 文本，空行和以 # 开头的注释行忽略。每行先写地图与事件 ID，再按实际执行列表写各段长度。以下示例只比较两条路线的末尾 34 步。
+
+```text
+M05/warehouse_battle_both -=52 tail=34
+M05/warehouse_battle_none -=40 tail=34
+```
+
+- 每个事件只写一次，逐行覆盖全部顶层动作。名称用英文字母、数字、下划线，长度为正整数。每个同名段至少出现在两个事件中，各自长度相同，在一个事件中只出现一次。`-=N` 显式略过 N 个独有动作。未知事件、单边段、重复、未覆盖或越界都会拒绝，避免提示错误的动作位置。
+- 对同名段内的同一偏移按动作值分组。并行或选择整体算一个顶层动作。不同组报告段名、段内序号、各事件真实动作号与动作值。例如 `SEGMENT ending#1` 对应两条单线索的第 47 步、双线索的第 53 步和无线索的第 41 步。所有序号从 1 开始。
+- 与原 storyDiff 一样，差异供复核，DIFF_ROWS 给出不同位置的数量。结果为零只说明所列对应段的解析值相同。触发条件、角色是否在场、实际分派、道具是否入账等仍由原审计和重放验证。布局文件属于开发工具，不加入正式内容包。

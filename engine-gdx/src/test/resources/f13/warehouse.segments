@@ -1,0 +1,5 @@
+# Event followed by top-level action counts, in authored order.
+M05/warehouse_battle_both     opening=9 dockAsk=4 pharmacyAsk=4 encounter=31 pharmacyReply=2 dockReply=2 ending=34
+M05/warehouse_battle_dock     opening=9 dockAsk=4 encounter=31 dockReply=2 ending=34
+M05/warehouse_battle_pharmacy opening=9 pharmacyAsk=4 encounter=31 pharmacyReply=2 ending=34
+M05/warehouse_battle_none     opening=9 encounter=31 ending=34
