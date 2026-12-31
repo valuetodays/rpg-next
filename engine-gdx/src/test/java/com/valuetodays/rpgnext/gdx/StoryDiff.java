@@ -174,6 +174,16 @@ public final class StoryDiff {
         System.out.println("START " + Instant.now());
         Path work = Files.createTempDirectory("story-diff-");
         try {
+            if (args.length > 0 && args[0].equals("--segments")) {
+                if (args.length < 2 || args.length > 3) {
+                    throw new IllegalArgumentException("Expected --segments layout [pack]");
+                }
+                var pack = Pack.open(args.length == 3 ? Path.of(args[2]) : null);
+                var rows = StorySegments.compare(StoryIndex.from(pack.bundle()), Files.readAllLines(Path.of(args[1])));
+                rows.forEach(System.out::println);
+                System.out.println("DIFF_ROWS=" + rows.size());
+                return;
+            }
             if (args.length > 2) {
                 throw new IllegalArgumentException("Expected [target] or [base target]");
             }

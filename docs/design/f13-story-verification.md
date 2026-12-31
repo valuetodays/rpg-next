@@ -36,6 +36,7 @@
 计划 [#255](https://github.com/valuetodays/rpg-next/pull/255) 的 PR #728 和 Main #729 均为 DOCS，范围审计通过。以下为此次工程验收范围，最终结果以两轮 FULL 为准。
 
 - 根目录 `./gradlew storyDiff` 对照 v22 和临时 F12.08，另查 D 表是否引用已删除的动作。给一个目录时对照内置包与该目录，给两个目录时按旧、新顺序比较，例如 `./gradlew storyDiff --args="old/content-pack new/content-pack"`。只读清单内文件。EVENT 对照地图及事件 ID，ORDER 只比较共同事件，PERSIST 指 ONCE、每次进图及可写标记集合。SAY 和 ACTION 带原动作路径。CHAPTER 列非事件属性差异，地图、碰撞和规则等文件按字节提示复查，未推断每个数值的玩法影响。
+- 同一包中检查不同事件的共同段，见 [F25.01 对应表与用法](f25-engine-capability-review.md)。用 `./gradlew storyDiff --args="--segments engine-gdx/src/test/resources/f13/warehouse.segments"` 核对四条仓房路线，可在参数末尾追加外置包目录。
 - 已通过加载的包另比较身份、站位、同一发言者的文字变化。REVIEW_TEXT 可能是正常文案修订。失效动作等加载错误仍立即失败。默认演练单列 D_BINDING，历史绑定只用于该固定案例。
 - `./gradlew storyCompatibility` 只接受自动生成的临时档。正式与候选分别用原完整路线，历史 D、综合版及其清理副本走真实交付给孩子的路线。各自形成九个检查点和章末档，验证四组正式/候选组合、D 到综合版、综合版和清理副本双向共七组。核对快照、目标、任务物品、领队、原档字节，重打一场仓房战、重返现场、重新走到结局。沿用损坏档和异包拒绝回归。
 - 使用测试夹具按历史摘要先组装综合版，再复制清单内文件到临时目录。只在副本删除三事件及其属性，重载后逐项核对保留事件。校验 51 张占位图声明、双人身份和动作序号。未写回默认内容，未替换美术。实际安装、玩家档和实机显示不在本次演练范围内。
