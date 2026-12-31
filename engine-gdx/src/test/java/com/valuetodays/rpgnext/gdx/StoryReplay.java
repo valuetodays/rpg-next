@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.GridMovement.Direction;
+import com.valuetodays.rpgnext.core.TilePosition;
 import com.valuetodays.rpgnext.core.battle.BattleEngine;
 import com.valuetodays.rpgnext.core.battle.BattleEngine.Status;
 import com.valuetodays.rpgnext.core.content.GameSession;
@@ -19,6 +20,7 @@ public final class StoryReplay {
         Map.entry("battleDelta", 3), Map.entry("forcedBattle", 3), Map.entry("forcedDefeat", 4),
         Map.entry("vitals", 4), Map.entry("knows", 3), Map.entry("poisoned", 2),
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
+        Map.entry("faceAt", 3), Map.entry("frontCheck", 3), Map.entry("dispatchHere", 1),
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
         Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("battlePhases", 1),
         Map.entry("phaseActor", 7), Map.entry("phaseRoster", 3),
@@ -249,6 +251,20 @@ public final class StoryReplay {
                         var trace = StoryDiagnosis.latestTransaction(game, a[1]);
                         assertNotNull(trace, "No terminal transaction trace on current map load");
                         assertEquals(expected, trace.outcome());
+                    }
+                    case "faceAt" -> p.faceAt(new TilePosition(Integer.parseInt(a[1]), Integer.parseInt(a[2])),
+                        Direction.valueOf(a[3]));
+                    case "frontCheck" -> {
+                        var front = StoryInteraction.inspect(p);
+                        System.out.println("FRONT_CHECK " + p.map() + " " + front);
+                        assertEquals(a[1], front.branch(), front::toString);
+                        assertEquals(a[2], front.candidates(), front::toString);
+                        assertEquals(a[3], front.eligible(), front::toString);
+                    }
+                    case "dispatchHere" -> {
+                        var result = StoryInteraction.dispatch(p);
+                        System.out.println("DISPATCH_HERE " + p.map() + " " + result);
+                        assertEquals(a[1], result);
                     }
                     case "routeCheck" -> {
                         var result = StoryRouteCheck.inspect(game, a[1]);

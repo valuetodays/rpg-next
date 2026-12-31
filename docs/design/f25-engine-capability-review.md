@@ -109,3 +109,16 @@ M05/warehouse_battle_none -=40 tail=34
 | desktop-evidence | 18323003615 | 18323712919 |
 | content-update-evidence | 18323901445 | 18322829144 |
 | native-content-evidence | 18324050771 | 18323687883 |
+
+## 8. F25.02 区域交互与事件分派
+
+从 #1019 的代码基线继续。已有 front 展示当前候选，scan 检查接近路线，routeCheck 面向单演员。新增[开发重放指令](engine-instruction-reference.md)分别解决准确复现站位、断言此刻候选、核对按键后结果三个问题。复用 Playthrough、EventMatcher、StoryPreview 和真实调度历史，不改变运行时分派。
+
+[实验设计](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StoryInteractionTest.java)与[药铺重放](../../engine-gdx/src/test/resources/f13/pharmacy-counter.story)覆盖以下边界。
+
+1. 未先查药铺主线时接下 Q02。在 (11,8) 分别面对右侧通道和上方重叠格。确认后换到 (11,7) 朝上交付。核对读档、重复策略及可选主线未被消费。
+2. 病童占用调查区域。检查演员分支是否优先于更高优先级的区域剧情，重复按键分别取本次结果。
+3. 隔离外置包在同一柜台增加三个事件。第一个写旗标，原先合格的第二个应取消，原先不合格的第三个应完成。交换同优先级事件声明顺序，核对按 ID 排序。
+4. 比较预览前后的存档对象和历史。忙碌时拒绝预览和交互。候选顺序错误、在空格前复用旧结果都应定位到脚本原行。
+
+这是测试侧工具。若排队或终态记录被有限历史挤出，拒绝推断结果。正式剧情、玩法、数值、配置和玩家操作不变。Issue #76 仍待玩家验收。
