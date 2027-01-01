@@ -3,6 +3,7 @@ package com.valuetodays.rpgnext.gdx;
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.event.EventDefinition;
 import com.valuetodays.rpgnext.core.event.EventMatcher;
+import com.valuetodays.rpgnext.core.event.EventScheduler.Outcome;
 import com.valuetodays.rpgnext.core.event.EventScheduler.State;
 import com.valuetodays.rpgnext.core.event.EventScheduler.Trace;
 import com.valuetodays.rpgnext.core.event.StoryPreview;
@@ -36,6 +37,47 @@ final class StoryInteraction {
         String branch = candidates.isEmpty() ? "NONE" :
             StoryPreview.actorBranches(candidates, fact).isEmpty() ? "REGION" : "ACTOR";
         return new Front(fact, branch, ids(candidates), ids(StoryPreview.eligible(r, fact, p.game.conditionResources())));
+    }
+
+    /** One actor interaction, one published continuation, no inference from a map name alone. */
+    static void sceneTalk(Playthrough p, String actor, String source, String map, String target, String result) {
+        State expected = State.valueOf(result);
+        if (expected != State.COMPLETED && expected != State.FAILED) {
+            throw new IllegalArgumentException("Expected COMPLETED or FAILED");
+        }
+        p.approachActor(actor);
+        var fact = inspect(p).fact();
+        var r = p.game.runtime();
+        if (!actor.equals(fact.targetActorId())) {
+            throw new IllegalStateException("Expected actor " + actor);
+        }
+        long last = r.history().stream().mapToLong(Trace::executionId).max().orElse(0);
+        p.interact();
+        // An immediate transfer can have already replaced the source before interact returns.
+        var admission = (r.mapLoadId() == fact.mapLoadId() ? r.history() : r.previousHistory()).stream()
+            .filter(t -> t.state() == State.PENDING && t.executionId() > last && t.fact().equals(fact)
+                && t.eventId().equals(source)).findFirst()
+            .orElseThrow(() -> new IllegalStateException("Missing actor admission " + source));
+        p.drain();
+        if (p.game.runtime() != r || r.mapLoadId() == fact.mapLoadId() || !map.equals(p.map())
+            || p.game.mode() != GameSession.Mode.EXPLORING || !p.game.canSave()) {
+            throw new IllegalStateException("Expected stable arrival on a new load of " + map);
+        }
+        var previous = r.previousHistory().stream().filter(t -> t.executionId() == admission.executionId()
+            && t.fact().equals(fact) && t.eventId().equals(source)).toList();
+        if (previous.stream().noneMatch(t -> t.state() == State.COMPLETED)
+            || previous.stream().noneMatch(t -> "TRANSFER_MAP".equals(t.actionType())
+                && t.outcome() == Outcome.SUCCESS)) {
+            throw new IllegalStateException("Missing completed transfer " + source);
+        }
+        var continuation = new TriggerFact.Continuation(r.mapLoadId(), target);
+        var queue = r.history().stream()
+            .filter(t -> t.state() == State.PENDING && t.fact().equals(continuation) && t.eventId().equals(target))
+            .findFirst().orElseThrow(() -> new IllegalStateException("Missing continuation " + target));
+        if (r.history().stream().noneMatch(t -> t.executionId() == queue.executionId()
+            && t.fact().equals(continuation) && t.eventId().equals(target) && t.state() == expected)) {
+            throw new IllegalStateException("Missing " + expected + " for " + target);
+        }
     }
 
     static String dispatch(Playthrough p) {
