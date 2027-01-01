@@ -44,7 +44,7 @@ text=等一下。
 ## 3. 边界及审查
 
 1. 先用 [StorySegments](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StorySegments.java) 验证布局、语义和位置，再验证原始字段。当前只接受所选事件的 actions 和所有 action.N 字段连续排列，type 在各步首行，字面量 key=value，无转义。段内字段顺序不同也拒绝。支持整份 LF 或 CRLF。保留事件条件、触发、锁和其他区域原文。
-2. 受环境 fromAction 或包内 dialoguePair 步号约束的事件只允许原样往返。即使只是换一句话也保守拒绝，避免同一说话人导致静默错位。历史 c3-d/bindings.csv 独立于实际包，按旧位置比较前后完整对白对象，列出变化位置。外部手写测试、文档或脚本中的常量仍需人工复核，不自动修订。
+2. 受环境 fromAction（大于 1，沿用引擎解析后的地图和事件 ID）或包内 dialoguePair 步号约束的事件只允许原样往返。即使只是换一句话也保守拒绝，避免同一说话人导致静默错位。历史 c3-d/bindings.csv 独立于实际包，按旧位置比较前后完整对白对象，列出变化位置。外部手写测试、文档或脚本中的常量仍需人工复核，不自动修订。
 3. 通过完整内容加载和分段复查后才向新的临时目录写入。仅复制清单所列文件，不安装、不覆盖目录、不操作玩家存档。制作期间保持源包不变。草稿摘要只绑定章节与布局，不认证其他资源。生成结果保留原 revision，禁止直接当作新版本发布。保留需要的草稿，临时演练目录用完可清理。
 4. [往返及负例](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StoryComposeTest.java)和[真实路线](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/WarehouseDialogueTest.java)分别检查文件和行为。共同改错不会产生分段差异，仍需独立预期。若日后正式改台词，必须先按剧本审阅差异，不直接照抄新输出更新摘要。
 5. 当前不支持改变路线拓扑、导入任意 Properties 语法或自动修正步号引用。实验不测编剧工时和渲染性能，不代表桌面或玩家验收。

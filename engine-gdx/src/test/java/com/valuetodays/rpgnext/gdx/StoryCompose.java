@@ -165,11 +165,11 @@ public final class StoryCompose {
     }
 
     private void checkReferences(String key) throws IOException {
-        var properties = pack.properties(pack.bundle().manifest().chapter());
-        for (String field : properties.stringPropertyNames()) {
-            if (field.startsWith("environment.rule.") && field.endsWith(".fromAction")) {
-                String scope = properties.getProperty(field.substring(0, field.lastIndexOf('.')) + ".event");
-                require(!key.replace('/', ':').equals(scope), key + " review " + field + "=" + properties.get(field));
+        // Use the runtime's parsed scope: ContentLoader strips both sides of the colon.
+        for (var rule : pack.bundle().chapter().environment().rules()) {
+            if (rule.fromAction() > 1 && key.equals(rule.mapId() + "/" + rule.eventId())) {
+                throw new IllegalArgumentException(key + " review environment.rule." + rule.id()
+                    + ".fromAction=" + rule.fromAction());
             }
         }
         for (String cue : StoryBindings.pairs(pack).keySet()) {

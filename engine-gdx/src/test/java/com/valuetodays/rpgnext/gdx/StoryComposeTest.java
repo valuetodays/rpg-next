@@ -33,12 +33,12 @@ class StoryComposeTest {
         var bundle = StoryContentBundle.load(source);
         var editor = new StoryCompose(source, layout());
         Path spec = Files.write(root.resolve("布局 file.segments"), layout());
-        Path file = StoryCompose.execute(new String[]{"--extract", spec.toString(), source.toString()}, root);
-        String draft = Files.readString(file);
+        Path draftFile = StoryCompose.execute(new String[]{"--extract", spec.toString(), source.toString()}, root);
+        String draft = Files.readString(draftFile);
         assertEquals(editor.draft(), draft);
         assertEquals(7, draft.lines().filter(s -> s.startsWith("@")).count());
         assertEquals(86, draft.lines().filter(s -> s.startsWith("type=")).count());
-        var first = StoryCompose.execute(new String[]{"--expand", spec.toString(), file.toString(), source.toString()}, root);
+        var first = StoryCompose.execute(new String[]{"--expand", spec.toString(), draftFile.toString(), source.toString()}, root);
         var second = editor.expand(draft, root);
         assertNotEquals(first, second);
         for (String file : bundle.manifest().files()) {
@@ -79,7 +79,7 @@ class StoryComposeTest {
         StoryContentBundle.exportBundled(source);
         var path = chapter(source);
         String supplied = Files.readString(path).replace("departure.event=M01:chapter_finish",
-            "departure.event=M05:warehouse_battle_both");
+            "departure.event=M05 : warehouse_battle_both");
         Files.writeString(path, supplied);
         var editor = new StoryCompose(source, layout());
         String draft = editor.draft();
