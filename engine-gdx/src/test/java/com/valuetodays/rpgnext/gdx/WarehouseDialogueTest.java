@@ -176,7 +176,7 @@ class WarehouseDialogueTest {
         checkPhase(route.id() + " after", after, actual.after);
     }
 
-    private static void report(Transcript actual) throws Exception {
+    private static String digest(Transcript actual) throws Exception {
         var hash = MessageDigest.getInstance("SHA-256");
         for (var phase : List.of(actual.before, actual.after)) {
             for (var line : phase) {
@@ -184,8 +184,12 @@ class WarehouseDialogueTest {
             }
             hash.update((byte) 0);
         }
+        return HexFormat.of().formatHex(hash.digest());
+    }
+
+    private static void report(Transcript actual) throws Exception {
         System.out.printf("F27 route=%s battle=%d before=%d after=%d sha256=%s%n", actual.route.id(),
-            actual.battle, actual.before.size(), actual.after.size(), HexFormat.of().formatHex(hash.digest()));
+            actual.battle, actual.before.size(), actual.after.size(), digest(actual));
     }
 
     @Test void fourJourneysRespectSourcesAndReverseTheClueOrderAfterBattle() throws Exception {
@@ -229,5 +233,33 @@ class WarehouseDialogueTest {
         reject(bundle, common, NONE, "none before line 10");
         reject(bundle, common, PHARMACY, "pharmacy after line 22");
         reject(bundle, common, BOTH, "both after line 24");
+    }
+
+    @Test void composedOpeningRunsOnAllFourRoutesWithoutChangingTheOriginalTranscript() throws Exception {
+        var editor = new StoryCompose(null, StoryComposeTest.layout());
+        var output = editor.expand(StoryComposeTest.insert(editor.draft()), root);
+        var layout = Files.readAllLines(output.resolve("result.segments"));
+        assertEquals(4, layout.stream().filter(s -> s.contains("opening=10 ")).count());
+        assertTrue(Files.readString(output.resolve("review.txt")).contains("M05/warehouse_battle_both#10"));
+        var pack = output.resolve("pack");
+        var bundle = StoryContentBundle.load(pack);
+        assertTrue(StorySegments.compare(StoryIndex.from(bundle), layout).isEmpty());
+
+        // F27 frozen observations, not reread from either the draft or the generated pack.
+        var expected = java.util.Map.of(
+            NONE, "6cb74d0e152727b79634827b5fa98248c26a316f6a737baeb0942c425c0cbb7d",
+            DOCK, "2daacb3a64f3a6211878b0af0d3ca69a230ceb41506236b718a2a702fd99c2e0",
+            PHARMACY, "d4368390eb0d5aff73ad324d8b4b3302afe743445d77e20fbf1198aa1d3a7c92",
+            BOTH, "d00071cca224ca2d6f0e8376bdc019e4284a7ab831810d10f239269697b6de9f");
+        var common = run(StoryContentBundle.load((Path) null), NONE, "reference");
+        checkCommon(common);
+        for (var route : List.of(NONE, DOCK, PHARMACY, BOTH)) {
+            var actual = run(bundle, route, "edited-" + route.id());
+            int battle = 20 + (route.dock() ? 4 : 0) + (route.pharmacy() ? 4 : 0);
+            assertEquals(battle, actual.battle);
+            assertEquals(new Line("沈舟", "等一下。"), actual.before.remove(9));
+            assertEquals(expected.get(route), digest(actual), route.id());
+            compare(common, actual);
+        }
     }
 }
