@@ -21,7 +21,7 @@ public final class StoryReplay {
         Map.entry("vitals", 4), Map.entry("knows", 3), Map.entry("poisoned", 2),
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
         Map.entry("faceAt", 3), Map.entry("frontCheck", 3), Map.entry("dispatchHere", 1),
-        Map.entry("door", 3), Map.entry("talk", 2), Map.entry("region", 2), Map.entry("enter", 2),
+        Map.entry("door", 3), Map.entry("talk", 2), Map.entry("sceneTalk", 5), Map.entry("region", 2), Map.entry("enter", 2),
         Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("battlePhases", 1),
         Map.entry("phaseActor", 7), Map.entry("phaseRoster", 3),
         Map.entry("battleCauses", 1), Map.entry("saveReload", 0),
@@ -104,6 +104,7 @@ public final class StoryReplay {
                         p.speed();
                     }
                     case "door" -> p.door(a[1], a[2], a[3]);
+                    case "sceneTalk" -> StoryInteraction.sceneTalk(p, a[1], a[2], a[3], a[4], a[5]);
                     case "talk" -> {
                         p.interactActor(a[1]);
                         p.expectEvent(a[2]);

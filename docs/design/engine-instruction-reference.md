@@ -837,3 +837,16 @@ flag q02_confirmed true
 重放失败时，在对应样例下展开脚本，输入报错中的行号并点击“定位”。行号从 1 开始，包含注释和空行。脚本改动后请重新生成报告。页面只展示命令和内容，不启动进程，不访问玩家存档。
 
 `--example` 只接受上表的两个名称，不可附加外置内容包路径。无参数仍运行纸鸢。自定义脚本仍用 `./gradlew storyReplay --args="my-route.story"`，可在脚本名后追加内容包目录。外置包和 F12.08 清理候选报告不展示内置样例。详见 [F24.04](f24-replay-examples.md)。
+
+### F26.01 · 单次剧情转场重放
+
+开发用 storyReplay 增加 `sceneTalk 演员ID 源事件ID 目标地图ID 接续事件ID COMPLETED或FAILED`。从稳定探索开始，走向演员、按一次交互并自动推进到下一稳定探索状态。例如从首诊和雨夜完成后的客栈开始运行以下片段。
+
+```text
+sceneTalk xuyan xuyan_interview M03 next_day_visit COMPLETED
+flag child_revisited true
+saveReload
+party char_b true
+```
+
+最后一个参数是**目的接续**的预期终态。源事件必须完成转场，新旧加载编号必须不同，即使地图 ID 相同。核对源按键入队、成功转场及完成记录，再用新加载中的接续事实和执行编号核对入队及终态。允许源交互在按键当帧完成，也允许先有对白。只支持一次转场，缺失必要轨迹、未稳定、需要手选或进入战斗及商店的情况不能据此确认。发布前被拒绝仍停留在源图，使用 talk、drain 和状态断言，具体失败动作由运行时测试核实。原 dispatchHere 仍限同次加载。

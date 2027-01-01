@@ -28,3 +28,11 @@
 5. 按 PR 预合并和独立 Main 的实际 CI 范围复查，FULL 比较 XML、测试标识、F15、F21 及后续输出，查验制品 SHA-256 和范围审计。完成上述矩阵后统一归档，不为提高覆盖率追加零散样本。
 
 正式 v22、chapter-01-integrated-01、M0、图片和发布范围不变。自动化结论限于受控故障与逻辑输入。桌面环境与玩家体验分别列示，集中试玩暂缓。
+
+## 4. F26.01 实施范围
+
+[SceneRecoveryTest](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/SceneRecoveryTest.java) 使用三个独立导出副本。故障组中，trial_ready 只由临时副本里的既有对话追加 SET_FLAG 写入。BEFORE 给 next_day_visit 增加 FLAG_TRUE 条件，AFTER 给第 20 步 expected 增加只读前提。两条补救与正式更新列表原样保留。轨迹要分别命中第 41 步目的资格拒绝和第 20 步守卫拒绝。
+
+直接路线和读档路线都在解除条件后重试，后者在解除前先从失败地点写盘并恢复。除失败点外，成功后再次存读档、回访两位演员、取得药铺线索、走东出口、打完仅药铺线索的仓房战并核对交接物。另用 [StoryReplay](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/StoryReplay.java) 读档后绕行东出口，验证调查开启前确实被挡回。两类证据分别核对，不改变正式覆盖统计。
+
+M03 补救首步立即转场，普通 talk 的活动事件断言无法表示此时已经完成的源事件。新增开发命令 [sceneTalk](engine-instruction-reference.md)，限定一次加载切换和一个可自动收尾的接续事件。它使用真实交互事实、源执行编号、前一加载的转场和完成记录、当前加载的接续入队与终态。错误终态和错误接续 ID 必须被拒绝。测试与工具仅放在 GDX 测试源码，纳入产品 JAR 隔离检查。结果以实际 CI 制品为准。
