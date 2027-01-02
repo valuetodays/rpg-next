@@ -9,9 +9,10 @@ import java.util.Map;
 /** Offline label experiment. All rectangles use viewport units, origin at lower left. */
 final class MapLabelPlan {
     record Label(String id, int priority, float center, float top, float width, float height) {
-        Box box(int lane, float viewport) {
+        Box box(int lane, float viewport, float viewHeight) {
             float left = Math.clamp(center - width / 2, 0f, Math.max(0f, viewport - width));
-            return new Box(left, top - height + lane * (height + 3), width, height);
+            float baseline = Math.clamp(top - height, 0f, Math.max(0f, viewHeight - height));
+            return new Box(left, baseline + lane * (height + 3), width, height);
         }
     }
 
@@ -49,8 +50,8 @@ final class MapLabelPlan {
             if (label.width <= 0 || label.height <= 0 || next.containsKey(label.id) || unresolved.contains(label.id)) {
                 throw new IllegalArgumentException(label.id);
             }
-            for (int lane : new int[]{lanes.getOrDefault(label.id, 0), 0, 1, 2, 3, -1, -2, -3}) {
-                Box box = label.box(lane, width);
+            for (int lane : new int[]{lanes.getOrDefault(label.id, 0), 0, 1, 2, 3, -1, -2, -3, 4, -4, 5, -5, 6, -6}) {
+                Box box = label.box(lane, width, height);
                 if (box.fits(width, height) && placed.values().stream().noneMatch(box::overlaps)) {
                     placed.put(label.id, box);
                     next.put(label.id, lane);

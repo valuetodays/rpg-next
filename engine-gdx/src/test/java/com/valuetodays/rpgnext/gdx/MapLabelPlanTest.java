@@ -85,6 +85,7 @@ class MapLabelPlanTest {
                     assertFalse(boxes.get(i).overlaps(boxes.get(j)));
                 }
             }
+            assertTrue(result.unresolved().isEmpty(), () -> id + result.unresolved());
             counts[1]++;
             counts[2] += result.collisions();
             counts[3] += result.clipped();

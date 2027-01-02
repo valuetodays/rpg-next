@@ -12,7 +12,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class ReplayCuesTest {
     @Test void checkPresentedWaitsAndFailureLocation(@TempDir Path root) throws Exception {
         var bundle = IntegratedPlaytestTest.assembled(root);
-        var lines = new ArrayList<>(ReplayExample.WAREHOUSE.lines());
+        var pharmacy = ReplayFileGuide.PHARMACY.lines();
+        var lines = new ArrayList<>(pharmacy.subList(0, ReplayExample.lineOf(pharmacy, "door warehouse_door M05 player") - 1));
+        lines.addAll(List.of("region dock_investigation dock_evidence_before", "drain",
+            "complete dock_evidence_before", "door warehouse_door M05 player"));
+        var warehouse = ReplayExample.WAREHOUSE.lines();
+        lines.addAll(warehouse.subList(ReplayExample.lineOf(warehouse, "checkpoint 08"), warehouse.size()));
         int index = lines.lastIndexOf("drain") + 1;
         lines.addAll(index, List.of(
             "expectSay warehouse_battle_both#65 持棍棒的男子 交代这件事的人说，信若送到叶怀舟手里，就会有人重新去找那些藏起来的人。",
@@ -25,7 +30,7 @@ class ReplayCuesTest {
                 "expectProp warehouse_battle_both#85 旧式铜牌")) {
             lines.set(index, bad);
             var failure = assertThrows(AssertionError.class,
-                () -> StoryReplay.run("bad.story", lines, Files.createDirectory(root.resolve("bad" + bad.length())), bundle));
+                () -> StoryReplay.run("bad.story", lines, Files.createTempDirectory(root, "bad"), bundle));
             assertTrue(failure.getMessage().startsWith("bad.story:" + (index + 1) + " [M05] " + bad), failure::getMessage);
         }
         lines.set(index, "map M05");

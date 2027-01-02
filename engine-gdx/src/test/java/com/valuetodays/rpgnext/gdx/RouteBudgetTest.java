@@ -67,7 +67,12 @@ class RouteBudgetTest {
             trial.interactRegion("pharmacy_shop");
             var game = trial.game;
             var price = game.shop().prices().get("herb");
+            assertEquals(0, game.silver());
+            assertThrows(IllegalArgumentException.class, () -> game.trade("herb", true, 1));
+            game.trade("tonic", false, 1);
+            game.trade("herb", false, 1);
             long start = game.silver();
+            assertEquals(game.shop().prices().get("tonic").sell() + price.sell(), start);
             int herbs = game.bag().count("herb");
             int count = Math.toIntExact(start / price.buy());
             assertTrue(count > 0);
