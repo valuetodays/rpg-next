@@ -1,6 +1,6 @@
 # RPG Next Progress
 
-Updated: 2027-01-01
+Updated: 2027-01-02
 
 ## 当前决策 · F21 战斗伤害模型研究（已满足 F19、F20 前置验收）
 
@@ -14,7 +14,7 @@ Updated: 2027-01-01
 
 [F29 用法、边界与实测](design/f29-shared-story-composition.md) · PR #402 合并于 [6e2d8f79](https://github.com/valuetodays/rpg-next/commit/6e2d8f79ad57acb94d26a37acea1bbb965c9b0a8)。FULL [Main CI #1045](https://github.com/valuetodays/rpg-next/actions/runs/53094392744) 204 XML、1026/1026（Core 419、GDX 607），保留 #1038 全部 1022 项，PR 与主干 58 组输出一致。开发工具 storyCompose 原样往返逐文件一致，插句后四线真实战斗与结章通过，原 304 次对白摘要不变。
 
-仅向临时目录展开，未迁移正式内容或改引擎。需复核外部步号引用和共同改稿的文意。保留正式 v22、综合试玩版、M0、19 项正式未观察清单及暂停事项。Windows 桌面 BLOCKED_ENVIRONMENT，玩家集中试玩暂缓。
+仅向临时目录展开，未迁移正式内容或改引擎。需复核外部步号引用和共同改稿的文意。保留正式 v22、综合试玩版、M0、19 项正式未观察清单及暂停事项。Windows CI 桌面仍为 BLOCKED_ENVIRONMENT。2027-01-02 已开始收集[第一章集中试玩反馈](design/chapter-01-integrated-playtest.md)，按该页编号续记。仅记录反馈，尚未完成玩家验收。
 
 ## 历史交接 · F28 引擎能力与内容制作成本评估
 
