@@ -200,4 +200,78 @@ class EquipmentEconomyTest {
         p.roundTrip(root.resolve("unpaid.sav"));
         assertFalse(p.game.runtime().progress().flag("kite_repair_paid"));
     }
+
+    private static GameSave extra(GameSave save, int amount) {
+        return new GameSave(save.world(), save.characters(), save.bag(), save.silver() + amount,
+            save.leaderScopes(), save.paidBattles());
+    }
+
+    @Test void measureNoSaleCashThresholds() throws Exception {
+        var p = new Playthrough();
+        var prices = new TreeMap<>(p.game.content().inventory().shop("equipment").prices());
+        int medicine = p.game.content().inventory().shop("medicine").prices().get("herb").buy();
+        int attempts = 0;
+        for (var stop : stops(p)) {
+            restore(p, stop.save());
+            p.door("equipment_shop_door", "M09", "player");
+            var atDoor = p.game.snapshot();
+            int repair = stop.name().equals("paid") ? 0 : 2;
+            for (var entry : prices.entrySet()) {
+                int cost = entry.getValue().buy();
+                var minimum = new TreeMap<Integer, Integer>();
+                for (int amount = 0; amount <= 27; amount++) {
+                    restore(p, extra(atDoor, amount));
+                    p.interactRegion("equipment_shop");
+                    boolean bought = tryPurchase(p.game, entry.getKey());
+                    attempts++;
+                    assertEquals(atDoor.silver() + amount >= cost, bought);
+                    if (bought) {
+                        for (int reserve : new int[]{0, repair, repair + medicine}) {
+                            if (p.game.silver() >= reserve) {
+                                minimum.putIfAbsent(reserve, amount);
+                            }
+                        }
+                    }
+                    p.game.closeShop();
+                }
+                for (int reserve : new int[]{0, repair, repair + medicine}) {
+                    assertEquals((long) cost + reserve - atDoor.silver(), minimum.get(reserve).longValue());
+                }
+                System.out.printf("F44 threshold %s %s cash=%d reserveToExtra=%s%n",
+                    stop.name(), entry.getKey(), atDoor.silver(), minimum);
+            }
+            restore(p, atDoor);
+        }
+        assertEquals(336, attempts);
+    }
+
+    @Test void compareRepairBoundaryWithTheSameStock() throws Exception {
+        var p = new Playthrough();
+        var reward = stops(p).get(1).save();
+        for (int delta : List.of(1, 2, 7)) {
+            sellAndVisit(p, extra(reward, delta), 1, 1, 0);
+            assertTrue(tryPurchase(p.game, "shoes"));
+            p.game.closeShop();
+            p.door("exit_equipment_shop", "M01", "from_equipment_shop");
+            p.talkActor("zhou", "kite_repair_pay");
+            assertEquals(delta >= 2, p.game.runtime().progress().flag("kite_repair_paid"));
+            assertEquals(delta < 2 ? delta : delta - 2, p.game.silver());
+            if (delta >= 2) {
+                p.talkActor("zhou", "npc_zhou_kite_repair_paid");
+                assertEquals(delta - 2, p.game.silver());
+            }
+            p.door("pharmacy_door", "M03", "player");
+            p.interactRegion("pharmacy_shop");
+            assertEquals(delta == 7, tryPurchase(p.game, "herb"));
+            p.game.closeShop();
+            p.roundTrip(root.resolve("variant-" + delta + ".sav"));
+            assertEquals(1, p.game.bag().count("shoes"));
+            assertEquals(1, p.game.bag().count("sword"));
+            assertEquals(delta == 7 ? 2 : 1, p.game.bag().count("herb"));
+            assertEquals(delta >= 2, p.game.runtime().progress().flag("kite_repair_paid"));
+            System.out.printf("F44 variant=%d remaining=%d paid=%s herbs=%d%n", delta, p.game.silver(),
+                p.game.runtime().progress().flag("kite_repair_paid"), p.game.bag().count("herb"));
+        }
+        restore(p, reward);
+    }
 }
