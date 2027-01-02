@@ -22,6 +22,7 @@ public final class StoryReplay {
         Map.entry("obstacle", 3), Map.entry("obstacleResult", 2),
         Map.entry("faceAt", 3), Map.entry("frontCheck", 3), Map.entry("dispatchHere", 1),
         Map.entry("door", 3), Map.entry("talk", 2), Map.entry("sceneTalk", 5), Map.entry("region", 2), Map.entry("enter", 2),
+        Map.entry("expectSay", 3), Map.entry("expectYellow", 2), Map.entry("expectProp", 2),
         Map.entry("drain", 0), Map.entry("choose", 1), Map.entry("choice", 2), Map.entry("battle", 1), Map.entry("battlePhases", 1),
         Map.entry("phaseActor", 7), Map.entry("phaseRoster", 3),
         Map.entry("battleCauses", 1), Map.entry("saveReload", 0),
@@ -53,6 +54,7 @@ public final class StoryReplay {
             n.writes().forEach(f -> flags.add(f.id()));
             n.needs().forEach(f -> flags.add(f.id()));
         }
+        var cues = new ReplayCues();
         BattleAudit audit = null;
         PhaseTrace phaseLog = null;
         Path retrySlot = root.resolve("before-defeat.sav");
@@ -64,7 +66,12 @@ public final class StoryReplay {
                 continue;
             }
             try {
-                var a = line.split("\\s+");
+                var tokens = line.split("\\s+");
+                boolean cue = Set.of("expectSay", "expectYellow", "expectProp").contains(tokens[0]);
+                var a = cue ? line.split("\\s+", ARITY.get(tokens[0]) + 1) : tokens;
+                if (!cue) {
+                    cues.clear();
+                }
                 if (a.length - 1 != ARITY.getOrDefault(a[0], -1)) {
                     throw new IllegalArgumentException("Unknown operation or argument count");
                 }
@@ -75,7 +82,7 @@ public final class StoryReplay {
                 if (title && !phaseCheck && !Set.of("mode", "retryLoad").contains(a[0])) {
                     throw new IllegalStateException("Expected retryLoad after defeat");
                 }
-                if (!phaseCheck && !Set.of("battleDelta", "drain", "phaseActor", "phaseRoster").contains(a[0])) {
+                if (!cue && !phaseCheck && !Set.of("battleDelta", "drain", "phaseActor", "phaseRoster").contains(a[0])) {
                     audit = null;
                     if (!title || !a[0].equals("mode")) {
                         phaseLog = null;
@@ -117,8 +124,9 @@ public final class StoryReplay {
                         p.enter(a[1]);
                         p.expectEvent(a[2]);
                     }
+                    case "expectSay", "expectYellow", "expectProp" -> cues.check(a);
                     case "drain" -> {
-                        p.drain();
+                        p.drain(cues::observe);
                         if (audit != null && audit.followup() == null) {
                             audit = audit.afterDrain(game);
                         } else {

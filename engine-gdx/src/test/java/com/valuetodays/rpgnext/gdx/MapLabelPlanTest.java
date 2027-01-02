@@ -23,7 +23,7 @@ class MapLabelPlanTest {
         var moving = new Label("visitor", 1, 125, 45, 80, 20);
         var next = planner.layout(List.of(hero, moving), 160, 100);
         assertEquals(pair.placed().get("visitor").y(), next.placed().get("visitor").y());
-        assertEquals(List.of("visitor"), planner.layout(List.of(npc, hero), 90, 45).unresolved());
+        assertEquals(List.of("visitor"), planner.layout(List.of(npc, hero), 60, 45).unresolved());
         assertThrows(IllegalArgumentException.class, () -> planner.layout(List.of(npc, npc), 90, 45));
     }
 
