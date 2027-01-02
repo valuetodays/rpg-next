@@ -2,13 +2,17 @@ package com.valuetodays.rpgnext.gdx;
 
 import com.valuetodays.rpgnext.core.content.GameSession;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
+import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import java.util.ArrayList;
 import java.util.List;
 
 /** The measured panel and the painter share exactly the same text rectangles. */
 final class EquipmentRows {
     enum Mark {
-        SLOT("eacb92", 28, 34, 65, 65, 34, 28, 8),
+        WEAPON("ffc18a", 3, 7, 14, 92, 56, 52, 64),
+        ARMOR("8ec7ff", 54, 119, 127, 93, 28, 62, 54),
+        SHOES("c4adff", 60, 36, 36, 38, 35, 63, 62),
+        ACCESSORY("f4aad4", 34, 20, 8, 28, 42, 28, 8),
         LIFE("f48d89", 54, 127, 127, 62, 28, 8, 0),
         ENERGY("73cdeb", 8, 8, 28, 62, 62, 46, 28),
         ATTACK("ffbb79", 3, 7, 14, 92, 56, 36, 66),
@@ -24,7 +28,20 @@ final class EquipmentRows {
         }
     }
 
-    record Cell(Mark mark, UiRichText text) {}
+    static Mark slotMark(Slot slot) {
+        return switch (slot) {
+            case WEAPON -> Mark.WEAPON;
+            case ARMOR -> Mark.ARMOR;
+            case SHOES -> Mark.SHOES;
+            case ACCESSORY -> Mark.ACCESSORY;
+        };
+    }
+
+    record Cell(Mark mark, UiRichText text, String prefix) {
+        Cell(Mark mark, UiRichText text) {
+            this(mark, text, "");
+        }
+    }
     record Row(List<Cell> cells) {
         Row(Cell... cells) {
             this(List.of(cells));
@@ -52,7 +69,8 @@ final class EquipmentRows {
         var text = ItemPresentation.styledDetails(session, gear);
         var bonus = gear.bonus();
         var rows = new ArrayList<Row>();
-        rows.add(new Row(new Cell(Mark.SLOT, text.getFirst())));
+        var header = text.getFirst().spans();
+        rows.add(new Row(new Cell(slotMark(gear.slot()), UiRichText.line(header.get(1)), header.getFirst().text())));
         if (selection) {
             rows.add(plain(UiRichText.line(new UiRichText.Span("效果", UiRichText.Tone.YELLOW))));
         }

@@ -1396,13 +1396,10 @@ public final class StoryGame extends ApplicationAdapter {
             if (i == slotCursor) {
                 rect(36, top - 28, 386, 36, Color.valueOf("395a56"));
             }
-            iconText(gear == null ? null : artPlan.iconArt().item(gear.id()),
-                ItemPresentation.slot(part) + "  /  " + (gear == null ? "未装备" : gear.name()),
-                44, top, 370, Color.WHITE);
+            drawSlot(part, gear, 44, top, 370, Color.WHITE);
         }
         if (!choosingGear) {
-            text(ItemPresentation.slot(slot) + "  /  " + (current == null ? "未装备" : current.name()),
-                468, 452, 450, Align.left, Color.valueOf("eacb92"));
+            drawSlot(slot, current, 468, 452, 450, Color.valueOf("eacb92"));
             if (current != null) {
                 itemDetails(current, 468, 412);
                 detailIcon(current.id(), 854, 105);
@@ -1422,11 +1419,38 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    private void drawSlot(Slot part, Equipment gear, float x, float top, float width, Color color) {
+        drawMark(EquipmentRows.slotMark(part), x, top, 1);
+        text(ItemPresentation.slot(part) + "  /  " + (gear == null ? "未装备" : gear.name()),
+            x + 24, top, width - 24, Align.left, color);
+    }
+
+    private void drawMark(EquipmentRows.Mark mark, float left, float top, float scale) {
+        Color tint = Color.valueOf(mark.color);
+        float unit = 2.5f * scale;
+        for (int y = 0; y < 7; y++) {
+            for (int col = 0; col < 7; col++) {
+                if ((mark.pixels[y] & (64 >> col)) != 0) {
+                    rect(left + col * unit, top - (y + 1) * unit, unit, unit, tint);
+                }
+            }
+        }
+    }
+
+    private float prefixWidth(EquipmentRows.Cell cell) {
+        if (cell.prefix().isEmpty()) {
+            return 0;
+        }
+        equipmentTextLayout.setText(font, cell.prefix());
+        return equipmentTextLayout.width + 3;
+    }
+
     private float equipmentRowHeight(EquipmentRows.Row row, float scale) {
         float height = 0;
         for (int i = 0; i < row.cells().size(); i++) {
             var cell = row.cells().get(i);
-            height = Math.max(height, equipmentTextHeight(cell.text().markup(), row.width(i, scale), true));
+            height = Math.max(height, equipmentTextHeight(cell.text().markup(),
+                row.width(i, scale) - prefixWidth(cell), true));
             if (cell.mark() != null) {
                 height = Math.max(height, 18 * scale);
             }
@@ -1438,19 +1462,15 @@ public final class StoryGame extends ApplicationAdapter {
         for (int i = 0; i < row.cells().size(); i++) {
             var cell = row.cells().get(i);
             float left = x + i * row.stride();
-            var mark = cell.mark();
-            if (mark != null) {
-                Color tint = Color.valueOf(mark.color);
-                float unit = 2.5f * scale;
-                for (int y = 0; y < 7; y++) {
-                    for (int col = 0; col < 7; col++) {
-                        if ((mark.pixels[y] & (64 >> col)) != 0) {
-                            rect(left + col * unit, top - (y + 1) * unit, unit, unit, tint);
-                        }
-                    }
-                }
+            float prefix = prefixWidth(cell);
+            if (prefix > 0) {
+                text(cell.prefix(), left, top, prefix, Align.left, color);
             }
-            richText(cell.text(), left + row.inset(i, scale), top, row.width(i, scale), Align.left, color);
+            if (cell.mark() != null) {
+                drawMark(cell.mark(), left + prefix, top, scale);
+            }
+            richText(cell.text(), left + prefix + row.inset(i, scale), top, row.width(i, scale) - prefix,
+                Align.left, color);
         }
     }
 
