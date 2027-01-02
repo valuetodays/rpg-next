@@ -33,3 +33,16 @@ PR 与独立 Main 分别检查精确提交、范围审计、制品摘要、XML�
 | 支线抽查 | 纸鸢争夺者说是自己的，沈舟问修补处核实。Q02 修网村民只指地点，柳清禾需见实物。Q03 老人先给姓氏、眉疤和年限，商人再讲欠债，交信时沈舟保留消息来源。未据此推断三条支线所有排列均已人工验收。 |
 
 [19 项复查](f12-story-authoring.md)按原因逐组保留。退场后 3 条提示仍有在场冲突，演出专用 4 条和跨图 1 条受输入/离场约束，入口限制 3 条、阶段优先 4 条均无新增稳定窗口。中断补救 2 条沿用 F26 隔离证据，战斗区 1 条、柜台 1 条保持原交互。F12.08 隔离删除没有增加完成数。本轮不迁移该候选，正式统计仍按 112/131。综合版的高亮和展示绑定不能证明玩家已触发相关事件，也不增加正式证据。剧情建议均待后续审稿，不进入本次发布内容。
+
+## F33 · 仓房三条独立重放
+
+在仓库根目录分别运行以下命令。三条新脚本使用现成的文件入口，从新局走完首诊、雨夜和复诊，再决定是否问掌柜、查渡口。各自在仓房战前和战后实际写读临时档。末尾再次核对完成回执、退场与调查记录。双线索保留原有内置入口及检查点 08。没有为外置包、浏览器或覆盖率报告推断新入口。
+
+```bash
+./gradlew storyReplay --args="engine-gdx/src/test/resources/f13/warehouse-dock.story"
+./gradlew storyReplay --args="engine-gdx/src/test/resources/f13/warehouse-pharmacy.story"
+./gradlew storyReplay --args="engine-gdx/src/test/resources/f13/warehouse-none.story"
+./gradlew storyReplay --args="--example warehouse-both"
+```
+
+[测试](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/WarehouseReplayTest.java)逐份读取相同资源并执行。负例在无调查脚本的内存副本中要求渡口调查已完成，必须在 M05 战前按原文件行号失败。
