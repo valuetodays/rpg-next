@@ -2,7 +2,7 @@
 
 ## 2027-01-02 集中试玩反馈
 
-本轮按玩家反馈顺序编号。以下各项均待实施、待实机复验。仅记录体验与设计方向，保留既有代码、图片及高清母稿。截图与效果图留在本次试玩对话中，未上传仓库。未体验的项目不作通过处理。
+本轮按玩家反馈顺序编号。01–06 已由 [F30](f30-playtest-presentation.md) 实施并通过自动化工程验收，待一次集中实机复验。复验入口与路线见该文 F30.06。下文保留问题发生时的证据。截图与效果图留在本次试玩对话中，未上传仓库。未体验的项目不作通过处理。
 
 ### 01 对白立绘采用胸像构图
 
@@ -18,13 +18,13 @@
 
 - 左侧每行固定显示一个部位图标，武器、防具、鞋履、饰品各一种。已装备、换装、卸下和未装备时，图标及占位均保持不变。具体物品名称或“未装备”随状态改变。
 - 右侧“装备部位”一行在具体部位名称前复用同一图标。图标风格参考现有生命、内力、攻击、防御、速度前的小型像素标记。右下角保留具体装备的实物展示。
-- 候选造型为剑、铠甲、短靴和玉佩。具体造型、配色尚未定稿。
+- F30 已采用剑、铠甲、短靴和玉佩，复用现有部位色。
 
 复验时先对照“武器 / 青锋剑”和其余三个空栏，再更换、卸下并重新装备。检查四行起点始终对齐，左右部位图标一致，装备名称、属性和实物展示正确更新。
 
 ### 03 临溪客栈双人对白切换表情时突然变成方形大头像
 
-**显示缺陷，已核实选图逻辑，待修复和实机复验。** 玩家在综合试玩版临溪客栈雨夜看到左侧沈舟从约三分之二身立绘突然变成带底色的大头像。截图是柳清禾说“先把灯拿近些。他肩上还在流血。”时的第 40 步，左侧沈舟已回到立绘，右侧柳清禾显示方形头像。第 01 项决定目标构图，本项要求同场连续对白保持构图稳定。
+**已修复选图逻辑，待实机复验。** 玩家在综合试玩版临溪客栈雨夜看到左侧沈舟从约三分之二身立绘突然变成带底色的大头像。截图是柳清禾说“先把灯拿近些。他肩上还在流血。”时的第 40 步，左侧沈舟已回到立绘，右侧柳清禾显示方形头像。第 01 项决定目标构图，本项要求同场连续对白保持构图稳定。
 
 **复现**。综合试玩选择 03，到 M02 找掌柜触发雨夜。观察 night_scene 的以下连续对白。步号从 1 开始，可按 V 辅助定位。
 
@@ -34,15 +34,15 @@
 | 39 | 沈舟“方才门外有人。我去看看。” | 担忧头像 | 默认立绘 |
 | 40 | 柳清禾“先把灯拿近些。他肩上还在流血。” | 默认立绘 | 担忧头像 |
 
-**核查依据**。按 [综合版双人站位](../../engine-gdx/src/test/resources/playtest/dialogue.properties)、[表情配置](../../engine-gdx/src/test/resources/b5a/chapter-extra.properties)和[人物资源映射](../../engine-gdx/src/test/resources/b5a/presentation.json)核对。临时 Java 检查提取了 [DialogueStage.frame](../../engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/DialogueStage.java) 和 [CharacterArtPlan.speaker](../../engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/CharacterArtPlan.java) 的选图逻辑，按上述配置传参，得到左侧 char_a_full → char_a_worried → char_a_full。听者按默认表情取图，发言者在存在对应非中性表情时改用头像。第 47 步沈舟发言时未指定特殊表情，仍用立绘。核查范围为综合试玩版的选图与绘制逻辑，未另行启动游戏录屏。
+**核查依据**。按 [综合版双人站位](../../engine-gdx/src/test/resources/playtest/dialogue.properties)、[表情配置](../../engine-gdx/src/test/resources/b5a/chapter-extra.properties)和[人物资源映射](../../engine-gdx/src/test/resources/b5a/presentation.json)核对。临时 Java 检查提取了 [DialogueStage.frame](https://github.com/valuetodays/rpg-next/blob/df0265493cd3e3540e6835de1431f1d4b68354aa/engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/DialogueStage.java) 和 [CharacterArtPlan.speaker](https://github.com/valuetodays/rpg-next/blob/df0265493cd3e3540e6835de1431f1d4b68354aa/engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/CharacterArtPlan.java) 的选图逻辑，按上述配置传参，得到左侧 char_a_full → char_a_worried → char_a_full。听者按默认表情取图，发言者在存在对应非中性表情时改用头像。第 47 步沈舟发言时未指定特殊表情，仍用立绘。核查范围为综合试玩版的选图与绘制逻辑，未另行启动游戏录屏。
 
-[绘制逻辑](../../engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/StaticImageArt.java)对立绘截取上部 56%，对方形头像绘制整个图块。两套取景规则导致脸部大小和背景突变。听者变暗是原双人方案的设计，第 04 项已确认取消听者立绘。角色菜单中的方形头像不在本项范围内。
+[旧版绘制逻辑](https://github.com/valuetodays/rpg-next/blob/df0265493cd3e3540e6835de1431f1d4b68354aa/engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/StaticImageArt.java)对立绘截取上部 56%，对方形头像绘制整个图块。两套取景规则导致脸部大小和背景突变。听者变暗是原双人方案的设计，第 04 项已确认取消听者立绘。角色菜单中的方形头像不在本项范围内。
 
 **复验标准**。按第 01、04 项复验。第 38～40 步左侧依次只显示柳清禾、沈舟、柳清禾。对照第 39 和第 47 步沈舟的担忧和默认表情，脸部大小、眼睛高度、位置和背景应稳定。缺少同构图表情素材时优先保持立绘取景，避免切回方形头像。确认单人对白和角色菜单仍正常。
 
 ### 04 对白只在左侧显示当前发言人
 
-**玩家已确认，待实施。** 旧仓房中柳清禾问“沈舟，你还有什么要问的吗？”时，原画面左侧是暗色沈舟，右侧是发言的柳清禾。按新方案，此句只在左侧显示柳清禾。轮到沈舟说话时，在同一位置换成沈舟。
+**已按确认方案实施，待实机复验。** 旧仓房中柳清禾问“沈舟，你还有什么要问的吗？”时，原画面左侧是暗色沈舟，右侧是发言的柳清禾。按新方案，此句只在左侧显示柳清禾。轮到沈舟说话时，在同一位置换成沈舟。
 
 - 主角、队员、NPC 和敌人统一使用左侧位置，遵循第 01 项的 B 方案胸像构图。立绘应与当前姓名、台词同步，避免视线在屏幕两侧来回移动。
 - 同一时刻最多显示一张对白立绘。取消右侧立绘和暗色听者。多人交谈只需指定发言人，无需挑选听者或配置左右配对。
@@ -54,19 +54,19 @@
 
 ### 05 旧仓房的“医药补偿”提示框占用空间过大
 
-**玩家反馈，待调整。** 旧仓房战后展示“医药补偿”时，中央道具框只有图标、标题和一行说明，上下及两侧留白过多，遮住了大部分仓房。截图红框指向中央道具展示区域，底部“继续”提示栏不在本项范围内。
+**已调整，待实机复验。** 旧仓房战后展示“医药补偿”时，中央道具框只有图标、标题和一行说明，上下及两侧留白过多，遮住了大部分仓房。截图红框指向中央道具展示区域，底部“继续”提示栏不在本项范围内。
 
-[当前绘制逻辑](../../engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/StoryGame.java)在 960 × 540 的逻辑画面上为 SHOW_PROP 固定绘制 664 × 320 的面板，约占画面宽度的 69%、高度的 59%。[仓房四线](../../engine-core/src/main/resources/content/chapter-01-map-content.properties)均有此提示，双线索路线为第 85 步。
+[旧版绘制逻辑](https://github.com/valuetodays/rpg-next/blob/df0265493cd3e3540e6835de1431f1d4b68354aa/engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/StoryGame.java)在 960 × 540 的逻辑画面上为 SHOW_PROP 固定绘制 664 × 320 的面板，约占画面宽度的 69%、高度的 59%。[仓房四线](../../engine-core/src/main/resources/content/chapter-01-map-content.properties)均有此提示，双线索路线为第 85 步。
 
-**调整建议，具体尺寸待定。** 优先压缩内边距和图文间距，保持字号可读，按内容调整面板大小。较长说明达到宽度上限后换行并按需增高。复验时连续查看“旧式铜牌”和“医药补偿”，确认地图遮挡减少、图文完整且不重叠，继续操作正常。
+**调整目标。** 优先压缩内边距和图文间距，保持字号可读，按内容调整面板大小。较长说明达到宽度上限后换行并按需增高。复验时连续查看“旧式铜牌”和“医药补偿”，确认地图遮挡减少、图文完整且不重叠，继续操作正常。
 
 ### 06 传送点沿用所在地图的地面图块
 
-**玩家反馈，待调整。** M05 旧仓房通往东岸近郊的出口，青色六芒星下方有一格棕色方块，打断了周围连续的灰色石地。玩家在其他地图也遇到了同类问题。
+**已调整，待实机复验。** M05 旧仓房通往东岸近郊的出口，青色六芒星下方有一格棕色方块，打断了周围连续的灰色石地。玩家在其他地图也遇到了同类问题。
 
 **统一规则。** 所有地图的传送点直接在原有地面上显示六芒星和目的地名称，不另铺传送专用底块。旧仓房出口应延续石地纹理，其他地点保留各自的木地板、道路或门槛。传送位置、触发条件和落点保持不变。
 
-**核查与复验。** 仓库内[旧仓房基础地图](../../engine-gdx/src/main/resources/maps/chapter-01/m05-old-warehouse.tmj)的 `warehouse-exit` 所在格与左右两格的 Ground 图块编号均为 6。[地图绘制逻辑](../../engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/StoryGame.java)在环境层上方单独绘制六芒星。截图中棕色方块的来源仍需结合实际试玩包确认。复验时往返旧仓房与东岸近郊，并检查客栈、药铺和村口等不同地面，确认地面衔接自然、标记和地名清晰、传送正常。
+**核查与复验。** 仓库内[旧仓房基础地图](../../engine-gdx/src/main/resources/maps/chapter-01/m05-old-warehouse.tmj)的 `warehouse-exit` 所在格与左右两格的 Ground 图块编号均为 6。[地图绘制逻辑](../../engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/StoryGame.java)在环境层上方单独绘制六芒星。D 实物包及综合组包路径均确认，B2 在 Ground Decoration 层另铺了 4 号木板。F30 在综合副本撤回五处同源叠层。复验时往返旧仓房与东岸近郊，并检查客栈、药铺和村口等不同地面，确认地面衔接自然、标记和地名清晰、传送正常。
 
 ## F16 · 集中验收入口（2026-12-28）
 
