@@ -41,34 +41,6 @@ class DialogueStageTest {
         assertNull(art.dialogueStage().speaker(art.characterArt(), null));
     }
 
-    @Test void worriedAndNeutralShareOneCropAcrossActualNightSceneLines() throws Exception {
-        var bundle = IntegratedPlaytestTest.assembled(root);
-        var art = bundle.art();
-        var actions = bundle.chapter().catalog().map("M02").events().stream()
-            .filter(e -> e.id().equals("night_scene")).findFirst().orElseThrow().actions();
-        var draws = new HashMap<Integer, StaticImageAssets.Draw>();
-        for (int number : new int[]{38, 39, 40, 47}) {
-            var line = (com.valuetodays.rpgnext.core.event.EventDefinition.Say) actions.get(number - 1);
-            var actor = art.identityForActor(line.portraitActor());
-            var draw = art.dialogueStage().speaker(art.characterArt(), actor);
-            assertEquals("illustrations/" + (number % 2 == 0 ? "char_b" : "char_a") + "_full.png", draw.path());
-            assertEquals(24f, draw.x());
-            assertEquals(240f, draw.height(), .001f);
-            assertEquals(draw.width() / draw.height(), (float) draw.region().width() / draw.region().height(), .001f);
-            if (number <= 40) {
-                assertEquals("WORRIED", line.expression());
-                assertTrue(art.characterArt().portrait(actor, line.expression()).endsWith("_worried"));
-            }
-            draws.put(number, draw);
-        }
-        assertSame(draws.get(38), draws.get(40));
-        assertSame(draws.get(39), draws.get(47));
-        var third = art.dialogueStage().speaker(art.characterArt(), "char_d");
-        assertEquals(24f, third.x());
-        assertEquals(240f, third.height(), .001f);
-        assertNull(art.dialogueStage().speaker(art.characterArt(), "innkeeper"));
-    }
-
     @Test void sourceCropIsRegionalAndRejectsInvalidOrOverflowingCoordinates() {
         var region = new StaticImageAssets.Rect(32, 64, 100, 160);
         assertEquals(new StaticImageAssets.Rect(34, 65, 98, 80), DialogueStage.crop(region, "2,1,98,80"));

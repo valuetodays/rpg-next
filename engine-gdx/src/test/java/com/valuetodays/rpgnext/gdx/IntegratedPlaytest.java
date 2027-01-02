@@ -1,5 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -66,9 +68,45 @@ public final class IntegratedPlaytest {
             + String.join("\n", errors));
     }
 
+    // Reverse only the B2 wooden overlays on actual portal cells in the generated copy.
+    // Keep the underlying ground, outer thresholds, furniture and all object layers intact.
+    static void restorePortalFloors(Path output, StoryContentBundle current) throws IOException {
+        List<String> changes;
+        try (var in = Objects.requireNonNull(IntegratedPlaytest.class.getResourceAsStream("/b2/doors.csv"))) {
+            changes = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().skip(1).toList();
+        }
+        for (var row : changes) {
+            String[] fields = row.split(",");
+            if (!fields[1].equals("Ground Decoration") || !fields[4].equals("0") || !fields[5].equals("4")) {
+                continue;
+            }
+            String id = fields[0];
+            int x = Integer.parseInt(fields[2]);
+            int y = Integer.parseInt(fields[3]);
+            var map = current.maps().map(id);
+            if (current.portals().get(id).stream().noneMatch(marker ->
+                    marker.tile().x() == x && marker.tile().y() == map.height() - 1 - y)) {
+                throw new IOException("B2 threshold no longer matches a portal: " + row);
+            }
+            Path path = output.resolve(current.manifest().maps().get(id));
+            var json = new JsonReader().parse(Files.readString(path));
+            var layer = json.get("layers").child;
+            while (layer != null && !fields[1].equals(layer.getString("name"))) {
+                layer = layer.next;
+            }
+            int index = y * map.width() + x;
+            if (layer == null || layer.get("data").get(index).asInt() != 4) {
+                throw new IOException("Unexpected B2 decoration: " + row);
+            }
+            layer.get("data").get(index).set(0L, null);
+            Files.writeString(path, json.toJson(JsonWriter.OutputType.json));
+        }
+    }
+
     static StoryContentBundle assemble(Path output, List<Path> sources, List<String> inventory) throws Exception {
         // Replay the same checked-in map deltas, bindings and script hashes as the D regression.
         var current = QuestHandoffTest.presentationCandidate(output);
+        restorePortalFloors(output, current);
         Path art = output.resolve(current.manifest().art());
         try (var in = Objects.requireNonNull(IntegratedPlaytest.class.getResourceAsStream("/playtest/busts.properties"))) {
             Files.writeString(art, "\n" + new String(in.readAllBytes(), StandardCharsets.UTF_8),
@@ -107,6 +145,7 @@ public final class IntegratedPlaytest {
             Path parent = Path.of("").toAbsolutePath().resolveSibling("rpg-next-art").resolve("integration-candidates");
             Path output = run.resolve("content-pack");
             var bundle = assemble(output, candidates(parent, System.getenv("RPG_NEXT_ART_PACK")), inventory());
+            System.out.println("PLAYTEST_PRESENTATION=F30");
             if (check || entry.map() != null) {
                 var saves = PlaytestEntry.prepare(bundle, run.resolve("route"));
                 System.out.println("PLAYTEST_CHECKPOINTS=" + saves.size());
