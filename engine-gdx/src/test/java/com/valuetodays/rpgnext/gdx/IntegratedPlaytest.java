@@ -70,7 +70,7 @@ public final class IntegratedPlaytest {
         // Replay the same checked-in map deltas, bindings and script hashes as the D regression.
         var current = QuestHandoffTest.presentationCandidate(output);
         Path art = output.resolve(current.manifest().art());
-        try (var in = Objects.requireNonNull(IntegratedPlaytest.class.getResourceAsStream("/playtest/dialogue.properties"))) {
+        try (var in = Objects.requireNonNull(IntegratedPlaytest.class.getResourceAsStream("/playtest/busts.properties"))) {
             Files.writeString(art, "\n" + new String(in.readAllBytes(), StandardCharsets.UTF_8),
                 java.nio.file.StandardOpenOption.APPEND);
         }

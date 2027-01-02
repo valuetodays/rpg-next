@@ -77,7 +77,15 @@ public final class StoryCompatibility {
     }
 
     static void integrated(Path root) throws Exception {
-        var original = IntegratedPlaytestTest.assembled(root);
+        var current = IntegratedPlaytestTest.assembled(root);
+        // F13 deliberately exercises the historical authoring data on a private copy.
+        var art = root.resolve("new").resolve(current.manifest().art());
+        try (var in = java.util.Objects.requireNonNull(
+                StoryCompatibility.class.getResourceAsStream("/playtest/dialogue.properties"))) {
+            Files.writeString(art, "\n" + new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8),
+                java.nio.file.StandardOpenOption.APPEND);
+        }
+        var original = StoryContentBundle.load(root.resolve("new"));
         var old = QuestHandoffTest.presentationCandidate(root.resolve("D"));
         var source = root.resolve("new");
         Path copy = Files.createDirectory(root.resolve("clean"));

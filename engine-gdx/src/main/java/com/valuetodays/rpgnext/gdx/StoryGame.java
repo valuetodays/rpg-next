@@ -1874,14 +1874,11 @@ public final class StoryGame extends ApplicationAdapter {
             text(r.choicePrompt().prompt(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  确认     Esc  取消", 44, 60, 872, Align.left, Color.WHITE);
         } else if (line != null) {
-            var event = r.activeEvent();
-            var dialogueCue = event == null ? null : new DialogueStage.Cue(r.map().id(), event.eventId(), event.actionIndex());
-            var stage = artPlan.dialogueStage().frame(artPlan.characterArt(), dialogueCue,
-                artPlan.identityForActor(line.portraitActor()), line.expression());
-            if (stage != null && extra <= 100) {
-                staticImageArt.figure(batch, stage.left(), false, 129 + extra);
-                staticImageArt.figure(batch, stage.right(), true, 129 + extra);
-                rect(stage.left().speaking() ? 24 : 650, 127 + extra, 286, 2, Color.valueOf("bda26e"));
+            var bust = artPlan.dialogueStage().speaker(artPlan.characterArt(),
+                artPlan.identityForActor(line.portraitActor()));
+            if (bust != null && 129 + extra + bust.height() <= HEIGHT - 48) {
+                staticImageArt.figure(batch, bust, 129 + extra);
+                rect(24, 127 + extra, 286, 2, Color.valueOf("bda26e"));
             }
             text(line.speaker(), 44, 112 + extra, 872, Align.left, Color.valueOf("eacb92"));
             font.draw(batch, dialogueTextLayout, 44, 81 + extra);
