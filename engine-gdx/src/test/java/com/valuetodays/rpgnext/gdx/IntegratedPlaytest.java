@@ -103,10 +103,38 @@ public final class IntegratedPlaytest {
         }
     }
 
+    /** Apply only colour tags to exact SAY rows in the temporary script, after the D digest check. */
+    static void highlightDialogue(Path chapter, List<String> highlights) throws IOException {
+        var lines = Files.readAllLines(chapter);
+        for (String entry : highlights) {
+            int separator = entry.indexOf('=');
+            if (separator < 0 || !entry.substring(0, separator).endsWith(".text")) {
+                throw new IOException("Expected a dialogue text property: " + entry);
+            }
+            String key = entry.substring(0, separator);
+            String marked = entry.substring(separator + 1);
+            var rich = UiRichText.dialogue(marked);
+            String original = key + "=" + rich.plainText();
+            int index = lines.indexOf(original);
+            if (index < 0 || index != lines.lastIndexOf(original)
+                    || !lines.contains(key.substring(0, key.length() - ".text".length()) + ".type=SAY")
+                    || rich.spans().stream().anyMatch(span -> span.icon() != null)
+                    || rich.spans().stream().noneMatch(span -> span.tone() != UiRichText.Tone.PLAIN)) {
+                throw new IOException("Missing, ambiguous or invalid dialogue highlight: " + key);
+            }
+            lines.set(index, entry);
+        }
+        Files.writeString(chapter, String.join("\n", lines) + "\n");
+    }
+
     static StoryContentBundle assemble(Path output, List<Path> sources, List<String> inventory) throws Exception {
         // Replay the same checked-in map deltas, bindings and script hashes as the D regression.
         var current = QuestHandoffTest.presentationCandidate(output);
         restorePortalFloors(output, current);
+        try (var in = Objects.requireNonNull(IntegratedPlaytest.class.getResourceAsStream("/playtest/highlights.properties"))) {
+            var highlights = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+            highlightDialogue(output.resolve(current.manifest().chapter()), highlights);
+        }
         Path art = output.resolve(current.manifest().art());
         try (var in = Objects.requireNonNull(IntegratedPlaytest.class.getResourceAsStream("/playtest/busts.properties"))) {
             Files.writeString(art, "\n" + new String(in.readAllBytes(), StandardCharsets.UTF_8),
