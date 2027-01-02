@@ -24,7 +24,7 @@
 
 ## F30.05 工程验收记录
 
-2027-01-02，ENGINEERING_PASS。Windows 托管图形 BLOCKED_ENVIRONMENT，真实桌面与玩家复验 NOT_TESTED。
+2027-01-02，ENGINEERING_PASS。Windows 托管图形 BLOCKED_ENVIRONMENT，工程验收当时尚未进行玩家复验。后续玩家结论见 F30.06。
 
 - [PR #408](https://github.com/valuetodays/rpg-next/pull/408) 的首轮 #1057 因更新首次诊脉的旧接口断言被替代，已取消。最终 base `df0265493cd3e3540e6835de1431f1d4b68354aa`，head `eaea9b58dca305383d63c67fcebd65d3cd589f45`。[PR CI #1058](https://github.com/valuetodays/rpg-next/actions/runs/53252627323) 预合并 `5031eb9bbadb8a4b0fc725e8d9240a7324706228`，[Main CI #1059](https://github.com/valuetodays/rpg-next/actions/runs/53253289751) 合并 `f7e6dce84e9a048fe9dfc9b556fc28d8570db4e4`。二者的有序父提交一致，树均为 `d05e1f43968f9d5b5d47be2e197481d16ae8917b`。两轮 FULL 五阶段成功，审计 errors=[]，build 由 15368 报告成功。
 - 每轮 206 XML，1032/1032（Core 419、GDX 613），失败、错误、跳过均为 0。保留 [#1045](https://github.com/valuetodays/rpg-next/actions/runs/53094392744) 的 1026 个测试标识。新增六项覆盖裁剪边界、雨夜第 38–40 和 47 步、四槽标记、短框、长文及八图差异。旧配对和头像断言按新显示约定更新，保留配对校验、菜单表情、当前版本读写与结章回归。按 [F26 §5.3](f26-scene-recovery.md) 口径逐项核对，标识 SHA-256 均为 `37d16321c1f26373455c0e94578562ab748d875eb3f42f919535fe5f849b8e6a`。
@@ -43,7 +43,22 @@
 
 CI 组包使用等尺寸测试图。另以真实 D 包检查源图 Alpha > 128 的像素，三图上边均无切除，char_b 左右无切除，char_a 与 char_d 分别从源图 y=150、152 起有肩侧裁剪。只验证源图边界，不代替屏幕、键盘或玩家验收。
 
-## F30.06 一次集中试玩清单
+## F30.06 集中试玩验收结果
+
+**2027-01-02 · PLAYER_PASS 6/6。** 玩家提供六项整改清单并明确回复“全部验收”。本次结论覆盖以下六项。
+
+| 编号 | 验收内容 | 玩家结论 |
+| --- | --- | --- |
+| 01 | 按 B 方案调整胸像构图 | 通过 |
+| 02 | 四类装备部位常驻图标，保留实物预览 | 通过 |
+| 03 | 修复对白突然切换方形头像 | 通过 |
+| 04 | 左侧仅显示当前发言人 | 通过 |
+| 05 | 道具展示框按内容自动调整尺寸 | 通过 |
+| 06 | 撤除五处传送点专用木板，保留原地面 | 通过 |
+
+[新增反馈 07、08](chapter-01-integrated-playtest.md) 分别确认了银针和仓房线索高亮方案，均未实施。第一章其他验收项目仍按各自记录处理。托管机 WGL/OpenGL 阻塞结论保持不变。
+
+### 本次试玩路线（留供回归）
 
 在已有 D、C24、C 或 B5a 解压资源的 Windows 电脑，仓库根目录用 Git Bash 执行一次。
 
