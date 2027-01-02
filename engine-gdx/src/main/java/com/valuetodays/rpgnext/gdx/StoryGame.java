@@ -29,6 +29,7 @@ import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import com.valuetodays.rpgnext.core.event.EventDefinition.ShowProp;
 import com.valuetodays.rpgnext.core.event.EventDefinition.TaskHint;
 import com.valuetodays.rpgnext.core.event.TaskInteractionMarkers;
 import java.io.IOException;
@@ -59,6 +60,7 @@ public final class StoryGame extends ApplicationAdapter {
     private final ExplorationCamera explorationCamera = new ExplorationCamera();
     private ExplorationCamera openingCamera;
     private OpeningPlan openingPlan;
+    private final GlyphLayout propMeasure = new GlyphLayout();
     private final GlyphLayout dialogueTextLayout = new GlyphLayout();
     private final GlyphLayout equipmentTextLayout = new GlyphLayout();
     private OpeningCinematic openingCinematic;
@@ -1301,6 +1303,46 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    private float propHeight(String value, float width) {
+        propMeasure.setText(font, value, Color.WHITE, width, Align.center, true);
+        return Math.max(font.getLineHeight(), propMeasure.height + Math.abs(font.getDescent()));
+    }
+
+    private void drawPropPanel(ShowProp prop) {
+        var data = font.getData();
+        float sx = data.scaleX;
+        float sy = data.scaleY;
+        try {
+            // Widen first. Only exceptionally tall, explicitly broken text needs a smaller font.
+            for (int pass = 0; ; pass++) {
+                propMeasure.setText(font, prop.title());
+                float natural = propMeasure.width;
+                propMeasure.setText(font, prop.text());
+                float width = PropPanelLayout.textWidth(Math.max(natural, propMeasure.width), pass);
+                var panel = PropPanelLayout.measure(width, propHeight(prop.title(), width), propHeight(prop.text(), width));
+                if (panel.height() > 360) {
+                    if (pass >= 2) {
+                        float scale = Math.min(.95f, 254 / (panel.height() - 100));
+                        data.setScale(data.scaleX * scale, data.scaleY * scale);
+                    }
+                    continue;
+                }
+                rect(panel.left(), panel.bottom(), panel.width(), panel.height(), Color.valueOf("172c30"));
+                if (prop.imageId() == null) {
+                    art.drawProp(batch, prop.style(), panel.iconLeft(), panel.iconBottom(), panel.icon());
+                } else {
+                    staticImageArt.contain(batch, prop.imageId(), panel.iconLeft(), panel.iconBottom(),
+                        panel.icon(), panel.icon());
+                }
+                text(prop.title(), panel.textLeft(), panel.titleTop(), width, Align.center, Color.valueOf("eacb92"));
+                text(prop.text(), panel.textLeft(), panel.bodyTop(), width, Align.center, Color.WHITE);
+                return;
+            }
+        } finally {
+            data.setScale(sx, sy);
+        }
+    }
+
     private void endingScreen() {
         rect(0, 0, WIDTH, HEIGHT, Color.BLACK);
         text(session.content().ending().title(), 120, 390, 720, Align.center, Color.valueOf("eacb92"));
@@ -1862,15 +1904,7 @@ public final class StoryGame extends ApplicationAdapter {
         }
         rect(24, 16, WIDTH - 48, 113 + extra, Color.valueOf("172c30"));
         if (r.prop() != null) {
-            var prop = r.prop();
-            rect(148, 168, WIDTH - 296, 320, Color.valueOf("172c30"));
-            if (prop.imageId() == null) {
-                art.drawProp(batch, prop.style(), WIDTH / 2f - 52, 342, 104);
-            } else {
-                staticImageArt.contain(batch, prop.imageId(), WIDTH / 2f - 52, 342, 104, 104);
-            }
-            text(prop.title(), 172, 328, WIDTH - 344, Align.center, Color.valueOf("eacb92"));
-            text(prop.text(), 188, 282, WIDTH - 376, Align.center, Color.WHITE);
+            drawPropPanel(r.prop());
             text("Space / Enter / E  继续", 44, 60, 872, Align.center, Color.LIGHT_GRAY);
         } else if (dialogueChoice != null) {
             text(dialogueChoice.prompt(), 44, 101 + extra, 872, Align.left, Color.valueOf("eacb92"));
