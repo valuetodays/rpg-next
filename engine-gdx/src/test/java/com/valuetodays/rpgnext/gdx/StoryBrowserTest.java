@@ -90,7 +90,14 @@ class StoryBrowserTest {
               require(guide.querySelectorAll('li[aria-current]').length===1,'single highlight');
               require(guide.querySelector('li[aria-current]').textContent==='battle chapter_hired','battle line');
               openEntry('M05/warehouse_battle_none');
-              require(!document.querySelector('article:not([hidden]) .replay'),'no borrowed guide');
+              require(!document.querySelector('article:not([hidden]) .replay[data-example]'),'no borrowed guide');
+              const none=document.querySelector('article:not([hidden]) .replay');
+              require(none.dataset.fileReplay==='warehouse-none','own script');
+              openEntry('M03/q02_confirm');
+              const counter=document.querySelector('article:not([hidden]) .replay');
+              counter.querySelector('summary').click();
+              counter.querySelector('.go-line').click();
+              require(counter.querySelector('li[aria-current]').textContent.startsWith('dispatchHere q02_confirm:'),'counter');
               document.body.setAttribute('data-result','story-pass');
             })();
             </script>

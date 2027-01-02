@@ -1,6 +1,7 @@
 package com.valuetodays.rpgnext.gdx;
 
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -18,18 +19,18 @@ class ReplayCuesTest {
             "expectYellow warehouse_battle_both#65 重新去找那些藏起来的人",
             "expectProp warehouse_battle_both#84 旧式铜牌",
             "expectProp warehouse_battle_both#85 医药补偿"));
-        StoryReplay.run("cues.story", lines, root.resolve("good"), bundle);
+        StoryReplay.run("cues.story", lines, Files.createDirectory(root.resolve("good")), bundle);
         for (String bad : List.of("expectYellow warehouse_battle_both#65 叶怀舟",
                 "expectSay warehouse_battle_both#65 持棍棒的男子 错误 台词",
                 "expectProp warehouse_battle_both#85 旧式铜牌")) {
             lines.set(index, bad);
             var failure = assertThrows(AssertionError.class,
-                () -> StoryReplay.run("bad.story", lines, root.resolve("bad" + bad.length()), bundle));
+                () -> StoryReplay.run("bad.story", lines, Files.createDirectory(root.resolve("bad" + bad.length())), bundle));
             assertTrue(failure.getMessage().startsWith("bad.story:" + (index + 1) + " [M05] " + bad), failure::getMessage);
         }
         lines.set(index, "map M05");
         var stale = assertThrows(AssertionError.class,
-            () -> StoryReplay.run("stale.story", lines, root.resolve("stale"), bundle));
+            () -> StoryReplay.run("stale.story", lines, Files.createDirectory(root.resolve("stale")), bundle));
         assertTrue(stale.getMessage().contains("stale.story:" + (index + 2) + " [M05] expectYellow"), stale::getMessage);
     }
 }

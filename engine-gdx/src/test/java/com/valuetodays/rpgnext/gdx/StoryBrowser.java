@@ -133,18 +133,24 @@ final class StoryBrowser {
         var lines = example.lines();
         int start = ReplayExample.lineOf(lines, example.trigger);
         int fight = ReplayExample.lineOf(lines, "battle " + example.encounter);
-        put("<div class='replay' data-example='", esc(example.id), "'><h3>重放样例 · ", esc(example.start),
-            "</h3><p>", esc(example.prerequisites), "</p>",
+        guide("data-example", example.id, example.start, example.prerequisites, example.command(),
+            lines, start, "战斗", fight);
+    }
+
+    private void guide(String attribute, String id, String title, String precondition, String command,
+                       List<String> lines, int start, String label, int milestone) {
+        put("<div class='replay' ", attribute, "='", esc(id), "'><h3>重放样例 · ", esc(title),
+            "</h3><p>", esc(precondition), "</p>",
             "<small>在仓库根目录运行 · 仅使用内置内容与临时存档</small>",
-            "<div class='runline'><code>", esc(example.command()), "</code>",
+            "<div class='runline'><code>", esc(command), "</code>",
             "<button type='button' class='select-run'>选中命令</button></div>",
-            "<details><summary>", esc(example.filename()), "　触发 L", String.valueOf(start),
-            " · 战斗 L", String.valueOf(fight), "</summary>",
+            "<details><summary>", esc(id + ".story"), "　触发 L", String.valueOf(start),
+            " · ", esc(label), " L", String.valueOf(milestone), "</summary>",
             "<div class='locator'><label>报错行 <input type='number' required min='1' max='", String.valueOf(lines.size()),
             "' value='", String.valueOf(start), "'></label><button type='button' class='go-line'>定位</button>",
             "<small>含注释及空行</small></div><ol>");
         for (int i = 0; i < lines.size(); i++) {
-            put(i + 1 == start || i + 1 == fight ? "<li class='milestone'>" : "<li>",
+            put(i + 1 == start || i + 1 == milestone ? "<li class='milestone'>" : "<li>",
                 "<code>", esc(lines.get(i)), "</code></li>");
         }
         put("</ol></details></div>");
@@ -184,6 +190,16 @@ final class StoryBrowser {
             put("<b>完成路线</b><span>", esc(routes(coverage.rows(EVENT).get(n.key()))), "</span>");
         }
         put("</div>");
+        if (!examples.isEmpty()) {
+            for (var file : ReplayFileGuide.values()) {
+                if (file.key.equals(n.key())) {
+                    var lines = file.lines();
+                    guide("data-file-replay", file.id, file.start, file.prerequisites, file.command(), lines,
+                        ReplayExample.lineOf(lines, file.trigger), file == ReplayFileGuide.COUNTER ? "交付" : "战斗",
+                        ReplayExample.lineOf(lines, file.milestone));
+                }
+            }
+        }
         for (var example : examples) {
             if (example.key.equals(n.key())) {
                 replay(example);
