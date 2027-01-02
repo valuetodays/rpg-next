@@ -149,7 +149,7 @@ final class StoryArtPlan {
         // A legacy base map may also introduce a valid identity; no display name inference.
         pack.catalog().maps().values().forEach(map -> known.addAll(map.npcSpawns().keySet()));
         var characterArt = CharacterArtPlan.parse(p, known, staticImages);
-        var dialogueStage = DialogueStage.parse(p, catalog, characterArt, actorIdentities);
+        var dialogueStage = DialogueStage.parse(p, catalog, characterArt, actorIdentities, staticImages);
         var iconArt = IconArtPlan.parse(p, pack, staticImages);
         var sceneArt = SceneArtPlan.parse(p, catalog, journal, staticImages);
         if (!p.isEmpty()) {

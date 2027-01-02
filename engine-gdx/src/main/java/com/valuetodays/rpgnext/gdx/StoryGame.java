@@ -29,6 +29,7 @@ import com.valuetodays.rpgnext.core.character.CharacterState;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Equipment;
 import com.valuetodays.rpgnext.core.item.ItemDefinition.Slot;
 import com.valuetodays.rpgnext.core.event.RuntimeCoordinator;
+import com.valuetodays.rpgnext.core.event.EventDefinition.ShowProp;
 import com.valuetodays.rpgnext.core.event.EventDefinition.TaskHint;
 import com.valuetodays.rpgnext.core.event.TaskInteractionMarkers;
 import java.io.IOException;
@@ -59,6 +60,7 @@ public final class StoryGame extends ApplicationAdapter {
     private final ExplorationCamera explorationCamera = new ExplorationCamera();
     private ExplorationCamera openingCamera;
     private OpeningPlan openingPlan;
+    private final GlyphLayout propMeasure = new GlyphLayout();
     private final GlyphLayout dialogueTextLayout = new GlyphLayout();
     private final GlyphLayout equipmentTextLayout = new GlyphLayout();
     private OpeningCinematic openingCinematic;
@@ -1301,6 +1303,46 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    private float propHeight(String value, float width) {
+        propMeasure.setText(font, value, Color.WHITE, width, Align.center, true);
+        return Math.max(font.getLineHeight(), propMeasure.height + Math.abs(font.getDescent()));
+    }
+
+    private void drawPropPanel(ShowProp prop) {
+        var data = font.getData();
+        float sx = data.scaleX;
+        float sy = data.scaleY;
+        try {
+            // Widen first. Only exceptionally tall, explicitly broken text needs a smaller font.
+            for (int pass = 0; ; pass++) {
+                propMeasure.setText(font, prop.title());
+                float natural = propMeasure.width;
+                propMeasure.setText(font, prop.text());
+                float width = PropPanelLayout.textWidth(Math.max(natural, propMeasure.width), pass);
+                var panel = PropPanelLayout.measure(width, propHeight(prop.title(), width), propHeight(prop.text(), width));
+                if (panel.height() > 360) {
+                    if (pass >= 2) {
+                        float scale = Math.min(.95f, 254 / (panel.height() - 100));
+                        data.setScale(data.scaleX * scale, data.scaleY * scale);
+                    }
+                    continue;
+                }
+                rect(panel.left(), panel.bottom(), panel.width(), panel.height(), Color.valueOf("172c30"));
+                if (prop.imageId() == null) {
+                    art.drawProp(batch, prop.style(), panel.iconLeft(), panel.iconBottom(), panel.icon());
+                } else {
+                    staticImageArt.contain(batch, prop.imageId(), panel.iconLeft(), panel.iconBottom(),
+                        panel.icon(), panel.icon());
+                }
+                text(prop.title(), panel.textLeft(), panel.titleTop(), width, Align.center, Color.valueOf("eacb92"));
+                text(prop.text(), panel.textLeft(), panel.bodyTop(), width, Align.center, Color.WHITE);
+                return;
+            }
+        } finally {
+            data.setScale(sx, sy);
+        }
+    }
+
     private void endingScreen() {
         rect(0, 0, WIDTH, HEIGHT, Color.BLACK);
         text(session.content().ending().title(), 120, 390, 720, Align.center, Color.valueOf("eacb92"));
@@ -1396,13 +1438,10 @@ public final class StoryGame extends ApplicationAdapter {
             if (i == slotCursor) {
                 rect(36, top - 28, 386, 36, Color.valueOf("395a56"));
             }
-            iconText(gear == null ? null : artPlan.iconArt().item(gear.id()),
-                ItemPresentation.slot(part) + "  /  " + (gear == null ? "未装备" : gear.name()),
-                44, top, 370, Color.WHITE);
+            drawSlot(part, gear, 44, top, 370, Color.WHITE);
         }
         if (!choosingGear) {
-            text(ItemPresentation.slot(slot) + "  /  " + (current == null ? "未装备" : current.name()),
-                468, 452, 450, Align.left, Color.valueOf("eacb92"));
+            drawSlot(slot, current, 468, 452, 450, Color.valueOf("eacb92"));
             if (current != null) {
                 itemDetails(current, 468, 412);
                 detailIcon(current.id(), 854, 105);
@@ -1422,11 +1461,38 @@ public final class StoryGame extends ApplicationAdapter {
         }
     }
 
+    private void drawSlot(Slot part, Equipment gear, float x, float top, float width, Color color) {
+        drawMark(EquipmentRows.slotMark(part), x, top, 1);
+        text(ItemPresentation.slot(part) + "  /  " + (gear == null ? "未装备" : gear.name()),
+            x + 24, top, width - 24, Align.left, color);
+    }
+
+    private void drawMark(EquipmentRows.Mark mark, float left, float top, float scale) {
+        Color tint = Color.valueOf(mark.color);
+        float unit = 2.5f * scale;
+        for (int y = 0; y < 7; y++) {
+            for (int col = 0; col < 7; col++) {
+                if ((mark.pixels[y] & (64 >> col)) != 0) {
+                    rect(left + col * unit, top - (y + 1) * unit, unit, unit, tint);
+                }
+            }
+        }
+    }
+
+    private float prefixWidth(EquipmentRows.Cell cell) {
+        if (cell.prefix().isEmpty()) {
+            return 0;
+        }
+        equipmentTextLayout.setText(font, cell.prefix());
+        return equipmentTextLayout.width + 3;
+    }
+
     private float equipmentRowHeight(EquipmentRows.Row row, float scale) {
         float height = 0;
         for (int i = 0; i < row.cells().size(); i++) {
             var cell = row.cells().get(i);
-            height = Math.max(height, equipmentTextHeight(cell.text().markup(), row.width(i, scale), true));
+            height = Math.max(height, equipmentTextHeight(cell.text().markup(),
+                row.width(i, scale) - prefixWidth(cell), true));
             if (cell.mark() != null) {
                 height = Math.max(height, 18 * scale);
             }
@@ -1438,19 +1504,15 @@ public final class StoryGame extends ApplicationAdapter {
         for (int i = 0; i < row.cells().size(); i++) {
             var cell = row.cells().get(i);
             float left = x + i * row.stride();
-            var mark = cell.mark();
-            if (mark != null) {
-                Color tint = Color.valueOf(mark.color);
-                float unit = 2.5f * scale;
-                for (int y = 0; y < 7; y++) {
-                    for (int col = 0; col < 7; col++) {
-                        if ((mark.pixels[y] & (64 >> col)) != 0) {
-                            rect(left + col * unit, top - (y + 1) * unit, unit, unit, tint);
-                        }
-                    }
-                }
+            float prefix = prefixWidth(cell);
+            if (prefix > 0) {
+                text(cell.prefix(), left, top, prefix, Align.left, color);
             }
-            richText(cell.text(), left + row.inset(i, scale), top, row.width(i, scale), Align.left, color);
+            if (cell.mark() != null) {
+                drawMark(cell.mark(), left + prefix, top, scale);
+            }
+            richText(cell.text(), left + prefix + row.inset(i, scale), top, row.width(i, scale) - prefix,
+                Align.left, color);
         }
     }
 
@@ -1842,15 +1904,7 @@ public final class StoryGame extends ApplicationAdapter {
         }
         rect(24, 16, WIDTH - 48, 113 + extra, Color.valueOf("172c30"));
         if (r.prop() != null) {
-            var prop = r.prop();
-            rect(148, 168, WIDTH - 296, 320, Color.valueOf("172c30"));
-            if (prop.imageId() == null) {
-                art.drawProp(batch, prop.style(), WIDTH / 2f - 52, 342, 104);
-            } else {
-                staticImageArt.contain(batch, prop.imageId(), WIDTH / 2f - 52, 342, 104, 104);
-            }
-            text(prop.title(), 172, 328, WIDTH - 344, Align.center, Color.valueOf("eacb92"));
-            text(prop.text(), 188, 282, WIDTH - 376, Align.center, Color.WHITE);
+            drawPropPanel(r.prop());
             text("Space / Enter / E  继续", 44, 60, 872, Align.center, Color.LIGHT_GRAY);
         } else if (dialogueChoice != null) {
             text(dialogueChoice.prompt(), 44, 101 + extra, 872, Align.left, Color.valueOf("eacb92"));
@@ -1874,14 +1928,11 @@ public final class StoryGame extends ApplicationAdapter {
             text(r.choicePrompt().prompt(), 44, 101, 872, Align.left, Color.valueOf("eacb92"));
             text("Enter / Space  确认     Esc  取消", 44, 60, 872, Align.left, Color.WHITE);
         } else if (line != null) {
-            var event = r.activeEvent();
-            var dialogueCue = event == null ? null : new DialogueStage.Cue(r.map().id(), event.eventId(), event.actionIndex());
-            var stage = artPlan.dialogueStage().frame(artPlan.characterArt(), dialogueCue,
-                artPlan.identityForActor(line.portraitActor()), line.expression());
-            if (stage != null && extra <= 100) {
-                staticImageArt.figure(batch, stage.left(), false, 129 + extra);
-                staticImageArt.figure(batch, stage.right(), true, 129 + extra);
-                rect(stage.left().speaking() ? 24 : 650, 127 + extra, 286, 2, Color.valueOf("bda26e"));
+            var bust = artPlan.dialogueStage().speaker(artPlan.characterArt(),
+                artPlan.identityForActor(line.portraitActor()));
+            if (bust != null && 129 + extra + bust.height() <= HEIGHT - 48) {
+                staticImageArt.figure(batch, bust, 129 + extra);
+                rect(24, 127 + extra, 286, 2, Color.valueOf("bda26e"));
             }
             text(line.speaker(), 44, 112 + extra, 872, Align.left, Color.valueOf("eacb92"));
             font.draw(batch, dialogueTextLayout, 44, 81 + extra);

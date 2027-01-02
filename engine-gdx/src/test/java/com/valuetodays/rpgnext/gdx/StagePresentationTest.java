@@ -26,13 +26,15 @@ class StagePresentationTest {
         });
         assertEquals("柳清禾", lines.getFirst().speaker());
         assertEquals("char_b", lines.getFirst().portraitActor());
-        assertEquals(new CharacterArtPlan.SpeakerArt("char_b_full", true), art.speaker("char_b", null));
-        assertNull(art.speaker(lines.get(1).portraitActor(), null));
+        var stage = bundle.art().dialogueStage();
+        var bust = stage.speaker(art, lines.getFirst().portraitActor());
+        assertEquals("illustrations/char_b_full.png", bust.path());
+        assertNull(stage.speaker(art, lines.get(1).portraitActor()));
         assertEquals("char_b", lines.get(2).portraitActor());
-        assertNull(art.speaker(null, null));
-        assertEquals(art.speaker("char_b", null), art.speaker("char_b", "UNAVAILABLE"));
-        assertFalse(art.speaker("char_b", "WORRIED").bust());
-        assertEquals(art.portrait("char_b", "WORRIED"), art.speaker("char_b", "WORRIED").image());
+        assertNull(stage.speaker(art, null));
+        assertEquals(art.portrait("char_b", null), art.portrait("char_b", "UNAVAILABLE"));
+        assertEquals("char_b_worried", art.portrait("char_b", "WORRIED"));
+        assertSame(bust, stage.speaker(art, lines.get(2).portraitActor()));
     }
 
     @Test void everyNamedLeadLineHasStableIdentity() throws Exception {

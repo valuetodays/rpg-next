@@ -80,18 +80,14 @@ final class CharacterArtPlan {
         return expression == null ? neutral : definition.portraits().getOrDefault(expression, neutral);
     }
 
-    record SpeakerArt(String image, boolean bust) {}
-
-    SpeakerArt speaker(String actor, String expression) {
-        String full = illustration(actor);
-        var definition = actor == null ? null : definitions.get(actor);
-        boolean expressive = expression != null && !DEFAULT_EXPRESSION.equals(expression)
-            && definition != null && definition.portraits().containsKey(expression);
-        if (full != null && !expressive) {
-            return new SpeakerArt(full, true);
+    Set<String> illustrations() {
+        var ids = new java.util.HashSet<String>();
+        for (var definition : definitions.values()) {
+            if (definition.illustration() != null) {
+                ids.add(definition.illustration());
+            }
         }
-        String image = portrait(actor, expression);
-        return image == null ? null : new SpeakerArt(image, false);
+        return ids;
     }
 
     String illustration(String actor) {

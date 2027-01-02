@@ -86,6 +86,18 @@ class ItemPresentationTest {
         assertTrue(game.heroState().equipment().isEmpty());
     }
 
+    @Test void everySlotHasADistinctPermanentSevenPixelMark() {
+        var patterns = new java.util.HashSet<String>();
+        for (var slot : Slot.values()) {
+            var mark = EquipmentRows.slotMark(slot);
+            assertEquals(slot.name(), mark.name());
+            assertEquals(7, mark.pixels.length);
+            assertTrue(java.util.Arrays.stream(mark.pixels).allMatch(n -> n >= 0 && n < 128));
+            assertTrue(patterns.add(java.util.Arrays.toString(mark.pixels)));
+        }
+        assertEquals(4, patterns.size());
+    }
+
     @Test void equipmentMarksKeepTextAndSignedChangesInSeparateMeasuredCells() throws Exception {
         var game = game();
         var gear = (Equipment) game.content().inventory().item("sword");
@@ -94,7 +106,10 @@ class ItemPresentationTest {
             assertEquals(choice ? 5 : 4, rows.size());
             var marks = rows.stream().flatMap(row -> row.cells().stream()).map(EquipmentRows.Cell::mark)
                 .filter(java.util.Objects::nonNull).toList();
-            assertEquals(List.of(EquipmentRows.Mark.values()), marks);
+            assertEquals(List.of(EquipmentRows.Mark.WEAPON, EquipmentRows.Mark.LIFE, EquipmentRows.Mark.ENERGY,
+                EquipmentRows.Mark.ATTACK, EquipmentRows.Mark.DEFENSE, EquipmentRows.Mark.SPEED), marks);
+            var cell = rows.getFirst().cells().getFirst();
+            assertEquals("装备部位：武器", cell.prefix() + cell.text().plainText());
             for (var mark : marks) {
                 assertEquals(7, mark.pixels.length);
                 assertTrue(java.util.Arrays.stream(mark.pixels).allMatch(n -> n >= 0 && n < 128));

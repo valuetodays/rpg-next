@@ -6,19 +6,28 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
-/** Stateless projections of explicitly authored pairs. Each action can name a different listener. */
+/** Only the current illustration reaches the painter. Validate old pair declarations on import. */
 final class DialogueStage {
     record Cue(String map, String event, int index) {}
     record Pair(String left, String right) {}
-    record Figure(CharacterArtPlan.SpeakerArt art, boolean speaking) {}
-    record Frame(Figure left, Figure right) {}
     private final Map<Cue, Pair> cues;
+    private final Map<String, StaticImageAssets.Draw> busts;
 
-    private DialogueStage(Map<Cue, Pair> cues) {
+    private DialogueStage(Map<Cue, Pair> cues, Map<String, StaticImageAssets.Draw> busts) {
         this.cues = Map.copyOf(cues);
+        this.busts = Map.copyOf(busts);
     }
 
-    static DialogueStage parse(Properties p, EventCatalog catalog, CharacterArtPlan art, Map<String, String> aliases) {
+    static DialogueStage parse(Properties p, EventCatalog catalog, CharacterArtPlan art,
+                               Map<String, String> aliases, Map<String, StaticImageAssets.Definition> images) {
+        var busts = new HashMap<String, StaticImageAssets.Draw>();
+        for (var id : art.illustrations()) {
+            var image = images.get(id);
+            var region = crop(image.region(), (String) p.remove("dialogueCrop." + id));
+            float scale = Math.min(216f / region.width(), 240f / region.height());
+            busts.put(id, new StaticImageAssets.Draw(image.path(), region, 24, 0,
+                region.width() * scale, region.height() * scale));
+        }
         var cues = new HashMap<Cue, Pair>();
         for (String key : p.stringPropertyNames()) {
             if (!key.startsWith("dialoguePair.")) {
@@ -53,25 +62,38 @@ final class DialogueStage {
                 }
             }
         }
-        return new DialogueStage(cues);
+        return new DialogueStage(cues, busts);
     }
 
-    Frame frame(CharacterArtPlan art, Cue cue, String speaker, String expression) {
-        var image = art.speaker(speaker, expression);
-        if (image == null) {
-            return null;
+    Pair legacyPair(Cue cue) {
+        return cues.get(cue);
+    }
+
+    // Square menu portraits, including expression variants, are never dialogue art.
+    StaticImageAssets.Draw speaker(CharacterArtPlan art, String actor) {
+        String id = art.illustration(actor);
+        return id == null ? null : busts.get(id);
+    }
+
+    static StaticImageAssets.Rect crop(StaticImageAssets.Rect region, String value) {
+        int height = Math.max(1, Math.round(region.height() * .24f));
+        int width = Math.min(region.width(), Math.max(1, Math.round(height * .88f)));
+        int x = (region.width() - width) / 2;
+        int y = 0;
+        if (value != null) {
+            String[] fields = value.split(",", -1);
+            if (fields.length != 4) {
+                throw new IllegalArgumentException("Expected dialogue crop x,y,width,height: " + value);
+            }
+            x = Integer.parseInt(fields[0]);
+            y = Integer.parseInt(fields[1]);
+            width = Integer.parseInt(fields[2]);
+            height = Integer.parseInt(fields[3]);
+            if (x < 0 || y < 0 || width < 1 || height < 1
+                    || (long) x + width > region.width() || (long) y + height > region.height()) {
+                throw new IllegalArgumentException("Dialogue crop outside illustration: " + value);
+            }
         }
-        var active = new Figure(image, true);
-        Pair pair = cue == null ? null : cues.get(cue);
-        if (pair == null || (!speaker.equals(pair.left()) && !speaker.equals(pair.right()))) {
-            return new Frame(active, null);
-        }
-        boolean onLeft = speaker.equals(pair.left());
-        var listener = art.speaker(onLeft ? pair.right() : pair.left(), null);
-        if (listener == null) {
-            return new Frame(active, null);
-        }
-        var passive = new Figure(listener, false);
-        return onLeft ? new Frame(active, passive) : new Frame(passive, active);
+        return new StaticImageAssets.Rect(region.x() + x, region.y() + y, width, height);
     }
 }
