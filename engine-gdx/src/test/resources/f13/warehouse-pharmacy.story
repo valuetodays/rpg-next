@@ -56,7 +56,6 @@ flag warehouse_resolved true
 flag copper_token_acquired true
 flag compensation_held true
 mode EXPLORING
-complete warehouse_battle_pharmacy
 actor shortknife false
 actor club false
 flag pharmacy_investigated true
