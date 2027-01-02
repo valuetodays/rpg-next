@@ -197,6 +197,10 @@ public final class StoryCompose {
     }
 
     Path expand(String edited, Path temp) throws IOException {
+        return expand(edited, temp, null);
+    }
+
+    Path expand(String edited, Path temp, Path repository) throws IOException {
         var draft = parse(edited);
         var layout = new ArrayList<String>();
         String result = chapter;
@@ -221,7 +225,10 @@ public final class StoryCompose {
             ? new ByteArrayInputStream(bytes) : pack.source().open(name);
         var loaded = StoryContentBundle.load(candidate);
         checkLayout(loaded, layout);
-        var review = review(StoryIndex.from(pack.bundle()), StoryIndex.from(loaded));
+        var before = StoryIndex.from(pack.bundle());
+        var after = StoryIndex.from(loaded);
+        var review = review(before, after);
+        var references = new StoryReferences(before, after).report(repository);
 
         // Validate first. Never reuse an output path or write to an input file.
         Path output = Files.createTempDirectory(temp, "story-compose-");
@@ -234,6 +241,7 @@ public final class StoryCompose {
         }
         Files.writeString(output.resolve("result.segments"), String.join("\n", layout) + "\n");
         Files.writeString(output.resolve("review.txt"), String.join("\n", review));
+        Files.writeString(output.resolve("references.txt"), String.join("\n", references));
         return output;
     }
 
@@ -249,7 +257,7 @@ public final class StoryCompose {
             Files.writeString(file, editor.draft());
             return file;
         } else {
-            return editor.expand(Files.readString(Path.of(args[2])), temp);
+            return editor.expand(Files.readString(Path.of(args[2])), temp, Path.of("."));
         }
     }
 
@@ -260,6 +268,7 @@ public final class StoryCompose {
             Path result = execute(args, Path.of(System.getProperty("java.io.tmpdir")));
             if (Files.isDirectory(result)) {
                 Files.readAllLines(result.resolve("review.txt")).forEach(System.out::println);
+                Files.readAllLines(result.resolve("references.txt")).forEach(System.out::println);
                 System.out.println("OUTPUT=" + result);
             } else {
                 System.out.println("DRAFT=" + result);
