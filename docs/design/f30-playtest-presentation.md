@@ -14,3 +14,52 @@
 6. **F30.06 · 一次集中复验。** 归档工程结果与玩家路线。真实桌面和玩家验收分别记录，WGL 缺失时保持 BLOCKED_ENVIRONMENT。未验收问题不关闭。
 
 本轮仅变更展示和综合试玩组装。保留正式 v22、M0、剧情、战斗、原图及历史包。F17.B 其余部分、第二章与 RC2 继续暂停。
+
+## F30.01–04 实施记录
+
+- [取景表](../../engine-gdx/src/test/resources/playtest/busts.properties)采用立绘区域内从左上起算的 x、y、宽、高。[DialogueStage](../../engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/DialogueStage.java)加载时校验裁剪边界和溢出，按源图比例适配 216 × 240 上限。左缘 x=24，底部随对白框上沿移动。现有三张图均取高 240，保留 LINEAR 采样；常规头部位于画面左侧。对白过高、空间不足时优先保留文字。对话期间不按表情切换方形图。现有资源因此不会出现新的担忧或高兴胸像。角色菜单头像和 P 全图仍读取原资源。综合包不再附加配对表，F13 回归显式装入历史 19 个事件、90 条配对。
+- [部位标记](../../engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/EquipmentRows.java)按 Slot 映射，左侧统一预留 24 逻辑像素。右侧详情在“装备部位”标签后、名称前复用，属性布局沿用实测字宽。选择列表和右下实物预览仍显示具体物品。
+- [道具框](../../engine-gdx/src/main/java/com/valuetodays/rpgnext/gdx/PropPanelLayout.java)内边距 16，图文间隔 10，图标 48–76。用当前字体测量实际标题与说明，在 448 的初始内容限宽内收紧，过高先放宽至 624、848 并换行。特殊多行超高内容才临时缩小字体，绘制完恢复。自动化几何用例使用代表性字宽及 48/180 字上限，实际字形、缩放和极端换行效果仍需桌面观察。
+- [组包](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/IntegratedPlaytest.java)复核 B2 增量、传送标记坐标和现值后才还原装饰层。八图原始四层按 B1b / B2 / B3-west 的 98、19、143 条变动重放，与实物 D 的 32 层 16,688 个值逐项一致。独立复算仅撤五格。每图以地图 ID 为键，值为 width 和 layers（层名到一维 GID 数组），按键排序、无空格的 UTF-8 JSON，原 SHA-256 `17587ab0204336823fe692108c7c8f841e4e6377c312c3a1cfe52f4d31fbe70d`，预期 `cc726b022ab4e468d5a2eb14a73c065b65a8688b6bb69b7d0dd5e4a7be02d326`。实际组装测试逐格、逐层比对，并核对标记、触发、对象、出生点与碰撞。
+
+## F30.05 工程验收记录
+
+2027-01-02，ENGINEERING_PASS。Windows 托管图形 BLOCKED_ENVIRONMENT，真实桌面与玩家复验 NOT_TESTED。
+
+- [PR #408](https://github.com/valuetodays/rpg-next/pull/408) 的首轮 #1057 因更新首次诊脉的旧接口断言被替代，已取消。最终 base `df0265493cd3e3540e6835de1431f1d4b68354aa`，head `eaea9b58dca305383d63c67fcebd65d3cd589f45`。[PR CI #1058](https://github.com/valuetodays/rpg-next/actions/runs/53252627323) 预合并 `5031eb9bbadb8a4b0fc725e8d9240a7324706228`，[Main CI #1059](https://github.com/valuetodays/rpg-next/actions/runs/53253289751) 合并 `f7e6dce84e9a048fe9dfc9b556fc28d8570db4e4`。二者的有序父提交一致，树均为 `d05e1f43968f9d5b5d47be2e197481d16ae8917b`。两轮 FULL 五阶段成功，审计 errors=[]，build 由 15368 报告成功。
+- 每轮 206 XML，1032/1032（Core 419、GDX 613），失败、错误、跳过均为 0。保留 [#1045](https://github.com/valuetodays/rpg-next/actions/runs/53094392744) 的 1026 个测试标识。新增六项覆盖裁剪边界、雨夜第 38–40 和 47 步、四槽标记、短框、长文及八图差异。旧配对和头像断言按新显示约定更新，保留配对校验、菜单表情、当前版本读写与结章回归。按 [F26 §5.3](f26-scene-recovery.md) 口径逐项核对，标识 SHA-256 均为 `37d16321c1f26373455c0e94578562ab748d875eb3f42f919535fe5f849b8e6a`。
+- [F21 检查器](../../tools/f21_baseline.py)通过 F15 的 205 行和 F21 九组。排除起止计时行，归一化 JUnit 临时目录编号和药铺 flags 键序，逐套件排序保留重复次数。#1045 → #1058 全部 58 组旧输出一致，#1058 → #1059 全部 59 组一致。
+- 两轮 59 项 JAR、62 项原生、130 项 Java 的更新前后及两轮之间清单相同。相对 #1045 多出 PropPanelLayout.java，七份变更生产源码按 Windows CRLF 复算 SHA-256 与两轮 Java 清单相符。23 项 E05 内容清单与 #1045 一致。更新、拒绝无效包、回退及 Unicode 自检通过。空格和 Unicode 路径均因缺 WGL/OpenGL 无法启动桌面。
+- 逐件核对运行归属、大小、SHA-256 和 ZIP 完整性。test-reports 压缩包 SHA-256 分别为 `592c4722fb10cd800f46edff4187031dbeefcad7d009520a502c382b6ef753c0` 和 `3ca651838b05706b5f437d716d9d3017a22693f246e0a1fa1112becdd37503b1`。
+
+| 制品 | #1058 | #1059 |
+| --- | ---: | ---: |
+| native-content-evidence | 18448095509 | 18447158934 |
+| test-reports | 18447562570 | 18447628581 |
+| desktop-evidence | 18447302627 | 18448525080 |
+| ci-scope-audit | 18447122499 | 18446549810 |
+| ci-scope-plan | 18447117134 | 18446709349 |
+| content-update-evidence | 18446583599 | 18448320147 |
+
+CI 组包使用等尺寸测试图。另以真实 D 包检查源图 Alpha > 128 的像素，三图上边均无切除，char_b 左右无切除，char_a 与 char_d 分别从源图 y=150、152 起有肩侧裁剪。只验证源图边界，不代替屏幕、键盘或玩家验收。
+
+## F30.06 一次集中试玩清单
+
+在已有 D、C24、C 或 B5a 解压资源的 Windows 电脑，仓库根目录用 Git Bash 执行一次。
+
+```bash
+git pull --ff-only origin main && ./gradlew playtest
+```
+
+启动时确认 PLAYTEST_PRESENTATION=F30、PLAYTEST_AUDIT 中 maps=8、events=131、doors=14、images=51。PLAYTEST_REVISION 仍为 chapter-01-integrated-01。选 **02 药铺首次诊脉前**，可连续走到仓房。需要单独复现时才选 03 或 08。左 Shift 加速，V 看事件步号。不要直接启动原 D 包。
+
+| 地点与操作 | 观察重点 |
+| --- | --- |
+| 02 药铺，接近病人后推进诊脉，观察单人、孩子及沈柳换人 | 01、04。对照 B 图，保留发髻、五官、衣领，胸像贴左下对白框上沿，不盖地图中心。换人即时更新，孩子无图时清空。无暗色听者，右侧无人物或下划线。 |
+| 03 临溪客栈找掌柜，雨夜第 38、39、40、47 步 | 03。左侧依次柳、沈、柳、沈，沈舟第 39 与 47 步头部位置和大小稳定。没有方形底图。现有担忧头像仅供其他界面使用，未制作新表情立绘。 |
+| 打开人物菜单，移动到四个部位，换装、卸下再装回 | 02。剑、甲、靴、佩各自固定，空栏图标不丢，四行起点相同。右侧部位图标一致，实物预览、增减色和名称随装备更新。人物头像与 P 查看原立绘不受影响。 |
+| 往返药铺、客栈、住宅和装备铺，途经村路与东岸 | 06。木地板连续，外沿、道路、厨房门洞保持原貌，六芒星旋转、地名清晰，按原方式切图，检查落点与朝向。 |
+| 08 仓房战前，在安全处存档并同窗口读回，随后获胜 | 01、03、04、05。多人轮换只看当前发言人，旁白无残影。双线索路线第 74 步柳清禾发言，84、85 步依次看旧式铜牌和医药补偿。短框紧凑，文字完整，底部继续栏不动，确认后正常推进。 |
+| 仓房出口往返东岸，调整窗口大小 | 06。石地上没有棕色方块，传送条件和落点正常。顺路查看对白、装备和道具是否重叠或越界。 |
+
+结束后只需集中反馈一次，标明实际看过的项目和异常所在入口、地图、操作或 V 步号。未体验项目保留待验，窗口退出后清理临时试玩包。完整章末、战败恢复等仍沿用 [F16 §8](f16-chapter-01-product-readiness.md)，本清单不扩大本轮范围。
