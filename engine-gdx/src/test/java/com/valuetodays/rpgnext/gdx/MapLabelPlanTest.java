@@ -31,6 +31,7 @@ class MapLabelPlanTest {
         var bundle = StoryContentBundle.load((Path) null);
         var totals = new TreeMap<String, int[]>();
         var plans = new java.util.HashMap<String, MapLabelPlan>();
+        var reversePlans = new TreeMap<String, MapLabelPlan>();
         var cameras = new java.util.HashMap<String, ExplorationCamera>();
         ChapterOnePlaythroughTest.recordedRoute(bundle, root.resolve("route"), "both", (game, restored) -> {
             if (game.mode() != GameSession.Mode.EXPLORING) {
@@ -77,6 +78,10 @@ class MapLabelPlanTest {
             }
             labels.removeIf(l -> l.center() < 0 || l.center() > w || l.top() < 0 || l.top() > h + 76);
             var result = plans.computeIfAbsent(id, key -> new MapLabelPlan()).layout(labels, w, h);
+            var reverse = reversePlans.computeIfAbsent(id, key -> new MapLabelPlan());
+            assertEquals(result, reverse.layout(labels.reversed(), w, h), id + " sample " + counts[1]);
+            trace(id, counts[1], r.activeEvent() == null ? "-" : r.activeEvent().eventId()
+                + "#" + (r.activeEvent().actionIndex() + 1), dx, dy, labels, result);
             var boxes = new ArrayList<>(result.placed().values());
             assertEquals(labels.size(), boxes.size() + result.unresolved().size());
             for (int i = 0; i < boxes.size(); i++) {
@@ -94,5 +99,30 @@ class MapLabelPlanTest {
         assertTrue(totals.size() >= 4);
         totals.forEach((id, c) -> System.out.printf("F37 %s samples=%d pairs=%d edges=%d unresolved=%d%n",
             id, c[1], c[2], c[3], c[4]));
+    }
+
+    // Keep the original stdout summary intact. Exact float coordinates allow offline replay from XML.
+    private static void trace(String map, int sample, String event, float dx, float dy,
+                              List<Label> labels, Result result) {
+        var sorted = labels.stream().sorted(java.util.Comparator.comparing(Label::id)).toList();
+        var raw = new TreeMap<String, Box>();
+        var pairs = new ArrayList<String>();
+        var coordinates = new ArrayList<String>();
+        for (var label : sorted) {
+            var box = new Box(label.center() - label.width() / 2, label.top() - label.height(),
+                label.width(), label.height());
+            for (var other : raw.entrySet()) {
+                if (other.getValue().overlaps(box)) {
+                    pairs.add(other.getKey() + "+" + label.id());
+                }
+            }
+            raw.put(label.id(), box);
+            coordinates.add(label.id() + "=" + Float.toHexString(box.x()) + "," + Float.toHexString(box.y())
+                + "," + box.w() + "," + box.h());
+        }
+        assertEquals(result.collisions(), pairs.size());
+        System.err.println("F37_FRAME " + map + " " + sample + " " + event + " "
+            + Float.toHexString(dx) + "," + Float.toHexString(dy) + " " + pairs.size() + " "
+            + String.join(";", pairs) + " | " + String.join(";", coordinates));
     }
 }
