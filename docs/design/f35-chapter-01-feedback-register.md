@@ -13,6 +13,12 @@
 
 依据[集中试玩原始记录](chapter-01-integrated-playtest.md)及 [F30](f30-playtest-presentation.md)。[F31–F34](f31-f34-story-safety-and-dispatch.md) 主干 #1071 的 1044 项测试通过。托管 Windows 桌面 BLOCKED_ENVIRONMENT。19 个未观测事件依 [F12](f12-story-authoring.md) 分类，不能按 19 条新缺陷登记。
 
+### F35 归档与后续
+
+[PR #416](https://github.com/valuetodays/rpg-next/pull/416) 以 `a5b6461737614c49420232bd31672dab47c23d9b` 为 base，head `4752e3cce1e8ab68a980c63af316c73a59e9efa2`。[PR #1074](https://github.com/valuetodays/rpg-next/actions/runs/53273715091) 预合并 `9494313de6f555039a43fc0fe97f43f7ecb2faac` 和 [Main #1075](https://github.com/valuetodays/rpg-next/actions/runs/53273794865) 主干 `522c796591e650b73c6f51941115cec83ae7c696` 树一致。两次 DOCS 范围审计无错误，四件计划和审计制品的字节数、SHA-256、ZIP 完整性通过，未执行 FULL。F36 工程验收后重新查询，开放 Issue 集合仍为 26 项。
+
+[F36 对白修订](f36-playtest-dialogue.md)在综合试玩版通过自动化验证，待玩家复验。与 08 同一趟体验，沿用 01–06 签收范围。
+
 ## 历史 Issue 快照
 
 26 个编号逐项与 GitHub 返回集合比对。依据 [v22 审查](chapter-01-v22-readiness-audit.md)、[F10 实机矩阵](f10-consolidated-playtest-regression.md) 和 [F16 产品准备](f16-chapter-01-product-readiness.md)。除明确注明的子项外，末列是后续核对点，没有逐项玩家签收依据。不变更 Issue 状态，不要求玩家逐条重复测试。
