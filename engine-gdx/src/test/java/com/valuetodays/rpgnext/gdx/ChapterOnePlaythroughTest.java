@@ -1408,8 +1408,8 @@ class ChapterOnePlaythroughTest {
         playToExit(p, dock, pharmacy, checkpoints, lateSideQuest, ignored -> {});
     }
 
-    private void playToExit(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints,
-                            boolean lateSideQuest, Consumer<Playthrough> afterInvestigation) throws Exception {
+    void playToExit(Playthrough p, boolean dock, boolean pharmacy, boolean checkpoints,
+                    boolean lateSideQuest, Consumer<Playthrough> afterInvestigation) throws Exception {
         playToExit(p, dock, pharmacy, checkpoints, lateSideQuest, afterInvestigation, ignored -> {});
     }
 
@@ -2615,7 +2615,7 @@ class ChapterOnePlaythroughTest {
         assertEquals(saved, p.game.snapshot());
     }
 
-    private void finishChapter(Playthrough p, boolean lateSideQuest) {
+    void finishChapter(Playthrough p, boolean lateSideQuest) {
         var expected = new HashSet<>(Set.of("M01", "M02", "M03", "M04", "M05"));
         if (p.game.runtime().progress().flag("q03_started")) {
             expected.add("M08");
