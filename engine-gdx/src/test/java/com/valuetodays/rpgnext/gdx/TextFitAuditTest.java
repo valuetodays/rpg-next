@@ -144,7 +144,7 @@ class TextFitAuditTest {
             audit.check("reason", "locked", "缺少道具".repeat(20), 844, 28);
             audit.check("equipment", "preview", "最大内力 99999999 → 100000000 (+1)", 180, 28);
             audit.check("battle", "damage", "-9999999999", 72, 28);
-            audit.check("say", "line", "甲\n乙\n丙", 872, 28);
+            audit.check("say", "line", "甲\n乙\n丙\n丁\n戊\n己", 872, 124);
             assertEquals(5, audit.risks.size());
         }
     }
