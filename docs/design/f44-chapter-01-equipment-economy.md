@@ -74,3 +74,42 @@ F42 的 full 是相邻观测点间的净变化。装备铺卖剑和买鞋在同�
 [PR #421](https://github.com/valuetodays/rpg-next/pull/421) 与其主干 #1086 的测试标识和 F44 输出一致，但 F37 的 M02 原始重叠对数为 102 与 101。均为 116 次采样、149 次越边，候选全部安放且未相交。保留这次差异，不把两份完整输出认定为一致。此前 #1080 也曾观测到 101，当时的候选算法尚有未安放项。原 XML 未存逐帧数据，无法追溯那一对的精确位置。
 
 保留原始测试、采样、stdout 与布局算法。补充每帧反序输入对照，按 ID 独立复核相交对。将地图、样本索引、事件步号、相机偏移、相交对象和十六进制浮点坐标记入测试 XML 的 stderr，供跨轮定位。
+
+## 工程证据
+
+- [PR #421](https://github.com/valuetodays/rpg-next/pull/421) · [PR #1085](https://github.com/valuetodays/rpg-next/actions/runs/53293829168) · [Main #1086](https://github.com/valuetodays/rpg-next/actions/runs/53294768150)。base `efb221d8c3de602747ac267e5d3860a3a3ebf843`，head `2986088a8f34a99486eea6c6152563d454e80a3a`，预览 `f4079acedb7a162a8cc9e37beab47a0d8366f62f`，合并 `4261fbcd5ffbc2fbed1491d0803a37e3a0d2e432`，树 `2e45d37778d0e2f0ef52027259c102a58d724c70`。
+- [PR #422](https://github.com/valuetodays/rpg-next/pull/422) · [PR #1087](https://github.com/valuetodays/rpg-next/actions/runs/53295895369) · [Main #1088](https://github.com/valuetodays/rpg-next/actions/runs/53296824601)。base `4261fbcd5ffbc2fbed1491d0803a37e3a0d2e432`，head `e494a5420a4f67b9ff91608d725113fe1b165b20`，预览 `25d88bb3b970c88eb51b42c62833cb0b211f833d`，合并 `8ded537b2b758195588d6302d9e14e38930210ed`，树 `61823dfcd6c75af04216533c25ea8905c1be329a`。
+- Protect main #30390551 生效，必需 build 由 Actions 15368 提供。各次预览与合并提交父序均为相应 base、head，树相同。四次 FULL 的范围计划与审计吻合、五阶段成功，变更限测试和设计文档。
+- 各 219 XML、1061/1061（Core 422、GDX 639），无失败、错误、跳过和重复标识。保留 #1082 全部 1056 个测试标识，新增五项。按 [F31–F34](f31-f34-story-safety-and-dispatch.md) 口径，标识 SHA-256 为 `3113636192c0081c68aa5a653cd1dd307e8a12f595ee2c765458851bcb65ed45`。复核 F15 的 205 行及 F21 九组。F34 与 F43 的时延、内存等运行指标单列。
+- 四轮 F44 均为 19 行相同输出，按行排序、UTF-8 编码、每行末尾 LF 的 SHA-256 为 `c18e9ec680693fd37855e6b544972accfbe93327ded6d0dac2dc05d0e0cc4585`。#1085 保留 #1082 全部 70 组旧输出。#1086 与 #1085 的 71 组中有 70 组相同，差异仅限上述 F37 一行。未删除、覆盖或抹平该差异。
+- #1086、#1087、#1088 三轮 71 组归一化输出全等。#1087 与 #1088 从实际 XML 提取每轮 250 个 F37_FRAME 行，按地图及数值样本索引排序，同一编码口径的 SHA-256 均为 `b2c11551219f9ac9ca24acd6f84cc5f449410b99c4ee257b95a99539665dc662`。独立按 float32 复算原始相交与越边。两轮均为 165 对相交、255 次越边，避让后无重叠、越界或未放置。未复现原有波动，尚不能判定早期差异的根因。
+- 每轮清单前后一致，含 59 项 JAR、62 项原生引擎与 130 项 E05 Java。E05 Java 和 23 项内容与 #1082 一致。更新与回滚通过，原生 19 个进程中两项预期拒绝返回 2，其余均为 0。Unicode 自检通过，Windows 托管机空格及 Unicode 两条桌面路径仍因缺少 WGL/OpenGL 驱动记录 BLOCKED_ENVIRONMENT。人工试玩暂缓。
+
+核对制品所属提交、字节数、SHA-256 及 ZIP 完整性。
+
+| 流程 | 制品 | ID | 字节 | ZIP SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| #1085 | ci-scope-audit | 18464178630 | 608 | `9387f8334ba167845a2e21af3017f5688e23b5bcf03f2a3868fea9e275cf336f` |
+| #1085 | ci-scope-plan | 18462879385 | 704 | `68c241afa416f4372834ba82402dfe9e9e7fdfca947b684f0a47cb87182c9fce` |
+| #1085 | content-update-evidence | 18464780476 | 6395 | `0a7ad60d92202150ea80aac42e369a5c73ff845229cad00ed450f0722c2eb6f4` |
+| #1085 | desktop-evidence | 18464547234 | 3248 | `c8dca598e5e0ef6d5333d34deb97e0f2c0352d7ffeb865706a0d13064ba14a8b` |
+| #1085 | native-content-evidence | 18464337878 | 37139 | `73f0e61af91a210f7896717128bf1034aaa52222fed52650b28bbf72322e97de` |
+| #1085 | test-reports | 18463928067 | 376960 | `35888ee53f0170e2623c269a68f2bb533bbd05ace1bff7f68011993b34ea7d4f` |
+| #1086 | ci-scope-audit | 18465230278 | 579 | `15d82cef355f4e84ee35125a9470e228b8c9725606a9daa0aa8a5c1b8447c98b` |
+| #1086 | ci-scope-plan | 18464063914 | 619 | `732586c194ad073d8295c47d3a9628203c77ffa3f9f138c3809cf6ad658d0c4f` |
+| #1086 | content-update-evidence | 18464434152 | 6395 | `3406d11c8ddc94adadc99a11f470b8c4ab962a3975a0d76d489c6a704d2b4913` |
+| #1086 | desktop-evidence | 18464576799 | 3248 | `6dc32efb876ff9e842fb48294c7b932c7cd85f79b3186191903b97f3418959a1` |
+| #1086 | native-content-evidence | 18464557019 | 37139 | `fc43892a5759504e7cd02c0d5e8cb8d1f0cb5aedec2645afa8bde0293e48636a` |
+| #1086 | test-reports | 18465170476 | 376783 | `53dd44ee11e335ff8fdcdeddb151803a3df6cc3897fceb2b938df375d634cf8c` |
+| #1087 | ci-scope-audit | 18464809557 | 609 | `6e6b81d5bfd41eeb3ce4d3a406607e3050ed1311a0ddf63416201310984dc1ab` |
+| #1087 | ci-scope-plan | 18465470648 | 705 | `c559b023eca23a45fb352e4d2e57ba5e735cf979adde2353ecf93ec62b04131b` |
+| #1087 | content-update-evidence | 18465197913 | 6395 | `284c909f300a6087ad2e7344130ed624f75b74ffff76080de50a8c5a69ffe2ae` |
+| #1087 | desktop-evidence | 18464414273 | 3248 | `e4f3c17e4fc97a395dfcf11b500ef6de908cc3ffe4f2e6e575486110366ccdfc` |
+| #1087 | native-content-evidence | 18465486090 | 37138 | `1b92798562b7f23b55dfd4971120129f2a5bebd854d95fa9f6f58144a903c5d6` |
+| #1087 | test-reports | 18465411431 | 386917 | `5262f651e47b5cb78999d86974c2d60c6d6a4911a33223df0d3327f27735101d` |
+| #1088 | ci-scope-audit | 18465332625 | 579 | `17a090c18892d51efb9426f6516d94103c7c86d7f1dbcf6a5557757c86b2787f` |
+| #1088 | ci-scope-plan | 18464389321 | 621 | `d722004096025e3f073061d10d3ed3960766cbb2687b511bed1434c48d2b5d95` |
+| #1088 | content-update-evidence | 18465642413 | 6395 | `174e9643a913c5f1f93fd8bc0f8955770546c42c5d6be417c51a88535149868b` |
+| #1088 | desktop-evidence | 18465352070 | 3248 | `60b68702921f27029f589954a88254d54a4a8cc625efe6d02e863eaf44b102de` |
+| #1088 | native-content-evidence | 18464977950 | 37132 | `ea370ae57f92d5907e588a8169351b620add4e6fea10dea0bb8250cb373ceb45` |
+| #1088 | test-reports | 18464703694 | 386802 | `bf3c48206d6fe465be64af23f8169a448596cf385d02d44391b601685e35ab60` |
