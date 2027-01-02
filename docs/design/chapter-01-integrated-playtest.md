@@ -76,7 +76,7 @@
 
 ### 08 旧仓房拦信缘由的对白高亮
 
-**已按确认方案接入综合试玩版，待实机复验。** 持棍棒的男子说“交代这件事的人说，信若送到叶怀舟手里，就会有人重新去找那些藏起来的人。”[仓房四条路线](../../engine-core/src/main/resources/content/chapter-01-map-content.properties)均有此句。双线索为第 65 步，仅渡口或仅药铺为第 59 步，无两处线索为第 53 步。
+**综合试玩版已通过[自动化工程验收](f30-playtest-presentation.md)，待实机复验。** 持棍棒的男子说“交代这件事的人说，信若送到叶怀舟手里，就会有人重新去找那些藏起来的人。”[仓房四条路线](../../engine-core/src/main/resources/content/chapter-01-map-content.properties)均有此句。双线索为第 65 步，仅渡口或仅药铺为第 59 步，无两处线索为第 53 步。
 
 收件人已在客栈问询中提及，此处的新线索是拦信者担心有人会被再次找出来。男子随后承认自己也不知消息真假。四条路线均只将“重新去找那些藏起来的人”标为淡金色 `#F0D18A`。其余文字和标点保持白色，保留转述语气。
 
@@ -84,7 +84,7 @@
 
 > 交代这件事的人说，信若送到叶怀舟手里，就会有人**重新去找那些藏起来的人**。
 
-**实现与复验。** [组包器](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/IntegratedPlaytest.java)校验历史候选的脚本摘要后，再按[四条高亮配置](../../engine-gdx/src/test/resources/playtest/highlights.properties)给临时副本的对应 SAY 加上 `<y>` 和 `</y>`。若原句、动作类型或定位不符则停止。正式 v22、历史包和原图不变。[回归用例](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/WarehouseHighlightTest.java)核对整份脚本差异、四条路线实际对白、字形换行及句号复白。
+**实现与复验。** [组包器](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/IntegratedPlaytest.java)校验历史候选的脚本摘要后，再按[四条高亮配置](../../engine-gdx/src/test/resources/playtest/highlights.properties)给临时副本的对应 SAY 加上 `<y>` 和 `</y>`。若原句、动作类型或定位不符则停止。正式 v22、历史包和原图不变。[回归用例](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/WarehouseHighlightTest.java)核对整份脚本差异、四条路线实际对白、字形换行及句号恢复白色。
 
 运行 `./gradlew playtest --args="--checkpoint=08"`，进入遭遇区并获胜。按 V 辅助定位双线索第 65 步，核对前半句与句号为白色，只有指定短语为淡金色。继续至柳清禾问“你知道那些人是谁？”时确认颜色未延续到下一句。
 

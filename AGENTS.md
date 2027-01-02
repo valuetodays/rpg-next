@@ -12,7 +12,9 @@
 
 [整改、制品及集中复验清单](docs/design/f30-playtest-presentation.md) · [PR #408](https://github.com/valuetodays/rpg-next/pull/408) 已合并，代码基线 `f7e6dce84e9a048fe9dfc9b556fc28d8570db4e4`。[Main CI #1059](https://github.com/valuetodays/rpg-next/actions/runs/53253289751) FULL 206 XML、1032/1032，保留 #1045 全部标识。PR 与主干 59 组输出一致。
 
-[集中反馈 01–06](docs/design/chapter-01-integrated-playtest.md) 于 2027-01-02 全部通过玩家集中验收（PLAYER_PASS 6/6）。对白仅左侧当前发言人，方形表情头像不进入对白。四槽常驻图标、道具框自适应、综合副本撤回五处门槛叠层。运行 ./gradlew playtest 后检查 PLAYTEST_PRESENTATION=F30。新增反馈 07 银针和 08 仓房对白淡金色高亮仅确认方案，尚未开发，不计入本次验收。Windows 托管桌面 BLOCKED_ENVIRONMENT。保留正式 v22、M0、原图与历史候选，F17.B 其余工作、第二章、RC2 继续暂停，未验收反馈不关闭。
+[集中反馈 01–06](docs/design/chapter-01-integrated-playtest.md) 于 2027-01-02 全部通过玩家集中验收（PLAYER_PASS 6/6）。对白仅左侧当前发言人，方形表情头像不进入对白。四槽常驻图标、道具框自适应、综合副本撤回五处门槛叠层。运行 ./gradlew playtest 后检查 PLAYTEST_PRESENTATION=F30。新增反馈 07 银针暂缓开发，08 仓房线索高亮在综合试玩版通过自动化工程验收，待玩家复验。两项均不计入前述 6/6。Windows 托管桌面 BLOCKED_ENVIRONMENT。保留正式 v22、M0、原图与历史候选，F17.B 其余工作、第二章、RC2 继续暂停，未验收反馈不关闭。
+
+[PR #412](https://github.com/valuetodays/rpg-next/pull/412) 仅在综合试玩组包时为仓房四线标注“重新去找那些藏起来的人”。[Main CI #1067](https://github.com/valuetodays/rpg-next/actions/runs/53260231761) FULL 207 XML、1035/1035，代码基线 `1ab3af254cbe10f7ffc227e9e45256a906076b6a`。复验可从 08 仓房战前开始，双线索第 65 步。详见 [F30 反馈 08 的工程证据](docs/design/f30-playtest-presentation.md)。
 
 ## Historical handoff · F29 共享剧情片段与离线改稿通过自动化工程验收
 

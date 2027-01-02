@@ -56,7 +56,7 @@ CI 组包使用等尺寸测试图。另以真实 D 包检查源图 Alpha > 128 �
 | 05 | 道具展示框按内容自动调整尺寸 | 通过 |
 | 06 | 撤除五处传送点专用木板，保留原地面 | 通过 |
 
-[新增反馈 07、08](chapter-01-integrated-playtest.md) 分别确认了银针和仓房线索高亮方案，均未实施。第一章其他验收项目仍按各自记录处理。托管机 WGL/OpenGL 阻塞结论保持不变。
+[新增反馈 07、08](chapter-01-integrated-playtest.md) 在这次验收时均仅确认方案。随后 08 已单独实施，见文末。第一章其他验收项目仍按各自记录处理。托管机 WGL/OpenGL 阻塞结论保持不变。
 
 ### 本次试玩路线（留供回归）
 
@@ -78,3 +78,27 @@ git pull --ff-only origin main && ./gradlew playtest
 | 仓房出口往返东岸，调整窗口大小 | 06。石地上没有棕色方块，传送条件和落点正常。顺路查看对白、装备和道具是否重叠或越界。 |
 
 结束后只需集中反馈一次，标明实际看过的项目和异常所在入口、地图、操作或 V 步号。未体验项目保留待验，窗口退出后清理临时试玩包。完整章末、战败恢复等仍沿用 [F16 §8](f16-chapter-01-product-readiness.md)，本清单不扩大本轮范围。
+
+## 反馈 08 · 仓房关键对白高亮
+
+2027-01-02，综合试玩版 ENGINEERING_PASS，玩家复验 NOT_TESTED。[反馈原文和复验入口](chapter-01-integrated-playtest.md)中 01–06 的玩家验收结论保持不变，07 银针继续暂缓。
+
+持棍棒的男子转述拦信缘由时，仅“重新去找那些藏起来的人”使用淡金色 `#F0D18A`，前文和句号为白色。综合试玩临时副本复用既有 `<y>` 标签。没有改动正式 v22、旧候选、存档、剧情流程或数值。
+
+[WarehouseHighlightTest](../../engine-gdx/src/test/java/com/valuetodays/rpgnext/gdx/WarehouseHighlightTest.java) 实跑双线索、仅渡口、仅药铺、无两处线索四条路线，分别在战后事件第 65、59、59、53 步观测到指定说话人及带标签原句。逐行核对综合副本与 D 候选，只有这四处文字属性变化。用 libGDX GlyphLayout 和测试字宽检查 872、160 两种宽度，断行前后色段边界、句号恢复白色及文本尺寸均符合预期。重复配置、错句、缺失目标和非对白动作均在写入前拒绝。
+
+另以 D 原包脚本独立复算，SHA-256 从 `d04febfbb65a1d818a34da369feb40c3d3f7df99cea77524cb278f8bafe499b0` 变为 `78cf0ed81bcd632698151e0a9d5bbbc655c23d6e1e832e4824fa86ea9ecbbbb9`，仅增加 28 字节，去掉四对标记后与原稿逐字节相同。
+
+- [PR #412](https://github.com/valuetodays/rpg-next/pull/412) 的 base 为 `078758e414af3847f9d4cce4298432b6d3f2aaeb`，head 为 `b86cbc00a1cde5a2bc424bc6084b3f571848ccaa`。[PR CI #1066](https://github.com/valuetodays/rpg-next/actions/runs/53258940971) 预合并 `d0da2d09bd948bd8e109a8b699263d1003987c20`，[Main CI #1067](https://github.com/valuetodays/rpg-next/actions/runs/53260231761) 合并 `1ab3af254cbe10f7ffc227e9e45256a906076b6a`。两者有序父提交相同，文件树均为 `9753b2abc5170c6188afe320c01bfd7f061cc23b`。Protect main 30390551 生效，build 由 15368 报告成功。
+- 两轮 FULL 五阶段及范围审计通过，errors=[]。每轮 207 份 XML，1035/1035（Core 419、GDX 616），失败、错误及跳过均为零。保留 #1059 全部 1032 个标识，新增三项。标识 SHA-256 均为 `61bbeaaa1cb92a07474c41392c1fa3064ada552178313a1736caa72c527c231e`。沿用 F30.05 口径，#1059 到 #1066 的 59 组旧输出、#1066 到 #1067 的 60 组输出分别一致，F15 的 205 行和 F21 九组均通过基线检查。
+- 两轮 59 项 JAR、62 项原生文件、130 项 Java 的前后清单一致，并与 #1059 及其 23 项 E05 内容清单逐项比对通过。Unicode 自检通过，托管机空格与 Unicode 路径均因 WGL/OpenGL 不可用而 BLOCKED_ENVIRONMENT。实际字体及屏幕效果待复验。
+- 核对下面 12 件制品的归属、大小、SHA-256 和 ZIP 完整性。test-reports SHA-256 分别为 `9b3678f8c3314b60420662d423e28a911fc87e06c06b0bd4eb8ad892e2af21a0` 和 `bbbf30d7d6c45da0bea4564eb8268646983d94c70c2e41861ec2ff3c85b3fb24`。
+
+| 制品 | #1066 | #1067 |
+| --- | ---: | ---: |
+| content-update-evidence | 18450895257 | 18450956026 |
+| ci-scope-plan | 18450595751 | 18450273013 |
+| test-reports | 18450477163 | 18450478615 |
+| native-content-evidence | 18449809257 | 18451070763 |
+| desktop-evidence | 18449598909 | 18451131371 |
+| ci-scope-audit | 18449384753 | 18450952137 |
