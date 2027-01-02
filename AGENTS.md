@@ -8,7 +8,13 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F35 反馈总表与 F36 试玩对白修订
+## Current handoff · F37–F43 第一章自动化实验
+
+[研发范围和证据](docs/design/f37-f43-playtest-engineering.md) · [PR #419](https://github.com/valuetodays/rpg-next/pull/419) 合并于 `c9a3d86af2132b6af48edaf03f66054026a98488`。[Main CI #1082](https://github.com/valuetodays/rpg-next/actions/runs/53288668200) FULL 218 XML、1056/1056。保留 #1077 全部 1047 项和 64 组稳定输出。地图名称避让仅为隔离候选，文本为估算。8 条经济路线和无图形压力数据见实测。正式 v22、M0、剧情与图片不变。
+
+人工试玩暂缓，01–06 PLAYER_PASS，07 银针暂停，08 和 F36 待复验。F17.B 其余图片、第二章、RC2 不启动。托管桌面 BLOCKED_ENVIRONMENT，保留未验收反馈。
+
+## Historical handoff · F35 反馈总表与 F36 试玩对白修订
 
 [第一章反馈总表](docs/design/f35-chapter-01-feedback-register.md)汇总 26 个开放 Issue、C3 和 01–08，按各自实际验收范围处理。01–06 玩家通过，07 银针暂缓。未关闭反馈。[F36 台词、复验和工程证据](docs/design/f36-playtest-dialogue.md) · [PR #417](https://github.com/valuetodays/rpg-next/pull/417) 合并于 `f0d8ca2136282d10e6c206bd617a3e3c1335b3de`。[Main CI #1077](https://github.com/valuetodays/rpg-next/actions/runs/53274655392) FULL 212 XML、1047/1047，保留 #1071 全部 1044 项，PR 和 Main 的 64 组稳定输出一致。
 
