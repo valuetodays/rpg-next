@@ -100,7 +100,8 @@ final class StoryReferences {
                 }
             }
         });
-        for (String name : List.of("playtest/highlights.properties", "playtest/dialogue.properties",
+        for (String name : List.of("playtest/highlights.properties", "playtest/wording.properties",
+                "playtest/dialogue.properties",
                 "b5a/chapter-extra.properties", "c3-d/bindings.csv")) {
             resource(report, name);
         }

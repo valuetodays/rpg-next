@@ -103,6 +103,46 @@ public final class IntegratedPlaytest {
         }
     }
 
+    /** Match literal SAY fields in the temporary, digest-checked script before changing any row. */
+    static void reviseDialogue(Path chapter, List<String> edits) throws IOException {
+        var lines = Files.readAllLines(chapter);
+        var positions = new java.util.HashMap<String, Integer>();
+        for (int i = 0; i < lines.size(); i++) {
+            int separator = lines.get(i).indexOf('=');
+            if (separator > 0) {
+                positions.merge(lines.get(i).substring(0, separator), i, (first, duplicate) -> -1);
+            }
+        }
+        var seen = new java.util.HashSet<String>();
+        for (String edit : edits) {
+            String[] pair = edit.split("=", 2);
+            if (pair.length != 2 || !pair[0].matches("map\\.[\\w-]+\\.event\\.[\\w-]+\\.action\\.[1-9]\\d*\\.text")
+                    || !seen.add(pair[0])) {
+                throw new IOException("Invalid or repeated dialogue key: " + pair[0]);
+            }
+            String key = pair[0];
+            String step = key.substring(0, key.length() - 4);
+            String[] fields = pair[1].split("\\|", -1);
+            int type = positions.getOrDefault(step + "type", -1);
+            int speaker = positions.getOrDefault(step + "speaker", -1);
+            int index = positions.getOrDefault(key, -1);
+            if (fields.length != 3 || type < 0 || speaker < 0 || index < 0
+                    || !lines.get(type).equals(step + "type=SAY")
+                    || !lines.get(speaker).equals(step + "speaker=" + fields[0])
+                    || !lines.get(index).equals(key + "=" + fields[1])
+                    || fields[2].isBlank() || fields[2].equals(fields[1])
+                    || fields[2].contains("\\") || fields[2].contains("<") || fields[2].contains(">")
+                    || fields[2].contains("\n") || fields[2].contains("\r")) {
+                throw new IOException("Missing, ambiguous or stale dialogue: " + key);
+            }
+            lines.set(index, key + "=" + fields[2]);
+        }
+        if (seen.isEmpty()) {
+            throw new IOException("Empty wording list");
+        }
+        Files.writeString(chapter, String.join("\n", lines) + "\n");
+    }
+
     /** Apply only colour tags to exact SAY rows in the temporary script, after the D digest check. */
     static void highlightDialogue(Path chapter, List<String> highlights) throws IOException {
         var lines = Files.readAllLines(chapter);
@@ -131,6 +171,10 @@ public final class IntegratedPlaytest {
         // Replay the same checked-in map deltas, bindings and script hashes as the D regression.
         var current = QuestHandoffTest.presentationCandidate(output);
         restorePortalFloors(output, current);
+        try (var in = Objects.requireNonNull(IntegratedPlaytest.class.getResourceAsStream("/playtest/wording.properties"))) {
+            reviseDialogue(output.resolve(current.manifest().chapter()),
+                new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList());
+        }
         try (var in = Objects.requireNonNull(IntegratedPlaytest.class.getResourceAsStream("/playtest/highlights.properties"))) {
             var highlights = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
             highlightDialogue(output.resolve(current.manifest().chapter()), highlights);
@@ -174,6 +218,7 @@ public final class IntegratedPlaytest {
             Path output = run.resolve("content-pack");
             var bundle = assemble(output, candidates(parent, System.getenv("RPG_NEXT_ART_PACK")), inventory());
             System.out.println("PLAYTEST_PRESENTATION=F30");
+            System.out.println("PLAYTEST_WORDING=F36");
             if (check || entry.map() != null) {
                 var saves = PlaytestEntry.prepare(bundle, run.resolve("route"));
                 System.out.println("PLAYTEST_CHECKPOINTS=" + saves.size());

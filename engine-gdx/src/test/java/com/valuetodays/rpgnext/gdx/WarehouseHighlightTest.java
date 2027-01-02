@@ -29,6 +29,7 @@ class WarehouseHighlightTest {
         var original = root.resolve("original");
         var baseline = QuestHandoffTest.presentationCandidate(original);
         var expected = Files.readAllLines(original.resolve(baseline.manifest().chapter()));
+        PlaytestWordingTest.expectWording(expected);
         for (var entry : STEPS.entrySet()) {
             String route = entry.getKey();
             String eventId = "warehouse_battle_" + route;
