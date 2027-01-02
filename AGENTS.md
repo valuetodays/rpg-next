@@ -8,7 +8,13 @@
 
 **2026-12-28 用户重新确认：0.0.1 发布前暂不考虑跨版本存档兼容。** 此决策优先于历次交接、F11/F13/F14 的旧兼容性设计与门禁表述。新功能不以读取历史开发档、旧版互读、迁移方案或跨版本兼容专项回归为前置条件；必要时允许有意调整存档结构，记录变更及旧开发档可能不可读，不为旧格式额外引入兼容层。已有代码、测试、历史验收证据先保留，不主动删除或跳过既有测试；如未来有意改变格式，须明确相应测试契约变化并验证当前版本正常存读档、数据完整性、损坏档处理。剧情内容、外置配置、同版本行为和 CI/Ruleset 门禁不因此放宽。首次正式发布前另行评估正式存档兼容策略。
 
-## Current handoff · F30 第一章六项显示整改通过玩家验收
+## Current handoff · F31–F34 剧情改稿与分派实验完成自动化工程验收
+
+[方法、审稿清单、重放命令和结果](docs/design/f31-f34-story-safety-and-dispatch.md) · [PR #414](https://github.com/valuetodays/rpg-next/pull/414) 合并于 `f71d9d64573280514e48b213373d04feb8dc80f0`。[Main CI #1071](https://github.com/valuetodays/rpg-next/actions/runs/53263540761) FULL 211 XML、1044/1044，保留 #1067 全部 1035 项。与 PR CI #1070 的 63 组稳定输出一致。
+
+storyCompose 另出 references.txt，外部候选需作者核对。第一章四线认知次序已测，渡口时点、包装纸等意见待审稿，未改正式台词。仓房另外三条路线可从新局独立重放。15 组压力实验暂不支持为第一章新增索引。保留 v22、M0、19 项未观测清单和暂停事项。01–06 玩家通过，07 银针暂缓，08 高亮待实机复验。Windows 托管桌面 BLOCKED_ENVIRONMENT。未关闭反馈，未批准发布。
+
+## Historical handoff · F30 第一章六项显示整改通过玩家验收
 
 [整改、制品及集中复验清单](docs/design/f30-playtest-presentation.md) · [PR #408](https://github.com/valuetodays/rpg-next/pull/408) 已合并，代码基线 `f7e6dce84e9a048fe9dfc9b556fc28d8570db4e4`。[Main CI #1059](https://github.com/valuetodays/rpg-next/actions/runs/53253289751) FULL 206 XML、1032/1032，保留 #1045 全部标识。PR 与主干 59 组输出一致。
 
